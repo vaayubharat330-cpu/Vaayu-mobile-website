@@ -375,7 +375,18 @@ function createKycFleetRoutes({ db, redisLockManager, driverLocationService, web
           return res.end(JSON.stringify({ success: false, error: `Driver ${driverId} not found` }));
         }
 
-        if (fleetOwnerId !== undefined) driver.fleetOwnerId = fleetOwnerId;
+        if (fleetOwnerId) {
+          const owner = (db.getFleetOwners ? db.getFleetOwners() : []).find(o => o.id === fleetOwnerId);
+          if (!owner) {
+            res.writeHead(404, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ success: false, error: 'Fleet not found.' }));
+          }
+          if (String(owner.verificationStatus || '').toUpperCase() === 'REJECTED') {
+            res.writeHead(409, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ success: false, error: 'This fleet was not approved; drivers cannot be linked to it.' }));
+          }
+        }
+        if (fleetOwnerId !== undefined) driver.fleetOwnerId = fleetOwnerId || null;
         if (vehicleId) driver.vehicleId = vehicleId;
         if (vehicleNumber) driver.vehicleNumber = vehicleNumber;
 
@@ -403,6 +414,66 @@ function createKycFleetRoutes({ db, redisLockManager, driverLocationService, web
           message: `Driver ${driverId} assigned to fleet owner ${fleetOwnerId || 'independent'}`,
           driver
         }));
+      });
+      return true;
+    }
+
+    // Businesses (customer app) and fleets (driver app) registered on a verified phone number start in review.
+    // Staff approve or reject them here; a rejected one is blocked and its owner sees the note.
+    if (pathname === '/api/admin/businesses' && req.method === 'GET') {
+      const secPassed = await enforceSecurityChecks(req, res, { requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'SUPPORT_AGENT', 'DISPATCH_OPERATOR'] });
+      if (!secPassed) return true;
+      const trips = db.getTrips ? db.getTrips() : [];
+      const businesses = (db.getMerchants ? db.getMerchants() : []).map(m => ({
+        id: m.id, businessName: m.businessName, contactName: m.contactName, phone: m.phone, email: m.email || null,
+        category: m.category || null, gstin: m.gstin || null, city: m.city || null, address: m.address || null,
+        verificationStatus: m.verificationStatus || 'PENDING_REVIEW', reviewNote: m.reviewNote || null, reviewedAt: m.reviewedAt || null,
+        createdAt: m.createdAt || null, orders: trips.filter(t => t.merchantId === m.id).length,
+      })).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ success: true, businesses }));
+      return true;
+    }
+
+    const REVIEW_TARGETS = {
+      '/api/admin/businesses/review': { collection: 'merchants', idField: 'merchantId', label: 'Business', room: 'merchant' },
+      '/api/admin/fleet-owners/review': { collection: 'fleet_owners', idField: 'fleetOwnerId', label: 'Fleet', room: 'fleet' },
+    };
+    if (REVIEW_TARGETS[pathname] && req.method === 'POST') {
+      const target = REVIEW_TARGETS[pathname];
+      const secPassed = await enforceSecurityChecks(req, res, { requiredRoles: target.collection === 'fleet_owners' ? ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN'] : ['ADMIN', 'SUPER_ADMIN'] });
+      if (!secPassed) return true;
+      let body = '';
+      req.on('data', chunk => { body += chunk; });
+      req.on('end', () => {
+        const data = parseJsonBody(res, body);
+        if (!data) return;
+        const decision = String(data.decision || '').toUpperCase();
+        const note = String(data.note || '').trim().slice(0, 300);
+        if (!['APPROVE', 'REJECT'].includes(decision)) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ success: false, error: 'decision must be APPROVE or REJECT.' }));
+        }
+        if (decision === 'REJECT' && note.length < 5) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ success: false, error: 'Write a short reason for the owner (at least 5 characters).' }));
+        }
+        const store = db.getDb();
+        const record = (store[target.collection] || []).find(item => item.id === data[target.idField]);
+        if (!record) {
+          res.writeHead(404, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ success: false, error: `${target.label} not found.` }));
+        }
+        record.verificationStatus = decision === 'APPROVE' ? 'VERIFIED' : 'REJECTED';
+        record.reviewNote = note || null;
+        record.reviewedAt = new Date().toISOString();
+        record.reviewedBy = req.user.id;
+        if (!record.auditTrail) record.auditTrail = [];
+        record.auditTrail.push({ timestamp: record.reviewedAt, action: `${target.label.toUpperCase()}_${record.verificationStatus}`, operatorId: req.user.id, operatorRole: req.user.role, note: record.reviewNote });
+        db.saveDb(store);
+        websocketService.broadcastToRoom('admin:control_tower', 'operator_action', { action: `REVIEW_${target.label.toUpperCase()}`, id: record.id, status: record.verificationStatus, operatorId: req.user.id });
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ success: true, id: record.id, verificationStatus: record.verificationStatus, reviewNote: record.reviewNote }));
       });
       return true;
     }

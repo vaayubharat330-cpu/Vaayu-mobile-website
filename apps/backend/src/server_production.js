@@ -340,6 +340,12 @@ const server = http.createServer(async (req, res) => {
       requiredRoles = ['ADMIN', 'SUPER_ADMIN'];
     } else if (pathname.startsWith('/api/admin/dispatch/') || dispatchReadPaths.includes(pathname) || pathname === '/api/admin/trips/update-status' || pathname === '/api/admin/trips/cancel-override' || pathname === '/api/admin/drivers/update-kyc' || pathname === '/api/admin/drivers/update-status') {
       requiredRoles = ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN', 'DISPATCH_OPERATOR'];
+    } else if (pathname === '/api/admin/businesses' && req.method === 'GET') {
+      requiredRoles = ['ADMIN', 'SUPER_ADMIN', 'SUPPORT_AGENT', 'DISPATCH_OPERATOR'];
+    } else if (pathname === '/api/admin/fleet-owners' && req.method === 'GET') {
+      requiredRoles = ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN', 'SUPPORT_AGENT', 'DISPATCH_OPERATOR'];
+    } else if (pathname === '/api/admin/fleet-owners/review' || pathname === '/api/admin/fleet/assign-driver') {
+      requiredRoles = ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN'];
     } else if (pathname.startsWith('/api/admin/rejections')) {
       requiredRoles = ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN', 'DISPATCH_OPERATOR'];
     } else if (pathname.startsWith('/api/admin/support/') || pathname.startsWith('/api/admin/disputes') || pathname === '/api/admin/customers' || pathname === '/api/admin/customers/wallet-credit') {

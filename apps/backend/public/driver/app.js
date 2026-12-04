@@ -6230,6 +6230,12 @@ function initApplication() {
         if (response.ok && result.success) {
           vaayuFleetToken = result.token;
           try { sessionStorage.setItem('vaayu_fleet_token', result.token); } catch (_) {}
+        } else if (result.code === 'PROFILE_REJECTED') {
+          if (message) message.textContent = result.error;
+          if (content) content.classList.add('hidden');
+          if (authCard) authCard.classList.remove('hidden');
+          document.getElementById('fleetSelfRegisterFields')?.classList.add('hidden');
+          return;
         }
       } catch (_) {}
     }
@@ -6242,6 +6248,8 @@ function initApplication() {
         fetch('/api/fleet/summary', { headers: fleetHeaders })
       ]);
       const [profile, driverData, summaryData] = await Promise.all([profileResponse.json(), driversResponse.json(), summaryResponse.json()]);
+      const notApproved = [profile, driverData, summaryData].map(r => r && r.error && r.error.code === 'FLEET_NOT_APPROVED' ? r.error.message : null).find(Boolean);
+      if (notApproved) throw Object.assign(new Error(notApproved), { notApproved: true });
       if ([profileResponse, driversResponse, summaryResponse].some(response => response.status === 401 || response.status === 403)) throw new Error('Fleet session expired. Please sign in again.');
       if (!profile.success || !driverData.success || !summaryData.success) throw new Error(profile.error || driverData.error || summaryData.error || 'Could not load fleet data.');
       fleetOwnerProfile = profile.fleetOwner;
@@ -6264,6 +6272,13 @@ function initApplication() {
       renderFleetRoster();
     } catch (error) {
       if (message) message.textContent = error.message || 'Unable to connect to fleet service.';
+      if (error.notApproved) {
+        // Rejected by the VAAYU team: show the reason instead of the fleet or the registration form.
+        if (content) content.classList.add('hidden');
+        if (authCard) authCard.classList.remove('hidden');
+        document.getElementById('fleetSelfRegisterFields')?.classList.add('hidden');
+        return;
+      }
       if (/expired|access denied/i.test(error.message || '')) logoutFleetOwner(false);
     }
   }

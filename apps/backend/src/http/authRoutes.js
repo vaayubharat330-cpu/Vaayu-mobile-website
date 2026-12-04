@@ -10,6 +10,12 @@ function validateFleetRegistration(data) {
   return null;
 }
 
+// A business or fleet that staff did not approve is blocked; its owner is told why.
+function rejectionMessage(kind, record) {
+  if (!record || String(record.verificationStatus || '').toUpperCase() !== 'REJECTED') return null;
+  return `Your ${kind} was not approved${record.reviewNote ? `: ${record.reviewNote}` : '.'}`;
+}
+
 function createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, parseJsonBody, enforceAuthRateLimit }) {
   return async function handleAuthRoute(req, res, { pathname, parsedUrl }) {
     let handled = false;
@@ -137,6 +143,14 @@ function createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, pa
               : (db.getUserByPhone(cleanPhone, 'CUSTOMER') || db.getUserByPhone(cleanPhone, 'DRIVER')));
         }
   
+        if (user && ['FLEET_OWNER', 'MERCHANT'].includes(user.role)) {
+          const blocked = user.role === 'FLEET_OWNER' ? rejectionMessage('fleet', matchingFleetOwner) : rejectionMessage('business', matchingMerchants[0]);
+          if (blocked) {
+            res.writeHead(403, { 'Content-Type': 'application/json' });
+            return end(JSON.stringify({ success: false, code: 'PROFILE_REJECTED', error: blocked }));
+          }
+        }
+
         if (!user && isSignUp && challengeApp === 'FLEET_OWNER') {
           const fleetError = validateFleetRegistration(data);
           if (fleetError) {
@@ -204,11 +218,11 @@ function createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, pa
     const describeProfiles = (app, found) => app === 'CUSTOMER'
       ? [
         { profile: 'PERSONAL', role: 'CUSTOMER', available: true, name: found.personal ? found.personal.name : null },
-        { profile: 'BUSINESS', role: 'MERCHANT', available: Boolean(found.merchant), name: found.merchant ? found.merchant.businessName || found.merchant.contactName : null },
+        { profile: 'BUSINESS', role: 'MERCHANT', available: Boolean(found.merchant), name: found.merchant ? found.merchant.businessName || found.merchant.contactName : null, status: found.merchant ? found.merchant.verificationStatus || 'PENDING_REVIEW' : null, reviewNote: found.merchant ? found.merchant.reviewNote || null : null },
       ]
       : [
         { profile: 'DRIVER', role: 'DRIVER', available: Boolean(found.driver), name: found.driver ? found.driver.name : null },
-        { profile: 'FLEET', role: 'FLEET_OWNER', available: Boolean(found.fleetOwner), name: found.fleetOwner ? found.fleetOwner.companyName || found.fleetOwner.ownerName : null },
+        { profile: 'FLEET', role: 'FLEET_OWNER', available: Boolean(found.fleetOwner), name: found.fleetOwner ? found.fleetOwner.companyName || found.fleetOwner.ownerName : null, status: found.fleetOwner ? found.fleetOwner.verificationStatus || 'PENDING_REVIEW' : null, reviewNote: found.fleetOwner ? found.fleetOwner.reviewNote || null : null },
       ];
     const readSession = (req) => {
       const payload = authService.verifyToken ? authService.verifyToken(authService.extractToken(req)) : null;
@@ -267,6 +281,12 @@ function createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, pa
             user = { id: `usr_cust_${Date.now()}`, phone: `+91 ${session.phone10}`, name: (owner && owner.contactName) || session.payload.name || 'Customer', email: null, city: session.payload.city || 'Hyderabad', role: 'CUSTOMER', createdAt: new Date().toISOString() };
             db.createUser(user);
           }
+        } else if (target === 'BUSINESS' && rejectionMessage('business', found.merchant)) {
+          res.writeHead(403, { 'Content-Type': 'application/json' });
+          return end(JSON.stringify({ success: false, code: 'PROFILE_REJECTED', error: rejectionMessage('business', found.merchant) }));
+        } else if (target === 'FLEET' && rejectionMessage('fleet', found.fleetOwner)) {
+          res.writeHead(403, { 'Content-Type': 'application/json' });
+          return end(JSON.stringify({ success: false, code: 'PROFILE_REJECTED', error: rejectionMessage('fleet', found.fleetOwner) }));
         } else if (target === 'BUSINESS' && found.merchant) {
           const m = found.merchant;
           user = { id: m.id, phone: m.phone, name: m.contactName || m.businessName, role: 'MERCHANT', merchantId: m.id, city: m.city || session.payload.city };

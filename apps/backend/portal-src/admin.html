@@ -437,6 +437,50 @@
         if (!hasPermission('DRIVERS')) return alert('Driver management permission is required.');
         if (await performAdminAction('/api/admin/drivers/update-kyc', { driverId, kycStatus })) refreshAdminData();
       };
+      // Businesses (customer app) and fleets (driver app) waiting for review.
+      const [partnerBusinesses, setPartnerBusinesses] = useState([]);
+      const [partnerFleets, setPartnerFleets] = useState([]);
+      const [partnerNotes, setPartnerNotes] = useState({});
+      const [partnerFilter, setPartnerFilter] = useState('PENDING_REVIEW');
+      const [fleetLinkDraft, setFleetLinkDraft] = useState({});
+      const loadPartners = async () => {
+        if (!activeAdminToken || !hasPermission('PARTNERS')) return;
+        const [biz, fleets] = await Promise.all([
+          fetch('/api/admin/businesses').then(r => r.json()).catch(() => ({})),
+          fetch('/api/admin/fleet-owners').then(r => r.json()).catch(() => ({})),
+        ]);
+        if (biz && biz.success) setPartnerBusinesses(biz.businesses || []);
+        if (fleets && fleets.success) setPartnerFleets(fleets.fleetOwners || []);
+      };
+      useEffect(() => { if (activeTab === 'PARTNERS' || activeTab === 'DRIVERS') loadPartners(); }, [activeTab, adminUser && adminUser.role]);
+      const canDecideBusiness = adminUser && ['ADMIN', 'SUPER_ADMIN'].includes(adminUser.role);
+      const canDecideFleet = adminUser && ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN'].includes(adminUser.role);
+      const reviewPartner = async (kind, id, decision) => {
+        const note = (partnerNotes[id] || '').trim();
+        if (decision === 'REJECT' && note.length < 5) return alert('Write a short reason for the owner first (at least 5 characters).');
+        const path = kind === 'business' ? '/api/admin/businesses/review' : '/api/admin/fleet-owners/review';
+        const body = kind === 'business' ? { merchantId: id, decision, note } : { fleetOwnerId: id, decision, note };
+        if (await performAdminAction(path, body)) { setPartnerNotes({ ...partnerNotes, [id]: '' }); loadPartners(); }
+      };
+      const linkDriverToFleet = async (fleetOwnerId) => {
+        const draft = fleetLinkDraft[fleetOwnerId] || {};
+        if (!draft.driverId) return alert('Choose a driver to link.');
+        const body = { driverId: draft.driverId, fleetOwnerId };
+        if (draft.vehicleNumber && draft.vehicleNumber.trim()) body.vehicleNumber = draft.vehicleNumber.trim().toUpperCase();
+        if (await performAdminAction('/api/admin/fleet/assign-driver', body)) { setFleetLinkDraft({ ...fleetLinkDraft, [fleetOwnerId]: {} }); loadPartners(); refreshAdminData(); }
+      };
+      const unlinkDriverFromFleet = async (driverId) => {
+        if (!window.confirm('Remove this driver from the fleet? The driver keeps their account and can drive independently.')) return;
+        if (await performAdminAction('/api/admin/fleet/assign-driver', { driverId, fleetOwnerId: null })) { loadPartners(); refreshAdminData(); }
+      };
+      const partnerStatusBadge = (status) => {
+        const value = String(status || 'PENDING_REVIEW').toUpperCase();
+        const style = value === 'VERIFIED' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : value === 'REJECTED' ? 'bg-rose-500/15 text-rose-300 border-rose-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+        const label = value === 'VERIFIED' ? 'Approved' : value === 'REJECTED' ? 'Rejected' : 'In review';
+        return <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${style}`}>{label}</span>;
+      };
+      const matchesPartnerFilter = (status) => partnerFilter === 'ALL' || String(status || 'PENDING_REVIEW').toUpperCase() === partnerFilter;
+
       const [driverApplications, setDriverApplications] = useState([]);
       const [applicationNotes, setApplicationNotes] = useState({});
       const loadDriverApplications = async () => {
@@ -679,12 +723,13 @@
                 { id: 'ANALYTICS', icon: 'fa-chart-line', label: 'Executive Analytics' },
                 { id: 'DISPATCH', icon: 'fa-map-location-dot', label: 'Dispatch Control Tower' },
                 { id: 'ZONES', icon: 'fa-earth-asia', label: 'Operational Zones' },
-                { id: 'DRIVERS', icon: 'fa-id-card', label: 'Driver KYC & Fleet' },
+                { id: 'DRIVERS', icon: 'fa-id-card', label: 'Drivers & Applications' },
+                { id: 'PARTNERS', icon: 'fa-handshake', label: 'Businesses & Fleets' },
                 { id: 'DRIVER_TELEMETRY', icon: 'fa-tower-cell', label: 'Driver Live Telemetry & Shifts' },
                 { id: 'DRIVER_BATCHING', icon: 'fa-layer-group', label: 'Driver Batching & Waypoints' },
                 { id: 'CANCELLATIONS', icon: 'fa-video', label: 'Order Cancellations & Proof' },
-                { id: 'PAYOUTS', icon: 'fa-money-bill-transfer', label: 'Instant Driver UPI Payouts' },
-                { id: 'KYC_AUDIT', icon: 'fa-shield-halved', label: 'AI KYC Verification Audit' },
+                { id: 'PAYOUTS', icon: 'fa-money-bill-transfer', label: 'Driver Payout Requests' },
+                { id: 'KYC_AUDIT', icon: 'fa-shield-halved', label: 'KYC Document Review' },
                 { id: 'CUSTOMERS', icon: 'fa-users', label: 'Customer Wallets' },
                 { id: 'PRICING', icon: 'fa-sliders', label: 'Minute Fare Pricing' },
                 { id: 'ROLLOUTS', icon: 'fa-rocket', label: 'OTA & Feature Flags' },
@@ -709,7 +754,6 @@
 
               <div className="pt-6 border-t border-slate-800/80 px-3 text-[11px] text-slate-500 space-y-1">
                 <p><strong className="text-slate-400">Role:</strong> {adminUser.role}</p>
-                <p><strong className="text-slate-400">Node:</strong> HYD-AZ-01</p>
                 <p><strong className="text-slate-400">Active Drivers:</strong> {drivers.filter(d => d.status === 'ONLINE').length}/{drivers.length}</p>
               </div>
             </aside>
@@ -956,7 +1000,8 @@
                           <p className="text-slate-400">Vehicle: <span className="text-white font-medium">{d.vehicleName}</span></p>
                           <p className="text-slate-400">Number: <span className="text-cyan-400 font-mono font-bold">{d.vehicleNumber}</span></p>
                           <p className="text-slate-400">License: <span className="text-slate-300 font-mono">{d.licenseNumber}</span></p>
-                          <p className="text-slate-400">Rating: <span className="text-amber-400 font-bold">★ {d.rating}</span> ({d.totalTrips} trips)</p>
+                          <p className="text-slate-400">Rating: {d.rating ? <span className="text-amber-400 font-bold">★ {d.rating}</span> : <span className="text-slate-500">no ratings yet</span>} ({d.totalTrips || 0} trips)</p>
+                          <p className="text-slate-400">Fleet: <span className="text-slate-300">{d.fleetOwnerId ? ((partnerFleets.find(f => f.id === d.fleetOwnerId) || {}).companyName || 'Linked to a fleet') : 'Independent'}</span></p>
                         </div>
 
                         <div className="flex space-x-2 pt-1">
@@ -976,6 +1021,122 @@
                         </div>
                       </div>
                     ))}
+                  </div>
+                </div>
+              )}
+
+              {/* BUSINESSES & FLEETS: review, and drivers linked to fleets */}
+              {activeTab === 'PARTNERS' && hasPermission('PARTNERS') && (
+                <div className="space-y-6 max-w-6xl mx-auto" data-testid="partners-tab">
+                  <div className="flex flex-wrap gap-3 justify-between items-center bg-slate-900 p-5 rounded-3xl border border-slate-800">
+                    <div>
+                      <h2 className="text-xl font-bold text-white flex items-center"><i className="fa-solid fa-handshake text-cyan-400 mr-2.5"></i> Businesses & Fleets</h2>
+                      <p className="text-xs text-slate-400">New businesses (customer app) and fleets (driver app) can be used while in review. Rejecting blocks them and shows your reason to the owner.</p>
+                    </div>
+                    <div className="flex gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800 text-xs font-bold">
+                      {[['PENDING_REVIEW', 'In review'], ['VERIFIED', 'Approved'], ['REJECTED', 'Rejected'], ['ALL', 'All']].map(([value, label]) => (
+                        <button key={value} data-testid={`partner-filter-${value}`} onClick={() => setPartnerFilter(value)} className={`px-3 py-1.5 rounded-lg ${partnerFilter === value ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}>{label}</button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-bold text-white">Businesses <span className="text-slate-500 font-mono">({partnerBusinesses.filter(b => matchesPartnerFilter(b.verificationStatus)).length})</span></h3>
+                    {partnerBusinesses.filter(b => matchesPartnerFilter(b.verificationStatus)).length === 0 ? (
+                      <p className="text-xs text-slate-500 bg-slate-900 p-4 rounded-2xl border border-slate-800">No businesses in this list.</p>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {partnerBusinesses.filter(b => matchesPartnerFilter(b.verificationStatus)).map(b => (
+                          <div key={b.id} data-testid={`business-${b.id}`} className="bg-slate-900 p-4 rounded-2xl border border-slate-800 space-y-3 text-xs">
+                            <div className="flex justify-between items-start gap-2">
+                              <div>
+                                <h4 className="font-bold text-white text-sm">{b.businessName || 'Unnamed business'}</h4>
+                                <p className="text-slate-400">{b.contactName || '—'} • <span className="font-mono">{b.phone}</span></p>
+                              </div>
+                              {partnerStatusBadge(b.verificationStatus)}
+                            </div>
+                            <div className="space-y-1 text-slate-400 bg-slate-950 p-3 rounded-xl border border-slate-800">
+                              <p>Category: <span className="text-slate-300">{b.category || '—'}</span></p>
+                              <p>GSTIN: <span className="text-slate-300 font-mono">{b.gstin || 'Not given'}</span></p>
+                              <p>Address: <span className="text-slate-300">{b.address || 'Not given'}</span></p>
+                              <p>Orders so far: <span className="text-slate-300 font-mono">{b.orders}</span></p>
+                              <p>Registered: <span className="text-slate-300">{b.createdAt ? new Date(b.createdAt).toLocaleString() : '—'}</span></p>
+                              {b.reviewNote && <p>Note: <span className="text-slate-300">{b.reviewNote}</span></p>}
+                            </div>
+                            {canDecideBusiness && (
+                              <>
+                                <textarea data-testid={`business-note-${b.id}`} value={partnerNotes[b.id] || ''} onChange={(e) => setPartnerNotes({ ...partnerNotes, [b.id]: e.target.value })} maxLength={300} rows={2} placeholder="Reason (required to reject; shown to the owner)" className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-cyan-500" />
+                                <div className="flex gap-2">
+                                  {String(b.verificationStatus).toUpperCase() !== 'VERIFIED' && <button data-testid={`business-approve-${b.id}`} onClick={() => reviewPartner('business', b.id, 'APPROVE')} className="flex-1 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl">✓ Approve</button>}
+                                  {String(b.verificationStatus).toUpperCase() !== 'REJECTED' && <button data-testid={`business-reject-${b.id}`} onClick={() => reviewPartner('business', b.id, 'REJECT')} className="flex-1 py-2 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-bold rounded-xl">✕ Reject</button>}
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-bold text-white">Fleets <span className="text-slate-500 font-mono">({partnerFleets.filter(f => matchesPartnerFilter(f.verificationStatus)).length})</span></h3>
+                    {partnerFleets.filter(f => matchesPartnerFilter(f.verificationStatus)).length === 0 ? (
+                      <p className="text-xs text-slate-500 bg-slate-900 p-4 rounded-2xl border border-slate-800">No fleets in this list.</p>
+                    ) : (
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        {partnerFleets.filter(f => matchesPartnerFilter(f.verificationStatus)).map(f => {
+                          const linked = f.drivers || [];
+                          const unlinkedDrivers = drivers.filter(d => !d.fleetOwnerId);
+                          const draft = fleetLinkDraft[f.id] || {};
+                          const rejected = String(f.verificationStatus).toUpperCase() === 'REJECTED';
+                          return (
+                            <div key={f.id} data-testid={`fleet-${f.id}`} className="bg-slate-900 p-4 rounded-2xl border border-slate-800 space-y-3 text-xs">
+                              <div className="flex justify-between items-start gap-2">
+                                <div>
+                                  <h4 className="font-bold text-white text-sm">{f.companyName || 'Unnamed fleet'}</h4>
+                                  <p className="text-slate-400">{f.ownerName || '—'} • <span className="font-mono">{f.phone}</span>{f.driverUserId ? ' • also drives' : ''}</p>
+                                </div>
+                                {partnerStatusBadge(f.verificationStatus)}
+                              </div>
+                              <div className="space-y-1 text-slate-400 bg-slate-950 p-3 rounded-xl border border-slate-800">
+                                <p>City: <span className="text-slate-300">{f.city || '—'}</span></p>
+                                <p>Vehicles declared: <span className="text-slate-300 font-mono">{f.declaredFleetSize || '—'}</span> • Drivers linked: <span className="text-slate-300 font-mono">{linked.length}</span></p>
+                                <p>Registered: <span className="text-slate-300">{f.createdAt ? new Date(f.createdAt).toLocaleString() : '—'}</span></p>
+                                {f.reviewNote && <p>Note: <span className="text-slate-300">{f.reviewNote}</span></p>}
+                              </div>
+                              <div className="space-y-1.5">
+                                <p className="text-[10px] font-bold text-slate-500 uppercase">Linked drivers</p>
+                                {linked.length === 0 ? <p className="text-slate-500">None yet.</p> : linked.map(d => (
+                                  <div key={d.id} data-testid={`fleet-driver-${d.id}`} className="flex justify-between items-center bg-slate-950 px-3 py-2 rounded-xl border border-slate-800">
+                                    <span className="text-slate-200">{d.name} <span className="text-slate-500 font-mono">{d.vehicleNumber || 'no plate'}</span></span>
+                                    {canDecideFleet && <button data-testid={`fleet-unlink-${d.id}`} onClick={() => unlinkDriverFromFleet(d.id)} className="text-[10px] font-bold text-rose-300 hover:text-rose-200">Remove</button>}
+                                  </div>
+                                ))}
+                              </div>
+                              {canDecideFleet && !rejected && (
+                                <div className="flex flex-wrap gap-2 items-center">
+                                  <select data-testid={`fleet-link-driver-${f.id}`} value={draft.driverId || ''} onChange={(e) => setFleetLinkDraft({ ...fleetLinkDraft, [f.id]: { ...draft, driverId: e.target.value } })} className="flex-1 min-w-[10rem] bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
+                                    <option value="">Link a driver…</option>
+                                    {unlinkedDrivers.map(d => <option key={d.id} value={d.id}>{d.name} ({d.phone})</option>)}
+                                  </select>
+                                  <input data-testid={`fleet-link-plate-${f.id}`} value={draft.vehicleNumber || ''} onChange={(e) => setFleetLinkDraft({ ...fleetLinkDraft, [f.id]: { ...draft, vehicleNumber: e.target.value } })} maxLength={13} placeholder="Plate (optional)" className="w-32 bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white font-mono uppercase" />
+                                  <button data-testid={`fleet-link-${f.id}`} onClick={() => linkDriverToFleet(f.id)} className="px-3 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl">Link</button>
+                                </div>
+                              )}
+                              {canDecideFleet && (
+                                <>
+                                  <textarea data-testid={`fleet-note-${f.id}`} value={partnerNotes[f.id] || ''} onChange={(e) => setPartnerNotes({ ...partnerNotes, [f.id]: e.target.value })} maxLength={300} rows={2} placeholder="Reason (required to reject; shown to the owner)" className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-cyan-500" />
+                                  <div className="flex gap-2">
+                                    {String(f.verificationStatus).toUpperCase() !== 'VERIFIED' && <button data-testid={`fleet-approve-${f.id}`} onClick={() => reviewPartner('fleet', f.id, 'APPROVE')} className="flex-1 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl">✓ Approve</button>}
+                                    {!rejected && <button data-testid={`fleet-reject-${f.id}`} onClick={() => reviewPartner('fleet', f.id, 'REJECT')} className="flex-1 py-2 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-bold rounded-xl">✕ Reject</button>}
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

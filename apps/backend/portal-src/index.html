@@ -1553,7 +1553,9 @@
               </div>
               <p className="mt-1.5 text-[10px] text-slate-500" data-testid="profile-business-hint">
                 {businessProfile && businessProfile.available
-                  ? `Business: ${businessProfile.name || 'your business'}`
+                  ? (businessProfile.status === 'REJECTED'
+                    ? `Business not approved${businessProfile.reviewNote ? `: ${businessProfile.reviewNote}` : ''}`
+                    : `Business: ${businessProfile.name || 'your business'}${businessProfile.status === 'VERIFIED' ? '' : ' (in review)'}`)
                   : 'Ship for your business? Register it on this same number.'}
               </p>
               {profileSwitchError && <p className="mt-1 text-[10px] text-red-400" data-testid="profile-switch-error">{profileSwitchError}</p>}

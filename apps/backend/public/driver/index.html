@@ -1533,6 +1533,7 @@
               <h3 class="font-display font-black text-sm text-white">Register your fleet</h3>
               <p class="text-[11px] text-slate-400 mt-1">Own vehicles that other drivers run? Register your fleet on this same number. You can switch between Drive and My Fleet any time.</p>
             </div>
+            <div id="fleetSelfRegisterFields" class="space-y-3">
             <label class="block text-[10px] font-bold text-slate-300">Fleet or company name</label>
             <input id="fleetSelfRegCompany" type="text" maxlength="120" placeholder="e.g. Rao Transports" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white">
             <div class="grid grid-cols-2 gap-2">
@@ -1546,6 +1547,7 @@
               </div>
             </div>
             <button id="btnFleetSelfRegister" type="button" data-on="click" data-action="registerFleetFromDriver" class="w-full py-2.5 bg-cyan-500 text-slate-950 font-black rounded-xl text-xs">Register fleet</button>
+            </div>
             <p id="fleetAuthMessage" role="status" class="text-[11px] text-amber-300"></p>
           </div>
           <div id="fleetOwnerContent" class="hidden space-y-3.5">

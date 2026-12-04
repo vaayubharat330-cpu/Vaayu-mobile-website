@@ -113,6 +113,12 @@ function createGuards({ db, redisRateLimiter, authService, metricsService, logge
         return false;
       }
       req.authorizedMerchantId = userTenantId;
+      const merchantRecord = (db.getMerchants ? db.getMerchants(userTenantId) : [])[0];
+      if (merchantRecord && String(merchantRecord.verificationStatus || '').toUpperCase() === 'REJECTED') {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: { code: 'BUSINESS_NOT_APPROVED', message: `Your business was not approved${merchantRecord.reviewNote ? `: ${merchantRecord.reviewNote}` : '.'}` } }));
+        return false;
+      }
     } else {
       req.authorizedMerchantId = requestedMerchantId || null;
     }
@@ -127,6 +133,11 @@ function createGuards({ db, redisRateLimiter, authService, metricsService, logge
       if (!owner || (requestedOwnerId && requestedOwnerId !== owner.id && requestedOwnerId !== owner.userId)) {
         res.writeHead(403, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: false, error: { code: 'FORBIDDEN_FLEET_ACCESS', message: 'Fleet owner access denied.' } }));
+        return false;
+      }
+      if (String(owner.verificationStatus || '').toUpperCase() === 'REJECTED') {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: { code: 'FLEET_NOT_APPROVED', message: `Your fleet was not approved${owner.reviewNote ? `: ${owner.reviewNote}` : '.'}` } }));
         return false;
       }
       req.authorizedFleetOwner = owner;
