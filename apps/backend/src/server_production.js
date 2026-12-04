@@ -1014,6 +1014,15 @@ Promise.all([db.initPersistence(), redisReady]).then(() => server.listen(PORT, H
     scheduleTimer.unref();
     const initialSchedulePoll = setTimeout(runSchedules, 5_000);
     initialSchedulePoll.unref();
+    // Orders booked while no driver was free get matched once one comes online.
+    let retryRunning = false;
+    const retryTimer = setInterval(async () => {
+      if (retryRunning) return;
+      retryRunning = true;
+      try { await dispatchService.retryWaitingOrders(); } catch (error) { logger.error('dispatch_retry_poll_failed', error.message || 'Dispatch retry failed.'); }
+      finally { retryRunning = false; }
+    }, 10_000);
+    retryTimer.unref();
   })).catch((error) => {
     // pg reports connection failures as AggregateError, whose own message is empty.
     const causes = Array.isArray(error.errors) ? error.errors.map((e) => e.message).join('; ') : '';

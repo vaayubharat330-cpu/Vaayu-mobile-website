@@ -18,6 +18,20 @@ const { isHeldForSchedule } = require('./customerScheduleService');
  * This prevents delayed accept/decline/timeout messages from an old offer from
  * cancelling or replacing a newer offer after a rapid re-dispatch.
  */
+/** How long an unmatched order keeps being retried before it is left for the customer or an operator. */
+const WAITING_RETRY_WINDOW_MS = 30 * 60 * 1000;
+
+/** Orders searching for a driver, booked recently, not held for a later slot and without a live offer. */
+function ordersWaitingForDriver(trips, now = Date.now(), activeOffers = new Map()) {
+  return (trips || []).filter((t) => {
+    if (!t || t.status !== DELIVERY_STATES.SEARCHING_DRIVER) return false;
+    if (isHeldForSchedule(t)) return false;
+    if (activeOffers && activeOffers.has(t.id)) return false;
+    const created = new Date(t.createdAt || 0).getTime();
+    return Number.isFinite(created) && created > 0 && now - created <= WAITING_RETRY_WINDOW_MS;
+  });
+}
+
 class DispatchService {
   constructor() {
     this.activeOffers = new Map();
@@ -190,6 +204,24 @@ class DispatchService {
     }
 
     return candidates.sort((a, b) => b.totalScore - a.totalScore);
+  }
+
+  /**
+   * Orders still waiting for a driver get another try. Without this, a booking made while no driver was free
+   * stayed on "Finding driver" even after a driver came online, until an operator matched it by hand.
+   */
+  async retryWaitingOrders(now = Date.now()) {
+    const waiting = ordersWaitingForDriver(db.getTrips ? db.getTrips() : [], now, this.activeOffers);
+    let offered = 0;
+    for (const trip of waiting) {
+      try {
+        const result = await this.findAndOfferDriver(trip.id);
+        if (result && result.success) offered += 1;
+      } catch (error) {
+        logger.error('dispatch_retry_failed', `Retrying dispatch for ${trip.id} failed: ${error.message}`, { orderId: trip.id, service: 'dispatch' });
+      }
+    }
+    return { checked: waiting.length, offered };
   }
 
   async findAndOfferDriver(orderId) {
@@ -373,4 +405,4 @@ class DispatchService {
 
 const dispatchService = new DispatchService();
 
-module.exports = { DispatchService, dispatchService };
+module.exports = { DispatchService, dispatchService, ordersWaitingForDriver, WAITING_RETRY_WINDOW_MS };
