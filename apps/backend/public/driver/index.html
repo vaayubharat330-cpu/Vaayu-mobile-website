@@ -496,7 +496,7 @@
 
               <div class="space-y-1">
                 <label class="text-[11px] font-bold text-slate-300 block font-mono">Company / Fleet Name</label>
-                <input id="fleetRegCompanyName" type="text" placeholder="e.g. Royal Logistics Hub" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none placeholder-slate-600" />
+                <input id="fleetRegCompanyName" type="text" placeholder="e.g. Rao Transports" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none placeholder-slate-600" />
               </div>
 
               <div class="space-y-1">
@@ -525,10 +525,15 @@
                 </div>
               </div>
 
+              <div id="fleetRegOtpRow" class="hidden space-y-1">
+                <label class="text-[11px] font-bold text-slate-300 block font-mono">OTP sent to your number</label>
+                <input id="fleetRegOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit OTP" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2.5 text-sm text-white font-mono tracking-widest">
+              </div>
+
               <p id="fleetRegError" class="text-xs text-rose-400 min-h-[1rem]"></p>
 
               <button id="btnSubmitFleetRegister" type="button" class="w-full py-3.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-display font-black text-sm uppercase tracking-wider rounded-xl shadow-xl shadow-cyan-500/20 cursor-pointer flex items-center justify-center gap-2 transition active:scale-95">
-                <span>SUBMIT FLEET REGISTRATION</span>
+                <span id="fleetRegSubmitLabel">SEND OTP TO REGISTER</span>
                 <span>🚛</span>
               </button>
 
@@ -624,7 +629,7 @@
           </button>
           <button id="webNavBtnFleet" data-on="click" data-action="switchTab" data-args='["fleet"]' class="nav-tab px-4 py-2 rounded-xl font-bold flex items-center gap-2 transition text-slate-400 hover:text-white cursor-pointer">
             <span>🚛</span>
-            <span>Fleet Hub</span>
+            <span>My Fleet</span>
           </button>
           <button id="webNavBtnProfile" data-on="click" data-action="switchTab" data-args='["profile"]' class="nav-tab px-4 py-2 rounded-xl font-bold flex items-center gap-2 transition text-slate-400 hover:text-white cursor-pointer">
             <span>⚙️</span>
@@ -1525,30 +1530,27 @@
         <section id="sectionFleet" class="hidden space-y-3.5 p-3.5">
           <div id="fleetOwnerAuthCard" class="bg-slate-900 border border-cyan-500/30 rounded-3xl p-4 space-y-3">
             <div>
-              <h3 class="font-display font-black text-sm text-white">Fleet owner access</h3>
-              <p class="text-[11px] text-slate-400 mt-1">Sign in with the phone number registered to your fleet. Your roster and assignments stay scoped to your account.</p>
+              <h3 class="font-display font-black text-sm text-white">Register your fleet</h3>
+              <p class="text-[11px] text-slate-400 mt-1">Own vehicles that other drivers run? Register your fleet on this same number. You can switch between Drive and My Fleet any time.</p>
             </div>
-            <label class="block text-[10px] font-bold text-slate-300">Fleet owner mobile number</label>
-            <div class="flex gap-2">
-              <input id="fleetOwnerPhone" inputmode="tel" autocomplete="tel" maxlength="14" placeholder="10-digit mobile number" class="min-w-0 flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white" />
-              <button id="btnFleetSendOtp" type="button" data-on="click" data-action="sendFleetOwnerOtp" class="px-3 py-2 bg-cyan-500 text-slate-950 font-black rounded-xl text-xs">Send OTP</button>
-            </div>
-            <div id="fleetOtpStep" class="hidden flex-col gap-2">
-              <div class="flex justify-between items-center">
-                <span class="text-[10px] text-slate-400 font-bold uppercase">Fleet Owner OTP</span>
-                <a href="/otp-console.html" target="_blank" class="text-[10px] text-cyan-400 font-bold hover:underline">📡 OTP Console</a>
+            <label class="block text-[10px] font-bold text-slate-300">Fleet or company name</label>
+            <input id="fleetSelfRegCompany" type="text" maxlength="120" placeholder="e.g. Rao Transports" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-300 mb-1">Vehicles you own</label>
+                <input id="fleetSelfRegSize" type="number" min="1" max="500" placeholder="e.g. 3" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white">
               </div>
-              <div class="flex gap-2">
-                <input id="fleetOwnerOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter OTP" class="min-w-0 flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white font-mono tracking-widest text-center" />
-                <button id="btnFleetVerifyOtp" type="button" data-on="click" data-action="verifyFleetOwnerOtp" class="px-3 py-2 bg-emerald-400 text-slate-950 font-black rounded-xl text-xs">Verify</button>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-300 mb-1">City</label>
+                <input id="fleetSelfRegCity" type="text" value="Hyderabad" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white">
               </div>
             </div>
+            <button id="btnFleetSelfRegister" type="button" data-on="click" data-action="registerFleetFromDriver" class="w-full py-2.5 bg-cyan-500 text-slate-950 font-black rounded-xl text-xs">Register fleet</button>
             <p id="fleetAuthMessage" role="status" class="text-[11px] text-amber-300"></p>
           </div>
           <div id="fleetOwnerContent" class="hidden space-y-3.5">
           <div class="flex justify-end gap-2">
             <button type="button" data-on="click" data-action="refreshFleetOwnerData" class="px-3 py-1.5 bg-slate-800 text-slate-200 rounded-lg text-[10px] font-bold">↻ Refresh fleet</button>
-            <button type="button" data-on="click" data-action="logoutFleetOwner" class="px-3 py-1.5 bg-slate-800 text-slate-200 rounded-lg text-[10px] font-bold">Sign out fleet</button>
           </div>
           <!-- Fleet Owner Overview Card -->
           <div class="bg-gradient-to-br from-slate-900 via-slate-850 to-slate-900 border border-cyan-500/40 rounded-3xl p-4 shadow-2xl space-y-3">
@@ -1558,13 +1560,11 @@
                   🚛
                 </div>
                 <div>
-                  <h3 class="font-display font-black text-sm text-white leading-tight">VAAYU Fleet Cockpit</h3>
-                  <p id="fleetCompanyNameDisplay" class="text-[11px] text-cyan-400 font-bold mt-0.5">Royal Logistics Fleet • 5 Trucks</p>
+                  <h3 class="font-display font-black text-sm text-white leading-tight">My Fleet</h3>
+                  <p id="fleetCompanyNameDisplay" class="text-[11px] text-cyan-400 font-bold mt-0.5">—</p>
                 </div>
               </div>
-              <span class="px-2.5 py-1 bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded-xl text-[10px] font-mono font-bold uppercase">
-                2-in-1 Mode
-              </span>
+              <span id="fleetVerificationBadge" class="px-2.5 py-1 bg-amber-500/15 text-amber-300 border border-amber-500/30 rounded-xl text-[10px] font-bold">In review</span>
             </div>
 
             <!-- Fleet Metrics Bar -->
@@ -1572,17 +1572,17 @@
               <div class="bg-slate-950/80 p-3 rounded-2xl border border-slate-800 space-y-1">
                 <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">FLEET VEHICLES</span>
                 <span id="fleetTotalVehicles" class="text-lg font-black text-white font-mono">—</span>
-                <span class="text-[9px] text-slate-400 block">Registered to this owner</span>
+                <span id="fleetVehiclesCaption" class="text-[9px] text-slate-400 block">Linked to this fleet</span>
               </div>
               <div class="bg-slate-950/80 p-3 rounded-2xl border border-slate-800 space-y-1">
-                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">TODAY'S FLEET REVENUE</span>
+                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">TODAY'S DRIVER EARNINGS</span>
                 <span id="fleetTotalEarnings" class="text-lg font-black text-cyan-400 font-mono">₹0</span>
-                <span class="text-[9px] text-emerald-400 block font-medium">● Across 3 active trucks</span>
+                <span class="text-[9px] text-slate-400 block font-medium">From linked drivers</span>
               </div>
               <div class="bg-slate-950/80 p-3 rounded-2xl border border-slate-800 space-y-1">
                 <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">DRIVERS ON DUTY</span>
                 <span id="fleetActiveDriversCount" class="text-lg font-black text-emerald-400 font-mono">—</span>
-                <span class="text-[9px] text-slate-400 block font-medium">GPS Live Sync</span>
+                <span class="text-[9px] text-slate-400 block font-medium">Online now / linked</span>
               </div>
               <div class="bg-slate-950/80 p-3 rounded-2xl border border-slate-800 space-y-1">
                 <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">TRIPS COMPLETED</span>
@@ -1593,11 +1593,9 @@
 
             <!-- Quick Action Toolbar -->
             <div class="flex gap-2 text-xs pt-1">
-              <button data-on="click" data-action="showAddDriverModal" class="flex-1 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black rounded-xl text-xs transition shadow-lg flex items-center justify-center gap-1.5 cursor-pointer">
-                <span>➕ Add Fleet Driver</span>
-              </button>
-              <button data-on="click" data-action="switchTab" data-args='["main"]' class="py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs transition border border-slate-700 flex items-center gap-1 cursor-pointer">
-                <span>🚚 Solo Drive</span>
+              <p class="flex-1 text-[10px] text-slate-400 self-center">Drivers are linked to your fleet by the VAAYU team.</p>
+              <button id="fleetBackToDrive" data-on="click" data-action="switchTab" data-args='["main"]' class="py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs transition border border-slate-700 flex items-center gap-1 cursor-pointer">
+                <span>🚚 Drive</span>
               </button>
             </div>
           </div>
@@ -1608,7 +1606,7 @@
               <h4 class="font-display font-bold text-xs text-white uppercase tracking-wider flex items-center gap-1.5">
                 <span>👨‍✈️</span> Fleet Drivers & Truck Assignments
               </h4>
-              <span id="fleetRosterBadge" class="text-[10px] font-mono text-cyan-400 font-bold">3 Assigned</span>
+              <span id="fleetRosterBadge" class="text-[10px] font-mono text-cyan-400 font-bold">—</span>
             </div>
 
             <!-- Fleet Drivers Dynamic List -->

@@ -19,8 +19,6 @@ Object.defineProperty(window, 'vaayuFleetToken', {
   set: (val) => { vaayuFleetToken = val; try { sessionStorage.setItem('vaayu_fleet_token', val); } catch (_) {} },
   configurable: true
 });
-let fleetOtpPhone = '';
-let fleetOtpCode = '';
 let fleetOwnerProfile = null;
 let fleetDrivers = [];
 let demoDriverOtp = null;
@@ -740,26 +738,52 @@ function initDriverRegistration() {
 
   // Fleet Owner Registration Handler
   const btnSubmitFleet = document.getElementById('btnSubmitFleetRegister');
-  if (btnSubmitFleet) btnSubmitFleet.addEventListener('click', () => {
+  let fleetRegChallengePhone = '';
+  if (btnSubmitFleet) btnSubmitFleet.addEventListener('click', async () => {
     const err = field('fleetRegError');
     const comp = field('fleetRegCompanyName').value.trim();
     const contact = field('fleetRegContactName').value.trim();
     const phone = cleanPhone(field('fleetRegPhone').value);
-    const size = parseInt(field('fleetRegSize').value || '1', 10);
+    const size = parseInt(field('fleetRegSize').value || '', 10);
     const city = field('fleetRegCity').value.trim() || 'Hyderabad';
+    const otpRow = document.getElementById('fleetRegOtpRow');
+    const label = document.getElementById('fleetRegSubmitLabel');
 
     if (comp.length < 2) return (err.textContent = 'Enter your fleet or company name.');
     if (contact.length < 2) return (err.textContent = 'Enter contact person name.');
     if (phone.length !== 10) return (err.textContent = 'Enter a valid 10-digit mobile number.');
-    if (isNaN(size) || size < 1) return (err.textContent = 'Enter fleet size.');
+    if (isNaN(size) || size < 1 || size > 500) return (err.textContent = 'Enter how many vehicles your fleet has (1 to 500).');
 
     err.textContent = '';
     btnSubmitFleet.disabled = true;
-    setTimeout(() => {
+    try {
+      if (!fleetRegChallengePhone || fleetRegChallengePhone !== phone) {
+        const response = await nativeDriverFetch('/api/auth/send-otp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone, appType: 'FLEET_OWNER', isSignUp: true, name: contact }) });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.success) throw new Error(result.error?.message || result.error || 'Could not send OTP.');
+        fleetRegChallengePhone = phone;
+        if (otpRow) otpRow.classList.remove('hidden');
+        if (label) label.textContent = 'VERIFY & REGISTER FLEET';
+        document.getElementById('fleetRegOtp')?.focus();
+        return;
+      }
+      const otp = (document.getElementById('fleetRegOtp')?.value || '').trim();
+      if (otp.length < 4) throw new Error('Enter the OTP sent to your number.');
+      const response = await nativeDriverFetch('/api/auth/verify-otp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone, otp, appType: 'FLEET_OWNER', isSignUp: true, name: contact, companyName: comp, fleetSize: size, city }) });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success) throw new Error(result.error?.message || result.error || 'Could not register the fleet.');
+      if (result.user?.role === 'FLEET_OWNER') {
+        enterFleetOnlySession(result);
+        showToast('Fleet registered', `${comp} is in review by the VAAYU team.`, '🚛');
+      } else {
+        // This number already drives with VAAYU: sign in as a driver and register the fleet from My Fleet.
+        throw new Error('This number already has a VAAYU account. Sign in, then open My Fleet to register your fleet.');
+      }
+    } catch (error) {
+      err.textContent = error.message || 'Could not register the fleet.';
+    } finally {
       btnSubmitFleet.disabled = false;
-      showToast('Fleet Registered! 🚛', `${comp} onboarding request received. Our fleet manager will contact you.`, '✅');
-      showStep('SIGNIN');
-    }, 600);
+    }
   });
 }
 
@@ -1313,7 +1337,7 @@ window.verifyDriverOtp = verifyDriverOtp;
 function updateLoginScreenVisibility() {
   const loginScreen = document.getElementById('loginPageScreen');
   const cockpitScreen = document.getElementById('cockpitScreen');
-  if (state.isLoggedIn || fleetEntryMode || Boolean(vaayuFleetToken)) {
+  if (state.isLoggedIn || Boolean(vaayuFleetToken)) {
     if (loginScreen) loginScreen.classList.add('hidden');
     if (cockpitScreen) cockpitScreen.classList.remove('hidden');
     if (state.permissions?.overlay && state.floatingOverlayEnabled) {
@@ -1382,6 +1406,7 @@ function performLogin(profile) {
     startDriverOfferPolling();
     startDriverGeolocation();
     initSocketConnection();
+    loadDriverAppProfiles();
   }
 }
 window.performLogin = performLogin;
@@ -1395,6 +1420,9 @@ function performLogout() {
   browserGeoWatchId = null;
   if (driverOfferPollInterval) clearInterval(driverOfferPollInterval);
   try { sessionStorage.removeItem('vaayu_driver_token'); } catch (_) {}
+  vaayuFleetToken = null;
+  try { sessionStorage.removeItem('vaayu_fleet_token'); sessionStorage.removeItem('vaayu_fleet_only'); } catch (_) {}
+  applyFleetOnlyLayout(false);
   state.isLoggedIn = false;
   state.status = 'OFFLINE';
   try {
@@ -1406,6 +1434,67 @@ function performLogout() {
   updateLoginScreenVisibility();
   syncUI();
 }
+
+// ---- One driver app: Drive and My Fleet on the same phone number ----
+function isFleetOnly() {
+  try { return sessionStorage.getItem('vaayu_fleet_only') === 'true' && Boolean(vaayuFleetToken); } catch (_) { return false; }
+}
+
+// A fleet owner who does not drive sees only My Fleet: no duty switch and no driving tabs.
+function applyFleetOnlyLayout(on) {
+  ['webNavBtnMain', 'webNavBtnPocket', 'dutyToggleBtn', 'fleetBackToDrive'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('hidden', on);
+  });
+  document.body.classList.toggle('fleet-only', on);
+  updateRoleSwitcherLabel();
+}
+
+function updateRoleSwitcherLabel() {
+  const button = document.getElementById('btnRoleSwitcher');
+  const label = document.getElementById('roleSwitcherLabel');
+  if (!label) return;
+  if (isFleetOnly()) { label.textContent = '🏢 My Fleet'; if (button) button.disabled = true; return; }
+  if (button) button.disabled = false;
+  label.textContent = state.activeTab === 'fleet' ? '🚚 Back to Drive' : '🏢 My Fleet';
+}
+
+// Show the My Fleet tab once a fleet exists on this number; drivers without one reach registration from the switch.
+function updateFleetSwitchAvailability(hasFleet) {
+  const tab = document.getElementById('webNavBtnFleet');
+  if (tab) tab.classList.toggle('hidden', !hasFleet && !isFleetOnly());
+  updateRoleSwitcherLabel();
+}
+
+async function loadDriverAppProfiles() {
+  const auth = vaayuDriverToken || vaayuFleetToken;
+  if (!auth) return;
+  try {
+    const response = await nativeDriverFetch('/api/auth/profiles', { headers: { Authorization: `Bearer ${auth}` } });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) return;
+    const fleet = (result.profiles || []).find(p => p.profile === 'FLEET');
+    updateFleetSwitchAvailability(Boolean(fleet && fleet.available));
+  } catch (_) {}
+}
+window.loadDriverAppProfiles = loadDriverAppProfiles;
+
+function enterFleetOnlySession(result) {
+  vaayuFleetToken = result.token;
+  try {
+    sessionStorage.setItem('vaayu_fleet_token', result.token);
+    sessionStorage.setItem('vaayu_fleet_only', 'true');
+  } catch (_) {}
+  closeAuthBottomSheet();
+  state.isLoggedIn = false;
+  state.status = 'OFFLINE';
+  saveState();
+  updateLoginScreenVisibility();
+  applyFleetOnlyLayout(true);
+  updateFleetSwitchAvailability(true);
+  if (typeof window.switchTab === 'function') window.switchTab('fleet');
+}
+window.enterFleetOnlySession = enterFleetOnlySession;
 
 function saveState() {
   try {
@@ -6033,14 +6122,21 @@ function initApplication() {
   try {
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('mode') === 'fleet' || urlParams.get('tab') === 'fleet') {
-      setTimeout(() => {
-        state.partnerMode = 'FLEET_OWNER';
-        const label = document.getElementById('roleSwitcherLabel');
-        if (label) label.textContent = '🏢 Fleet Owner';
-        if (typeof switchTab === 'function') switchTab('fleet');
-      }, 150);
+      setTimeout(() => { if (typeof switchTab === 'function' && (vaayuDriverToken || vaayuFleetToken)) switchTab('fleet'); }, 150);
     }
   } catch(e) {}
+
+  // Restore Drive / My Fleet after a reload.
+  try {
+    if (isFleetOnly()) {
+      applyFleetOnlyLayout(true);
+      updateFleetSwitchAvailability(true);
+      setTimeout(() => { if (typeof switchTab === 'function') switchTab('fleet'); }, 0);
+    } else {
+      updateFleetSwitchAvailability(false);
+      if (vaayuDriverToken) loadDriverAppProfiles();
+    }
+  } catch (e) {}
 
   // Navigation Tabs
   const navMain = document.getElementById('navBtnMain');
@@ -6063,13 +6159,15 @@ function initApplication() {
     if (!container) return;
     const fleet = state.fleetOwnerProfile;
     if (!vaayuFleetToken || !fleet) {
-      container.innerHTML = '<p class="p-3 text-slate-400">Sign in as a fleet owner to load your live roster.</p>';
+      container.innerHTML = '';
       return;
     }
     const activeDrivers = Array.isArray(fleetDrivers) ? fleetDrivers : [];
 
     const companyEl = document.getElementById('fleetCompanyNameDisplay');
-    if (companyEl) companyEl.textContent = `${fleet.companyName || 'Fleet'} • ${fleet.totalVehicles || 0} Trucks`;
+    if (companyEl) companyEl.textContent = fleet.companyName || 'My fleet';
+    const badgeEl = document.getElementById('fleetVerificationBadge');
+    if (badgeEl) badgeEl.textContent = String(fleet.verificationStatus || '').toUpperCase() === 'VERIFIED' ? 'Verified' : 'In review';
 
     const earningsEl = document.getElementById('fleetTotalEarnings');
     if (earningsEl) earningsEl.textContent = `₹${activeDrivers.reduce((sum, d) => sum + (Number(d.todayEarnings) || 0), 0).toLocaleString('en-IN')}`;
@@ -6081,7 +6179,7 @@ function initApplication() {
     }
 
     const rosterBadgeEl = document.getElementById('fleetRosterBadge');
-    if (rosterBadgeEl) rosterBadgeEl.textContent = `${activeDrivers.length} Fleet drivers`;
+    if (rosterBadgeEl) rosterBadgeEl.textContent = `${activeDrivers.length} linked`;
     const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
     container.innerHTML = activeDrivers.length ? activeDrivers.map(d => `
       <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800 space-y-2">
@@ -6117,13 +6215,24 @@ function initApplication() {
           </label>
         </div>
       </div>
-    `).join('') : '<p class="p-3 text-slate-400">No drivers are currently assigned to this fleet.</p>';
+    `).join('') : '<p class="p-3 text-slate-400">No drivers are linked to this fleet yet. The VAAYU team links drivers to your fleet.</p>';
   }
 
   async function refreshFleetOwnerData() {
     const message = document.getElementById('fleetAuthMessage');
     const content = document.getElementById('fleetOwnerContent');
     const authCard = document.getElementById('fleetOwnerAuthCard');
+    if (!vaayuFleetToken && vaayuDriverToken) {
+      // Same phone number, same app: open the fleet profile without a second OTP.
+      try {
+        const response = await nativeDriverFetch('/api/auth/switch-profile', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${vaayuDriverToken}` }, body: JSON.stringify({ profile: 'FLEET' }) });
+        const result = await response.json().catch(() => ({}));
+        if (response.ok && result.success) {
+          vaayuFleetToken = result.token;
+          try { sessionStorage.setItem('vaayu_fleet_token', result.token); } catch (_) {}
+        }
+      } catch (_) {}
+    }
     if (!vaayuFleetToken) { if (content) content.classList.add('hidden'); if (authCard) authCard.classList.remove('hidden'); renderFleetRoster(); return; }
     try {
       const fleetHeaders = { 'Authorization': `Bearer ${vaayuFleetToken}` };
@@ -6143,7 +6252,9 @@ function initApplication() {
       if (authCard) authCard.classList.add('hidden');
       const summary = summaryData.summary || {};
       const totalVehicles = document.getElementById('fleetTotalVehicles');
-      if (totalVehicles) totalVehicles.textContent = String(summary.totalVehicles ?? fleetOwnerProfile.totalVehicles ?? 0);
+      if (totalVehicles) totalVehicles.textContent = String(summary.totalVehicles ?? 0);
+      const vehiclesCaption = document.getElementById('fleetVehiclesCaption');
+      if (vehiclesCaption) vehiclesCaption.textContent = summary.declaredFleetSize ? `Linked to this fleet • you declared ${summary.declaredFleetSize}` : 'Linked to this fleet';
       const totalTrips = document.getElementById('fleetTripsToday');
       if (totalTrips) totalTrips.textContent = String(summary.totalTrips ?? 0);
       const city = document.getElementById('fleetCityDisplay');
@@ -6157,63 +6268,49 @@ function initApplication() {
     }
   }
 
-  async function sendFleetOwnerOtp() {
-    const phoneInput = document.getElementById('fleetOwnerPhone');
+  async function registerFleetFromDriver() {
     const message = document.getElementById('fleetAuthMessage');
-    fleetOtpPhone = (phoneInput?.value || '').trim();
+    const button = document.getElementById('btnFleetSelfRegister');
+    const companyName = (document.getElementById('fleetSelfRegCompany')?.value || '').trim();
+    const fleetSize = parseInt(document.getElementById('fleetSelfRegSize')?.value || '', 10);
+    const city = (document.getElementById('fleetSelfRegCity')?.value || '').trim();
+    if (!vaayuDriverToken) { if (message) message.textContent = 'Sign in first.'; return; }
+    if (button) button.disabled = true;
     try {
-      const response = await nativeDriverFetch('/api/auth/send-otp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: fleetOtpPhone, appType: 'FLEET_OWNER' }) });
-      const result = await response.json();
-      if (!response.ok || !result.success) throw new Error(result.error?.message || result.error || 'Could not send OTP.');
-      fleetOtpCode = '';
-      document.getElementById('fleetOtpStep')?.classList.remove('hidden');
-      document.getElementById('fleetOtpStep')?.classList.add('flex');
-      if (message) message.textContent = `OTP sent to ${result.phone || fleetOtpPhone}. Enter the code from your SMS.`;
-    } catch (error) { if (message) message.textContent = error.message || 'Could not send OTP.'; }
-  }
-
-  async function verifyFleetOwnerOtp() {
-    const message = document.getElementById('fleetAuthMessage');
-    const otp = document.getElementById('fleetOwnerOtp')?.value || '';
-    try {
-      const response = await nativeDriverFetch('/api/auth/verify-otp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: fleetOtpPhone, otp, appType: 'FLEET_OWNER' }) });
-      const result = await response.json();
-      if (!response.ok || !result.success) throw new Error(result.error?.message || result.error || 'Verification failed.');
-      if (result.user?.role !== 'FLEET_OWNER') throw new Error('This phone number is not registered as a fleet owner.');
+      const response = await nativeDriverFetch('/api/auth/register-fleet', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${vaayuDriverToken}` }, body: JSON.stringify({ companyName, fleetSize, city }) });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success) throw new Error(result.error || 'Could not register the fleet.');
       vaayuFleetToken = result.token;
-      sessionStorage.setItem('vaayu_fleet_token', result.token);
+      try { sessionStorage.setItem('vaayu_fleet_token', result.token); } catch (_) {}
+      if (message) message.textContent = '';
+      updateFleetSwitchAvailability(true);
+      showToast('Fleet registered', `${result.fleetOwner.companyName} is in review by the VAAYU team.`, '🚛');
       await refreshFleetOwnerData();
-    } catch (error) { if (message) message.textContent = error.message || 'Verification failed.'; }
+    } catch (error) {
+      if (message) message.textContent = error.message || 'Could not register the fleet.';
+    } finally {
+      if (button) button.disabled = false;
+    }
   }
 
-  function logoutFleetOwner(showMessage = true) {
+  function logoutFleetOwner() {
     vaayuFleetToken = null;
     fleetOwnerProfile = null;
     fleetDrivers = [];
     try { sessionStorage.removeItem('vaayu_fleet_token'); } catch (_) {}
     document.getElementById('fleetOwnerContent')?.classList.add('hidden');
-    document.getElementById('fleetOwnerAuthCard')?.classList.remove('hidden');
-    if (showMessage) {
-      const message = document.getElementById('fleetAuthMessage');
-      if (message) message.textContent = 'Fleet owner signed out.';
-    }
     renderFleetRoster();
   }
 
+  // Drive / My Fleet: two profiles of one driver app on the same phone number.
   function togglePartnerMode() {
-    if (state.partnerMode === 'SOLO_DRIVER') {
-      state.partnerMode = 'FLEET_OWNER';
-      const label = document.getElementById('roleSwitcherLabel');
-      if (label) label.textContent = '🏢 Fleet Owner';
-      showToast('🏢 Switched to 2-in-1 Fleet Owner Mode', 'success');
-      switchTab('fleet');
-    } else {
-      state.partnerMode = 'SOLO_DRIVER';
-      const label = document.getElementById('roleSwitcherLabel');
-      if (label) label.textContent = '🚚 Solo Captain';
-      showToast('🚚 Switched to Solo Driver Duty', 'info');
+    if (state.activeTab === 'fleet') {
+      if (isFleetOnly()) return;
       switchTab('main');
+    } else {
+      switchTab('fleet');
     }
+    updateRoleSwitcherLabel();
   }
 
   async function reassignFleetVehicle(driverId, vehicleId) {
@@ -6305,6 +6402,7 @@ function initApplication() {
       refreshFleetOwnerData();
       renderFleetRoster();
     }
+    updateRoleSwitcherLabel();
     saveState();
   }
 
@@ -7085,6 +7183,11 @@ function initApplication() {
         });
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.error || 'OTP verification failed.');
+        if (result.user?.role === 'FLEET_OWNER') {
+          enterFleetOnlySession(result);
+          showToast('Signed in', `Welcome, ${result.user.name || 'fleet owner'}!`, '🚛');
+          return;
+        }
         if (result.user?.role !== 'DRIVER') {
           const statusRes = await nativeDriverFetch(`/api/driver/application-status?phone=${encodeURIComponent(targetProfile.phone)}`);
           const statusData = await statusRes.json().catch(() => ({}));
@@ -7237,10 +7340,8 @@ function initApplication() {
   // Expose 2-in-1 Fleet Owner functions on window
   window.togglePartnerMode = togglePartnerMode;
   window.reassignFleetVehicle = reassignFleetVehicle;
-  window.showAddDriverModal = showAddDriverModal;
+  window.registerFleetFromDriver = registerFleetFromDriver;
   window.renderFleetRoster = renderFleetRoster;
-  window.sendFleetOwnerOtp = sendFleetOwnerOtp;
-  window.verifyFleetOwnerOtp = verifyFleetOwnerOtp;
   window.refreshFleetOwnerData = refreshFleetOwnerData;
   window.logoutFleetOwner = logoutFleetOwner;
 

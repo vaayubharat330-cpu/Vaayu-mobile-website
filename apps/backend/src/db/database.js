@@ -1818,6 +1818,30 @@ module.exports = {
     return db.fleet_owners || [];
   },
 
+  // A fleet owner is registered on a verified phone number. Fleet size is what the owner declared; the vehicles
+  // and drivers shown in the app come from the drivers actually linked to the fleet.
+  createFleetOwner: (data) => {
+    const db = readDb();
+    if (!db.fleet_owners) db.fleet_owners = [];
+    const id = `FLT_${crypto.randomUUID()}`;
+    const owner = {
+      id,
+      userId: id,
+      companyName: String(data.companyName || '').trim().slice(0, 120),
+      ownerName: String(data.ownerName || '').trim().slice(0, 80) || null,
+      phone: data.phone,
+      city: String(data.city || 'Hyderabad').trim().slice(0, 60),
+      declaredFleetSize: Number.isInteger(data.fleetSize) && data.fleetSize > 0 ? data.fleetSize : null,
+      driverUserId: data.driverUserId || null,
+      verificationStatus: 'PENDING_REVIEW',
+      status: 'ACTIVE',
+      createdAt: new Date().toISOString()
+    };
+    db.fleet_owners.push(owner);
+    writeDb(db);
+    return owner;
+  },
+
   assignDriverToVehicle: (ownerId, driverId, vehicleId) => {
     const db = readDb();
     const driver = (db.driver_profiles || []).find(d => d.id === driverId || d.userId === driverId);

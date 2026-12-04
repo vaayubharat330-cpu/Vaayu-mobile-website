@@ -18,7 +18,10 @@ function createFleetVendorRoutes({ db, parseJsonBody, validateFields }) {
       if (!owner) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Fleet owner not found.' })); return true; }
       const drivers = (db.getDrivers ? db.getDrivers() : []).filter(driver => driver.fleetOwnerId === owner.id);
       const summary = {
-        totalVehicles: Number(owner.totalVehicles) || 0,
+        // Vehicles actually on the road for this fleet: distinct plates of its linked drivers.
+        totalVehicles: new Set(drivers.map(driver => driver.vehicleNumber).filter(Boolean)).size,
+        declaredFleetSize: owner.declaredFleetSize || null,
+        verificationStatus: owner.verificationStatus || null,
         totalDrivers: drivers.length,
         onlineDrivers: drivers.filter(driver => driver.status === 'ONLINE').length,
         earningsToday: drivers.reduce((sum, driver) => sum + (Number(driver.todayEarnings) || 0), 0),

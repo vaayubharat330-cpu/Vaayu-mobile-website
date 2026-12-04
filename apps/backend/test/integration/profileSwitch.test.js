@@ -100,3 +100,75 @@ test('Driver app: driver profile, and fleet profile only when registered', async
   assert.equal(back.status, 200, JSON.stringify(back.data));
   assert.equal(back.data.driverProfileId, d.id);
 });
+
+test('Driver app: a driver registers a fleet and switches between Drive and My Fleet', async () => {
+  const suffix = String(Math.floor(10000 + Math.random() * 90000));
+  const admin = token({ id: 'adm_profiles3', name: 'Profiles Admin', phone: '9999988886', role: 'ADMIN' });
+  const created = await request('POST', '/api/admin/drivers/create', admin, { name: 'Owner Driver', phone: '91333' + suffix, vehicleId: 'v_3w', city: 'Hyderabad' });
+  assert.equal(created.status, 201, JSON.stringify(created.data));
+  const d = created.data.driver;
+  const driverToken = token({ id: d.userId, name: d.name, phone: d.phone, role: 'DRIVER' });
+
+  assert.equal((await request('POST', '/api/auth/register-fleet', driverToken, { companyName: 'X', fleetSize: 3 })).status, 400);
+  assert.equal((await request('POST', '/api/auth/register-fleet', driverToken, { companyName: 'Rao Transports', fleetSize: 0 })).status, 400);
+  const customerToken = token({ id: 'usr_c_' + suffix, role: 'CUSTOMER', phone: '+91 91333' + suffix });
+  assert.equal((await request('POST', '/api/auth/register-fleet', customerToken, { companyName: 'Rao Transports', fleetSize: 3 })).status, 401, 'only from the driver app');
+
+  const reg = await request('POST', '/api/auth/register-fleet', driverToken, { companyName: `Rao Transports ${suffix}`, fleetSize: 3 });
+  assert.equal(reg.status, 201, JSON.stringify(reg.data));
+  assert.equal(decode(reg.data.token).role, 'FLEET_OWNER');
+  assert.equal(reg.data.fleetOwner.verificationStatus, 'PENDING_REVIEW');
+  assert.equal((await request('POST', '/api/auth/register-fleet', driverToken, { companyName: 'Again', fleetSize: 3 })).status, 409);
+
+  const profiles = await request('GET', '/api/auth/profiles', driverToken);
+  assert.deepEqual(profiles.data.profiles.map(p => [p.profile, p.available]), [['DRIVER', true], ['FLEET', true]]);
+  const sw = await request('POST', '/api/auth/switch-profile', driverToken, { profile: 'FLEET' });
+  assert.equal(sw.status, 200, JSON.stringify(sw.data));
+  const fleetToken = sw.data.token;
+  const fp = await request('GET', '/api/fleet/profile', fleetToken);
+  assert.equal(fp.status, 200, JSON.stringify(fp.data));
+  assert.equal(fp.data.fleetOwner.companyName, `Rao Transports ${suffix}`);
+
+  // Admin links the owner's own driver profile to the fleet: it shows in the roster and counts as a vehicle.
+  const link = await request('POST', '/api/admin/fleet/assign-driver', admin, { driverId: d.id, fleetOwnerId: reg.data.fleetOwner.id, vehicleNumber: 'TS09RT' + suffix.slice(0, 4) });
+  assert.equal(link.status, 200, JSON.stringify(link.data));
+  const roster = await request('GET', '/api/fleet/drivers', fleetToken);
+  assert.deepEqual(roster.data.drivers.map(x => x.id), [d.id]);
+  const summary = await request('GET', '/api/fleet/summary', fleetToken);
+  assert.equal(summary.data.summary.totalDrivers, 1);
+  assert.equal(summary.data.summary.totalVehicles, 1);
+  assert.equal(summary.data.summary.declaredFleetSize, 3);
+
+  const back = await request('POST', '/api/auth/switch-profile', fleetToken, { profile: 'DRIVER' });
+  assert.equal(back.status, 200, JSON.stringify(back.data));
+  assert.equal(back.data.driverProfileId, d.id);
+});
+
+test('Driver app: a fleet owner who does not drive registers and signs in, and gets only the fleet', async () => {
+  const suffix = String(Math.floor(10000 + Math.random() * 90000));
+  const admin = token({ id: 'adm_profiles4', name: 'Profiles Admin', phone: '9999988885', role: 'ADMIN' });
+  const phone = '91444' + suffix;
+  const otp = async (extra) => {
+    const sent = await request('POST', '/api/auth/send-otp', null, { phone, ...extra });
+    assert.equal(sent.status, 200, JSON.stringify(sent.data));
+    return (await request('GET', '/api/admin/otp/requests', admin)).data.requests.find(q => q.id === sent.data.challengeId).code;
+  };
+  let code = await otp({ appType: 'FLEET_OWNER', isSignUp: true, name: 'Lakshmi' });
+  const bad = await request('POST', '/api/auth/verify-otp', null, { phone, otp: code, appType: 'FLEET_OWNER', isSignUp: true, name: 'Lakshmi', companyName: '', fleetSize: 4 });
+  assert.equal(bad.status, 400);
+  code = await otp({ appType: 'FLEET_OWNER', isSignUp: true, name: 'Lakshmi' });
+  const signup = await request('POST', '/api/auth/verify-otp', null, { phone, otp: code, appType: 'FLEET_OWNER', isSignUp: true, name: 'Lakshmi', companyName: `Lakshmi Logistics ${suffix}`, fleetSize: 4, city: 'Hyderabad' });
+  assert.equal(signup.status, 200, JSON.stringify(signup.data));
+  assert.equal(signup.data.user.role, 'FLEET_OWNER');
+
+  // Later, the same owner signs in through the ordinary driver sign-in.
+  code = await otp({ appType: 'DRIVER' });
+  const signin = await request('POST', '/api/auth/verify-otp', null, { phone, otp: code, appType: 'DRIVER' });
+  assert.equal(signin.status, 200, JSON.stringify(signin.data));
+  assert.equal(signin.data.user.role, 'FLEET_OWNER');
+  const t = signin.data.token;
+  assert.equal((await request('GET', '/api/fleet/profile', t)).data.fleetOwner.companyName, `Lakshmi Logistics ${suffix}`);
+  const profiles = await request('GET', '/api/auth/profiles', t);
+  assert.deepEqual(profiles.data.profiles.map(p => [p.profile, p.available]), [['DRIVER', false], ['FLEET', true]]);
+  assert.equal((await request('POST', '/api/auth/switch-profile', t, { profile: 'DRIVER' })).status, 404);
+});

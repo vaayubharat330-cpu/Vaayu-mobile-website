@@ -2,6 +2,14 @@
 // Branch logic is moved unchanged from server_production.js. Dependencies come from createAuthRoutes().
 // The rate-limit gate is applied inside each handler through enforceAuthRateLimit, as before.
 
+function validateFleetRegistration(data) {
+  const company = String(data.companyName || '').trim();
+  const size = Number(data.fleetSize);
+  if (company.length < 2) return 'Enter your fleet or company name.';
+  if (!Number.isInteger(size) || size < 1 || size > 500) return 'Enter how many vehicles your fleet has (1 to 500).';
+  return null;
+}
+
 function createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, parseJsonBody, enforceAuthRateLimit }) {
   return async function handleAuthRoute(req, res, { pathname, parsedUrl }) {
     let handled = false;
@@ -110,6 +118,10 @@ function createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, pa
           user = { id: matchingFleetOwner.userId || matchingFleetOwner.id, phone: matchingFleetOwner.phone, name: matchingFleetOwner.ownerName || matchingFleetOwner.companyName, role: 'FLEET_OWNER' };
         } else if (challengeApp === 'DRIVER') {
           user = db.getUserByPhone(cleanPhone, 'DRIVER');
+          if (!user && matchingFleetOwner) {
+            // One driver app: a fleet owner who does not drive signs in here and gets only My Fleet.
+            user = { id: matchingFleetOwner.userId || matchingFleetOwner.id, phone: matchingFleetOwner.phone, name: matchingFleetOwner.ownerName || matchingFleetOwner.companyName, role: 'FLEET_OWNER' };
+          }
         } else if (challengeApp === 'CUSTOMER') {
           user = db.getUserByPhone(cleanPhone, 'CUSTOMER');
           if (!user && matchingMerchants[0]) {
@@ -125,6 +137,16 @@ function createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, pa
               : (db.getUserByPhone(cleanPhone, 'CUSTOMER') || db.getUserByPhone(cleanPhone, 'DRIVER')));
         }
   
+        if (!user && isSignUp && challengeApp === 'FLEET_OWNER') {
+          const fleetError = validateFleetRegistration(data);
+          if (fleetError) {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            return end(JSON.stringify({ success: false, error: fleetError }));
+          }
+          const owner = db.createFleetOwner({ companyName: data.companyName, ownerName: data.name, phone: `+91 ${cleanPhone}`, city: data.city, fleetSize: Number(data.fleetSize) });
+          user = { id: owner.userId, phone: owner.phone, name: owner.ownerName || owner.companyName, role: 'FLEET_OWNER' };
+        }
+
         if (!user && !isSignUp) {
           res.writeHead(404, { 'Content-Type': 'application/json' });
           return end(JSON.stringify({ success: false, error: 'Account not found. Please register first.' }));
@@ -194,6 +216,27 @@ function createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, pa
       const phone10 = last10(payload.phone);
       return phone10.length === 10 ? { payload, phone10, app: APP_OF_ROLE[payload.role] } : null;
     };
+
+    if (pathname === '/api/auth/register-fleet' && req.method === 'POST') {
+      if (!await enforceAuthRateLimit(req, res, 'auth:register-fleet')) return true;
+      let body = '';
+      req.on('data', chunk => { body += chunk; });
+      req.on('end', () => {
+        const data = parseJsonBody(res, body || '{}');
+        if (!data) return;
+        const session = readSession(req);
+        if (!session || session.payload.role !== 'DRIVER') { res.writeHead(401, { 'Content-Type': 'application/json' }); return end(JSON.stringify({ success: false, error: 'Sign in to the driver app first.' })); }
+        const found = profilesFor(session.phone10);
+        if (found.fleetOwner) { res.writeHead(409, { 'Content-Type': 'application/json' }); return end(JSON.stringify({ success: false, error: 'A fleet is already registered to this phone number.' })); }
+        const fleetError = validateFleetRegistration(data);
+        if (fleetError) { res.writeHead(400, { 'Content-Type': 'application/json' }); return end(JSON.stringify({ success: false, error: fleetError })); }
+        const owner = db.createFleetOwner({ companyName: data.companyName, ownerName: session.payload.name, phone: `+91 ${session.phone10}`, city: data.city || session.payload.city, fleetSize: Number(data.fleetSize), driverUserId: session.payload.id });
+        const token = authService.generateToken({ id: owner.userId, phone: owner.phone, name: owner.ownerName || owner.companyName, role: 'FLEET_OWNER', city: owner.city });
+        res.writeHead(201, { 'Content-Type': 'application/json' });
+        return end(JSON.stringify({ success: true, fleetOwner: owner, token }));
+      });
+      return true;
+    }
 
     if (pathname === '/api/auth/profiles' && req.method === 'GET') {
       const session = readSession(req);
