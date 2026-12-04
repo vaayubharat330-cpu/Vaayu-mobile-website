@@ -262,6 +262,8 @@ class VaayuContainer {
   }
 }
 
+/// Development entry point: one app that signs in either role. The phone apps use
+/// lib/main_customer.dart (VAAYU) and lib/main_driver.dart (VAAYU Partner).
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const VaayuMobileApp());
@@ -967,7 +969,16 @@ class _DeveloperToolsAppState extends State<DeveloperToolsApp> {
 /// own channels (`customer:<id>`, or `driver:<id>` and `driver:<profileId>`), so trip
 /// updates and new delivery offers arrive without pulling to refresh.
 class VaayuMobileApp extends StatefulWidget {
-  const VaayuMobileApp({super.key});
+  /// The customer app and the driver app each sign in only their own role. Null signs in either
+  /// (development).
+  final SignInRole? appRole;
+
+  const VaayuMobileApp({super.key, this.appRole});
+
+  String get appTitle => switch (appRole) {
+        SignInRole.driver => 'VAAYU Partner',
+        _ => 'VAAYU',
+      };
 
   @override
   State<VaayuMobileApp> createState() => _VaayuMobileAppState();
@@ -1126,6 +1137,25 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
         authService: _authService!,
         onSignedIn: _onSignedIn,
         showDevelopmentHint: container.config.isDevelopment,
+        fixedRole: widget.appRole,
+      );
+    }
+    final appRole = widget.appRole;
+    if (appRole != null && session.role != appRole.appType) {
+      // A session saved by the other app, or an account of another kind.
+      final otherApp = session.role == 'DRIVER' ? 'the VAAYU Partner app' : session.role == 'CUSTOMER' ? 'the VAAYU app' : 'the VAAYU web portal';
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text('This number is signed in as a ${session.role.toLowerCase()} account. Please use $otherApp.',
+                  key: const Key('wrong_app_message'), textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              FilledButton(onPressed: _signOut, child: const Text('Sign out')),
+            ]),
+          ),
+        ),
       );
     }
     switch (session.role) {
@@ -1171,7 +1201,7 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'VAAYU',
+      title: widget.appTitle,
       debugShowCheckedModeBanner: false,
       navigatorKey: _navigatorKey,
       theme: VaayuTheme.light(),

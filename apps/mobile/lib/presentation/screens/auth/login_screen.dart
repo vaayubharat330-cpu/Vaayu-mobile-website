@@ -333,8 +333,9 @@ class _LoginScreenState extends State<LoginScreen> {
           onPressed: _busy ? null : _verify,
         ),
         const SizedBox(height: VaayuSpacing.sm),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        // Wraps onto two lines on narrow screens instead of running off the edge.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
           children: [
             TextButton(onPressed: _busy ? null : _changeNumber, child: const Text('Change number')),
             TextButton(

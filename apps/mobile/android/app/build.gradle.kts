@@ -28,8 +28,31 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
 
+        // Plain-http connections (to a laptop on the same Wi-Fi) are allowed only when a test build
+        // asks for them with -Pvaayu.allowCleartext=true. Store builds keep the Android default (https only).
+        manifestPlaceholders["usesCleartextTraffic"] =
+            (project.findProperty("vaayu.allowCleartext")?.toString() == "true").toString()
+
         ndk {
             abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a", "x86_64"))
+        }
+    }
+
+    // Two apps from one codebase: VAAYU (customers and businesses) and VAAYU Partner (drivers and
+    // fleet owners). Each has its own app ID so both can be installed on one phone.
+    //   flutter build apk --flavor customer -t lib/main_customer.dart
+    //   flutter build apk --flavor driver   -t lib/main_driver.dart
+    flavorDimensions += "app"
+    productFlavors {
+        create("customer") {
+            dimension = "app"
+            applicationId = "in.vaayu.customer"
+            resValue("string", "app_name", "VAAYU")
+        }
+        create("driver") {
+            dimension = "app"
+            applicationId = "in.vaayu.partner"
+            resValue("string", "app_name", "VAAYU Partner")
         }
     }
 
