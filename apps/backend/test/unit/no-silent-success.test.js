@@ -23,11 +23,20 @@ test('T5/T6: no db.x fallback reports success when the feature is missing', () =
 });
 
 test('T5/T6: the twelve money, OTP, SOS, and schedule fallbacks return FEATURE_UNAVAILABLE', () => {
-  const names = ['createPayout', 'saveVehicleDetails', 'saveDriverDetails', 'logTelemetry',
+  const names = ['saveVehicleDetails', 'saveDriverDetails', 'logTelemetry',
     'createSchedule', 'cancelSchedule', 'assignDriverToVehicle', 'calculateWaitingTimeFee', 'triggerSosEmergency'];
   for (const n of names) {
     const line = src.split(/\r?\n/).find(l => l.includes(`db.${n} ? db.${n}(`));
     assert.ok(line, `${n} fallback line not found`);
     assert.match(line, /FEATURE_UNAVAILABLE/, `${n} fallback must be an explicit failure`);
   }
+});
+
+// Payouts no longer use a db.createPayout fallback: they go through the wallet ledger, and a server
+// without the wallet service must refuse the request rather than report success.
+test('T5b: the driver payout route fails explicitly when the wallet service is missing', () => {
+  const line = src.split(/\r?\n/).find(l => l.includes('if (!walletService || !profile)'));
+  assert.ok(line, 'payout wallet guard line not found');
+  assert.match(line, /WALLET_UNAVAILABLE/, 'missing wallet service must be an explicit failure');
+  assert.ok(!src.includes('db.createPayout ?'), 'the old silent createPayout fallback must not come back');
 });

@@ -142,7 +142,8 @@ test('VAAYU Operational Certification: Pillar 2 Financial Trace Reconstructor & 
     });
 
     // Extract one entry_id and one event_id for multi-way lookup
-    const jeCheck = await pool.query('SELECT entry_id FROM ledger_journal_entries WHERE reference_id LIKE $1 LIMIT 1', [`%${tripId}%`]);
+    // A trip journal entry (escrow/settlement), not the wallet top-up whose key merely contains the trip id.
+    const jeCheck = await pool.query("SELECT entry_id FROM ledger_journal_entries WHERE metadata->>'tripId' = $1 ORDER BY sequence ASC LIMIT 1", [tripId]);
     const sampleEntryId = jeCheck.rows[0].entry_id;
 
     const obCheck = await pool.query('SELECT event_id FROM payment_outbox WHERE aggregate_id = $1 LIMIT 1', [paymentId]);

@@ -10,7 +10,14 @@ function createOpsRoutes({ db, redisRateLimiter, websocketService, routeRegistry
       res.end(...args);
       return true;
     };
-  if ((pathname === '/api/health' || pathname === '/health' || pathname === '/health/live') && req.method === 'GET') {
+  // Liveness answers only "is this process running?" and never depends on PostgreSQL or Redis,
+  // so a database outage makes the server not-ready (no traffic) instead of restart-looping it.
+  if (pathname === '/health/live' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return end(JSON.stringify({ success: true, status: 'UP', liveness: 'healthy', pid: process.pid, uptimeSec: Math.floor(process.uptime()), timestamp: new Date().toISOString() }));
+  }
+
+  if ((pathname === '/api/health' || pathname === '/health') && req.method === 'GET') {
     const drivers = db.getDrivers ? db.getDrivers() : [];
     const vehicles = db.getVehicles ? db.getVehicles() : [];
     const trips = db.getTrips ? db.getTrips() : [];

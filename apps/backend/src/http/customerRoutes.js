@@ -4,8 +4,10 @@ const { normalizePhone } = require('../security/tripSecretRedaction');
 // when a guard has refused the request. A method that a route does not handle falls through (returns false) as before.
 
 function createCustomerRoutes({
-  db, metricsService, driverLocationService, mapEngine, logger, deliveryStateMachine, enforceSecurityChecks, parseJsonBody
+  db, metricsService, driverLocationService, mapEngine, logger, deliveryStateMachine, enforceSecurityChecks, parseJsonBody, walletService = null
 }) {
+  const sendJson = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
+  const walletErrorBody = (error) => ({ success: false, error: { code: error.code || 'WALLET_ERROR', message: error.message } });
   return async function handleCustomerRoute(req, res, { pathname, parsedUrl }) {
     if (pathname === '/api/customer/profile') {
       const secPassed = await enforceSecurityChecks(req, res, { requiredRoles: ['CUSTOMER', 'ADMIN'] });
@@ -14,6 +16,9 @@ function createCustomerRoutes({
       if (req.method === 'GET') {
         const store = db.getDb();
         const user = (store.users || []).find(record => record.id === req.user.id) || req.user;
+        // The wallet balance comes from the ledger, the only source of truth for money.
+        let ledgerWalletBalance = null;
+        if (walletService) { try { ledgerWalletBalance = (await walletService.customerWallet(req.user.id, { limit: 1 })).balance; } catch (_) { ledgerWalletBalance = null; } }
         if (!user) {
           res.writeHead(404, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ success: false, error: 'Profile not found.' }));
@@ -28,7 +33,7 @@ function createCustomerRoutes({
             phone: user.phone,
             email: user.email || `${user.phone}@vaayu.in`,
             city: user.city || 'Hyderabad',
-            walletBalance: Number(user.walletBalance) || 0,
+            walletBalance: ledgerWalletBalance,
             role: user.role || 'CUSTOMER',
             createdAt: user.createdAt
           }
@@ -62,11 +67,31 @@ function createCustomerRoutes({
       }
     }
 
+    // In-app wallet: balance and statement straight from the ledger.
+    if (pathname === '/api/customer/wallet' && req.method === 'GET') {
+      if (!await enforceSecurityChecks(req, res, { routeName: 'customer:wallet', requiredRoles: ['CUSTOMER'] })) return true;
+      if (!walletService) { sendJson(res, 503, { success: false, error: { code: 'WALLET_UNAVAILABLE', message: 'Wallet is not available on this server.' } }); return true; }
+      try {
+        sendJson(res, 200, { success: true, wallet: await walletService.customerWallet(req.user.id, { limit: Number(parsedUrl.query.limit) || 30 }) });
+      } catch (error) { sendJson(res, error.status || 500, walletErrorBody(error)); }
+      return true;
+    }
+
+    // Top-up through the simulated gateway (stand-in for the real payment provider).
     if (pathname === '/api/customer/wallet/top-up' && req.method === 'POST') {
       if (!await enforceSecurityChecks(req, res, { routeName: 'customer:wallet-top-up', requiredRoles: ['CUSTOMER'] })) return true;
-      // Wallet top-up needs the payment gateway, which is not live. Until it is, no balance is credited.
-      res.writeHead(503, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: false, error: 'Wallet top-up is not available yet. Payments are not live.' }));
+      if (!walletService) { sendJson(res, 503, { success: false, error: { code: 'WALLET_UNAVAILABLE', message: 'Wallet is not available on this server.' } }); return true; }
+      let body = '';
+      req.on('data', chunk => { body += chunk; });
+      req.on('end', async () => {
+        const data = parseJsonBody(res, body);
+        if (!data) return;
+        try {
+          const idempotencyKey = data.idempotencyKey || req.headers['x-idempotency-key'];
+          const result = await walletService.topUp({ customerId: req.user.id, amount: data.amount, idempotencyKey });
+          sendJson(res, 200, { success: true, ...result });
+        } catch (error) { sendJson(res, error.status || 500, walletErrorBody(error)); }
+      });
       return true;
     }
 

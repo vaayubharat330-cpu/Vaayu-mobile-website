@@ -6,7 +6,7 @@ const path = require('path');
 const BACKEND_ROOT = path.resolve(__dirname, '..', '..');
 const REJECTION_PROOFS = path.resolve(BACKEND_ROOT, 'private_uploads', 'rejection_proofs');
 
-function createAdminCancellationRoutes({ db, paymentProvider, enforceSecurityChecks, parseJsonBody }) {
+function createAdminCancellationRoutes({ db, paymentProvider, enforceSecurityChecks, parseJsonBody, walletService = null }) {
   return async function handleAdminCancellationRoute(req, res, { pathname, parsedUrl }) {
     if (pathname === '/api/admin/rejections' && req.method === 'GET') {
       const rejections = db.getOrderRejections ? db.getOrderRejections() : [];
@@ -85,6 +85,16 @@ function createAdminCancellationRoutes({ db, paymentProvider, enforceSecurityChe
         if (!data.payoutId || !['APPROVE', 'REJECT'].includes(action)) {
           res.writeHead(400, { 'Content-Type': 'application/json' });
           return res.end(JSON.stringify({ success: false, error: 'payoutId and action APPROVE or REJECT are required.' }));
+        }
+        // Ledger-held payouts (from the in-app wallet) are settled or returned in the ledger.
+        if (walletService) {
+          try {
+            const reviewed = await walletService.reviewPayout({ payoutId: data.payoutId, action, notes: data.notes, reviewerId: req.user && req.user.id });
+            if (reviewed) { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: true, payout: reviewed })); }
+          } catch (error) {
+            res.writeHead(error.status || 500, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ success: false, error: { code: error.code || 'PAYOUT_REVIEW_FAILED', message: error.message } }));
+          }
         }
         const updated = db.approvePayout ? db.approvePayout(data.payoutId, action, data.notes) : null;
         if (updated && action === 'APPROVE' && process.env.VAAYU_ENABLE_RAZORPAYX_PAYOUTS === 'true') {

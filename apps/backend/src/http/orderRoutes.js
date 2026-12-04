@@ -1,3 +1,4 @@
+const { DEFAULT_COMMISSION_CONFIG } = require('../services/ledger/paymentStateMachine');
 // Order lifecycle: the controlled transition route, the per-action helper routes, and the audit log. Branch logic
 // is moved from server_production.js. Each matched route answers and returns true at once, so the router stops
 // here, including when a guard has refused the request. Per-role permission is enforced by the delivery state
@@ -164,7 +165,15 @@ function createOrderRoutes({
             if (req.user.role === 'DRIVER' && db.recordDriverTripCompletion) {
               const profile = (db.getDrivers() || []).find(driver => driver.id === assignedDriverId || driver.userId === assignedDriverId);
               if (profile) {
-                const earnings = Number(completedTrip.driverEarnings ?? completedTrip.totalFare ?? completedTrip.fareBreakdown?.total ?? 0);
+                // Net earnings: what the ledger paid for wallet trips; for cash trips the same split
+                // (fare minus platform commission and GST on it) so both are reported alike.
+                const settled = result.paymentSettlement && result.paymentSettlement.success ? result.paymentSettlement : null;
+                const farePaiseForSplit = Math.round(Number(completedTrip.totalFare ?? completedTrip.fareBreakdown?.total ?? 0) * 100);
+                const { commissionBps, gstBps } = DEFAULT_COMMISSION_CONFIG;
+                const commissionPaise = Math.floor(farePaiseForSplit * commissionBps / 10000);
+                const gstOnCommissionPaise = Math.floor(commissionPaise * gstBps / 10000);
+                const netPaise = settled && Number.isFinite(Number(settled.driverEarningsPaise)) ? Number(settled.driverEarningsPaise) : farePaiseForSplit - commissionPaise - gstOnCommissionPaise;
+                const earnings = Math.max(0, netPaise) / 100;
                 db.recordDriverTripCompletion(profile.id, orderId, earnings);
                 if (db.updateDriverProfile) db.updateDriverProfile(profile.id, { status: 'ONLINE' });
                 if (driverLocationService.setDriverAvailability) await driverLocationService.setDriverAvailability(profile.id, true);

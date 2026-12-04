@@ -5,6 +5,22 @@ const fs = require('node:fs');
 const dotenv = require(path.join(__dirname, '..', '..', 'node_modules', 'dotenv'));
 const jwt = require(path.join(__dirname, '..', '..', 'node_modules', 'jsonwebtoken'));
 const { Pool } = require(path.join(__dirname, '..', '..', 'node_modules', 'pg'));
+const WebSocket = require(path.join(__dirname, '..', '..', 'node_modules', 'ws'));
+
+// Joins a trip's live channel and returns whether the server allowed it.
+function tryJoinTripRoom(authToken, tripId) {
+  const wsBase = base.replace(/^http/, 'ws');
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(`${wsBase}/ws?token=${authToken}`);
+    const timer = setTimeout(() => { ws.terminate(); reject(new Error('Timed out joining trip room')); }, 5000);
+    ws.on('open', () => ws.send(JSON.stringify({ action: 'join', room: `trip:${tripId}` })));
+    ws.on('message', raw => {
+      let m; try { m = JSON.parse(raw.toString()); } catch (_) { return; }
+      if (m.event === 'room_joined' && m.room === `trip:${tripId}`) { clearTimeout(timer); ws.close(); resolve(m.success === true); }
+    });
+    ws.on('error', err => { clearTimeout(timer); reject(err); });
+  });
+}
 
 const envFile = path.resolve(__dirname, '..', '..', '.env');
 const parsed = fs.existsSync(envFile) ? dotenv.parse(fs.readFileSync(envFile)) : {};
@@ -112,6 +128,10 @@ test('Two OTPs: sender confirms pickup, separate receiver confirms delivery', as
   assert.equal((await request('GET', `/api/trips/${encodeURIComponent(tripId)}`, stranger)).status, 403);
   const strangerIncoming = await request('GET', '/api/customer/incoming-deliveries', stranger);
   assert.equal(strangerIncoming.data.deliveries.some(d => d.id === tripId), false);
+
+  // Live updates: the receiver may follow the trip's live channel; a stranger may not.
+  assert.equal(await tryJoinTripRoom(receiver, tripId), true, 'Receiver must be able to follow the trip live');
+  assert.equal(await tryJoinTripRoom(stranger, tripId), false, 'A stranger must not be able to follow the trip live');
 
   // A receiver may read the trip but may not act on it.
   const receiverCancel = await request('POST', '/api/orders/transition', receiver, { orderId: tripId, nextState: 'CANCELLED', idempotencyKey: `two-otp-rcv-cancel-${suffix}` });

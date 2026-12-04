@@ -16,6 +16,7 @@ const PUBLIC_ROOT = path.resolve(BACKEND_ROOT, 'public');
 const REJECTION_PROOFS = path.resolve(BACKEND_ROOT, 'private_uploads', 'rejection_proofs');
 
 function createDriverPartnerRoutes({
+  walletService = null,
   db, dispatchService, driverLocationService, websocketService, redisLockManager, documentOcrProvider, deliveryStateMachine, DELIVERY_STATES,
   enforceSecurityChecks, enforceDriverAccess, parseJsonBody
 }) {
@@ -96,14 +97,34 @@ function createDriverPartnerRoutes({
       const payouts = db.getPayouts ? db.getPayouts(driverId) : []; res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(payouts)); return true;
     }
 
-    if (pathname === '/api/payouts/create' && req.method === 'POST') {
+    // Driver earnings wallet (ledger): withdrawable balance, statement, payout requests.
+    if (pathname === '/api/driver/wallet' && req.method === 'GET') {
+      if (!await enforceDriverAccess(req, res, parsedUrl.query.driver_id || null, 'driver:wallet')) return true;
+      const profile = walletService && walletService.findDriverProfile(req.authorizedDriverId);
+      if (!walletService || !profile) { res.writeHead(walletService ? 404 : 503, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: { code: walletService ? 'DRIVER_NOT_FOUND' : 'WALLET_UNAVAILABLE', message: walletService ? 'Driver profile not found.' : 'Wallet is not available on this server.' } })); return true; }
+      try { const wallet = await walletService.driverWallet(profile.id, { limit: Number(parsedUrl.query.limit) || 30 }); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, wallet })); }
+      catch (error) { res.writeHead(error.status || 500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: { code: error.code || 'WALLET_ERROR', message: error.message } })); }
+      return true;
+    }
+
+    // Payout request: the amount is held in the ledger at once; an admin then approves
+    // (simulated bank transfer) or rejects (money returns to earnings).
+    if ((pathname === '/api/driver/wallet/withdraw' || pathname === '/api/payouts/create') && req.method === 'POST') {
       let body = ''; req.on('data', chunk => { body += chunk; });
       req.on('end', async () => {
         const data = parseJsonBody(res, body); if (!data) return;
         if (!await enforceDriverAccess(req, res, data.driver_id || null, 'driver:payouts:create')) return;
-        if (!Number.isFinite(Number(data.amount)) || Number(data.amount) < 1 || Number(data.amount) > 10000 || !/^[\w.-]{2,256}@[\w.-]{2,64}$/.test(String(data.upi_id || '').trim())) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: 'Enter a valid payout amount and UPI ID.' })); }
-        const resData = db.createPayout ? db.createPayout(req.authorizedDriverId, data.amount || 500, data.method, data.upi_id) : { success: false, error: { code: 'FEATURE_UNAVAILABLE', message: 'This feature is not available on this server.' } };
-        res.writeHead(resData.success ? 201 : 400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(resData));
+        const profile = walletService && walletService.findDriverProfile(req.authorizedDriverId);
+        if (!walletService || !profile) { res.writeHead(walletService ? 404 : 503, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: { code: walletService ? 'DRIVER_NOT_FOUND' : 'WALLET_UNAVAILABLE', message: walletService ? 'Driver profile not found.' : 'Wallet is not available on this server.' } })); }
+        try {
+          const idempotencyKey = data.idempotencyKey || req.headers['x-idempotency-key'] || null;
+          const result = await walletService.requestPayout({ driverId: profile.id, amount: data.amount, upiId: data.upiId || data.upi_id, idempotencyKey });
+          res.writeHead(result.idempotentReplay ? 200 : 201, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ success: true, payout: result.payout, idempotentReplay: result.idempotentReplay, message: `Payout request for ₹${result.payout.amount} is held from your earnings and waiting for review.` }));
+        } catch (error) {
+          res.writeHead(error.status || 500, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ success: false, error: { code: error.code || 'PAYOUT_FAILED', message: error.message } }));
+        }
       }); return true;
     }
 

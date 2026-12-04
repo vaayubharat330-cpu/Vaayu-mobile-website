@@ -1,4 +1,4 @@
-const { redactTripSecrets } = require('../security/tripSecretRedaction');
+const { redactTripSecrets, normalizePhone } = require('../security/tripSecretRedaction');
 const crypto = require('crypto');
 const { driverLocationService } = require('./driverLocationService');
 const { redisPubSub } = require('./redisPubSub');
@@ -98,6 +98,8 @@ class WebSocketService {
       userId: effectiveUserId, role: effectiveRole,
       tenantId: verifiedUser ? (verifiedUser.tenantId || verifiedUser.merchantId) : null,
       merchantId: verifiedUser ? (verifiedUser.merchantId || verifiedUser.tenantId) : null,
+      // Verified phone (from the signed token only) lets a parcel's receiver follow that trip.
+      phone: verifiedUser && verifiedUser.phone ? String(verifiedUser.phone) : null,
       authenticated: Boolean(verifiedUser || userId), connectedAt: new Date().toISOString(),
       lastPingMs: Date.now(), droppedMessagesCount: 0
     };
@@ -147,6 +149,8 @@ class WebSocketService {
           ? [trip?.customerId, trip?.merchantId].filter(Boolean).map(String).filter(id => id === String(client.userId) || id === String(client.merchantId))
           : [trip?.customerId].filter(Boolean).map(String);
       const callerIds = [client.userId, client.role === 'MERCHANT' ? client.merchantId : null].filter(Boolean).map(String);
+      // The parcel's receiver (matched on the verified phone in their token) may follow the trip.
+      if (trip && client.role === 'CUSTOMER' && client.phone && trip.receiverPhone && normalizePhone(client.phone) && normalizePhone(client.phone) === normalizePhone(trip.receiverPhone)) return { authorized: true };
       if (client.role === 'DRIVER' && typeof db.getDrivers === 'function') {
         for (const profile of db.getDrivers() || []) {
           if (profile && String(profile.userId) === String(client.userId) && profile.id) callerIds.push(String(profile.id));
@@ -228,7 +232,7 @@ class WebSocketService {
       // Trip secrets are redacted per recipient: only the trip owner receives real OTPs.
       let messageStr = rawMessageStr;
       if (needsRedaction) {
-        const viewer = client.userId ? { id: client.userId, role: client.role, merchantId: client.merchantId, tenantId: client.tenantId } : null;
+        const viewer = client.userId ? { id: client.userId, role: client.role, merchantId: client.merchantId, tenantId: client.tenantId, phone: client.phone } : null;
         const cacheKey = `${viewer ? viewer.role : 'anon'}:${viewer ? viewer.id : ''}`;
         if (!messageCache.has(cacheKey)) {
           messageCache.set(cacheKey, JSON.stringify({ event: eventName, eventId, room: roomName, timestamp: isoTimestamp, data: redactTripSecrets(payload, viewer) }));

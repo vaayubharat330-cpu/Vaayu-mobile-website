@@ -100,7 +100,9 @@ const handleDriverTelemetryRoute = createDriverTelemetryRoutes({ db, driverLocat
 const handleTripBookingRoute = createTripBookingRoutes({ db, fareQuoteProvider, isAdminFeatureEnabled, idempotencyService, paymentProvider, otpService, orderIdService, portalContextService, metricsService, logger, dispatchService, DELIVERY_STATES, parseJsonBody, validateFields, isLatitude, isLongitude, enforceSecurityChecks, crypto, redisRateLimiter });
 const handleDispatchRoute = createDispatchRoutes({ db, dispatchService, mapEngine, driverLocationService, enforceSecurityChecks, enforceDriverAccess, parseJsonBody, redisRateLimiter });
 const handleOrderRoute = createOrderRoutes({ db, deliveryStateMachine, redisLockManager, otpService, paymentProvider, idempotencyService, dispatchService, driverLocationService, DELIVERY_STATES, enforceSecurityChecks, parseJsonBody });
-const handleCustomerRoute = createCustomerRoutes({ db, metricsService, driverLocationService, mapEngine, logger, deliveryStateMachine, enforceSecurityChecks, parseJsonBody });
+const { createWalletService } = require('./services/walletService');
+const walletService = createWalletService({ paymentService: require('./services/ledger/paymentIntegrationService').paymentIntegrationService, db });
+const handleCustomerRoute = createCustomerRoutes({ db, metricsService, driverLocationService, mapEngine, logger, deliveryStateMachine, enforceSecurityChecks, parseJsonBody, walletService });
 const handleAdminAuthRoute = createAdminAuthRoutes({ redisRateLimiter, parseJsonBody, configuredAdminUsers, ADMIN_PERMISSIONS, authService, otpChallenges, crypto });
 const handleAdminOpsRoute = createAdminOpsRoutes({ db, driverLocationService, redisLockManager, mapEngine, deliveryStateMachine, enforceSecurityChecks });
 const handleAdminDispatchRoute = createAdminDispatchRoutes({ db, redisLockManager, dispatchService, websocketService, deliveryStateMachine, enforceSecurityChecks, parseJsonBody });
@@ -108,8 +110,8 @@ const handleBreakdownRoute = createBreakdownRoutes({ db, redisLockManager, webso
 const handleTrackingRoute = createTrackingRoutes({ db });
 const handleKycFleetRoute = createKycFleetRoutes({ db, redisLockManager, driverLocationService, websocketService, enforceSecurityChecks, parseJsonBody });
 const handleAdminContentRoute = createAdminContentRoutes({ db, paymentProvider, notificationProvider, enforceSecurityChecks, parseJsonBody });
-const handleDriverPartnerRoute = createDriverPartnerRoutes({ db, dispatchService, driverLocationService, websocketService, redisLockManager, documentOcrProvider, deliveryStateMachine, DELIVERY_STATES, enforceSecurityChecks, enforceDriverAccess, parseJsonBody });
-const handleAdminCancellationRoute = createAdminCancellationRoutes({ db, paymentProvider, enforceSecurityChecks, parseJsonBody });
+const handleDriverPartnerRoute = createDriverPartnerRoutes({ walletService, db, dispatchService, driverLocationService, websocketService, redisLockManager, documentOcrProvider, deliveryStateMachine, DELIVERY_STATES, enforceSecurityChecks, enforceDriverAccess, parseJsonBody });
+const handleAdminCancellationRoute = createAdminCancellationRoutes({ db, paymentProvider, enforceSecurityChecks, parseJsonBody, walletService });
 const handlePaymentRoute = createPaymentRoutes({ db, paymentProvider, enforceSecurityChecks, parseJsonBody, validateFields });
 const handleRadarRoute = createRadarRoutes({ db, enforceSecurityChecks });
 const handleProofRoute = createProofRoutes({ db, enforceDriverAccess, enforceSecurityChecks });
@@ -588,27 +590,20 @@ const server = http.createServer(async (req, res) => {
     if (!await enforceSecurityChecks(req, res, { routeName: 'admin:customer-wallet-credit', requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'SUPPORT_AGENT'] })) return;
     let body = '';
     req.on('data', chunk => { body += chunk; });
-    req.on('end', () => {
+    req.on('end', async () => {
       let data = {};
       try { data = JSON.parse(body); } catch (_) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({ success: false, error: 'Invalid JSON payload' }));
       }
-      if (!data.customerId || !Number.isFinite(Number(data.amount)) || Number(data.amount) <= 0 || Number(data.amount) > 5000 || !String(data.reason || '').trim()) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify({ success: false, error: 'customerId, a reason, and a credit from ₹0.01 to ₹5,000 are required.' }));
-      }
       try {
-        const result = db.creditCustomerWallet(data.customerId, data.amount, data.reason, req.user.id);
-        if (!result) {
-          res.writeHead(404, { 'Content-Type': 'application/json' });
-          return res.end(JSON.stringify({ success: false, error: 'Customer not found.' }));
-        }
+        // Goodwill credit goes through the ledger like every other wallet movement.
+        const result = await walletService.adminCredit({ customerId: data.customerId, amount: data.amount, reason: data.reason, adminId: req.user.id, idempotencyKey: data.idempotencyKey || req.headers['x-idempotency-key'] });
         res.writeHead(200, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({ success: true, ...result }));
       } catch (error) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify({ success: false, error: error.message }));
+        res.writeHead(error.status || 400, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ success: false, error: { code: error.code || 'CREDIT_FAILED', message: error.message } }));
       }
     });
     return;

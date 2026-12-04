@@ -64,6 +64,8 @@ test('Pillar 7: Production Deployment Readiness & Canary Verification', async (s
 
   // Await background system account initialization before any tests execute
   suite.before(async () => {
+    // Start the record store exactly as the server does on boot, so readiness sees a live database.
+    if (typeof db.initPersistence === 'function') await db.initPersistence();
     await repo.ensureAccount('cash:external', 'ASSET', 'DEBIT');
     await repo.ensureAccount('escrow:platform', 'LIABILITY', 'CREDIT');
     await repo.ensureAccount('platform:commission', 'REVENUE', 'CREDIT');
@@ -79,6 +81,7 @@ test('Pillar 7: Production Deployment Readiness & Canary Verification', async (s
     if (redisRateLimiter && typeof redisRateLimiter.disconnect === 'function') {
       await redisRateLimiter.disconnect();
     }
+    if (typeof db.shutdownPersistence === 'function') await db.shutdownPersistence();
     // Small drain window to ensure inflight PostgreSQL queries complete before pool.end()
     await new Promise(r => setTimeout(r, 100));
     await pool.end();

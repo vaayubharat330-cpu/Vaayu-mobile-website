@@ -1278,6 +1278,7 @@ class PaymentStateMachine extends EventEmitter {
     const platformGst = getAcc('platform:gst');
     const payoutClearing = getAcc('payout:clearing');
     const cashExternal = getAcc('cash:external');
+    const platformGoodwill = getAcc('platform:goodwill'); // expense: support goodwill credits
 
     let customerWalletsCount = 0;
     let customerWalletsBalancePaise = 0;
@@ -1325,7 +1326,8 @@ class PaymentStateMachine extends EventEmitter {
         debitsEqualCredits: (totalDebitsPaise === totalCreditsPaise),
         totalDebitsPaise,
         totalCreditsPaise,
-        accountingEquationSatisfied: (totalAssetsPaise === totalLiabilitiesPaise + totalEquityRevenuePaise),
+        accountingEquationSatisfied: (totalAssetsPaise + platformGoodwill.balancePaise === totalLiabilitiesPaise + totalEquityRevenuePaise),
+        totalExpensesPaise: platformGoodwill.balancePaise,
         totalAssetsPaise,
         totalLiabilitiesPaise,
         totalEquityRevenuePaise

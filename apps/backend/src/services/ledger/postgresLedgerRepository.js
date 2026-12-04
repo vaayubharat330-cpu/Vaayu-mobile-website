@@ -383,6 +383,36 @@ class PostgresLedgerRepository {
     }
   }
 
+  /**
+   * Most recent movements on one account, newest first, for wallet statements.
+   * amountPaise is signed from the account holder's view (credit to a wallet = +).
+   */
+  async getAccountStatement(accountId, { limit = 50 } = {}) {
+    const lim = Math.max(1, Math.min(200, Number(limit) || 50));
+    const res = await this.pool.query(
+      `SELECT p.entry_id, p.side, p.amount_paise, e.description, e.reference_id, e.metadata, e.created_at
+         FROM ledger_postings p JOIN ledger_journal_entries e ON e.entry_id = p.entry_id
+        WHERE p.account_id = $1
+        ORDER BY e.sequence DESC
+        LIMIT $2`,
+      [accountId, lim]
+    );
+    return res.rows.map(r => {
+      const amount = Number(r.amount_paise);
+      const meta = r.metadata || {};
+      return {
+        entryId: r.entry_id,
+        type: meta.type || null,
+        tripId: meta.tripId || null,
+        description: r.description,
+        referenceId: r.reference_id,
+        // Wallet and earnings accounts are credit-normal liabilities.
+        amountPaise: r.side === 'CREDIT' ? amount : -amount,
+        createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : r.created_at
+      };
+    });
+  }
+
   async topUpCustomerWallet({ customerId, amountPaise, idempotencyKey, referenceId = null }) {
     if (!customerId) throw new LedgerError('INVALID_CUSTOMER', 'customerId is required.');
     const account = this.getCustomerAccountId(customerId);
@@ -1251,6 +1281,7 @@ class PostgresLedgerRepository {
     let totalAssetsPaise = 0;
     let totalLiabilitiesPaise = 0;
     let totalEquityRevenuePaise = 0;
+    let totalExpensesPaise = 0;
 
     for (const [id, acc] of Object.entries(accounts)) {
       if (id.startsWith('customer:') && id.endsWith(':wallet')) {
@@ -1267,6 +1298,11 @@ class PostgresLedgerRepository {
         totalLiabilitiesPaise += acc.balancePaise;
       } else if (acc.accountType === 'REVENUE') {
         totalEquityRevenuePaise += acc.balancePaise;
+      }
+      // Expense accounts (e.g. platform:goodwill) are debit-normal and sit on the assets side:
+      // Assets + Expenses = Liabilities + Revenue.
+      else if (acc.accountType === 'EXPENSE') {
+        totalExpensesPaise += acc.balancePaise;
       }
     }
 
@@ -1305,7 +1341,8 @@ class PostgresLedgerRepository {
         debitsEqualCredits: (totalDebitsPaise === totalCreditsPaise),
         totalDebitsPaise,
         totalCreditsPaise,
-        accountingEquationSatisfied: (totalAssetsPaise === totalLiabilitiesPaise + totalEquityRevenuePaise),
+        accountingEquationSatisfied: (totalAssetsPaise + totalExpensesPaise === totalLiabilitiesPaise + totalEquityRevenuePaise),
+        totalExpensesPaise,
         totalAssetsPaise,
         totalLiabilitiesPaise,
         totalEquityRevenuePaise

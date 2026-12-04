@@ -1,0 +1,225 @@
+// VAAYU in-app wallet: the stand-in for a real payment provider during development.
+//
+// Every rupee moves through the same double-entry ledger a real provider would use:
+//   top-up        cash:external        -> customer:<id>:wallet      (simulated gateway)
+//   book (WALLET) customer wallet      -> trip escrow                (tripBookingRoutes)
+//   deliver       escrow               -> driver earnings + commission + GST (orderRoutes)
+//   cancel        escrow               -> customer wallet            (orderRoutes)
+//   payout ask    driver earnings      -> payout:clearing            (money held)
+//   payout ok     payout:clearing      -> cash:external              (simulated bank transfer)
+//   payout no     payout:clearing      -> driver earnings            (money returned)
+//
+// Switching to a real provider later replaces only the two "simulated" edges (top-up and
+// bank transfer); balances, escrow, settlement and refunds stay as they are.
+'use strict';
+
+const crypto = require('crypto');
+
+const LIMITS = Object.freeze({
+  topUpMinPaise: 1000,          // ₹10
+  topUpMaxPaise: 1000000,       // ₹10,000 per top-up
+  walletMaxPaise: 5000000,      // ₹50,000 maximum wallet balance
+  payoutMinPaise: 10000,        // ₹100
+  payoutMaxPaise: 5000000       // ₹50,000 per payout request
+});
+
+class WalletError extends Error {
+  constructor(code, message, status = 400) { super(message); this.code = code; this.status = status; }
+}
+
+function gatewayMode() {
+  return String(process.env.WALLET_GATEWAY || 'SIMULATED').toUpperCase();
+}
+
+/** Simulated money-in is never allowed on a production server unless explicitly switched on. */
+function simulatedGatewayAllowed() {
+  if (gatewayMode() !== 'SIMULATED') return false;
+  if (process.env.NODE_ENV === 'production') return process.env.ALLOW_SIMULATED_WALLET_IN_PRODUCTION === 'true';
+  return true;
+}
+
+function toPaise(rupees) {
+  const n = Number(rupees);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const paise = Math.round(n * 100);
+  return Math.abs(paise - n * 100) < 1e-6 ? paise : null; // at most 2 decimal places
+}
+
+const rupees = paise => +(Number(paise) / 100).toFixed(2);
+
+function createWalletService({ paymentService, db }) {
+  if (!paymentService) throw new Error('walletService requires paymentService');
+
+  async function customerWallet(customerId, { limit = 30 } = {}) {
+    const balancePaise = await paymentService.getCustomerBalancePaise(customerId);
+    const statement = await paymentService.getAccountStatement(paymentService.customerAccountId(customerId), { limit });
+    return {
+      balance: rupees(balancePaise),
+      balancePaise,
+      currency: 'INR',
+      gateway: gatewayMode(),
+      topUpAvailable: simulatedGatewayAllowed() || gatewayMode() === 'LIVE',
+      limits: { topUpMin: rupees(LIMITS.topUpMinPaise), topUpMax: rupees(LIMITS.topUpMaxPaise), walletMax: rupees(LIMITS.walletMaxPaise) },
+      transactions: statement.map(t => ({ ...t, amount: rupees(t.amountPaise) }))
+    };
+  }
+
+  async function topUp({ customerId, amount, idempotencyKey }) {
+    if (gatewayMode() === 'LIVE') throw new WalletError('GATEWAY_NOT_CONNECTED', 'Live payment gateway is not connected yet.', 503);
+    if (!simulatedGatewayAllowed()) throw new WalletError('SIMULATED_WALLET_DISABLED', 'Wallet top-up is not available on this server.', 503);
+    if (!idempotencyKey || !/^[\w:.-]{8,128}$/.test(String(idempotencyKey))) throw new WalletError('IDEMPOTENCY_KEY_REQUIRED', 'idempotencyKey (8-128 characters) is required.');
+    const amountPaise = toPaise(amount);
+    if (!amountPaise) throw new WalletError('INVALID_AMOUNT', 'Enter an amount in rupees, up to 2 decimal places.');
+    if (amountPaise < LIMITS.topUpMinPaise || amountPaise > LIMITS.topUpMaxPaise) {
+      throw new WalletError('AMOUNT_OUT_OF_RANGE', `Top-up must be between ₹${rupees(LIMITS.topUpMinPaise)} and ₹${rupees(LIMITS.topUpMaxPaise)}.`);
+    }
+    // Scope the key to the customer so two users can never collide on one key.
+    const scopedKey = `WALLET_TOPUP:${customerId}:${idempotencyKey}`;
+    await assertUnderCap(customerId, amount);
+    const result = await paymentService.topUpCustomerWallet({
+      customerId,
+      amountPaise,
+      idempotencyKey: scopedKey,
+      referenceId: `TOPUP_SIM_${crypto.createHash('sha256').update(scopedKey).digest('hex').slice(0, 24)}`
+    });
+    if (!result.success) throw new WalletError(result.error?.code || 'TOPUP_FAILED', result.error?.message || 'Top-up failed.', 500);
+    const balancePaise = await paymentService.getCustomerBalancePaise(customerId);
+    return { transactionId: result.transactionId, idempotentReplay: result.idempotentReplay, amount: rupees(amountPaise), balance: rupees(balancePaise), gateway: 'SIMULATED' };
+  }
+
+  async function assertUnderCap(customerId, amount) {
+    const amountPaise = toPaise(amount);
+    if (!amountPaise) return;
+    const before = await paymentService.getCustomerBalancePaise(customerId);
+    if (before + amountPaise > LIMITS.walletMaxPaise) {
+      throw new WalletError('WALLET_LIMIT_EXCEEDED', `Wallet balance cannot exceed ₹${rupees(LIMITS.walletMaxPaise)}. Current balance ₹${rupees(before)}.`);
+    }
+  }
+
+  function findDriverProfile(userOrDriverId) {
+    const drivers = db && db.getDrivers ? db.getDrivers() : [];
+    return drivers.find(d => d.id === userOrDriverId || d.userId === userOrDriverId) || null;
+  }
+
+  function payoutsFor(driverId) {
+    const store = db.getDb();
+    return (store.payouts || []).filter(p => p.driverId === driverId);
+  }
+
+  async function driverWallet(driverId, { limit = 30 } = {}) {
+    const balancePaise = await paymentService.getDriverBalancePaise(driverId);
+    const statement = await paymentService.getAccountStatement(paymentService.driverAccountId(driverId), { limit });
+    const payouts = payoutsFor(driverId).slice(-20).reverse();
+    const heldPaise = payouts.filter(p => p.status === 'PENDING' && p.ledgerHeld).reduce((s, p) => s + Math.round(Number(p.amount) * 100), 0);
+    return {
+      withdrawable: rupees(balancePaise),
+      withdrawablePaise: balancePaise,
+      heldForPayout: rupees(heldPaise),
+      currency: 'INR',
+      gateway: gatewayMode(),
+      limits: { payoutMin: rupees(LIMITS.payoutMinPaise), payoutMax: rupees(LIMITS.payoutMaxPaise) },
+      note: 'Withdrawable balance is earnings from wallet-paid trips after commission and GST. Cash trips are paid to you directly by the customer.',
+      transactions: statement.map(t => ({ ...t, amount: rupees(t.amountPaise) })),
+      payouts
+    };
+  }
+
+  async function requestPayout({ driverId, amount, upiId, idempotencyKey }) {
+    const amountPaise = toPaise(amount);
+    const cleanUpi = String(upiId || '').trim();
+    if (!amountPaise) throw new WalletError('INVALID_AMOUNT', 'Enter an amount in rupees, up to 2 decimal places.');
+    if (amountPaise < LIMITS.payoutMinPaise || amountPaise > LIMITS.payoutMaxPaise) {
+      throw new WalletError('AMOUNT_OUT_OF_RANGE', `Payout must be between ₹${rupees(LIMITS.payoutMinPaise)} and ₹${rupees(LIMITS.payoutMaxPaise)}.`);
+    }
+    if (!/^[\w.-]{2,256}@[\w.-]{2,64}$/.test(cleanUpi)) throw new WalletError('INVALID_UPI', 'Enter a valid UPI ID, for example name@bank.');
+    if (!idempotencyKey || !/^[\w:.-]{8,128}$/.test(String(idempotencyKey))) throw new WalletError('IDEMPOTENCY_KEY_REQUIRED', 'idempotencyKey (8-128 characters) is required.');
+
+    const payoutId = `PO_${crypto.createHash('sha256').update(`${driverId}:${idempotencyKey}`).digest('hex').slice(0, 20)}`;
+    const store = db.getDb();
+    if (!store.payouts) store.payouts = [];
+    const existing = store.payouts.find(p => p.id === payoutId);
+    if (existing) return { payout: existing, idempotentReplay: true };
+
+    const balancePaise = await paymentService.getDriverBalancePaise(driverId);
+    if (amountPaise > balancePaise) {
+      throw new WalletError('INSUFFICIENT_EARNINGS', `You can withdraw up to ₹${rupees(balancePaise)}.`, 402);
+    }
+    // Hold the money in the ledger first; the payout record follows only if that succeeds.
+    const held = await paymentService.reserveDriverPayout({ driverId, amountPaise, payoutId, idempotencyKey: `PAYOUT_HOLD_${payoutId}` });
+    if (!held.success) {
+      const insufficient = /INSUFFICIENT/i.test(held.error?.code || '') || /insufficient/i.test(held.error?.message || '');
+      throw new WalletError(insufficient ? 'INSUFFICIENT_EARNINGS' : 'PAYOUT_HOLD_FAILED', insufficient ? `You can withdraw up to ₹${rupees(balancePaise)}.` : (held.error?.message || 'Payout could not be started.'), insufficient ? 402 : 500);
+    }
+    const driver = findDriverProfile(driverId);
+    const payout = {
+      id: payoutId,
+      driverId,
+      driverName: driver?.name || null,
+      driverPhone: driver?.phone || null,
+      upiId: cleanUpi,
+      amount: rupees(amountPaise),
+      paymentGateway: gatewayMode() === 'SIMULATED' ? 'VAAYU_SIMULATED_BANK' : null,
+      status: 'PENDING',
+      ledgerHeld: true,
+      ledgerHoldTransactionId: held.transactionId,
+      transactionId: null,
+      transferInitiated: false,
+      requestedAt: new Date().toISOString()
+    };
+    const fresh = db.getDb();
+    if (!fresh.payouts) fresh.payouts = [];
+    fresh.payouts.push(payout);
+    db.saveDb(fresh);
+    return { payout, idempotentReplay: Boolean(held.idempotentReplay) };
+  }
+
+  /** Admin decision on a ledger-held payout. APPROVE = simulated bank transfer; REJECT = money back to earnings. */
+  async function reviewPayout({ payoutId, action, notes, reviewerId }) {
+    const store = db.getDb();
+    const payout = (store.payouts || []).find(p => p.id === payoutId);
+    if (!payout) throw new WalletError('PAYOUT_NOT_FOUND', 'Payout not found.', 404);
+    if (!payout.ledgerHeld) return null; // legacy request with no ledger hold: caller keeps the old flow
+    if (payout.status !== 'PENDING') throw new WalletError('PAYOUT_ALREADY_REVIEWED', `Payout is already ${payout.status}.`, 409);
+    const amountPaise = Math.round(Number(payout.amount) * 100);
+    if (action === 'APPROVE') {
+      if (gatewayMode() !== 'SIMULATED') throw new WalletError('GATEWAY_NOT_CONNECTED', 'Live payout rail is not connected yet.', 503);
+      const r = await paymentService.disburseDriverPayout({ payoutId, amountPaise, idempotencyKey: `PAYOUT_DISBURSE_${payoutId}` });
+      if (!r.success) throw new WalletError('PAYOUT_DISBURSE_FAILED', r.error?.message || 'Transfer failed.', 500);
+      payout.status = 'PAID';
+      payout.transferInitiated = true;
+      payout.transactionId = `SIMTXN_${payoutId.slice(3)}`;
+      payout.ledgerDisburseTransactionId = r.transactionId;
+      payout.adminNotes = notes || 'Approved. Simulated bank transfer completed (no real money moved).';
+    } else {
+      const r = await paymentService.reverseDriverPayout({ driverId: payout.driverId, payoutId, amountPaise });
+      if (!r.success) throw new WalletError('PAYOUT_REVERSAL_FAILED', r.error?.message || 'Reversal failed.', 500);
+      payout.status = 'REJECTED';
+      payout.ledgerReversalTransactionId = r.transactionId;
+      payout.adminNotes = notes || 'Declined. Amount returned to driver earnings.';
+    }
+    payout.reviewedAt = new Date().toISOString();
+    payout.reviewedBy = reviewerId || null;
+    db.saveDb(store);
+    return payout;
+  }
+
+  /** Support/admin goodwill credit, booked as a platform expense (not new money from nowhere). */
+  async function adminCredit({ customerId, amount, reason, adminId, idempotencyKey }) {
+    const amountPaise = toPaise(amount);
+    if (!amountPaise || amountPaise > 500000) throw new WalletError('AMOUNT_OUT_OF_RANGE', 'Credit must be from ₹0.01 to ₹5,000.');
+    if (!String(reason || '').trim()) throw new WalletError('REASON_REQUIRED', 'A reason is required.');
+    const store = db.getDb();
+    const customer = (store.users || []).find(u => u.id === customerId && (u.role === 'CUSTOMER' || !u.role));
+    if (!customer) throw new WalletError('CUSTOMER_NOT_FOUND', 'Customer not found.', 404);
+    await assertUnderCap(customerId, amount);
+    const key = idempotencyKey || crypto.randomUUID();
+    const r = await paymentService.creditCustomerGoodwill({ customerId, amountPaise, reason: String(reason).trim(), adminId, idempotencyKey: `${customerId}:${key}` });
+    if (!r.success) throw new WalletError('CREDIT_FAILED', r.error?.message || 'Credit failed.', 500);
+    const balancePaise = await paymentService.getCustomerBalancePaise(customerId);
+    return { transactionId: r.transactionId, idempotentReplay: r.idempotentReplay, amount: rupees(amountPaise), balance: rupees(balancePaise), customer: { id: customer.id, name: customer.name || null, phone: customer.phone || null } };
+  }
+
+  return { adminCredit, customerWallet, topUp, assertUnderCap, driverWallet, requestPayout, reviewPayout, findDriverProfile, LIMITS, gatewayMode, simulatedGatewayAllowed };
+}
+
+module.exports = { createWalletService, WalletError, LIMITS, toPaise };

@@ -90,7 +90,12 @@ class CanaryDeploymentService {
 
     // 3. Weighted Hash Split (Deterministic based on client IP, Request ID, or User ID)
     if (this.mode === CANARY_MODES.WEIGHTED && this.weightPercent > 0) {
-      const routingKey = req.user?.id || req.socket?.remoteAddress || req.requestId || `${Math.random()}`;
+      // Routing must be sticky: a request with no stable identity stays on the baseline instead of
+      // being sent to a random version (which would flip one client between releases).
+      const routingKey = req.user?.id || req.socket?.remoteAddress || req.requestId || null;
+      if (!routingKey) {
+        return { target: 'BASELINE', version: this.baselineVersion, reason: 'NO_STABLE_ROUTING_KEY', isCanary: false };
+      }
       const hash = crypto.createHash('sha256').update(String(routingKey)).digest('hex');
       const bucket = parseInt(hash.substring(0, 4), 16) % 100;
 

@@ -32,7 +32,33 @@ Metrics with no data are `null` ("no data yet"), never a placeholder number. New
 | Data | Fake SLA zone figures, fake 97.5% compliance with zero trips, fake 4.8/4.9 ratings, fake 100% acceptance | Real calculations or `null` |
 | Merchant | Savings calculator used fixed fares | Merchant's own average fare, else live tariff; own-truck assumptions overridable |
 
+### In-app wallet instead of a payment provider (2026-12-04)
+Until a real provider is connected, money moves through an in-app wallet on the double-entry ledger (`src/services/walletService.js`). `WALLET_GATEWAY=SIMULATED` is the default. Simulated top-ups are refused when `NODE_ENV=production` unless `ALLOW_SIMULATED_WALLET_IN_PRODUCTION=true`.
+
+| Flow | Endpoint | Ledger movement |
+|---|---|---|
+| Customer top-up (₹10–₹10,000; wallet capped at ₹50,000) | `POST /api/customer/wallet/top-up` `{amount, idempotencyKey}` | `cash:external` → `customer:<id>:wallet` |
+| Balance and statement | `GET /api/customer/wallet`, `GET /api/driver/wallet` | read from ledger postings |
+| Booking | `POST /api/trips/book` | fare held in `escrow:platform`; short balance → 402 `INSUFFICIENT_WALLET_BALANCE` |
+| Delivery completed | (automatic) | escrow → driver earnings (fare − 10% commission − 18% GST on commission) |
+| Cancel | (automatic) | escrow → customer wallet |
+| Driver withdrawal (₹100–₹50,000, UPI id) | `POST /api/driver/wallet/withdraw` | earnings → `payout:clearing` (held, PENDING) |
+| Admin approves / rejects payout | `POST /api/admin/payouts/approve` | clearing → `cash:external` (PAID) / back to earnings (REJECTED) |
+| Goodwill credit (admin, reason required, ≤ ₹5,000) | `POST /api/admin/customers/wallet-credit` | `platform:goodwill` (expense) → customer wallet |
+
+Every money call takes an idempotency key; a replay returns the first result. The ledger audit checks assets + expenses = liabilities + revenue. Swapping in a real provider later means replacing the simulated top-up and payout legs only.
+
+## Fixed later on 2026-12-04
+| Area | Problem | Fix |
+|---|---|---|
+| Payouts | Driver earnings on completion were the full fare (commission and GST not deducted) | Net of commission and GST, matching the settlement |
+| Payouts | `/api/payouts/create` wrote a record with no money held | Goes through the wallet: earnings held in clearing until an admin decides |
+| Realtime | A parcel's receiver could not follow the trip live | Receiver (verified phone in token) may join `trip:<id>`; strangers still refused |
+| Ops | `/health/live` failed when the database was down (restart loops) | Liveness checks only the process; `/health/ready` checks PostgreSQL and Redis |
+| Ops | Canary split sent requests with no user/IP to a random version | Sticky: no stable key → baseline |
+| Tests | Trace test picked the wallet top-up entry instead of a trip entry; canary test never started the record store | Fixed test setup |
+
 ## How to test (disposable stack)
 Integration tests need PostgreSQL, Redis and a running backend with `ENABLE_DEV_REDIS=true`, `ENABLE_TEST_ENDPOINTS=true` and a test database, never the real `vaayu` database. Reset Redis `rate:*` keys between suites (booking is limited to 10 per minute per user).
 
-Status at end of day: all 4 security suites, all 11 integration suites and the redaction unit tests pass. 4 unit suites still fail; they need deployment or payment infrastructure: canary routing, APK artifact, webhook duplicate detection and financial trace completeness.
+Status at end of day: 106 test files, 549 tests. Everything passes except two checks that need things not built yet: the Android APK artifact (`finalProductionGate` F5, needs a Flutter build) and real-provider webhook throughput (`baselinePerformance` 3, waits for the payment provider). `walletFlow` and `twoOtpHandover` cover the wallet and the two OTPs end to end.
