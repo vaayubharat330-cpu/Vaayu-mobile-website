@@ -54,7 +54,7 @@ const ownership = {
 const suiteFiles = {
   'portal-smoke': 'test/browser/portalSmoke.spec.js',
   'customer-journey': 'test/browser/customerJourney.spec.js',
-  'merchant-journey': 'test/browser/merchantJourney.spec.js',
+  'merchant-journey': 'test/browser/profileSwitch.spec.js',
   'browser-all': 'test/browser',
   lifecycle: 'test/integration/lifecycle.test.js',
   'shared-state-consistency': 'test/integration/sharedStateConsistency.test.js',

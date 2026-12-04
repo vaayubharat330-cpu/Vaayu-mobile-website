@@ -2,7 +2,8 @@ const { test, expect } = require('@playwright/test');
 
 const surfaces = [
   { name: 'customer', path: '/', root: '#root', script: '/built/index.js' },
-  { name: 'merchant', path: '/merchant.html', root: '#merchant-root', script: '/built/merchant.js' },
+  // Business screens are part of the customer app: signed out, they send you to the one sign-in (#root).
+  { name: 'merchant', path: '/merchant.html', root: '#root', script: '/built/merchant.js' },
   { name: 'recipient tracking', path: '/public-track.html', root: '#public-track-root', script: '/built/public-track.js' },
   { name: 'admin', path: '/admin.html', root: '#admin-root', script: '/built/admin.js' },
   { name: 'driver', path: '/driver/', root: '#appViewport', script: '/driver/app.js' },

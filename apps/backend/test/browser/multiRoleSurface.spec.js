@@ -6,7 +6,8 @@ const { test, expect } = require('@playwright/test');
 const roles = [
   { role: 'customer', path: '/', root: '#root', bundle: '/built/index.js' },
   { role: 'driver', path: '/driver/', root: '#appViewport', bundle: '/driver/app.js' },
-  { role: 'merchant', path: '/merchant.html', root: '#merchant-root', bundle: '/built/merchant.js' },
+  // Business screens are part of the customer app: signed out, they send you to the one sign-in (#root).
+  { role: 'merchant', path: '/merchant.html', root: '#root', bundle: '/built/merchant.js' },
   { role: 'admin', path: '/admin.html', root: '#admin-root', bundle: '/built/admin.js' },
 ];
 

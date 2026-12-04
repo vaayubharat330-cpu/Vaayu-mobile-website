@@ -11,7 +11,7 @@ const SUITES = Object.freeze([
   ['certification-preflight', ['certification/certification-preflight.js'], 'node'],
   ['portal-smoke', ['test/browser/portalSmoke.spec.js']],
   ['customer-journey', ['test/browser/customerJourney.spec.js']],
-  ['merchant-journey', ['test/browser/merchantJourney.spec.js']],
+  ['merchant-journey', ['test/browser/profileSwitch.spec.js']],
   ['browser-all', ['test/browser']],
   ['lifecycle', ['test/integration/lifecycle.test.js'], 'node'],
   ['shared-state-consistency', ['test/integration/sharedStateConsistency.test.js'], 'node'],

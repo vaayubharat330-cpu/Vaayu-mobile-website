@@ -112,6 +112,11 @@ function createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, pa
           user = db.getUserByPhone(cleanPhone, 'DRIVER');
         } else if (challengeApp === 'CUSTOMER') {
           user = db.getUserByPhone(cleanPhone, 'CUSTOMER');
+          if (!user && matchingMerchants[0]) {
+            // One customer app: a business owner signs in here too and gets a personal profile on the same number.
+            user = { id: `usr_cust_${Date.now()}`, phone: `+91 ${cleanPhone}`, name: matchingMerchants[0].contactName || 'Customer', email: null, city: matchingMerchants[0].city || 'Hyderabad', role: 'CUSTOMER', createdAt: new Date().toISOString() };
+            db.createUser(user);
+          }
         } else {
           user = matchingMerchants[0]
             ? { id: matchingMerchants[0].id, phone: matchingMerchants[0].phone, name: matchingMerchants[0].contactName || matchingMerchants[0].businessName, role: 'MERCHANT' }
@@ -157,6 +162,89 @@ function createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, pa
           ...(driverProfile ? { driverProfileId: driverProfile.id } : {}),
           token
         }));
+      });
+      return true;
+    }
+
+    // 5. PROFILES: one app per side of VAAYU. The customer app holds a personal and a business profile; the driver
+    // app holds a driver and a fleet-owner profile. Both belong to the phone number verified at sign-in (it is in
+    // the token), so switching needs no second OTP and can only reach profiles registered to that same number.
+    const APP_OF_ROLE = { CUSTOMER: 'CUSTOMER', MERCHANT: 'CUSTOMER', DRIVER: 'DRIVER', FLEET_OWNER: 'DRIVER' };
+    const last10 = (value) => String(value || '').replace(/\D/g, '').slice(-10);
+    const profilesFor = (phone10) => {
+      const personal = db.getUserByPhone ? db.getUserByPhone(phone10, 'CUSTOMER') : null;
+      const merchant = (db.getMerchants ? db.getMerchants(null, phone10) : [])
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0] || null;
+      const driver = db.getUserByPhone ? db.getUserByPhone(phone10, 'DRIVER') : null;
+      const fleetOwner = (db.getFleetOwners ? db.getFleetOwners() : []).find(o => last10(o.phone) === phone10) || null;
+      return { personal, merchant, driver, fleetOwner };
+    };
+    const describeProfiles = (app, found) => app === 'CUSTOMER'
+      ? [
+        { profile: 'PERSONAL', role: 'CUSTOMER', available: true, name: found.personal ? found.personal.name : null },
+        { profile: 'BUSINESS', role: 'MERCHANT', available: Boolean(found.merchant), name: found.merchant ? found.merchant.businessName || found.merchant.contactName : null },
+      ]
+      : [
+        { profile: 'DRIVER', role: 'DRIVER', available: Boolean(found.driver), name: found.driver ? found.driver.name : null },
+        { profile: 'FLEET', role: 'FLEET_OWNER', available: Boolean(found.fleetOwner), name: found.fleetOwner ? found.fleetOwner.companyName || found.fleetOwner.ownerName : null },
+      ];
+    const readSession = (req) => {
+      const payload = authService.verifyToken ? authService.verifyToken(authService.extractToken(req)) : null;
+      if (!payload || !payload.id || !APP_OF_ROLE[payload.role]) return null;
+      const phone10 = last10(payload.phone);
+      return phone10.length === 10 ? { payload, phone10, app: APP_OF_ROLE[payload.role] } : null;
+    };
+
+    if (pathname === '/api/auth/profiles' && req.method === 'GET') {
+      const session = readSession(req);
+      if (!session) { res.writeHead(401, { 'Content-Type': 'application/json' }); return end(JSON.stringify({ success: false, error: 'Please sign in again.' })); }
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      return end(JSON.stringify({ success: true, app: session.app, current: session.payload.role, profiles: describeProfiles(session.app, profilesFor(session.phone10)) }));
+    }
+
+    if (pathname === '/api/auth/switch-profile' && req.method === 'POST') {
+      if (!await enforceAuthRateLimit(req, res, 'auth:switch-profile')) return true;
+      let body = '';
+      req.on('data', chunk => { body += chunk; });
+      req.on('end', () => {
+        const data = parseJsonBody(res, body || '{}');
+        if (!data) return;
+        const session = readSession(req);
+        if (!session) { res.writeHead(401, { 'Content-Type': 'application/json' }); return end(JSON.stringify({ success: false, error: 'Please sign in again.' })); }
+        const target = String(data.profile || '').toUpperCase();
+        const allowed = session.app === 'CUSTOMER' ? ['PERSONAL', 'BUSINESS'] : ['DRIVER', 'FLEET'];
+        if (!allowed.includes(target)) { res.writeHead(400, { 'Content-Type': 'application/json' }); return end(JSON.stringify({ success: false, error: `profile must be one of ${allowed.join(', ')}.` })); }
+        const found = profilesFor(session.phone10);
+        let user = null;
+        if (target === 'PERSONAL') {
+          user = found.personal;
+          if (!user) {
+            // A business owner opening their personal side for the first time: same verified number, new personal profile.
+            const owner = found.merchant;
+            user = { id: `usr_cust_${Date.now()}`, phone: `+91 ${session.phone10}`, name: (owner && owner.contactName) || session.payload.name || 'Customer', email: null, city: session.payload.city || 'Hyderabad', role: 'CUSTOMER', createdAt: new Date().toISOString() };
+            db.createUser(user);
+          }
+        } else if (target === 'BUSINESS' && found.merchant) {
+          const m = found.merchant;
+          user = { id: m.id, phone: m.phone, name: m.contactName || m.businessName, role: 'MERCHANT', merchantId: m.id, city: m.city || session.payload.city };
+        } else if (target === 'DRIVER' && found.driver) {
+          user = found.driver;
+        } else if (target === 'FLEET' && found.fleetOwner) {
+          const o = found.fleetOwner;
+          user = { id: o.userId || o.id, phone: o.phone, name: o.ownerName || o.companyName, role: 'FLEET_OWNER', city: o.city || session.payload.city };
+        }
+        if (!user) {
+          res.writeHead(404, { 'Content-Type': 'application/json' });
+          return end(JSON.stringify({ success: false, code: 'PROFILE_NOT_REGISTERED', error: target === 'BUSINESS' ? 'No business is registered to this phone number yet.' : target === 'FLEET' ? 'No fleet is registered to this phone number yet.' : 'No driver account is registered to this phone number.' }));
+        }
+        if (user.status && ['SUSPENDED', 'BLOCKED', 'DELETED'].includes(String(user.status).toUpperCase())) {
+          res.writeHead(403, { 'Content-Type': 'application/json' });
+          return end(JSON.stringify({ success: false, error: 'This account is not active.' }));
+        }
+        const token = authService.generateToken(user);
+        const driverProfile = user.role === 'DRIVER' ? (db.getDrivers() || []).find(p => p.userId === user.id || p.id === user.id) : null;
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return end(JSON.stringify({ success: true, token, profile: target, user: { id: user.id, name: user.name || null, phone: user.phone || null, role: user.role, city: user.city || null }, ...(driverProfile ? { driverProfileId: driverProfile.id } : {}) }));
       });
       return true;
     }

@@ -544,11 +544,52 @@
       function handleLogout() {
         vaayuCustomerToken = null;
         sessionStorage.removeItem('vaayu_customer_token');
+        sessionStorage.removeItem('vaayu_merchant_token');
         setCurrentUser(null);
         setActiveTrip(null);
         setAuthError('');
         setIsSidebarOpen(false);
         setBookingStep('HOME');
+      }
+
+      // One customer app: personal and business profiles on the same verified phone number.
+      const [businessProfile, setBusinessProfile] = useState(null);
+      const [profileSwitchError, setProfileSwitchError] = useState('');
+      const [isSwitchingProfile, setIsSwitchingProfile] = useState(false);
+      useEffect(() => {
+        if (!currentUser || !currentUser.id || !vaayuCustomerToken) { setBusinessProfile(null); return; }
+        let cancelled = false;
+        fetch('/api/auth/profiles').then(r => r.json()).then(d => {
+          if (cancelled || !d || !d.success) return;
+          const business = (d.profiles || []).find(p => p.profile === 'BUSINESS') || null;
+          setBusinessProfile(business);
+          // Arrived from the business screens without a session: go back there after signing in.
+          let wantsBusiness = false;
+          try { wantsBusiness = new URLSearchParams(window.location.search).get('profile') === 'business'; } catch (_) {}
+          if (wantsBusiness) openBusinessProfile(business);
+        }).catch(() => {});
+        return () => { cancelled = true; };
+      }, [currentUser && currentUser.id]);
+
+      async function openBusinessProfile(business = businessProfile) {
+        setProfileSwitchError('');
+        if (!business || !business.available) {
+          // No business on this number yet: the business screens open on the registration form.
+          window.location.href = '/merchant.html?register=1';
+          return;
+        }
+        setIsSwitchingProfile(true);
+        try {
+          const res = await fetch('/api/auth/switch-profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile: 'BUSINESS' }) });
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(typeof data.error === 'string' ? data.error : 'Could not open your business profile.');
+          sessionStorage.setItem('vaayu_merchant_token', data.token);
+          window.location.href = '/merchant.html';
+        } catch (err) {
+          setProfileSwitchError(err.message || 'Could not open your business profile.');
+        } finally {
+          setIsSwitchingProfile(false);
+        }
       }
 
       // Fetch Trip History
@@ -1502,6 +1543,22 @@
               </button>
             </div>
 
+            {/* PERSONAL / BUSINESS PROFILE SWITCH */}
+            <div className="mx-4 mt-4" data-testid="profile-switch">
+              <div className="grid grid-cols-2 gap-1 p-1 bg-slate-950 border border-slate-800 rounded-2xl">
+                <button data-testid="profile-personal" disabled className="py-2 rounded-xl text-xs font-black bg-cyan-500 text-slate-950">Personal</button>
+                <button data-testid="profile-business" disabled={isSwitchingProfile} onClick={() => openBusinessProfile()} className="py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition disabled:opacity-50">
+                  {isSwitchingProfile ? 'Opening…' : 'Business'}
+                </button>
+              </div>
+              <p className="mt-1.5 text-[10px] text-slate-500" data-testid="profile-business-hint">
+                {businessProfile && businessProfile.available
+                  ? `Business: ${businessProfile.name || 'your business'}`
+                  : 'Ship for your business? Register it on this same number.'}
+              </p>
+              {profileSwitchError && <p className="mt-1 text-[10px] text-red-400" data-testid="profile-switch-error">{profileSwitchError}</p>}
+            </div>
+
             {/* WALLET MINI WIDGET IN SIDEBAR */}
             <div className="p-4 mx-4 mt-4 bg-gradient-to-br from-cyan-500/10 to-blue-500/10 border border-cyan-500/30 rounded-2xl flex justify-between items-center">
               <div>
@@ -1552,13 +1609,9 @@
 
               <button data-testid="nav-SUPPORT" onClick={() => { setCurrentView('SUPPORT'); setIsSidebarOpen(false); }} className={`w-full p-3 rounded-xl text-left font-bold text-xs flex items-center space-x-3 transition ${currentView === 'SUPPORT' ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800'}`}>
                 <i className="fa-solid fa-headset text-base w-6"></i>
-                <span>24/7 Help & Customer Care</span>
+                <span>Help & Support</span>
               </button>
 
-              <a href="/admin.html" target="_blank" className="w-full p-3 rounded-xl text-left font-bold text-xs flex items-center space-x-3 text-cyan-400 bg-cyan-500/10 border border-cyan-500/30 hover:bg-cyan-500/20 transition block mt-2">
-                <i className="fa-solid fa-shield-halved text-base w-6"></i>
-                <span>Operations Admin Console ➔</span>
-              </a>
             </nav>
 
             {/* SIDEBAR FOOTER WITH LOGOUT */}
