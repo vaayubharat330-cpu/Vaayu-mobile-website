@@ -174,12 +174,12 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('VAAYU',
+                  Text(_role == SignInRole.driver && widget.fixedRole != null ? 'VAAYU Partner' : 'VAAYU',
                       textAlign: TextAlign.center,
                       style: textTheme.headlineMedium?.copyWith(
                           color: colors.primary, fontWeight: FontWeight.w800, letterSpacing: 2)),
                   const SizedBox(height: VaayuSpacing.xs),
-                  Text('Parcels across the city',
+                  Text(_role == SignInRole.driver && widget.fixedRole != null ? 'Deliver parcels and earn' : 'Parcels across the city',
                       textAlign: TextAlign.center,
                       style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary)),
                   const SizedBox(height: VaayuSpacing.xl),
@@ -294,7 +294,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         if (_role == SignInRole.driver && _isSignUp)
           Text(
-            'After signing up you will be asked to complete your KYC before you can take trips.',
+            'New drivers apply with their driving licence, vehicle RC and photos, and can sign in once VAAYU approves the application.',
             textAlign: TextAlign.center,
             style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
           ),

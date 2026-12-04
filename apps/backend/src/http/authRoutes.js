@@ -163,6 +163,23 @@ function createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, pa
           user = { id: owner.userId, phone: owner.phone, name: owner.ownerName || owner.companyName, role: 'FLEET_OWNER' };
         }
 
+        if (!user && challengeApp === 'DRIVER') {
+          // Drivers join through the application (/api/driver/register) and an admin's approval, never by a
+          // sign-in code alone. Without this a "sign up" in the driver app quietly made a customer account.
+          const application = (db.getDb().driver_applications || [])
+            .filter(a => a.phone === cleanPhone)
+            .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0];
+          const waiting = application && application.status === 'PENDING';
+          res.writeHead(404, { 'Content-Type': 'application/json' });
+          return end(JSON.stringify({
+            success: false,
+            code: waiting ? 'DRIVER_APPLICATION_PENDING' : 'DRIVER_NOT_REGISTERED',
+            error: waiting
+              ? 'Your driver application is waiting for approval. You can sign in once it is approved.'
+              : 'There is no driver account for this number yet. Apply to drive with VAAYU first.'
+          }));
+        }
+
         if (!user && !isSignUp) {
           res.writeHead(404, { 'Content-Type': 'application/json' });
           return end(JSON.stringify({ success: false, error: 'Account not found. Please register first.' }));
