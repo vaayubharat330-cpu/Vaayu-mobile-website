@@ -480,21 +480,18 @@ class PaymentIngestionService {
       const rawEventKey = `${provider.name}:${normalized.providerEventId}`;
       const hashSuffix = crypto.createHash('sha256').update(rawEventKey).digest('hex').slice(0, 40);
       const escrowKey = `INGEST:${hashSuffix}`;
-      const topUpKey = `TOPUP:${hashSuffix}`;
+      // One captured payment credits the wallet once, however many events mention it.
+      const topUpSource = normalized.providerPaymentId ? `${provider.name}:payment:${normalized.providerPaymentId}` : rawEventKey;
+      const topUpKey = `TOPUP:${crypto.createHash('sha256').update(topUpSource).digest('hex').slice(0, 40)}`;
 
-      // Top up customer wallet first with exact captured amount
-      if (this.integrationService.psm?.ledger) {
-        await this.integrationService.psm.ledger.topUpCustomerWallet({
-          customerId: mapping.customer_id,
-          amountPaise: Number(mapping.expected_amount_paise),
-          idempotencyKey: topUpKey,
-          metadata: {
-            provider: provider.name,
-            providerPaymentId: normalized.providerPaymentId,
-            providerEventId: normalized.providerEventId
-          }
-        });
-      }
+      // Credit the customer through the integration service, which writes to the durable ledger when one
+      // is configured. (The state machine's own ledger has no wallet top-up.)
+      const topUp = await this.integrationService.topUpCustomerWallet({
+        customerId: mapping.customer_id,
+        amountPaise: Number(mapping.expected_amount_paise),
+        idempotencyKey: topUpKey
+      });
+      if (!topUp.success) throw new Error(`Customer wallet top-up failed: ${topUp.error?.message || 'unknown error'}`);
 
       // Reserve Escrow Hold
       psmResult = await this.integrationService.reserveEscrow({

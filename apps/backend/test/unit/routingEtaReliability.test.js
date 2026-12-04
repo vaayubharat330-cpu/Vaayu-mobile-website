@@ -12,6 +12,7 @@
 
 require('dotenv').config();
 const test = require('node:test');
+require('../helpers/releaseConnections');
 const assert = require('node:assert/strict');
 
 const routingModule = require('../../src/map-engine/routing');

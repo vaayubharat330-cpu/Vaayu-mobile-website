@@ -310,14 +310,14 @@ class ProviderReconciliationWorker {
           const healKey = `HEAL:${hashSuffix}`;
           const topUpKey = `TOPUP:${hashSuffix}`;
 
-          if (this.integrationService.psm?.ledger) {
-            await this.integrationService.psm.ledger.topUpCustomerWallet({
-              customerId: rec.customer_id,
-              amountPaise: Number(rec.expected_amount_paise),
-              idempotencyKey: topUpKey,
-              metadata: { source: 'RECON_AUTO_HEAL', batchRef }
-            });
-          }
+          // Credit the customer through the integration service, which writes to the durable ledger when one
+          // is configured. (The state machine's own ledger has no wallet top-up.)
+          const topUp = await this.integrationService.topUpCustomerWallet({
+            customerId: rec.customer_id,
+            amountPaise: Number(rec.expected_amount_paise),
+            idempotencyKey: topUpKey
+          });
+          if (!topUp.success) throw new Error(`Customer wallet top-up failed: ${topUp.error?.message || 'unknown error'}`);
 
           const healRes = await this.integrationService.reserveEscrow({
             tripId: rec.trip_id,

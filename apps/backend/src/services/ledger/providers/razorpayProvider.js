@@ -109,12 +109,17 @@ class RazorpayProvider extends BasePaymentProvider {
     }
 
     const eventType = payload.event;
-    const providerEventId = payload.event_id || payload.id || `evt_${crypto.randomUUID ? crypto.randomUUID() : Date.now()}`;
-
     // Extract payment or refund entity
     const paymentEntity = payload.payload?.payment?.entity;
     const refundEntity = payload.payload?.refund?.entity;
     const orderEntity = payload.payload?.order?.entity;
+
+    // Razorpay sends the event ID in the X-Razorpay-Event-Id header, not in the body. When the body has
+    // none, derive a stable ID from the event type and the entity it is about, so a redelivery of the
+    // same event is recognised as a duplicate instead of being treated as a new event.
+    const entityId = refundEntity?.id || paymentEntity?.id || orderEntity?.id || null;
+    const providerEventId = payload.event_id || payload.id
+      || (eventType && entityId ? `${eventType}:${entityId}` : `evt_${crypto.randomUUID ? crypto.randomUUID() : Date.now()}`);
 
     const providerPaymentId = paymentEntity?.id || refundEntity?.payment_id || null;
     const providerOrderId = paymentEntity?.order_id || orderEntity?.id || null;

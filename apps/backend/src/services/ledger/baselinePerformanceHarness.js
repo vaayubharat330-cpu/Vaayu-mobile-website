@@ -281,7 +281,7 @@ class BaselinePerformanceHarness {
         payload: {
           payment: {
             entity: {
-              id: `pay_prov_perf3_${i}`,
+              id: `pay_prov_perf3_${runId}_${i}`,
               order_id: providerOrderId,
               amount: amountPaise,
               currency: 'INR',
@@ -322,7 +322,8 @@ class BaselinePerformanceHarness {
 
           if (res.success) {
             processedCount++;
-            if (res.psmResult?.idempotentReplay) {
+            // The ingestion service reports a replayed provider event on the result itself.
+            if (res.idempotentReplay || res.psmResult?.idempotentReplay) {
               duplicateReplaysCount++;
             }
           } else {

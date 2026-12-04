@@ -204,6 +204,9 @@ class RedisMemoryEngine {
 }
 
 const sharedMemoryRedisEngine = new RedisMemoryEngine();
+// Every client that holds a real Redis connection, so tests and one-off scripts can close them all
+// and let the process exit.
+const openClients = new Set();
 
 class RedisClient {
   constructor(config = {}) {
@@ -218,6 +221,7 @@ class RedisClient {
     const useExternalRedis = Boolean(redisUrl) && (process.env.NODE_ENV === 'production' || process.env.ENABLE_DEV_REDIS === 'true');
     if (useExternalRedis) {
       this.redis = new Redis(redisUrl, { lazyConnect: true, maxRetriesPerRequest: 2, enableReadyCheck: true });
+      openClients.add(this);
       this.redis.on('ready', () => { this.isConnected = true; });
       this.redis.on('end', () => { this.isConnected = false; });
       this.redis.on('error', () => { this.isConnected = false; });
@@ -318,11 +322,17 @@ class RedisClient {
     if (this.redis) {
       try { this.redis.disconnect(); } catch (_) {}
     }
+    openClients.delete(this);
     this.isConnected = false;
   }
 }
 
+async function disconnectAllRedisClients() {
+  await Promise.all([...openClients].map(client => client.disconnect()));
+}
+
 module.exports = {
   RedisClient,
-  sharedMemoryRedisEngine
+  sharedMemoryRedisEngine,
+  disconnectAllRedisClients
 };

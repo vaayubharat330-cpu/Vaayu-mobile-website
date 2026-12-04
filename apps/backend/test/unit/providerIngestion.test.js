@@ -332,4 +332,29 @@ test('VAAYU Phase F.4: Provider Ingestion & Payment-Rail Boundary Acceptance Sui
     assert.ok(rec.totalRecords >= 2);
     assert.ok(rec.matched >= 2);
   });
+  await t.test('Redelivered Razorpay capture without an event ID credits the wallet once', async () => {
+    // Real Razorpay bodies carry no event ID (it is in a header), so a redelivery must still be recognised.
+    const run = Date.now();
+    const customerId = `cust_redeliver_${run}`;
+    const orderId = `order_redeliver_${run}`;
+    const farePaise = 23400;
+    await ingestionService.registerPaymentMapping({
+      provider: 'razorpay', providerOrderId: orderId, paymentId: `pay_redeliver_${run}`,
+      tripId: `trip_redeliver_${run}`, customerId, expectedAmountPaise: farePaise
+    });
+    const body = JSON.stringify({
+      event: 'payment.captured',
+      payload: { payment: { entity: { id: `pay_rzp_redeliver_${run}`, order_id: orderId, amount: farePaise, currency: 'INR', status: 'captured' } } }
+    });
+
+    const first = await ingestionService.ingestWebhook({ providerName: 'razorpay', rawBody: body, signature: signPayload(body) });
+    const second = await ingestionService.ingestWebhook({ providerName: 'razorpay', rawBody: body, signature: signPayload(body) });
+    assert.equal(first.success, true, JSON.stringify(first));
+    assert.equal(second.success, true, JSON.stringify(second));
+    assert.equal(second.idempotentReplay, true, 'the second delivery is a replay');
+
+    // The captured amount is credited once and then held for the trip, leaving nothing spare in the wallet.
+    const balance = await repo.getCustomerBalance(customerId);
+    assert.equal(balance.paise, 0, `wallet should hold nothing extra, has ${balance.paise} paise`);
+  });
 });

@@ -311,11 +311,7 @@ class FullPlatformScaleHarness {
     await Promise.all(workers);
 
     // Drain outbox completely
-    while (true) {
-      const dispatched = await this.outboxDispatcher.pollAndDispatch();
-      if (dispatched === 0) break;
-    }
-    await this.outboxDispatcher.stop();
+    await this.outboxDispatcher.drain();
 
     const durationSeconds = (Date.now() - startTime) / 1000;
     const sorted = [...latencies].sort((a, b) => a - b);

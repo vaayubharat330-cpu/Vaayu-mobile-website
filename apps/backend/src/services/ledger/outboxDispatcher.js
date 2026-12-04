@@ -94,6 +94,20 @@ class OutboxDispatcher {
     this.logger.info('outbox_dispatcher_stopped', 'Transactional Outbox Dispatcher stopped');
   }
 
+  // Stops background polling, waits for any poll in progress, then dispatches until nothing is ready.
+  // (pollAndDispatch returns 0 while another poll is running, so looping on it alongside the background
+  // poller can stop early and leave events behind.)
+  async drain({ maxBatches = 1000 } = {}) {
+    await this.stop();
+    let total = 0;
+    for (let i = 0; i < maxBatches; i++) {
+      const dispatched = await this.pollAndDispatch();
+      if (dispatched === 0) break;
+      total += dispatched;
+    }
+    return total;
+  }
+
   scheduleNextPoll(delayMs = this.pollIntervalMs) {
     if (!this.isRunning) return;
     this.timer = setTimeout(async () => {
