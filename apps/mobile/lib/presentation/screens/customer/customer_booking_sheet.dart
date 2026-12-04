@@ -5,28 +5,14 @@ import '../../../core/theme/vaayu_tokens.dart';
 import '../../../domain/customer/customer_models.dart';
 import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
-import '../../common/widgets/metric_chip.dart';
 import '../../state/customer_trip_controller.dart';
 import '../../state/view_state.dart';
 import 'vehicle_tier_selector.dart';
+import 'address_search_sheet.dart';
 import 'fare_breakdown_sheet.dart';
 
-class AddressPreset {
-  final String title;
-  final String address;
-  final double lat;
-  final double lng;
-
-  const AddressPreset({
-    required this.title,
-    required this.address,
-    required this.lat,
-    required this.lng,
-  });
-}
-
-/// Customer Ride Booking Sheet.
-/// Solicits authoritative estimates and submits signed, idempotent booking intents.
+/// Parcel booking: pickup and drop are searched on the server, vehicles come from the server,
+/// and the price is the server's estimate. Bookings carry an idempotency key.
 class CustomerBookingSheet extends StatefulWidget {
   final CustomerTripController controller;
 
@@ -40,43 +26,12 @@ class CustomerBookingSheet extends StatefulWidget {
 }
 
 class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
-  static const AddressPreset defaultPickup = AddressPreset(
-    title: 'Charminar',
-    address: 'Charminar, Old City, Hyderabad',
-    lat: 17.385044,
-    lng: 78.486671,
-  );
-
-  static const List<AddressPreset> popularDestinations = [
-    AddressPreset(
-      title: 'Hitec City',
-      address: 'Hitec City, Madhapur, Hyderabad',
-      lat: 17.4435,
-      lng: 78.3772,
-    ),
-    AddressPreset(
-      title: 'Gachibowli',
-      address: 'Gachibowli Stadium Road, Hyderabad',
-      lat: 17.4401,
-      lng: 78.3489,
-    ),
-    AddressPreset(
-      title: 'Secunderabad',
-      address: 'Secunderabad Railway Station, Hyderabad',
-      lat: 17.4399,
-      lng: 78.4983,
-    ),
-    AddressPreset(
-      title: 'RGIA Airport',
-      address: 'Rajiv Gandhi International Airport, Shamshabad',
-      lat: 17.2403,
-      lng: 78.4294,
-    ),
-  ];
-
-  late AddressPreset _pickup;
-  late AddressPreset _dropoff;
-  String _selectedVehicleId = 'v_2w';
+  PlaceResult? _pickup;
+  PlaceResult? _dropoff;
+  List<VehicleOption> _vehicles = const [];
+  String? _vehiclesError;
+  bool _loadingVehicles = true;
+  String? _selectedVehicleId;
   bool _isBooking = false;
 
   // Receiver. When someone else receives the parcel, the delivery code goes to their
@@ -96,18 +51,42 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   @override
   void initState() {
     super.initState();
-    _pickup = defaultPickup;
-    _dropoff = popularDestinations.first;
-    _fetchEstimate();
+    _loadVehicles();
   }
 
+  Future<void> _loadVehicles() async {
+    setState(() {
+      _loadingVehicles = true;
+      _vehiclesError = null;
+    });
+    try {
+      final vehicles = await widget.controller.loadVehicles();
+      if (!mounted) return;
+      setState(() {
+        _vehicles = vehicles;
+        _loadingVehicles = false;
+        _selectedVehicleId ??= vehicles.isNotEmpty ? vehicles.first.id : null;
+      });
+      _fetchEstimate();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadingVehicles = false;
+        _vehiclesError = e.toString();
+      });
+    }
+  }
+
+  bool get _readyToPrice => _pickup != null && _dropoff != null && _selectedVehicleId != null;
+
   void _fetchEstimate() {
+    if (!_readyToPrice) return;
     widget.controller.requestEstimate(TripEstimateRequest(
-      pickupLat: _pickup.lat,
-      pickupLng: _pickup.lng,
-      dropLat: _dropoff.lat,
-      dropLng: _dropoff.lng,
-      vehicleId: _selectedVehicleId,
+      pickupLat: _pickup!.lat,
+      pickupLng: _pickup!.lng,
+      dropLat: _dropoff!.lat,
+      dropLng: _dropoff!.lng,
+      vehicleId: _selectedVehicleId!,
     ));
   }
 
@@ -118,14 +97,31 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
     _fetchEstimate();
   }
 
-  void _onDropoffSelected(AddressPreset preset) {
+  Future<void> _pickAddress({required bool pickup}) async {
+    final near = pickup ? _dropoff : _pickup;
+    final place = await AddressSearchSheet.show(
+      context,
+      title: pickup ? 'Pickup address' : 'Drop address',
+      search: (q) => widget.controller.searchPlaces(q, nearLat: near?.lat, nearLng: near?.lng),
+    );
+    if (place == null || !mounted) return;
     setState(() {
-      _dropoff = preset;
+      if (pickup) {
+        _pickup = place;
+      } else {
+        _dropoff = place;
+      }
     });
     _fetchEstimate();
   }
 
   Future<void> _handleBookRide() async {
+    if (!_readyToPrice) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Choose the pickup address, the drop address and a vehicle first.')),
+      );
+      return;
+    }
     String? receiverPhone;
     String? receiverName;
     if (!_iAmReceiver) {
@@ -152,13 +148,13 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
 
     final request = CreateBookingRequest(
       idempotencyKey: idempotencyKey,
-      pickupLat: _pickup.lat,
-      pickupLng: _pickup.lng,
-      pickupAddress: _pickup.address,
-      dropLat: _dropoff.lat,
-      dropLng: _dropoff.lng,
-      dropAddress: _dropoff.address,
-      vehicleId: _selectedVehicleId,
+      pickupLat: _pickup!.lat,
+      pickupLng: _pickup!.lng,
+      pickupAddress: _pickup!.address,
+      dropLat: _dropoff!.lat,
+      dropLng: _dropoff!.lng,
+      dropAddress: _dropoff!.address,
+      vehicleId: _selectedVehicleId!,
       receiverName: receiverName,
       receiverPhone: receiverPhone,
     );
@@ -219,46 +215,22 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Pickup Location',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _pickup.address,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: colors.textPrimary,
-                            ),
+                          _AddressRow(
+                            key: const ValueKey('pickup_address_row'),
+                            label: 'Pickup',
+                            value: _pickup?.address,
+                            placeholder: 'Where should the driver collect the parcel?',
+                            onTap: () => _pickAddress(pickup: true),
                           ),
                           const SizedBox(height: VaayuSpacing.sm * 1.5),
-                          Text(
-                            'Destination',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: colors.textSecondary,
-                            ),
+                          _AddressRow(
+                            key: const ValueKey('drop_address_row'),
+                            label: 'Drop',
+                            value: _dropoff?.address,
+                            placeholder: 'Where should it be delivered?',
+                            onTap: () => _pickAddress(pickup: false),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _dropoff.address,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: colors.textPrimary,
-                            ),
-                          ),
-                        ],
+                          ],
                       ),
                     ),
                   ],
@@ -267,46 +239,37 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
 
               const SizedBox(height: VaayuSpacing.md),
 
-              // 2. Quick-Pick Destination Pills
-              Text(
-                'Quick Destinations',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.textSecondary),
-              ),
-              const SizedBox(height: VaayuSpacing.xs),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: popularDestinations.map((preset) {
-                    final isSelected = preset.title == _dropoff.title;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: VaayuSpacing.sm),
-                      child: MetricChip(
-                        icon: Icons.history,
-                        value: preset.title,
-                        accentColor: isSelected ? colors.primary : null,
-                        onTap: () => _onDropoffSelected(preset),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-
-              const SizedBox(height: VaayuSpacing.lg),
-
               // 3. Vehicle Tier Selection
+              if (_loadingVehicles)
+                const Padding(
+                  padding: EdgeInsets.all(VaayuSpacing.md),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_vehiclesError != null)
+                VaayuCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(_vehiclesError!, style: TextStyle(color: colors.danger)),
+                      TextButton(onPressed: _loadVehicles, child: const Text('Try again')),
+                    ],
+                  ),
+                )
+              else
               VehicleTierSelector(
+                vehicles: _vehicles,
                 selectedVehicleId: _selectedVehicleId,
                 onTierSelected: _onVehicleSelected,
                 estimatedFares: estimate?.tierFares ??
-                    (estimate?.estimatedFare != null
-                        ? {_selectedVehicleId: estimate!.estimatedFare!}
+                    (estimate?.estimatedFare != null && _selectedVehicleId != null
+                        ? {_selectedVehicleId!: estimate!.estimatedFare!}
                         : null),
               ),
 
               const SizedBox(height: VaayuSpacing.md),
 
               // 4. Server Estimate Summary Card
-              if (estimate != null && estimate.success)
+              if (_readyToPrice && estimate != null && estimate.success)
                 VaayuCard(
                   backgroundColor: colors.surface,
                   child: Row(
@@ -328,7 +291,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                                 ),
                                 const SizedBox(width: VaayuSpacing.sm),
                                 Text(
-                                  'Locked Fare',
+                                  'Price',
                                   style: TextStyle(fontSize: 12, color: colors.textSecondary),
                                 ),
                               ],
@@ -379,7 +342,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                     ],
                   ),
                 )
-              else if (isLoadingEstimate)
+              else if (_readyToPrice && isLoadingEstimate)
                 Container(
                   height: 60,
                   alignment: Alignment.center,
@@ -393,11 +356,21 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                       ),
                       const SizedBox(width: VaayuSpacing.sm),
                       Text(
-                        'Calculating Authoritative Fare...',
+                        'Getting the price...',
                         style: TextStyle(fontSize: 13, color: colors.textSecondary),
                       ),
                     ],
                   ),
+                ),
+              else if (_readyToPrice && estimateState.errorMessage != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: VaayuSpacing.sm),
+                  child: Text(estimateState.errorMessage!, style: TextStyle(color: colors.danger)),
+                )
+              else if (!_readyToPrice)
+                Text(
+                  'Choose the pickup and drop addresses to see the price.',
+                  style: TextStyle(fontSize: 13, color: colors.textSecondary),
                 ),
 
               const SizedBox(height: VaayuSpacing.lg),
@@ -460,8 +433,8 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
 
               // 6. Booking Action Button
               VaayuButton(
-                label: 'Confirm & Dispatch Ride',
-                leadingIcon: Icons.electric_bolt,
+                label: 'Book delivery',
+                leadingIcon: Icons.local_shipping_outlined,
                 isLoading: _isBooking,
                 onPressed: _handleBookRide,
               ),
@@ -469,6 +442,43 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
           ),
         );
       },
+    );
+  }
+}
+
+class _AddressRow extends StatelessWidget {
+  final String label;
+  final String? value;
+  final String placeholder;
+  final VoidCallback onTap;
+
+  const _AddressRow({super.key, required this.label, required this.value, required this.placeholder, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = VaayuTheme.colorsOf(context);
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: colors.textSecondary)),
+            const SizedBox(height: 2),
+            Text(
+              value ?? placeholder,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: value == null ? FontWeight.w400 : FontWeight.w700,
+                color: value == null ? colors.textTertiary : colors.textPrimary,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

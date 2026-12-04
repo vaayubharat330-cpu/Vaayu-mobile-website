@@ -218,4 +218,43 @@ class CustomerTripService {
     }
     throw ApiException.fromResponse(response.statusCode, response.data, 'Could not load your orders.');
   }
+
+  /// Address search on the server. Returns an empty list for queries under 2 characters.
+  Future<List<PlaceResult>> searchPlaces(String query, {double? nearLat, double? nearLng}) async {
+    final q = query.trim();
+    if (q.length < 2) return const [];
+    final response = await _apiClient.get('/api/geocoding/search', queryParameters: {
+      'q': q,
+      if (nearLat != null) 'refLat': nearLat.toString(),
+      if (nearLng != null) 'refLng': nearLng.toString(),
+    });
+    if (response.isSuccess && response.data is Map) {
+      final list = (response.data as Map)['results'];
+      if (list is List) {
+        return list
+            .whereType<Map>()
+            .map((m) => PlaceResult.fromJson(Map<String, dynamic>.from(m)))
+            .whereType<PlaceResult>()
+            .toList();
+      }
+      return const [];
+    }
+    throw ApiException.fromResponse(response.statusCode, response.data, 'Could not search addresses right now.');
+  }
+
+  /// The vehicle types the server offers, in the server's order.
+  Future<List<VehicleOption>> fetchVehicles() async {
+    final response = await _apiClient.get('/api/vehicles');
+    if (response.isSuccess && response.data is Map) {
+      final list = (response.data as Map)['vehicles'];
+      if (list is List) {
+        return list
+            .whereType<Map>()
+            .map((m) => VehicleOption.fromJson(Map<String, dynamic>.from(m)))
+            .whereType<VehicleOption>()
+            .toList();
+      }
+    }
+    throw ApiException.fromResponse(response.statusCode, response.data, 'Could not load vehicle types.');
+  }
 }

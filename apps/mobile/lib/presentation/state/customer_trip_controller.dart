@@ -46,6 +46,13 @@ class CustomerTripController {
     }
   }
 
+  /// Address search for the pickup and drop fields.
+  Future<List<PlaceResult>> searchPlaces(String query, {double? nearLat, double? nearLng}) =>
+      _tripService.searchPlaces(query, nearLat: nearLat, nearLng: nearLng);
+
+  /// Vehicle types the server offers.
+  Future<List<VehicleOption>> loadVehicles() => _tripService.fetchVehicles();
+
   /// Solicits authoritative fare estimate from backend.
   Future<void> requestEstimate(TripEstimateRequest request) async {
     _estimateState = ViewState.loading(_estimateState.data);

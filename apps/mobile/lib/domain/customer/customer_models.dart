@@ -311,3 +311,68 @@ class TripHistoryItem {
     );
   }
 }
+
+/// A place returned by the server's address search (/api/geocoding/search).
+class PlaceResult {
+  final String title;
+  final String subtitle;
+  final String address;
+  final double lat;
+  final double lng;
+
+  const PlaceResult({
+    required this.title,
+    required this.subtitle,
+    required this.address,
+    required this.lat,
+    required this.lng,
+  });
+
+  static PlaceResult? fromJson(Map<String, dynamic> json) {
+    final lat = (json['lat'] as num?)?.toDouble();
+    final lng = (json['lng'] as num?)?.toDouble();
+    if (lat == null || lng == null) return null;
+    final name = (json['name'] ?? '').toString().trim();
+    final title = (json['title'] ?? '').toString().trim();
+    final subtitle = (json['subtitle'] ?? '').toString().trim();
+    return PlaceResult(
+      title: title.isNotEmpty ? title : name,
+      subtitle: subtitle,
+      address: name.isNotEmpty ? name : [title, subtitle].where((s) => s.isNotEmpty).join(', '),
+      lat: lat,
+      lng: lng,
+    );
+  }
+}
+
+/// A vehicle type the customer can book, as listed by the server (/api/vehicles).
+class VehicleOption {
+  final String id;
+  final String name;
+  final String description;
+  final double capacityKg;
+  final String dimensions;
+
+  const VehicleOption({
+    required this.id,
+    required this.name,
+    this.description = '',
+    this.capacityKg = 0,
+    this.dimensions = '',
+  });
+
+  static VehicleOption? fromJson(Map<String, dynamic> json) {
+    final id = (json['id'] ?? '').toString();
+    if (id.isEmpty) return null;
+    return VehicleOption(
+      id: id,
+      name: (json['name'] ?? id).toString(),
+      description: (json['description'] ?? '').toString(),
+      capacityKg: (json['capacityKg'] as num?)?.toDouble() ?? 0,
+      dimensions: (json['dimensions'] ?? '').toString(),
+    );
+  }
+
+  /// "Up to 20 kg" style capacity line; empty when the server gave no capacity.
+  String get capacityLabel => capacityKg > 0 ? 'Up to ${capacityKg.toStringAsFixed(0)} kg' : '';
+}

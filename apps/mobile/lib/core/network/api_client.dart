@@ -62,7 +62,7 @@ class ApiClient {
       return ApiResponse(statusCode: response.statusCode ?? 200, data: response.data);
     } on DioException catch (e) {
       if (e.response?.statusCode == 401 && refreshCoordinator != null) return await _handle401Retry(makeCall, headers);
-      return ApiResponse(statusCode: e.response?.statusCode ?? 500, data: e.response?.data ?? {'success': false, 'error': e.message});
+      return ApiResponse(statusCode: e.response?.statusCode ?? 500, data: e.response?.data ?? {'success': false, 'error': networkErrorMessage(e)});
     } catch (e) {
       return ApiResponse(statusCode: 500, data: {'success': false, 'error': e.toString()});
     }
@@ -75,7 +75,7 @@ class ApiClient {
       final retried = await makeCall(headers);
       return ApiResponse(statusCode: retried.statusCode ?? 200, data: retried.data);
     } on DioException catch (e) {
-      return ApiResponse(statusCode: e.response?.statusCode ?? 401, data: e.response?.data ?? {'success': false, 'error': e.message});
+      return ApiResponse(statusCode: e.response?.statusCode ?? 401, data: e.response?.data ?? {'success': false, 'error': networkErrorMessage(e)});
     } catch (e) {
       return ApiResponse(statusCode: 401, data: {'success': false, 'error': e.toString()});
     }
@@ -93,5 +93,20 @@ class ApiClient {
     final initialHeaders = <String, String>{};
     if (idempotencyKey != null && idempotencyKey.isNotEmpty) initialHeaders['X-Idempotency-Key'] = idempotencyKey;
     return _executeWithAuthRetry((headers) => _dio.post(path, data: body, options: Options(headers: headers)), initialHeaders: initialHeaders);
+  }
+}
+/// A plain-language message for a request that never got an answer from the server.
+String networkErrorMessage(DioException e) {
+  switch (e.type) {
+    case DioExceptionType.connectionTimeout:
+    case DioExceptionType.connectionError:
+      return "Can't reach VAAYU right now. Check your internet connection and try again.";
+    case DioExceptionType.sendTimeout:
+    case DioExceptionType.receiveTimeout:
+      return 'VAAYU is taking too long to answer. Please try again.';
+    case DioExceptionType.cancel:
+      return 'The request was cancelled.';
+    default:
+      return 'Something went wrong while talking to VAAYU. Please try again.';
   }
 }

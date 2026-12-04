@@ -1038,6 +1038,11 @@ void phaseCTests() {
             body: StatefulBuilder(
               builder: (context, setState) {
                 return VehicleTierSelector(
+                  vehicles: const [
+                    VehicleOption(id: 'v_2w', name: 'VAAYU Express (2W)', capacityKg: 20, description: 'Documents and small parcels'),
+                    VehicleOption(id: 'v_3w', name: 'VAAYU Auto (3W)', capacityKg: 500),
+                    VehicleOption(id: 'v_ace', name: 'VAAYU Ace (Tata Ace 7ft)', capacityKg: 750),
+                  ],
                   selectedVehicleId: selected,
                   estimatedFares: const {'v_2w': 85.0, 'v_3w': 140.0, 'v_ace': 320.0},
                   onTierSelected: (tierId) {
@@ -1052,13 +1057,14 @@ void phaseCTests() {
         ),
       );
 
-      expect(find.text('Vaayu Moto'), findsOneWidget);
-      expect(find.text('Vaayu Auto'), findsOneWidget);
-      expect(find.text('Vaayu Express'), findsOneWidget);
+      expect(find.text('VAAYU Express (2W)'), findsOneWidget);
+      expect(find.text('VAAYU Auto (3W)'), findsOneWidget);
+      expect(find.text('VAAYU Ace (Tata Ace 7ft)'), findsOneWidget);
+      expect(find.text('Up to 20 kg • Documents and small parcels'), findsOneWidget);
       expect(find.text('₹85'), findsOneWidget);
       expect(find.text('₹140'), findsOneWidget);
 
-      await tester.tap(find.text('Vaayu Auto'));
+      await tester.tap(find.text('VAAYU Auto (3W)'));
       await tester.pump();
       expect(selected, 'v_3w');
     });

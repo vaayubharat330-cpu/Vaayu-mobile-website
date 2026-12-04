@@ -3,60 +3,29 @@ import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';
 import '../../common/widgets/vaayu_card.dart';
 import '../../common/widgets/metric_chip.dart';
+import '../../../domain/customer/customer_models.dart';
 
-class VehicleTierInfo {
-  final String id;
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final String capacity;
-
-  const VehicleTierInfo({
-    required this.id,
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.capacity,
-  });
-}
-
-/// Standardized Vehicle Tier Selector for Customer Ride Booking.
-/// Visual presentation only: delegates selection callbacks to controller.
+/// Vehicle picker for a parcel booking. The list and capacities come from the server (/api/vehicles).
 class VehicleTierSelector extends StatelessWidget {
-  final String selectedVehicleId;
+  final List<VehicleOption> vehicles;
+  final String? selectedVehicleId;
   final ValueChanged<String> onTierSelected;
   final Map<String, double>? estimatedFares;
 
   const VehicleTierSelector({
     super.key,
+    required this.vehicles,
     required this.selectedVehicleId,
     required this.onTierSelected,
     this.estimatedFares,
   });
 
-  static const List<VehicleTierInfo> availableTiers = [
-    VehicleTierInfo(
-      id: 'v_2w',
-      title: 'Vaayu Moto',
-      subtitle: 'Fast 2-Wheeler ride',
-      icon: Icons.two_wheeler,
-      capacity: '1 Person',
-    ),
-    VehicleTierInfo(
-      id: 'v_3w',
-      title: 'Vaayu Auto',
-      subtitle: 'Accessible 3-Wheeler ride',
-      icon: Icons.electric_rickshaw,
-      capacity: '3 Persons',
-    ),
-    VehicleTierInfo(
-      id: 'v_ace',
-      title: 'Vaayu Express',
-      subtitle: 'Spacious Mini Carrier',
-      icon: Icons.local_shipping_outlined,
-      capacity: '750 kg',
-    ),
-  ];
+  static IconData iconFor(VehicleOption v) {
+    final id = v.id.toLowerCase();
+    if (id.contains('2w')) return Icons.two_wheeler;
+    if (id.contains('3w')) return Icons.electric_rickshaw;
+    return Icons.local_shipping_outlined;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +35,7 @@ class VehicleTierSelector extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Select Ride Tier',
+          'Choose a vehicle',
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w700,
@@ -74,13 +43,14 @@ class VehicleTierSelector extends StatelessWidget {
           ),
         ),
         const SizedBox(height: VaayuSpacing.sm),
-        ...availableTiers.map((tier) {
+        ...vehicles.map((tier) {
           final isSelected = tier.id == selectedVehicleId;
           final fare = estimatedFares?[tier.id];
 
           return Padding(
             padding: const EdgeInsets.only(bottom: VaayuSpacing.sm),
             child: VaayuCard(
+              key: ValueKey('vehicle_${tier.id}'),
               onTap: () => onTierSelected(tier.id),
               borderColor: isSelected ? colors.primary : colors.border,
               backgroundColor: isSelected ? colors.primary.withValues(alpha: 0.08) : colors.surfaceElevated,
@@ -95,7 +65,7 @@ class VehicleTierSelector extends StatelessWidget {
                       borderRadius: VaayuRadius.mdBorder,
                     ),
                     child: Icon(
-                      tier.icon,
+                      iconFor(tier),
                       color: isSelected ? colors.primary : colors.textPrimary,
                       size: 26,
                     ),
@@ -106,7 +76,7 @@ class VehicleTierSelector extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          tier.title,
+                          tier.name,
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
@@ -115,7 +85,9 @@ class VehicleTierSelector extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${tier.subtitle} • ${tier.capacity}',
+                          [tier.capacityLabel, tier.description].where((t) => t.isNotEmpty).join(' • '),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12,
                             color: colors.textSecondary,

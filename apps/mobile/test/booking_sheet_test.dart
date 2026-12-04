@@ -1,0 +1,130 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vaayu_mobile/core/network/api_client.dart';
+import 'package:vaayu_mobile/core/network/idempotency_manager.dart';
+import 'package:vaayu_mobile/core/persistence/local_persistence_service.dart';
+import 'package:vaayu_mobile/core/projection/projection_store.dart';
+import 'package:vaayu_mobile/core/security/secure_storage_service.dart';
+import 'package:vaayu_mobile/core/session/session_manager.dart';
+import 'package:vaayu_mobile/core/theme/vaayu_theme.dart';
+import 'package:vaayu_mobile/domain/customer/customer_trip_service.dart';
+import 'package:vaayu_mobile/presentation/screens/customer/customer_booking_sheet.dart';
+import 'package:vaayu_mobile/presentation/state/customer_trip_controller.dart';
+
+/// The booking screen uses the server's address search and vehicle list; nothing is pre-filled.
+void main() {
+  late List<RequestOptions> requests;
+
+  CustomerTripController controllerAgainst({bool connectionFails = false}) {
+    final dio = Dio();
+    dio.httpClientAdapter = _Adapter((options) async {
+      requests.add(options);
+      if (connectionFails) {
+        throw DioException(requestOptions: options, type: DioExceptionType.connectionTimeout);
+      }
+      if (options.path.endsWith('/api/vehicles')) {
+        return _json(200, {
+          'success': true,
+          'vehicles': [
+            {'id': 'v_2w', 'name': 'VAAYU Express (2W)', 'capacityKg': 20, 'description': 'Documents and small parcels'},
+            {'id': 'v_ace', 'name': 'VAAYU Ace (Tata Ace 7ft)', 'capacityKg': 750, 'description': 'Home shifting'},
+          ],
+        });
+      }
+      if (options.path.endsWith('/api/geocoding/search')) {
+        final q = options.queryParameters['q'].toString().toLowerCase();
+        final place = q.contains('kuk')
+            ? {'name': 'KPHB Colony, Kukatpally, Hyderabad', 'title': 'KPHB Colony', 'subtitle': 'Kukatpally, Hyderabad', 'lat': 17.485, 'lng': 78.404}
+            : {'name': 'Charminar, Old City, Hyderabad', 'title': 'Charminar', 'subtitle': 'Old City, Hyderabad', 'lat': 17.361, 'lng': 78.474};
+        return _json(200, {'success': true, 'results': [place]});
+      }
+      if (options.path.endsWith('/api/trips/estimate')) {
+        return _json(200, {'success': true, 'estimatedFare': 212.0, 'distanceKm': 16.2, 'durationMins': 41.0});
+      }
+      return _json(404, {'success': false, 'error': 'not found'});
+    });
+    final api = ApiClient(
+      baseUrl: 'http://test.local',
+      tokenProvider: SessionManager(storage: InMemorySecureStorageService()),
+      idempotencyManager: IdempotencyManager(),
+      dio: dio,
+    );
+    final store = LocalTripProjectionStore();
+    final service = CustomerTripService(
+      apiClient: api,
+      projectionStore: store,
+      persistenceService: InMemoryLocalPersistenceService(),
+      idempotencyManager: IdempotencyManager(),
+    );
+    return CustomerTripController(tripService: service, projectionStore: store);
+  }
+
+  Widget host(CustomerTripController c) => MaterialApp(
+        theme: VaayuTheme.dark(),
+        home: Scaffold(body: CustomerBookingSheet(controller: c)),
+      );
+
+  setUp(() => requests = []);
+
+  Future<void> pick(WidgetTester tester, Key row, String typed) async {
+    await tester.tap(find.byKey(row));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('address_search_field')), typed);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('address_result_0')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('starts empty, lists the server vehicles, and prices only after both addresses are chosen', (tester) async {
+    await tester.pumpWidget(host(controllerAgainst()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Where should the driver collect the parcel?'), findsOneWidget);
+    expect(find.text('Where should it be delivered?'), findsOneWidget);
+    expect(find.text('VAAYU Express (2W)'), findsOneWidget);
+    expect(find.text('Up to 750 kg • Home shifting'), findsOneWidget);
+    expect(find.textContaining('Charminar'), findsNothing);
+    expect(requests.where((r) => r.path.endsWith('/api/trips/estimate')), isEmpty);
+
+    await pick(tester, const ValueKey('pickup_address_row'), 'charminar');
+    expect(find.text('Charminar, Old City, Hyderabad'), findsOneWidget);
+    expect(requests.where((r) => r.path.endsWith('/api/trips/estimate')), isEmpty);
+
+    await pick(tester, const ValueKey('drop_address_row'), 'kukatpally');
+    expect(find.text('KPHB Colony, Kukatpally, Hyderabad'), findsOneWidget);
+
+    final estimate = requests.lastWhere((r) => r.path.endsWith('/api/trips/estimate'));
+    final body = Map<String, dynamic>.from(estimate.data as Map);
+    expect(body['vehicleId'], 'v_2w');
+    expect(find.text('₹212'), findsWidgets);
+  });
+
+  testWidgets('a server that cannot be reached gives a plain message, not a technical one', (tester) async {
+    await tester.pumpWidget(host(controllerAgainst(connectionFails: true)));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining("Can't reach VAAYU right now"), findsOneWidget);
+    expect(find.textContaining('RequestOptions'), findsNothing);
+  });
+}
+
+ResponseBody _json(int status, Map<String, dynamic> body) =>
+    ResponseBody.fromString(jsonEncode(body), status, headers: {
+      'content-type': ['application/json'],
+    });
+
+class _Adapter implements HttpClientAdapter {
+  final Future<ResponseBody> Function(RequestOptions options) _handler;
+  _Adapter(this._handler);
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<dynamic>? requestStream, Future<void>? cancelFuture) =>
+      _handler(options);
+
+  @override
+  void close({bool force = false}) {}
+}

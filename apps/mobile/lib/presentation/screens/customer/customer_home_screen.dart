@@ -54,7 +54,7 @@ class CustomerHomeScreen extends StatelessWidget {
             ),
             const SizedBox(width: VaayuSpacing.sm),
             Text(
-              'Rider Cockpit',
+              'Send a parcel',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
@@ -71,6 +71,8 @@ class CustomerHomeScreen extends StatelessWidget {
               final status = snapshot.data ?? webSocketClient.status;
               final isConnected = status == WebSocketStatus.connected;
               final isReconnecting = status == WebSocketStatus.reconnecting || status == WebSocketStatus.connecting;
+              // Customers only need to know when live updates are down, not that they are up.
+              if (isConnected) return const SizedBox.shrink();
 
               return Padding(
                 padding: const EdgeInsets.only(right: VaayuSpacing.sm),
