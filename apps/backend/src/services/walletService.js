@@ -124,6 +124,67 @@ function createWalletService({ paymentService, db }) {
     };
   }
 
+  // Earnings by day (India time) from the driver's delivered trips. Wallet-paid trips show what the ledger
+  // actually credited after commission and GST; cash trips show the cash the driver collected from the customer.
+  const IST_OFFSET_MS = 330 * 60000;
+  const istDay = (iso) => new Date(new Date(iso).getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+
+  async function driverEarnings(driverId, { days = 7, now = Date.now() } = {}) {
+    const span = Math.max(1, Math.min(31, Math.floor(Number(days) || 7)));
+    const today = istDay(new Date(now).toISOString());
+    const dayList = [];
+    for (let i = span - 1; i >= 0; i--) dayList.push(istDay(new Date(now - i * 86400000).toISOString()));
+    const first = dayList[0];
+
+    const trips = (db.getTrips ? db.getTrips() : (db.getDb().trips || []))
+      .filter(t => t && t.status === 'DELIVERED' && t.driver && String(t.driver.id) === String(driverId) && t.completedAt)
+      .filter(t => istDay(t.completedAt) >= first);
+
+    const credited = new Map();
+    try {
+      const statement = await paymentService.getAccountStatement(paymentService.driverAccountId(driverId), { limit: 200 });
+      for (const entry of statement) {
+        if (entry.tripId && entry.amountPaise > 0) credited.set(entry.tripId, (credited.get(entry.tripId) || 0) + entry.amountPaise);
+      }
+    } catch (_) { /* ledger unavailable: wallet earnings show as pending */ }
+
+    const byDay = new Map(dayList.map(d => [d, { date: d, isToday: d === today, trips: 0, walletEarningsPaise: 0, cashCollectedPaise: 0, pendingTrips: 0 }]));
+    const tripRows = [];
+    for (const t of trips.sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt)))) {
+      const day = byDay.get(istDay(t.completedAt));
+      if (!day) continue;
+      const farePaise = Math.round(Number(t.totalFare ?? t.fareBreakdown?.total ?? 0) * 100);
+      const method = String(t.paymentInfo?.paymentMethod || 'CASH_ON_DELIVERY').toUpperCase();
+      const isWallet = method === 'WALLET' || t.paymentInfo?.provider === 'VAAYU_WALLET';
+      const earnedPaise = isWallet ? (credited.has(t.id) ? credited.get(t.id) : null) : null;
+      day.trips += 1;
+      if (isWallet) { if (earnedPaise === null) day.pendingTrips += 1; else day.walletEarningsPaise += earnedPaise; }
+      else day.cashCollectedPaise += farePaise;
+      tripRows.push({
+        tripId: t.id, completedAt: t.completedAt, date: istDay(t.completedAt),
+        pickupAddress: t.pickupAddress || null, dropAddress: t.dropAddress || null,
+        fare: rupees(farePaise), paymentMethod: isWallet ? 'WALLET' : 'CASH',
+        earned: earnedPaise === null ? null : rupees(earnedPaise),
+        cashCollected: isWallet ? 0 : rupees(farePaise)
+      });
+    }
+    const daysOut = dayList.map(d => byDay.get(d)).reverse().map(d => ({
+      date: d.date, isToday: d.isToday, trips: d.trips, pendingTrips: d.pendingTrips,
+      walletEarnings: rupees(d.walletEarningsPaise), cashCollected: rupees(d.cashCollectedPaise),
+      total: rupees(d.walletEarningsPaise + d.cashCollectedPaise)
+    }));
+    const sum = (k) => daysOut.reduce((s, d) => s + Math.round(d[k] * 100), 0);
+    const todayRow = daysOut.find(d => d.isToday) || { trips: 0, walletEarnings: 0, cashCollected: 0, total: 0 };
+    return {
+      currency: 'INR',
+      from: first, to: today, days: daysOut,
+      today: { trips: todayRow.trips, walletEarnings: todayRow.walletEarnings, cashCollected: todayRow.cashCollected, total: todayRow.total },
+      period: { trips: daysOut.reduce((s, d) => s + d.trips, 0), walletEarnings: rupees(sum('walletEarnings')), cashCollected: rupees(sum('cashCollected')), total: rupees(sum('total')) },
+      trips: tripRows.slice(0, 100),
+      note: 'Wallet trips: what was credited to you after commission and GST. Cash trips: cash you collected from the customer; commission on cash trips is not deducted yet.'
+    };
+  }
+
   async function requestPayout({ driverId, amount, upiId, idempotencyKey }) {
     const amountPaise = toPaise(amount);
     const cleanUpi = String(upiId || '').trim();
@@ -219,7 +280,7 @@ function createWalletService({ paymentService, db }) {
     return { transactionId: r.transactionId, idempotentReplay: r.idempotentReplay, amount: rupees(amountPaise), balance: rupees(balancePaise), customer: { id: customer.id, name: customer.name || null, phone: customer.phone || null } };
   }
 
-  return { adminCredit, customerWallet, topUp, assertUnderCap, driverWallet, requestPayout, reviewPayout, findDriverProfile, LIMITS, gatewayMode, simulatedGatewayAllowed };
+  return { adminCredit, customerWallet, topUp, assertUnderCap, driverWallet, driverEarnings, requestPayout, reviewPayout, findDriverProfile, LIMITS, gatewayMode, simulatedGatewayAllowed };
 }
 
 module.exports = { createWalletService, WalletError, LIMITS, toPaise };

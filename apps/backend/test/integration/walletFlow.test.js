@@ -127,6 +127,21 @@ test('Wallet: top-up, pay, settle to driver, payout, refund, goodwill credit', a
   const todayEarnings = Number((driverProfile.data.driver || driverProfile.data).todayEarnings);
   assert.equal(paise(todayEarnings), net, 'Recorded earnings must match the ledger (no commission-free figure)');
 
+  // ---- Earnings by day for the driver app: the wallet trip shows what the ledger credited, not the fare.
+  const earn = await request('GET', '/api/driver/earnings?days=7', driverToken);
+  assert.equal(earn.status, 200, JSON.stringify(earn.data));
+  const e = earn.data.earnings;
+  assert.equal(e.days.length, 7);
+  assert.equal(e.today.trips, 1);
+  assert.equal(paise(e.today.walletEarnings), net, 'Today shows the credited amount after commission and GST');
+  assert.equal(e.today.cashCollected, 0);
+  const row = e.trips.find(t => t.tripId === tripId);
+  assert.ok(row, 'The delivered trip is listed');
+  assert.equal(row.paymentMethod, 'WALLET');
+  assert.equal(paise(row.earned), net);
+  assert.equal(paise(row.fare), farePaise);
+  assert.equal((await request('GET', '/api/driver/earnings', customer)).status, 403, 'Customers cannot read driver earnings');
+
   // ---- Payouts: over-balance refused; rejected payout returns money; approved payout pays out.
   const tooMuch = await request('POST', '/api/driver/wallet/withdraw', driverToken, { amount: net / 100 + 1, upiId: 'wallet.driver@okbank', idempotencyKey: `po-over-${suffix}` });
   assert.equal(tooMuch.status, 402, JSON.stringify(tooMuch.data));

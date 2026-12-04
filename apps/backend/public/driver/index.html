@@ -101,7 +101,7 @@
               Drive &amp; Earn
             </h2>
             <p id="loginHeroSubtext" class="text-emerald-400 font-extrabold text-base sm:text-xl drop-shadow-md max-w-2xl mx-auto">
-              Reliable daily logistics trips &amp; instant settlements
+              Reliable daily logistics trips &amp; clear, honest earnings
             </p>
           </div>
 
@@ -715,7 +715,7 @@
                 <span id="todayEarningsTop" class="font-display font-extrabold text-2xl text-emerald-400">₹0.00</span>
                 <span id="todayBonusBadge" class="text-[10px] font-bold text-amber-300">₹0 bonus</span>
               </div>
-              <span class="text-[10px] text-slate-400 block font-mono">Instant UPI Eligible</span>
+              <span class="text-[10px] text-slate-400 block font-mono">Withdraw to UPI after review</span>
             </div>
 
             <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-lg space-y-1 hover:border-slate-700 transition">
@@ -1156,8 +1156,8 @@
               </button>
               <!-- Withdraw Button: Opens Instant Bank/UPI Payout -->
               <button id="btnPocketWithdraw" data-on="click" data-action="openPayoutModal" class="w-full py-3 px-3 bg-gradient-to-r from-vaayu-600 via-emerald-600 to-teal-600 hover:from-vaayu-500 hover:to-teal-500 text-white rounded-2xl font-display font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 transition shadow-lg shadow-emerald-950/40 cursor-pointer">
-                <span>⚡</span>
-                <span>Instant Withdraw</span>
+                <span>💸</span>
+                <span>Request payout</span>
               </button>
             </div>
           </div>
@@ -3331,7 +3331,7 @@
             </div>
           </div>
 
-          <button id="btnConfirmTransfer" data-on="click" data-action="handleWithdrawSubmit" class="w-full py-3 bg-gradient-to-r from-vaayu-600 to-emerald-600 hover:from-vaayu-500 hover:to-emerald-500 text-white font-display font-extrabold text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-emerald-950/40 active:scale-95 transition cursor-pointer">
+          <button id="btnConfirmTransfer" data-on="click" data-action="confirmPayoutTransfer" class="w-full py-3 bg-gradient-to-r from-vaayu-600 to-emerald-600 hover:from-vaayu-500 hover:to-emerald-500 text-white font-display font-extrabold text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-emerald-950/40 active:scale-95 transition cursor-pointer">
             Submit for Admin Review
           </button>
         </div>
@@ -3727,8 +3727,8 @@
               <div class="flex items-center gap-2.5">
                 <input type="radio" name="codMethod" value="upi" checked class="text-emerald-500 focus:ring-0 bg-slate-900 border-slate-700" />
                 <div>
-                  <strong class="text-white block font-bold">Instant UPI (GPay / PhonePe / Paytm)</strong>
-                  <span class="text-[10px] text-slate-400">Zero fee &bull; Instant limit restoration</span>
+                  <strong class="text-white block font-bold">UPI (GPay / PhonePe / Paytm)</strong>
+                  <span class="text-[10px] text-slate-400">Not set up yet</span>
                 </div>
               </div>
               <span class="text-xs font-bold text-emerald-400">Fast ⚡</span>
@@ -4060,7 +4060,7 @@
               </div>
               <div class="flex items-center justify-between text-slate-300">
                 <span>POST /api/payouts/create</span>
-                <span class="text-emerald-400 font-bold">Instant UPI</span>
+                <span class="text-emerald-400 font-bold">UPI, reviewed</span>
               </div>
               <div class="flex items-center justify-between text-slate-300">
                 <span>POST /api/telemetry/ping</span>

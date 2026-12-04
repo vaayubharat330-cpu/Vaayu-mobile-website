@@ -108,6 +108,16 @@ function createDriverPartnerRoutes({
       return true;
     }
 
+    // Earnings by day for the signed-in driver (default: last 7 days, India time).
+    if (pathname === '/api/driver/earnings' && req.method === 'GET') {
+      if (!await enforceDriverAccess(req, res, parsedUrl.query.driver_id || null, 'driver:earnings')) return true;
+      const profile = walletService && walletService.findDriverProfile(req.authorizedDriverId);
+      if (!walletService || !profile) { res.writeHead(walletService ? 404 : 503, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: { code: walletService ? 'DRIVER_NOT_FOUND' : 'WALLET_UNAVAILABLE', message: walletService ? 'Driver profile not found.' : 'Earnings are unavailable.' } })); return true; }
+      try { const earnings = await walletService.driverEarnings(profile.id, { days: parsedUrl.query.days }); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, earnings })); }
+      catch (error) { res.writeHead(500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: { code: 'EARNINGS_ERROR', message: error.message } })); }
+      return true;
+    }
+
     // Payout request: the amount is held in the ledger at once; an admin then approves
     // (simulated bank transfer) or rejects (money returns to earnings).
     if ((pathname === '/api/driver/wallet/withdraw' || pathname === '/api/payouts/create') && req.method === 'POST') {

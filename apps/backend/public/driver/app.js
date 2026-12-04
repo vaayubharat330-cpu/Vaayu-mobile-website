@@ -176,7 +176,7 @@ if (!state.dailyLogs) state.dailyLogs = [];
 const HERO_CAROUSEL_SLIDES = {
   en: [
     { headline: 'Drive & Earn', subtext: 'Join the VAAYU partner network' },
-    { headline: 'Instant Daily Payouts', subtext: 'Direct UPI settlement after every shift' },
+    { headline: 'Payouts to UPI', subtext: 'Request a payout from your earnings; our team reviews it' },
     { headline: 'Transparent Fares', subtext: 'Guaranteed trip rates shown before accepting' }
   ],
   hi: [
@@ -1615,6 +1615,7 @@ async function loadDriverFromDatabase(driverId) {
       }
       saveState();
       syncUI();
+      loadDriverEarnings();
     }
     return dbDriver;
   } catch (e) {
@@ -2511,15 +2512,13 @@ async function completeTripDelivery(deliveryOtp = '') {
   }
   audioSynth.playSuccess();
 
+  // Shown on the rating screen as the trip fare; real earnings are reloaded from the server below.
   const earnings = parseFloat(currentTrip.estimatedEarnings) || 0;
 
   if (currentTrip.tripId && !vaayuDriverToken) {
     emitTripUpdateStatus(currentTrip.tripId, 'COMPLETED');
   }
 
-  state.todayTrips += 1;
-  state.todayEarnings += earnings;
-  state.pocketBalance += earnings;
   state.status = 'ONLINE';
 
   feedbackQueue = [{
@@ -2541,7 +2540,7 @@ async function completeTripDelivery(deliveryOtp = '') {
   currentTripStatus = null;
   if (vaayuDriverToken) {
     fetch('/api/driver/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ driver_id: state.driverId, status: 'ONLINE' }) }).catch(() => {});
-    loadDriverFromDatabase(state.driverId);
+    loadDriverFromDatabase(state.driverId).then(() => loadDriverEarnings());
     startDriverOfferPolling();
   }
   clearOrderRoute();
@@ -2945,6 +2944,8 @@ window.skipCustomerFeedback = skipCustomerFeedback;
 // ==========================================
 // 7. POCKET & WITHDRAWAL CONTROLLER
 // ==========================================
+const CASH_SETTLEMENT_NOT_READY = 'Settling collected cash with VAAYU is not set up yet. It comes together with the commission rules. Until then, your cash trips are listed under Earnings.';
+
 function openPayoutModal() {
   const modal = document.getElementById('payoutModal');
   if (modal) modal.classList.remove('hidden');
@@ -2960,7 +2961,10 @@ function closePayoutModal() {
   document.getElementById('payoutModal').classList.add('hidden');
 }
 
+let payoutRequestInFlight = false;
 async function confirmPayoutTransfer() {
+  // A double tap must start only one request.
+  if (payoutRequestInFlight) return;
   const amountInput = document.getElementById('inputWithdrawAmount');
   const amount = parseFloat(amountInput.value);
   const upiId = String(document.getElementById('inputPayoutUpiId')?.value || '').trim();
@@ -2979,42 +2983,38 @@ async function confirmPayoutTransfer() {
     return;
   }
 
-  // Persist payout to local database 'vaayu' via REST API
+  if (!vaayuDriverToken) {
+    alert('Sign in to request a payout.');
+    return;
+  }
+  const button = document.getElementById('btnConfirmTransfer');
+  payoutRequestInFlight = true;
+  if (button) button.disabled = true;
+  // One key per attempt: a double tap or a retry after a dropped connection cannot create two payouts.
+  const idempotencyKey = (window.crypto && crypto.randomUUID) ? `drvpo_${crypto.randomUUID()}` : `drvpo_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
   try {
-    const res = await fetch('/api/payouts/create', {
+    const res = await fetch('/api/driver/wallet/withdraw', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        driver_id: state.driverId,
-        amount: amount,
-        method: 'UPI payout request',
-        upi_id: upiId
-      })
+      body: JSON.stringify({ amount: Number(amount.toFixed(2)), upiId, idempotencyKey })
     });
-    const result = await res.json();
-    if (result.success && result.payout) {
+    const result = await res.json().catch(() => ({}));
+    if (res.ok && result.success && result.payout) {
       state.payoutUpiId = upiId;
-      state.payouts.unshift({
-        id: result.payout.id,
-        date: result.payout.date_str || result.payout.requestedAt,
-        amount: result.payout.amount,
-        method: result.payout.method,
-        status: result.payout.status,
-        utr: result.payout.utr || null
-      });
       saveState();
       closePayoutModal();
-      syncUI();
-      checkDatabaseHealth();
-      alert(`Payout request for ₹${amount.toFixed(2)} submitted for admin review. Linked UPI account updated.`);
+      await loadDriverEarnings();
+      showToast('Payout requested', result.message || `₹${amount.toFixed(2)} is held from your earnings and waiting for review.`, '💸');
       return;
     }
-    alert(result.error || 'Could not submit payout request. Please try again.');
-    return;
+    const message = result.error && typeof result.error === 'object' ? result.error.message : result.error;
+    alert(message || 'Could not submit the payout request. Please try again.');
   } catch (err) {
     console.error('Payout request failed:', err);
     alert('Could not reach the payout service. No payout was created. Please try again.');
-    return;
+  } finally {
+    payoutRequestInFlight = false;
+    if (button) button.disabled = false;
   }
 }
 
@@ -3096,196 +3096,115 @@ function getCurrentWeekRangeString() {
   };
 }
 
+// Earnings come from the server: delivered trips by day (India time), what the ledger credited for wallet trips,
+// and cash collected on cash trips. Nothing is counted on the phone, so every device shows the same numbers.
+async function loadDriverEarnings() {
+  if (!vaayuDriverToken) return null;
+  try {
+    const [earnRes, walletRes] = await Promise.all([
+      fetch('/api/driver/earnings?days=7'),
+      fetch('/api/driver/wallet?limit=30')
+    ]);
+    const earnData = await earnRes.json().catch(() => ({}));
+    const walletData = await walletRes.json().catch(() => ({}));
+    if (earnRes.ok && earnData.success) {
+      state.serverEarnings = earnData.earnings;
+      state.todayEarnings = Number(earnData.earnings.today.total || 0);
+      state.todayTrips = Number(earnData.earnings.today.trips || 0);
+    }
+    if (walletRes.ok && walletData.success) {
+      state.wallet = walletData.wallet;
+      state.pocketBalance = Number(walletData.wallet.withdrawable || 0);
+      state.payouts = (walletData.wallet.payouts || []).map(p => ({
+        id: p.id,
+        date: p.requestedAt,
+        amount: p.amount,
+        method: `UPI · ${p.upiId}`,
+        status: p.status,
+        utr: p.transactionId || null,
+        note: p.adminNotes || null
+      }));
+    }
+    saveState();
+    syncUI();
+    renderDailyBreakdown();
+    return state.serverEarnings || null;
+  } catch (error) {
+    console.warn('Could not load earnings:', error);
+    return null;
+  }
+}
+window.loadDriverEarnings = loadDriverEarnings;
+
+function formatRupees(value) {
+  return `₹${Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function earningsDayLabel(isoDate) {
+  const d = new Date(`${isoDate}T00:00:00+05:30`);
+  return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+}
+
 function renderDailyBreakdown() {
   const container = document.getElementById('dailyEarningsList');
-  const weekInfo = getCurrentWeekRangeString();
-  const weeklyCycleSubtitle = document.getElementById('weeklyCycleSubtitle');
-  if (weeklyCycleSubtitle) {
-    weeklyCycleSubtitle.innerText = `Past 7 Days (${weekInfo.fullRangeLabel})`;
-  }
+  const earnings = state.serverEarnings;
+  const setText = (id, text) => { const el = document.getElementById(id); if (el) el.innerText = text; };
 
-  const earningsWeekRange = document.getElementById('earningsWeekRange');
-  if (earningsWeekRange) {
-    earningsWeekRange.innerText = `Earnings: ${weekInfo.rangeLabel}`;
-  }
+  const range = earnings ? `${earningsDayLabel(earnings.from)} - ${earningsDayLabel(earnings.to)}` : 'Last 7 days';
+  setText('weeklyCycleSubtitle', `Past 7 days (${range})`);
+  setText('earningsWeekRange', `Earnings: ${range}`);
 
-  const logs = Array.isArray(state.dailyLogs) ? [...state.dailyLogs] : [];
-
-  const now = new Date();
-  const dateKey = now.toISOString().slice(0, 10);
-  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const dayLabel = days[now.getDay()];
-
-  // Sync or initialize today's log entry with live state
-  let todayEntry = logs.find(d => d.isToday || d.date === dateKey);
-  const currentShiftHours = state.shiftSeconds > 0 ? +(state.shiftSeconds / 3600).toFixed(4) : 0;
-  if (!todayEntry) {
-    todayEntry = {
-      date: dateKey,
-      dayLabel: dayLabel,
-      isToday: true,
-      orders: Number(state.todayTrips || 0),
-      hours: currentShiftHours,
-      earnings: Number(state.todayEarnings || 0),
-      breakdown: { basePay: Number(state.todayEarnings || 0), surge: 0, incentive: 0, codCollected: 0 }
-    };
-    logs.unshift(todayEntry);
-  } else {
-    todayEntry.isToday = true;
-    if (state.todayEarnings > (todayEntry.earnings || 0)) {
-      const diff = state.todayEarnings - (todayEntry.earnings || 0);
-      todayEntry.earnings = state.todayEarnings;
-      if (!todayEntry.breakdown) todayEntry.breakdown = { basePay: 0, surge: 0, incentive: 0, codCollected: 0 };
-      todayEntry.breakdown.basePay = (todayEntry.breakdown.basePay || 0) + diff;
-    }
-    todayEntry.orders = Math.max(todayEntry.orders || 0, state.todayTrips || 0);
-    if (currentShiftHours > 0) {
-      todayEntry.hours = Math.max(Number(todayEntry.hours || 0), currentShiftHours);
-    }
-  }
-  state.dailyLogs = logs;
-
-  let totalEarnings = 0;
-  let totalHours = 0;
-  let totalTrips = 0;
-
-  logs.forEach(d => {
-    totalEarnings += Number(d.earnings) || 0;
-    totalHours += Number(d.hours) || 0;
-    totalTrips += Number(d.orders) || 0;
-  });
-
-  const avgPerHour = totalHours > 0 ? (totalEarnings / totalHours) : 0;
-  const avgDayHours = logs.length > 0 ? (totalHours / logs.length) : 0;
-
-  // Update summary header card elements
-  const weeklyModalTotal = document.getElementById('weeklyModalTotal');
-  if (weeklyModalTotal) {
-    weeklyModalTotal.innerText = `₹${totalEarnings.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  }
-
-  const weeklyModalTotalHours = document.getElementById('weeklyModalTotalHours');
-  if (weeklyModalTotalHours) {
-    weeklyModalTotalHours.innerText = formatDecimalHours(totalHours);
-  }
-
-  const weeklyAvgPerHour = document.getElementById('weeklyAvgPerHour');
-  if (weeklyAvgPerHour) {
-    weeklyAvgPerHour.innerText = `₹${Math.round(avgPerHour)} / hr`;
-  }
-
-  const weeklyTotalTrips = document.getElementById('weeklyTotalTrips');
-  if (weeklyTotalTrips) {
-    weeklyTotalTrips.innerText = `${totalTrips} Trips`;
-  }
-
-  const weeklyAvgPerDay = document.getElementById('weeklyAvgPerDay');
-  if (weeklyAvgPerDay) {
-    weeklyAvgPerDay.innerText = `${avgDayHours.toFixed(1)} hrs`;
-  }
-
-  const pocketWeeklyEl = document.getElementById('pocketWeeklyAmount');
-  if (pocketWeeklyEl) {
-    pocketWeeklyEl.innerText = `₹${Math.round(totalEarnings).toLocaleString('en-IN')}`;
-  }
-
-  const pocketWeeklySubtext = document.getElementById('pocketWeeklySubtext');
-  if (pocketWeeklySubtext) {
-    pocketWeeklySubtext.innerHTML = `<span class="text-emerald-400 font-bold">${totalTrips} trips completed</span> &bull; <span class="text-sky-300 font-mono font-bold">⏱️ ${formatDecimalHours(totalHours)} logged</span>`;
-  }
-
-  const pocketWeeklyTarget = document.getElementById('pocketWeeklyTarget');
-  if (pocketWeeklyTarget) {
-    pocketWeeklyTarget.innerText = `₹${Math.round(totalEarnings).toLocaleString('en-IN')} / ₹10,000`;
-  }
+  const period = earnings ? earnings.period : { trips: 0, total: 0, walletEarnings: 0, cashCollected: 0 };
+  setText('weeklyModalTotal', formatRupees(period.total));
+  setText('weeklyTotalTrips', `${period.trips} trips`);
+  setText('weeklyModalTotalHours', formatRupees(period.walletEarnings));
+  setText('weeklyAvgPerHour', `${formatRupees(period.cashCollected)} cash`);
+  const activeDays = earnings ? earnings.days.filter(d => d.trips > 0).length : 0;
+  setText('weeklyAvgPerDay', `${activeDays} active day${activeDays === 1 ? '' : 's'}`);
+  setText('pocketWeeklyAmount', `₹${Math.round(period.total).toLocaleString('en-IN')}`);
+  setText('pocketWeeklyTarget', `${period.trips} trips this week`);
+  const sub = document.getElementById('pocketWeeklySubtext');
+  if (sub) sub.innerText = `${formatRupees(period.walletEarnings)} to wallet · ${formatRupees(period.cashCollected)} cash collected`;
 
   if (!container) return;
-  container.innerHTML = '';
-
-  if (logs.length === 0 || (logs.length === 1 && !logs[0].earnings && !logs[0].orders && !logs[0].hours)) {
-    container.innerHTML = `
-      <div class="p-6 text-center text-slate-400 text-xs bg-slate-950/40 rounded-2xl border border-slate-800">
-        No trip logs recorded yet in this cycle. Complete deliveries to see daily stats!
-      </div>
-    `;
+  container.textContent = '';
+  if (!earnings) {
+    container.innerHTML = '<div class="p-6 text-center text-slate-400 text-xs bg-slate-950/40 rounded-2xl border border-slate-800">Sign in to see your earnings.</div>';
     return;
   }
-
-  logs.forEach(day => {
-    const dayHoursStr = formatDecimalHours(day.hours || 0);
-    const hourlyRate = (day.hours || 0) > 0 ? Math.round((day.earnings || 0) / day.hours) : 0;
-    const shiftPercent = Math.min(100, Math.round(((day.hours || 0) / 8.0) * 100));
-    const breakdown = day.breakdown || { basePay: (day.earnings || 0) * 0.7, surge: 0, incentive: 0, codCollected: 0 };
-
+  if (!period.trips) {
+    container.innerHTML = '<div class="p-6 text-center text-slate-400 text-xs bg-slate-950/40 rounded-2xl border border-slate-800">No deliveries in the last 7 days yet. Completed deliveries show up here.</div>';
+  }
+  earnings.days.filter(d => d.trips > 0 || d.isToday).forEach(day => {
     const card = document.createElement('div');
-    card.className = `p-3.5 rounded-2xl bg-slate-950/70 border ${
-      day.isToday 
-        ? 'border-emerald-500/50 bg-gradient-to-br from-slate-950 via-emerald-950/20 to-slate-950 ring-1 ring-emerald-500/20 shadow-md' 
-        : 'border-slate-800/90 hover:border-slate-700'
-    } space-y-2.5 transition`;
-
+    card.setAttribute('data-earnings-day', day.date);
+    card.className = `p-3.5 rounded-2xl bg-slate-950/70 border ${day.isToday ? 'border-emerald-500/50 ring-1 ring-emerald-500/20' : 'border-slate-800/90'} space-y-2`;
     card.innerHTML = `
-      <!-- Top Row: Date & Total Day Earnings -->
       <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-xl ${day.isToday ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-900 text-slate-400'} flex items-center justify-center text-sm font-bold">
-            ${day.isToday ? '⚡' : '📅'}
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-xs text-white" data-f="date"></span>
+            ${day.isToday ? '<span class="text-[9px] bg-emerald-500/20 text-emerald-400 font-bold px-1.5 rounded border border-emerald-500/30">TODAY</span>' : ''}
           </div>
-          <div>
-            <div class="flex items-center gap-1.5">
-              <span class="font-bold text-xs ${day.isToday ? 'text-white' : 'text-slate-200'}">${day.date}</span>
-              ${day.isToday ? '<span class="text-[9px] bg-emerald-500/20 text-emerald-400 font-bold px-1.5 py-0.2 rounded border border-emerald-500/30">TODAY</span>' : ''}
-            </div>
-            <div class="text-[10px] text-slate-400 flex items-center gap-2 mt-0.5">
-              <span class="text-sky-400 font-mono font-bold">⏱️ ${dayHoursStr}</span>
-              <span>&bull;</span>
-              <span class="text-slate-300 font-semibold">📦 ${day.orders} trips</span>
-            </div>
-          </div>
+          <div class="text-[10px] text-slate-400 mt-0.5" data-f="trips"></div>
         </div>
-        <div class="text-right">
-          <span class="font-display font-black text-sm text-emerald-400 font-mono block">₹${Number(day.earnings).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-          <span class="text-[10px] text-amber-300 font-mono font-bold">₹${hourlyRate}/hr</span>
-        </div>
+        <span class="font-display font-black text-sm text-emerald-400 font-mono" data-f="total"></span>
       </div>
-
-      <!-- Shift Target Progress Bar (Target: 8h/day) -->
-      <div class="space-y-1">
-        <div class="flex justify-between text-[10px] text-slate-400 font-mono">
-          <span>Shift Target (8 hrs)</span>
-          <span class="${shiftPercent >= 100 ? 'text-emerald-400 font-bold' : 'text-slate-400'}">${Number(day.hours).toFixed(1)}h logged (${shiftPercent}%)</span>
-        </div>
-        <div class="w-full bg-slate-900 rounded-full h-1.5 overflow-hidden border border-slate-800">
-          <div class="h-full rounded-full ${
-            shiftPercent >= 100 ? 'bg-gradient-to-r from-emerald-500 to-teal-400' : 'bg-gradient-to-r from-vaayu-500 to-sky-400'
-          }" data-shift-bar></div>
-        </div>
-      </div>
-
-      <!-- Itemized Component Pills: Base, Surge, Incentive, COD -->
-      <div class="grid grid-cols-4 gap-1.5 pt-1 border-t border-slate-900 text-center">
-        <div class="p-1 rounded-lg bg-slate-900/60 border border-slate-850">
-          <span class="text-[8px] uppercase text-slate-400 block">Base Pay</span>
-          <span class="text-[10px] font-mono font-bold text-slate-200">₹${Number(breakdown.basePay || 0).toFixed(0)}</span>
-        </div>
-        <div class="p-1 rounded-lg bg-slate-900/60 border border-slate-850">
-          <span class="text-[8px] uppercase text-slate-400 block">Surge</span>
-          <span class="text-[10px] font-mono font-bold text-amber-300">+₹${Number(breakdown.surge || 0).toFixed(0)}</span>
-        </div>
-        <div class="p-1 rounded-lg bg-slate-900/60 border border-slate-850">
-          <span class="text-[8px] uppercase text-slate-400 block">Incentive</span>
-          <span class="text-[10px] font-mono font-bold text-emerald-400">+₹${Number(breakdown.incentive || 0).toFixed(0)}</span>
-        </div>
-        <div class="p-1 rounded-lg bg-slate-900/60 border border-slate-850">
-          <span class="text-[8px] uppercase text-slate-400 block">COD Cash</span>
-          <span class="text-[10px] font-mono font-bold text-sky-300">₹${Number(breakdown.codCollected || 0).toFixed(0)}</span>
-        </div>
-      </div>
-    `;
-
-    card.querySelector('[data-shift-bar]').style.width = `${shiftPercent}%`;
+      <div class="grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-900 text-center">
+        <div class="p-1 rounded-lg bg-slate-900/60"><span class="text-[8px] uppercase text-slate-400 block">To wallet</span><span class="text-[10px] font-mono font-bold text-slate-200" data-f="wallet"></span></div>
+        <div class="p-1 rounded-lg bg-slate-900/60"><span class="text-[8px] uppercase text-slate-400 block">Cash collected</span><span class="text-[10px] font-mono font-bold text-sky-300" data-f="cash"></span></div>
+      </div>`;
+    card.querySelector('[data-f="date"]').textContent = earningsDayLabel(day.date);
+    card.querySelector('[data-f="trips"]').textContent = `📦 ${day.trips} trip${day.trips === 1 ? '' : 's'}${day.pendingTrips ? ` · ${day.pendingTrips} payment pending` : ''}`;
+    card.querySelector('[data-f="total"]').textContent = formatRupees(day.total);
+    card.querySelector('[data-f="wallet"]').textContent = formatRupees(day.walletEarnings);
+    card.querySelector('[data-f="cash"]').textContent = formatRupees(day.cashCollected);
     container.appendChild(card);
   });
+  const note = document.createElement('p');
+  note.className = 'text-[10px] text-slate-500 pt-1';
+  note.textContent = earnings.note;
+  container.appendChild(note);
 }
 
 // ==========================================
@@ -4802,7 +4721,7 @@ function syncUI() {
       linkedPayoutAccountLabel.className = 'text-xs font-mono font-bold text-slate-200 truncate max-w-[130px]';
       linkedPayoutStatusBadge.innerText = '✓';
       linkedPayoutStatusBadge.className = 'w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center text-xs font-bold';
-      linkedPayoutSubtitle.innerText = 'UPI • Instant transfer';
+      linkedPayoutSubtitle.innerText = 'UPI • reviewed by VAAYU';
     } else {
       linkedPayoutAccountLabel.innerText = 'Not Connected';
       linkedPayoutAccountLabel.className = 'text-xs font-mono font-bold text-slate-400';
@@ -5125,7 +5044,7 @@ function syncPartnerCareMenuUI() {
         <div class="space-y-1.5">
           <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Partner Support Topics</div>
           <div class="grid grid-cols-2 gap-1.5 text-xs">
-            <button data-on="click" data-action="sendSupportChatMessage" data-args='["Instant payout status"]' class="p-2 rounded-xl bg-slate-950 hover:bg-slate-850 border border-slate-800 text-left text-slate-200 cursor-pointer">
+            <button data-on="click" data-action="sendSupportChatMessage" data-args='["Payout status"]' class="p-2 rounded-xl bg-slate-950 hover:bg-slate-850 border border-slate-800 text-left text-slate-200 cursor-pointer">
               💳 Instant Payout
             </button>
             <button data-on="click" data-action="sendSupportChatMessage" data-args='["Dark store packaging delay"]' class="p-2 rounded-xl bg-slate-950 hover:bg-slate-850 border border-slate-800 text-left text-slate-200 cursor-pointer">
@@ -5143,7 +5062,7 @@ function syncPartnerCareMenuUI() {
     }
     if (chipsContainer) {
       chipsContainer.innerHTML = `
-        <button data-on="click" data-action="sendSupportChatMessage" data-args='["Instant payout status"]' class="chat-chip whitespace-nowrap bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-full border border-slate-700 cursor-pointer">Instant payout status</button>
+        <button data-on="click" data-action="sendSupportChatMessage" data-args='["Payout status"]' class="chat-chip whitespace-nowrap bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-full border border-slate-700 cursor-pointer">Payout status</button>
         <button data-on="click" data-action="sendSupportChatMessage" data-args='["Dark store packaging delay"]' class="chat-chip whitespace-nowrap bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-full border border-slate-700 cursor-pointer">Dark store packaging delay</button>
         <button data-on="click" data-action="sendSupportChatMessage" data-args='["Roadside breakdown help"]' class="chat-chip whitespace-nowrap bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-full border border-slate-700 cursor-pointer">Roadside breakdown help</button>
       `;
@@ -6116,7 +6035,7 @@ function sendSupportChatMessage(customText) {
     } else if (lower.includes('store') || lower.includes('delay') || lower.includes('wait') || lower.includes('dark store')) {
       reply = `<strong>⏱️ Store Delay &gt; 15 mins:</strong><br>• Dark store delays exceeding 15 minutes are tracked automatically via live GPS geofencing.<br>• Waiting compensation of <strong>₹3.50/minute</strong> starts automatically.<br>• The extra compensation will be credited directly to your Pocket wallet at order pickup.`;
     } else if (lower.includes('payout') || lower.includes('bank') || lower.includes('wallet') || lower.includes('money') || lower.includes('utr')) {
-      reply = `<strong>💳 Payout &amp; Bank Settlement:</strong><br>• Instant UPI withdrawals are dispatched 24x7 within 30 seconds.<br>• For bank NEFT delays, your 12-digit UTR reference is available under <strong>Pocket &gt; Settlements</strong>.<br>• Need help with a payout? Tap <strong>Request a call back</strong> and the team will call you.`;
+      reply = `<strong>💳 Payouts:</strong><br>• Tap <strong>Request payout</strong> in Pocket. The amount is held from your earnings and our team reviews it.<br>• You can follow each request's status in Pocket.<br>• Need help with a payout? Tap <strong>Request a call back</strong>.`;
     }
 
     appendChatBubble(reply, false);
@@ -6639,7 +6558,6 @@ function initApplication() {
   if (btnClosePayoutModal) btnClosePayoutModal.addEventListener('click', closePayoutModal);
 
   const btnConfirmTransfer = document.getElementById('btnConfirmTransfer');
-  if (btnConfirmTransfer) btnConfirmTransfer.addEventListener('click', confirmPayoutTransfer);
 
   // COD Settlement Handlers
   const btnCodDeposit = document.getElementById('btnCodDeposit');
@@ -6661,61 +6579,13 @@ function initApplication() {
     });
   }
 
+  // Cash (COD) settlement with VAAYU depends on the commission rules, which come later. Until then these buttons
+  // say so instead of pretending a deposit happened.
   const btnDepositExcess = document.getElementById('btnDepositExcess');
-  if (btnDepositExcess) {
-    btnDepositExcess.addEventListener('click', () => {
-      const excess = Math.max(0, state.codCashInHand - state.availableCashLimit);
-      const amountToDeposit = excess > 0 ? excess : Math.min(state.codCashInHand, 120);
-      if (amountToDeposit <= 0) {
-        alert('No excess cash to deposit! Cash in hand is already within the available cash limit.');
-        return;
-      }
-
-      const selectedMethod = document.querySelector('input[name="codMethod"]:checked')?.value || 'upi';
-
-      if (selectedMethod === 'pocket') {
-        if (state.pocketBalance < amountToDeposit) {
-          alert(`Insufficient pocket balance (₹${state.pocketBalance.toFixed(2)}) to settle ₹${amountToDeposit.toFixed(2)}. Please select Instant UPI or Hub Cashier.`);
-          return;
-        }
-        state.pocketBalance -= amountToDeposit;
-      }
-
-      state.codCashInHand = Math.max(0, state.codCashInHand - amountToDeposit);
-      audioSynth.playSuccess();
-      if (codDepositModal) codDepositModal.classList.add('hidden');
-      syncUI();
-      const methodLabel = selectedMethod === 'upi' ? 'Instant UPI' : selectedMethod === 'pocket' ? 'Pocket Auto-Deduction' : 'Hub Cashier';
-      alert(`✅ COD Cash Settlement of ₹${amountToDeposit.toFixed(2)} Successful!\nMethod: ${methodLabel}\nAvailable cash limit restored.`);
-    });
-  }
-
   const btnDepositFull = document.getElementById('btnDepositFull');
-  if (btnDepositFull) {
-    btnDepositFull.addEventListener('click', () => {
-      if (state.codCashInHand <= 0) {
-        alert('Cash in hand is already ₹0.00.');
-        return;
-      }
-      const fullAmount = state.codCashInHand;
-      const selectedMethod = document.querySelector('input[name="codMethod"]:checked')?.value || 'upi';
-
-      if (selectedMethod === 'pocket') {
-        if (state.pocketBalance < fullAmount) {
-          alert(`Insufficient pocket balance (₹${state.pocketBalance.toFixed(2)}) to settle full ₹${fullAmount.toFixed(2)}. Please choose Instant UPI or deposit excess.`);
-          return;
-        }
-        state.pocketBalance -= fullAmount;
-      }
-
-      state.codCashInHand = 0;
-      audioSynth.playSuccess();
-      if (codDepositModal) codDepositModal.classList.add('hidden');
-      syncUI();
-      const methodLabel = selectedMethod === 'upi' ? 'Instant UPI' : selectedMethod === 'pocket' ? 'Pocket Auto-Deduction' : 'Hub Cashier';
-      alert(`✅ Full COD Cash Settlement of ₹${fullAmount.toFixed(2)} Complete!\nMethod: ${methodLabel}\nRemaining Cash in Hand: ₹0.00.`);
-    });
-  }
+  [btnDepositExcess, btnDepositFull].forEach(btn => {
+    if (btn) btn.addEventListener('click', () => showToast('Not available yet', CASH_SETTLEMENT_NOT_READY, 'ℹ️'));
+  });
 
   // Weekly Earnings Modal
   const cardWeeklyEarnings = document.getElementById('cardWeeklyEarnings');
@@ -6817,24 +6687,7 @@ function initApplication() {
     });
   }
   if (btnSettleCashAsPayout) {
-    btnSettleCashAsPayout.addEventListener('click', () => {
-      if (state.codCashInHand <= 0) {
-        alert('No physical cash in hand to settle.');
-        return;
-      }
-      if (state.pocketBalance < state.codCashInHand) {
-        alert(`Insufficient pocket balance (₹${state.pocketBalance.toFixed(2)}) to offset full ₹${state.codCashInHand.toFixed(2)}. Please deposit excess or earn more trip fares.`);
-        return;
-      }
-
-      const settled = state.codCashInHand;
-      state.pocketBalance -= settled;
-      state.codCashInHand = 0;
-      audioSynth.playSuccess();
-      if (codPayoutModal) codPayoutModal.classList.add('hidden');
-      syncUI();
-      alert(`✅ Instant COD Payout Offset Completed!\n\n₹${settled.toFixed(2)} was deducted from your digital Pocket balance.\nYou keep the physical cash collected from deliveries as your direct take-home pay with ₹0 deposit liability!`);
-    });
+    btnSettleCashAsPayout.addEventListener('click', () => showToast('Not available yet', CASH_SETTLEMENT_NOT_READY, 'ℹ️'));
   }
 
   // COD Cash Ledger Modal
