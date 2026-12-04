@@ -361,7 +361,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                       ),
                     ],
                   ),
-                ),
+                )
               else if (_readyToPrice && estimateState.errorMessage != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: VaayuSpacing.sm),
