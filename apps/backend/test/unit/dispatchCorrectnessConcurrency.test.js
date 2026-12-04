@@ -1,4 +1,8 @@
 'use strict';
+// Unit suite: runs in test mode (set before .env loads) because it teleports drivers with
+// bypassSpeedFilter, which the service only honours outside production with test endpoints on.
+process.env.NODE_ENV = 'test';
+process.env.ENABLE_TEST_ENDPOINTS = 'true';
 
 /**
  * Pillar 9: Dispatch Correctness & Concurrency Verification Test Suite

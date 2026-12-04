@@ -90,6 +90,7 @@ const { createMerchantBatchRoutes } = require('./http/merchantBatchRoutes');
 const { createFleetVendorRoutes } = require('./http/fleetVendorRoutes');
 const { createSafetyRoutes } = require('./http/safetyRoutes');
 const { createSupportRoutes } = require('./http/supportRoutes');
+redisRateLimiter.setUserResolver(req => { const token = authService.extractToken(req); return token ? authService.verifyToken(token) : null; });
 const handleOpsRoute = createOpsRoutes({ db, redisRateLimiter, websocketService, routeRegistryService, PortalContextService, circuitBreakerService, metricsService });
 const { enforceSecurityChecks, enforceDriverAccess, enforceMerchantAccess, enforceFleetOwnerAccess, enforceAuthRateLimit } = createGuards({ db, redisRateLimiter, authService, metricsService, logger });
 const handleAuthRoute = createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, parseJsonBody, enforceAuthRateLimit });

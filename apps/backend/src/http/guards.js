@@ -6,6 +6,12 @@ const { hasRequiredRole } = require('./helpers');
 function createGuards({ db, redisRateLimiter, authService, metricsService, logger }) {
   async function enforceSecurityChecks(req, res, options = {}) {
     const { routeName = 'default', requiredRoles = null, targetOrderId = null, allowReceiver = false } = options;
+    // Read the token before rate limiting so signed-in users are limited per account, not per IP:
+    // a phone, driver app and portals on one Wi-Fi (or one NAT) must not share a single quota.
+    // Requests without a valid token are still limited by IP, before they get a 401.
+    const authHeader = authService.extractToken(req);
+    let user = authHeader ? authService.verifyToken(authHeader) : null;
+    if (user) req.user = user;
     const rateCheck = await redisRateLimiter.checkRateLimit(req, res, routeName);
     if (rateCheck.error && process.env.NODE_ENV === 'production') {
       res.writeHead(503, { 'Content-Type': 'application/json' });
@@ -17,10 +23,7 @@ function createGuards({ db, redisRateLimiter, authService, metricsService, logge
       res.end(JSON.stringify({ success: false, error: { code: 'RATE_LIMIT_EXCEEDED', message: rateCheck.message } }));
       return false;
     }
-    const authHeader = authService.extractToken(req);
-    let user = null;
     if (authHeader) {
-      user = authService.verifyToken(authHeader);
       if (!user) {
         res.writeHead(401, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: false, error: { code: 'UNAUTHORIZED', message: 'Invalid or expired authorization bearer token' } }));

@@ -50,8 +50,19 @@ class RedisRateLimiter {
     }
   }
 
+  // Lets routes that rate-limit before their own auth check (public map, fare estimate) still
+  // count a signed-in caller per account instead of per IP. Returns a verified user or null.
+  setUserResolver(resolver) {
+    this.userResolver = typeof resolver === 'function' ? resolver : null;
+  }
+
   getIdentifier(req) {
     if (req.user && req.user.id) return `usr_${req.user.id}`;
+    if (this.userResolver) {
+      let resolved = null;
+      try { resolved = this.userResolver(req); } catch (_) { resolved = null; }
+      if (resolved && resolved.id) return `usr_${resolved.id}`;
+    }
     const forwarded = req.headers ? (req.headers['x-forwarded-for'] || req.headers['X-Forwarded-For']) : null;
     if (forwarded && process.env.TRUST_PROXY === 'true') return `ip_${String(forwarded).split(',')[0].trim()}`;
     return `ip_${req.socket ? req.socket.remoteAddress : '127.0.0.1'}`;
