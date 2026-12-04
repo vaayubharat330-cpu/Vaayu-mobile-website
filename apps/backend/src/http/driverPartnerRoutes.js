@@ -94,7 +94,8 @@ function createDriverPartnerRoutes({
 
     if (pathname === '/api/payouts' && req.method === 'GET') {
       const driverId = parsedUrl.query.driver_id || null; if (!await enforceDriverAccess(req, res, driverId, 'driver:payouts')) return true;
-      const payouts = db.getPayouts ? db.getPayouts(driverId) : []; res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(payouts)); return true;
+      // Always scoped to the authorized driver (a driver never sees another driver's payouts); ops roles may list all.
+      const payouts = db.getPayouts ? db.getPayouts(req.authorizedDriverId || null) : []; res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(payouts)); return true;
     }
 
     // Driver earnings wallet (ledger): withdrawable balance, statement, payout requests.

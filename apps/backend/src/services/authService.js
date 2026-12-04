@@ -73,6 +73,22 @@ class AuthService {
   }
 
   /**
+   * Checks a token for refresh: the signature must be valid, and the token may have expired,
+   * but not more than graceSeconds ago. Returns the payload or null.
+   */
+  verifyTokenForRefresh(token, graceSeconds = 7 * 24 * 3600) {
+    if (!token || typeof token !== 'string') return null;
+    try {
+      const payload = jwt.verify(token, this.getSecret(), { algorithms: [JWT_ALGORITHM], ignoreExpiration: true });
+      if (!payload || typeof payload.exp !== 'number') return null;
+      if (payload.exp + graceSeconds < Math.floor(Date.now() / 1000)) return null;
+      return payload;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /**
    * Extracts the bearer token from the Authorization header only.
    * Query-string tokens are refused: URLs end up in access logs, history and referrers.
    */

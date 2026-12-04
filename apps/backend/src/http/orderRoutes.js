@@ -1,4 +1,4 @@
-const { DEFAULT_COMMISSION_CONFIG } = require('../services/ledger/paymentStateMachine');
+const { splitFarePaise } = require('../services/pricing/basicFareSplit');
 // Order lifecycle: the controlled transition route, the per-action helper routes, and the audit log. Branch logic
 // is moved from server_production.js. Each matched route answers and returns true at once, so the router stops
 // here, including when a guard has refused the request. Per-role permission is enforced by the delivery state
@@ -169,10 +169,7 @@ function createOrderRoutes({
                 // (fare minus platform commission and GST on it) so both are reported alike.
                 const settled = result.paymentSettlement && result.paymentSettlement.success ? result.paymentSettlement : null;
                 const farePaiseForSplit = Math.round(Number(completedTrip.totalFare ?? completedTrip.fareBreakdown?.total ?? 0) * 100);
-                const { commissionBps, gstBps } = DEFAULT_COMMISSION_CONFIG;
-                const commissionPaise = Math.floor(farePaiseForSplit * commissionBps / 10000);
-                const gstOnCommissionPaise = Math.floor(commissionPaise * gstBps / 10000);
-                const netPaise = settled && Number.isFinite(Number(settled.driverEarningsPaise)) ? Number(settled.driverEarningsPaise) : farePaiseForSplit - commissionPaise - gstOnCommissionPaise;
+                const netPaise = settled && Number.isFinite(Number(settled.driverEarningsPaise)) ? Number(settled.driverEarningsPaise) : splitFarePaise(farePaiseForSplit).driverNetPaise;
                 const earnings = Math.max(0, netPaise) / 100;
                 db.recordDriverTripCompletion(profile.id, orderId, earnings);
                 if (db.updateDriverProfile) db.updateDriverProfile(profile.id, { status: 'ONLINE' });

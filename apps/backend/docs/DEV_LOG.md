@@ -4,6 +4,12 @@ Running record of the 1-month build (laptop-first, payment providers deferred).
 
 ## Product decisions
 
+### Roadmap order (2026-12-04)
+Building the product comes first. Money maths stays basic until the end:
+1. Product build-out: mobile app (customer and driver), web portals, real-time, operations. **(now)**
+2. Pricing algorithms: fare model, commission policy, GST rules. Until then: tariff-based fare (per-vehicle base + per-km), flat 10% commission, 18% GST on the commission, all in `DEFAULT_COMMISSION_CONFIG` and the tariff table. **(second to last)**
+3. Real payment provider replacing the simulated wallet gateway. **(last)**
+
 ### Two OTPs, one per hand-over (2026-12-04)
 - **Pickup OTP** belongs to the sender. The booking customer (or owning merchant) sees it in the app and reads it to the driver at pickup.
 - **Delivery OTP** belongs to the receiver. It is sent to the receiver's phone (OTP console until SMS is live). A receiver who signs in with that phone number sees it under `GET /api/customer/incoming-deliveries` and on the trip detail.
@@ -62,7 +68,22 @@ Every money call takes an idempotency key; a replay returns the first result. Th
 | Customer web | Double-click on Book could book twice | One idempotency key per booking |
 | Tests | Trace test picked the wallet top-up entry instead of a trip entry; canary test never started the record store | Fixed test setup |
 
+## Mobile app and API, round 2 (2026-12-04)
+| Area | Problem | Fix |
+|---|---|---|
+| API | No way to renew a token; the app's refresh call hit a missing endpoint | `POST /api/auth/refresh`: token valid or expired ≤ 7 days, account re-read, suspended/admin refused |
+| API | `/api/payouts` showed every driver's payouts to any driver | Driver sees only their own |
+| Dispatch | Offers showed the full fare as the driver's earning | `estimatedEarnings` = driver net (basic split: 10% commission + 18% GST on it, `services/pricing/basicFareSplit.js`); live offer event carries earnings, pickup/drop and distance |
+| Mobile | App opened into the simulator with built-in test accounts; no sign-in | Phone + OTP sign-in (customer or driver); session-based routing; simulator and diagnostics only under Account → Developer tools in development builds, on in-memory sessions |
+| Mobile | No wallet, earnings, order history or account screens | Customer tabs: Send, Orders, For me, Wallet (add money), Account. Driver tabs: Duty, Earnings (withdraw to UPI, payout status), Account |
+| Mobile | Live events under the wrong names (`LIVE_TRIP_LOCATION`, `dispatch:offer_created`, `trip_cancelled`) were dropped; app never joined its own channels | Decoder handles the server's names; app joins `customer:<id>` / `driver:<id>` + `driver:<profileId>`; a new offer reloads the offer list |
+| Mobile | Fake rating (4.9) and number plate shown for new drivers | Rating "New" until rated; "Vehicle not added" |
+| Mobile | Restart lost the trip in progress | Customer and driver both reopen their active trip on launch |
+| Mobile | Server errors shown as raw maps | One error reader (`core/network/api_error.dart`) |
+
+Not checked here: the Flutter code was written without a Flutter SDK, so `flutter analyze` and `flutter test` must be run on the laptop.
+
 ## How to test (disposable stack)
 Integration tests need PostgreSQL, Redis and a running backend with `ENABLE_DEV_REDIS=true`, `ENABLE_TEST_ENDPOINTS=true` and a test database, never the real `vaayu` database. Reset Redis `rate:*` keys between suites (booking is limited to 10 per minute per user).
 
-Status at end of day: 106 test files, 549 tests. Everything passes except two checks that need things not built yet: the Android APK artifact (`finalProductionGate` F5, needs a Flutter build) and real-provider webhook throughput (`baselinePerformance` 3, waits for the payment provider). `walletFlow` and `twoOtpHandover` cover the wallet and the two OTPs end to end.
+Status at end of day: 108 test files, 553 tests. Everything passes except two checks that need things not built yet: the Android APK artifact (`finalProductionGate` F5, needs a Flutter build) and real-provider webhook throughput (`baselinePerformance` 3, waits for the payment provider). `walletFlow` and `twoOtpHandover` cover the wallet and the two OTPs end to end.

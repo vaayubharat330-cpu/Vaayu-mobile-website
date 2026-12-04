@@ -151,6 +151,11 @@ test('Wallet: top-up, pay, settle to driver, payout, refund, goodwill credit', a
   assert.equal(approved.status, 200, JSON.stringify(approved.data));
   assert.equal(approved.data.payout.status, 'PAID');
   assert.match(approved.data.payout.transactionId, /^SIMTXN_/);
+  // The legacy payout list is scoped to the caller: a driver sees only their own payouts.
+  const ownList = await request('GET', '/api/payouts', driverToken);
+  assert.equal(ownList.status, 200);
+  assert.ok(Array.isArray(ownList.data) && ownList.data.length > 0, 'driver must see own payouts');
+  assert.ok(ownList.data.every(p => p.driverId === driver.id), 'driver must never see another driver\'s payouts');
   dw = await request('GET', '/api/driver/wallet', driverToken);
   assert.equal(dw.data.wallet.withdrawablePaise, net - 10000);
 

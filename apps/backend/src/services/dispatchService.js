@@ -7,6 +7,7 @@ const { routingService } = require('./routingService');
 const { redisLockManager } = require('./redisLockManager');
 const { metricsService } = require('./metricsService');
 const { logger } = require('./logger');
+const { splitFareRupees } = require('./pricing/basicFareSplit');
 
 /**
  * VAAYU deterministic dispatch engine.
@@ -48,7 +49,9 @@ class DispatchService {
         dropLng: trip.dropLng,
         vehicleName: trip.vehicleName,
         distanceKm: trip.distanceKm,
-        estimatedEarnings: trip.totalFare,
+        // What the driver keeps (fare minus commission and GST), and the fare the customer pays.
+        estimatedEarnings: splitFareRupees(trip.totalFare).driverNet,
+        fare: Number(trip.totalFare || 0),
         customerName: trip.customerName,
         customerPhone: trip.customerPhone,
         isCod: Boolean(trip.isCod || trip.paymentInfo?.method === 'CASH_ON_DELIVERY'),
@@ -267,6 +270,12 @@ class DispatchService {
       pickupAddress: trip.pickupAddress,
       dropAddress: trip.dropAddress,
       totalFare: trip.totalFare,
+      estimatedEarnings: splitFareRupees(trip.totalFare).driverNet,
+      pickupLat: trip.pickupLat,
+      pickupLng: trip.pickupLng,
+      dropLat: trip.dropLat,
+      dropLng: trip.dropLng,
+      distanceKm: trip.distanceKm,
       distKm: topCandidate.distKm,
       etaMin: topCandidate.etaMin,
       offerExpiresAt,

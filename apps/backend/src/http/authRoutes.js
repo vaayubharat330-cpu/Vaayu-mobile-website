@@ -161,6 +161,40 @@ function createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, pa
       return true;
     }
 
+    // 4. REFRESH: swap a valid (or recently expired, up to 7 days) token for a fresh one.
+    // The account is read again, so a removed account or a changed role takes effect.
+    if (pathname === '/api/auth/refresh' && req.method === 'POST') {
+      if (!await enforceAuthRateLimit(req, res, 'auth:refresh')) return true;
+      let body = '';
+      req.on('data', chunk => { body += chunk; });
+      req.on('end', () => {
+        const data = parseJsonBody(res, body || '{}');
+        if (!data) return;
+        const presented = authService.extractToken(req) || (typeof data.token === 'string' ? data.token : null);
+        const payload = authService.verifyTokenForRefresh(presented);
+        const refuse = (status, message) => {
+          res.writeHead(status, { 'Content-Type': 'application/json' });
+          return end(JSON.stringify({ success: false, error: { code: 'REFRESH_REJECTED', message } }));
+        };
+        if (!payload || !payload.id) return refuse(401, 'Session expired. Please sign in again.');
+        if (['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN', 'DISPATCH_OPERATOR', 'SUPPORT_AGENT', 'OPS_ADMIN', 'FINANCE_ADMIN', 'SUPPORT_ADMIN'].includes(payload.role)) {
+          return refuse(403, 'Administrator sessions cannot be refreshed here.');
+        }
+        const store = db.getDb ? db.getDb() : {};
+        let user = (store.users || []).find(u => u.id === payload.id);
+        if (!user && payload.role === 'MERCHANT') {
+          const merchant = (store.merchants || []).find(m => m.id === payload.id);
+          if (merchant) user = { id: merchant.id, phone: merchant.phone, name: merchant.contactName || merchant.businessName, role: 'MERCHANT', merchantId: merchant.id };
+        }
+        if (!user) return refuse(401, 'Account not found. Please sign in again.');
+        if (user.status && ['SUSPENDED', 'BLOCKED', 'DELETED'].includes(String(user.status).toUpperCase())) return refuse(403, 'This account is not active.');
+        const token = authService.generateToken({ ...user, role: user.role || payload.role });
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return end(JSON.stringify({ success: true, token, user: { id: user.id, name: user.name || null, phone: user.phone || null, role: user.role || payload.role, city: user.city || null } }));
+      });
+      return true;
+    }
+
     return handled;
   };
 }
