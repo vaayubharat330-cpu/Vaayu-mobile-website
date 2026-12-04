@@ -343,6 +343,12 @@ function fetchHttpsJson(targetUrl, timeoutMs = 600) {
 // Geocoder endpoints are configurable so production can point at a self-hosted or licensed
 // provider. The defaults are the public OSM services, which are capacity-limited.
 const PHOTON_BASE_URL = (process.env.PHOTON_BASE_URL || 'https://photon.komoot.io').replace(/\/+$/, '');
+// VAAYU only delivers inside India, so outside providers are asked for Indian places only and anything
+// they still return outside India is dropped (Photon has no country filter, only a bounding box).
+const INDIA_BBOX = { minLng: 68.1, minLat: 6.5, maxLng: 97.5, maxLat: 35.7 };
+function isInIndia(lat, lng) {
+  return lat >= INDIA_BBOX.minLat && lat <= INDIA_BBOX.maxLat && lng >= INDIA_BBOX.minLng && lng <= INDIA_BBOX.maxLng;
+}
 const NOMINATIM_BASE_URL = (process.env.NOMINATIM_BASE_URL || 'https://nominatim.openstreetmap.org').replace(/\/+$/, '');
 
 let lastNominatimRequestAt = 0;
@@ -767,12 +773,12 @@ class LocationSearchService {
       const externalResults = [];
 
       try {
-        let photonUrl = `${PHOTON_BASE_URL}/api/?q=${encodeURIComponent(qRaw)}&limit=8`;
+        let photonUrl = `${PHOTON_BASE_URL}/api/?q=${encodeURIComponent(qRaw)}&limit=8&bbox=${INDIA_BBOX.minLng},${INDIA_BBOX.minLat},${INDIA_BBOX.maxLng},${INDIA_BBOX.maxLat}`;
         if (!intentData.explicitCity) {
           photonUrl += `&lat=${refLat}&lon=${refLng}`;
         }
 
-        const photonData = await fetchHttpsJson(photonUrl, 500);
+        const photonData = await (this.httpJson || fetchHttpsJson)(photonUrl, 500);
 
         if (photonData && photonData.features && Array.isArray(photonData.features)) {
           photonData.features.forEach(feat => {
@@ -781,7 +787,7 @@ class LocationSearchService {
             const lng = parseFloat(coords[0]);
             const lat = parseFloat(coords[1]);
 
-            if (isNaN(lat) || isNaN(lng)) return;
+            if (isNaN(lat) || isNaN(lng) || !isInIndia(lat, lng)) return;
 
             const distKm = calcHaversine(refLat, refLng, lat, lng);
             const title = props.name || props.street || props.housenumber || props.district || props.city || qRaw;
@@ -824,14 +830,14 @@ class LocationSearchService {
 
       if (externalResults.length === 0) {
         try {
-          const nomUrl = `${NOMINATIM_BASE_URL}/search?format=json&q=${encodeURIComponent(qRaw)}&addressdetails=1&limit=5`;
-          const nomData = await fetchNominatimJson(nomUrl, 1200);
+          const nomUrl = `${NOMINATIM_BASE_URL}/search?format=json&q=${encodeURIComponent(qRaw)}&addressdetails=1&limit=5&countrycodes=in`;
+          const nomData = await (this.nominatimJson || fetchNominatimJson)(nomUrl, 1200);
 
           if (Array.isArray(nomData)) {
             nomData.forEach(item => {
               const lat = parseFloat(item.lat);
               const lng = parseFloat(item.lon);
-              if (isNaN(lat) || isNaN(lng)) return;
+              if (isNaN(lat) || isNaN(lng) || !isInIndia(lat, lng)) return;
 
               const distKm = calcHaversine(refLat, refLng, lat, lng);
               const { title, subtitle } = parseNameComponents(item.display_name);
@@ -1082,5 +1088,6 @@ class LocationSearchService {
 const locationSearchService = new LocationSearchService();
 module.exports = {
   LocationSearchService,
+  isInIndia,
   locationSearchService
 };
