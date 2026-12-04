@@ -3,8 +3,75 @@
 // Branch logic is moved unchanged from server_production.js. Each matched route answers and returns true
 // at once, so the router stops here.
 
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+
+// Photos an applicant takes during sign-up. Kept outside the web root, readable only through the admin
+// review endpoint. Each is uploaded on its own after the phone is verified, so no request carries more
+// than one photo.
+const APPLICATION_DOCUMENTS = path.resolve(__dirname, '..', '..', 'private_uploads', 'driver_applications');
+const REQUIRED_DOCUMENTS = {
+  vehicle_photo: 'Vehicle photo',
+  rc_front: 'RC (front)',
+  license_front: 'Driving licence (front)',
+  driver_selfie: 'Selfie',
+};
+const MAX_DOCUMENT_BYTES = 700 * 1024;
+
+function documentsFor(db, verificationId) {
+  return (db.getDb().registration_documents || []).filter((d) => d.verificationId === verificationId);
+}
+
 function createDriverRegistrationRoutes({ db, otpChallenges, OtpError, redisRateLimiter, parseJsonBody }) {
   return async function handleDriverRegistrationRoute(req, res, { pathname, parsedUrl }) {
+    // One sign-up photo, after the phone is verified and before the application is filed.
+    if (pathname === '/api/driver/register/document' && req.method === 'POST') {
+      const rateCheck = await redisRateLimiter.checkRateLimit(req, res, 'driver:register');
+      if (!rateCheck.allowed || (rateCheck.error && process.env.NODE_ENV === 'production')) {
+        res.writeHead(rateCheck.allowed ? 503 : 429, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: rateCheck.message || 'Too many attempts. Try again later.' }));
+        return true;
+      }
+      let body = '';
+      req.on('data', chunk => { body += chunk; });
+      req.on('end', () => {
+        const data = parseJsonBody(res, body);
+        if (!data) return;
+        const fail = (status, error) => {
+          res.writeHead(status, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ success: false, error }));
+        };
+        const phone = String(data.phone || '').replace(/\D/g, '').slice(-10);
+        const verificationId = String(data.verificationId || '');
+        const docKey = String(data.docKey || '');
+        if (!REQUIRED_DOCUMENTS[docKey]) return fail(400, 'Unknown document.');
+        if (!otpChallenges.verificationUsable(verificationId, phone)) return fail(401, 'Verify your mobile number again, then retry.');
+        const match = typeof data.image === 'string' && data.image.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+        if (!match) return fail(400, 'Send the photo as a JPEG, PNG or WebP image.');
+        const bytes = Buffer.from(match[2], 'base64');
+        if (!bytes.length || bytes.length > MAX_DOCUMENT_BYTES) return fail(413, 'The photo is too large. Retake it and try again.');
+
+        const extension = match[1] === 'jpeg' ? 'jpg' : match[1];
+        const id = `appdoc_${crypto.randomBytes(16).toString('hex')}`;
+        fs.mkdirSync(APPLICATION_DOCUMENTS, { recursive: true });
+        fs.writeFileSync(path.join(APPLICATION_DOCUMENTS, `${id}.${extension}`), bytes, { flag: 'wx', mode: 0o600 });
+
+        const store = db.getDb();
+        if (!Array.isArray(store.registration_documents)) store.registration_documents = [];
+        // A retake replaces the earlier photo for the same document.
+        for (const old of store.registration_documents.filter((d) => d.verificationId === verificationId && d.docKey === docKey)) {
+          try { fs.unlinkSync(path.join(APPLICATION_DOCUMENTS, old.fileName)); } catch (_) {}
+        }
+        store.registration_documents = store.registration_documents.filter((d) => !(d.verificationId === verificationId && d.docKey === docKey));
+        store.registration_documents.push({ id, verificationId, phone, docKey, fileName: `${id}.${extension}`, contentType: `image/${match[1]}`, bytes: bytes.length, uploadedAt: new Date().toISOString() });
+        db.saveDb(store);
+        res.writeHead(201, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ success: true, documentId: id, docKey }));
+      });
+      return true;
+    }
+
     // Registration proof: verifies the phone's code and returns a verificationId only. It never
     // issues a login token, because the applicant is not an approved driver yet.
     if (pathname === '/api/driver/register/verify-phone' && req.method === 'POST') {
@@ -85,9 +152,18 @@ function createDriverRegistrationRoutes({ db, otpChallenges, OtpError, redisRate
         const pending = (db.getDb().driver_applications || []).find(a => a.phone === phone && a.status === 'PENDING');
         if (pending) return fail(409, 'An application for this number is already waiting for approval.');
 
-        if (!otpChallenges.consumeVerification(String(data.verificationId || ''), phone)) {
+        const verificationId = String(data.verificationId || '');
+        if (!otpChallenges.verificationUsable(verificationId, phone)) {
           return fail(401, 'Verify your mobile number with the code sent to you before registering.');
         }
+        const uploaded = documentsFor(db, verificationId);
+        const missing = Object.keys(REQUIRED_DOCUMENTS).filter((key) => !uploaded.some((d) => d.docKey === key));
+        if (missing.length) return fail(400, `Add these photos first: ${missing.map((key) => REQUIRED_DOCUMENTS[key]).join(', ')}.`);
+        if (!otpChallenges.consumeVerification(verificationId, phone)) {
+          return fail(401, 'Verify your mobile number with the code sent to you before registering.');
+        }
+        const documents = {};
+        for (const doc of uploaded) documents[doc.docKey] = { id: doc.id, contentType: doc.contentType, uploadedAt: doc.uploadedAt };
 
         const application = db.createDriverApplication({
           name,
@@ -100,7 +176,7 @@ function createDriverRegistrationRoutes({ db, otpChallenges, OtpError, redisRate
           ownershipType: data.ownershipType || 'SELF',
           rcOwnerName: data.rcOwnerName || name,
           ownerConsent: data.ownerConsent !== undefined ? Boolean(data.ownerConsent) : true,
-          capturedDocuments: data.capturedDocuments || {},
+          capturedDocuments: documents,
         });
         res.writeHead(201, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({
@@ -136,4 +212,4 @@ function createDriverRegistrationRoutes({ db, otpChallenges, OtpError, redisRate
   };
 }
 
-module.exports = { createDriverRegistrationRoutes };
+module.exports = { createDriverRegistrationRoutes, APPLICATION_DOCUMENTS, REQUIRED_DOCUMENTS };

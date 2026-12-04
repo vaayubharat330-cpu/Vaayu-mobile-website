@@ -653,17 +653,7 @@ function initDriverRegistration() {
   });
 
   // STEP 3: Live Document Captures
-  const updateCaptureBadge = (key, badgeId, labelId) => {
-    const badge = document.getElementById(badgeId);
-    const label = document.getElementById(labelId);
-    if (badge) {
-      badge.textContent = 'Captured ✓';
-      badge.className = 'text-[9px] px-1.5 py-0.5 rounded font-mono font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
-    }
-    if (label) {
-      label.textContent = 'Retake Photo';
-    }
-  };
+
 
   const captureHelper = (docKey, docType, badgeId, labelId) => {
     if (typeof openCameraScan === 'function') {
@@ -671,12 +661,9 @@ function initDriverRegistration() {
       window.activeRegistrationBadgeId = badgeId;
       window.activeRegistrationLabelId = labelId;
       openCameraScan(docType);
-    } else {
-      // Fallback simulation
-      registration.capturedDocuments[docKey] = `data:image/jpeg;simulated_${docKey}_${Date.now()}`;
-      updateCaptureBadge(docKey, badgeId, labelId);
     }
   };
+  window.onRegistrationPhoto = (key, photo) => { registration.capturedDocuments[key] = photo; };
 
   const btnCaptureVehicle = document.getElementById('btnCaptureVehicle');
   if (btnCaptureVehicle) btnCaptureVehicle.addEventListener('click', () => {
@@ -705,11 +692,12 @@ function initDriverRegistration() {
   const btnRegProceedToVerify = document.getElementById('btnRegProceedToVerify');
   if (btnRegProceedToVerify) btnRegProceedToVerify.addEventListener('click', async () => {
     const error = field('regCapturesError');
-    // Ensure at least basic documents are recorded (or mark with defaults if skipped in demo)
-    if (!registration.capturedDocuments.vehicle_photo) registration.capturedDocuments.vehicle_photo = 'captured:live_vehicle';
-    if (!registration.capturedDocuments.rc_front) registration.capturedDocuments.rc_front = 'captured:live_rc_front';
-    if (!registration.capturedDocuments.license_front) registration.capturedDocuments.license_front = 'captured:live_license_front';
-    if (!registration.capturedDocuments.driver_selfie) registration.capturedDocuments.driver_selfie = 'captured:live_driver_selfie';
+    const labels = { vehicle_photo: 'vehicle photo', rc_front: 'RC (front)', license_front: 'driving licence (front)', driver_selfie: 'selfie' };
+    const missing = Object.keys(labels).filter((key) => !registration.capturedDocuments[key]);
+    if (missing.length) {
+      error.textContent = `Add these photos first: ${missing.map((key) => labels[key]).join(', ')}.`;
+      return;
+    }
 
     error.textContent = '';
     btnRegProceedToVerify.disabled = true;
@@ -741,25 +729,50 @@ function initDriverRegistration() {
   const btnRegBack = document.getElementById('btnRegBack');
   if (btnRegBack) btnRegBack.addEventListener('click', () => showStep('CAPTURES'));
 
+  let verifiedForRegistration = null;
   const btnVerify = document.getElementById('btnRegVerify');
   if (btnVerify) btnVerify.addEventListener('click', async () => {
     const code = field('regOtpCode').value.trim();
     if (!/^\d{6}$/.test(code)) return setText('regOtpError', 'Enter the 6-digit verification code.');
     btnVerify.disabled = true;
     try {
-      const verifyRes = await nativeDriverFetch('/api/driver/register/verify-phone', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: registration.phone, otp: code }),
-      });
-      const verified = await verifyRes.json().catch(() => ({}));
-      if (!verifyRes.ok || !verified.success) throw new Error(verified.error || 'Verification failed.');
+      // A code works once. If a photo upload fails after it was accepted, retrying reuses the
+      // verified number (good for 15 minutes) instead of asking for the used code again.
+      let verified = verifiedForRegistration && verifiedForRegistration.phone === registration.phone ? verifiedForRegistration : null;
+      if (!verified) {
+        const verifyRes = await nativeDriverFetch('/api/driver/register/verify-phone', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: registration.phone, otp: code }),
+        });
+        const result = await verifyRes.json().catch(() => ({}));
+        if (!verifyRes.ok || !result.success) throw new Error(result.error || 'Verification failed.');
+        verified = { phone: registration.phone, verificationId: result.verificationId };
+        verifiedForRegistration = verified;
+      }
 
+      // Each photo goes up on its own, tied to this verified number, then the application refers to them.
+      const keys = Object.keys(registration.capturedDocuments);
+      for (let index = 0; index < keys.length; index += 1) {
+        const docKey = keys[index];
+        setText('regOtpError', `Sending photos… ${index + 1} of ${keys.length}`);
+        const upRes = await nativeDriverFetch('/api/driver/register/document', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: registration.phone, verificationId: verified.verificationId, docKey, image: registration.capturedDocuments[docKey] }),
+        });
+        const up = await upRes.json().catch(() => ({}));
+        if (upRes.status === 401) verifiedForRegistration = null;
+        if (!upRes.ok || !up.success) throw new Error(up.error || 'A photo could not be sent. Try again.');
+      }
+      setText('regOtpError', '');
+      const { capturedDocuments, ...details } = registration;
       const applyRes = await nativeDriverFetch('/api/driver/register', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...registration, verificationId: verified.verificationId }),
+        body: JSON.stringify({ ...details, verificationId: verified.verificationId }),
       });
       const applied = await applyRes.json().catch(() => ({}));
+      if (applyRes.status === 401) verifiedForRegistration = null;
       if (!applyRes.ok || !applied.success) throw new Error(applied.error || 'Application could not be submitted.');
+      verifiedForRegistration = null;
       
       const appRef = applied.application?.id || 'Ref #' + Date.now().toString().slice(-6);
       setText('regSuccessAppId', `Application Reference: ${appRef}`);
@@ -4346,9 +4359,54 @@ function handleGalleryFileSelected(event) {
   const reader = new FileReader();
   reader.onload = function(e) {
     const base64Data = e.target.result;
+    if (deliverRegistrationCapture(base64Data)) return;
     processDocumentUpload(base64Data);
   };
   reader.readAsDataURL(file);
+}
+
+// Shrinks a photo to at most 1280 px on its long side as JPEG, small enough to upload one at a time.
+function shrinkPhoto(dataUrl) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => {
+      const scale = Math.min(1, 1280 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      let quality = 0.82;
+      let out = canvas.toDataURL('image/jpeg', quality);
+      while (out.length > 900 * 1024 && quality > 0.4) { quality -= 0.1; out = canvas.toDataURL('image/jpeg', quality); }
+      resolve(out);
+    };
+    image.onerror = () => reject(new Error('That file is not a photo we can read.'));
+    image.src = dataUrl;
+  });
+}
+
+// A photo taken (or picked) for the sign-up wizard goes back to the wizard, not to KYC upload.
+function deliverRegistrationCapture(dataUrl) {
+  const key = window.activeRegistrationCaptureKey;
+  if (!key) return false;
+  const badgeId = window.activeRegistrationBadgeId;
+  const labelId = window.activeRegistrationLabelId;
+  window.activeRegistrationCaptureKey = null;
+  window.activeRegistrationBadgeId = null;
+  window.activeRegistrationLabelId = null;
+  closeCameraScan();
+  shrinkPhoto(dataUrl).then((photo) => {
+    if (typeof window.onRegistrationPhoto === 'function') window.onRegistrationPhoto(key, photo);
+    const badge = document.getElementById(badgeId);
+    const label = document.getElementById(labelId);
+    if (badge) {
+      badge.textContent = 'Captured ✓';
+      badge.className = 'text-[9px] px-1.5 py-0.5 rounded font-mono font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+    }
+    if (label) label.textContent = 'Retake Photo';
+    showToast('Photo added ✓', 'It is sent with your application after you verify your number.', '📷');
+  }).catch((error) => showToast('Could not use that photo', error.message, '⚠️'));
+  return true;
 }
 window.handleGalleryFileSelected = handleGalleryFileSelected;
 
@@ -4368,56 +4426,18 @@ function captureCurrentDocument() {
     ctx.drawImage(vid, 0, 0);
     base64Image = canvas.toDataURL('image/jpeg', 0.85);
   } else {
-    // Render a real rasterized JPEG verification canvas when camera stream is unavailable on desktop/headless browsers
-    canvas.width = 640;
-    canvas.height = 400;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(0, 0, 640, 400);
-    ctx.strokeStyle = '#06b6d4';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(18, 18, 604, 364);
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 24px sans-serif';
-    ctx.fillText('VAAYU KYC DOCUMENT CAPTURE', 44, 72);
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = '18px monospace';
-    ctx.fillText(`DOC TYPE: ${currentScanDocType || 'KYC_DOCUMENT'}`, 44, 130);
-    ctx.fillText(`DRIVER ID: ${state.driverId || 'UNASSIGNED'}`, 44, 168);
-    ctx.fillText(`HOLDER: ${document.getElementById('ownerNameInput')?.value || state.driverName || 'Partner'}`, 44, 206);
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '14px monospace';
-    ctx.fillText(`CAPTURED AT: ${new Date().toISOString()}`, 44, 260);
-    ctx.fillText('SOURCE: PARTNER WEB CAPTURE FALLBACK', 44, 290);
-    base64Image = canvas.toDataURL('image/jpeg', 0.85);
-  }
-
-  // If this camera capture was triggered from the Driver Registration Wizard
-  if (window.activeRegistrationCaptureKey) {
-    const key = window.activeRegistrationCaptureKey;
-    const badgeId = window.activeRegistrationBadgeId;
-    const labelId = window.activeRegistrationLabelId;
-    window.activeRegistrationCaptureKey = null;
-    window.activeRegistrationBadgeId = null;
-    window.activeRegistrationLabelId = null;
-
-    closeCameraScan();
-
-    const badge = document.getElementById(badgeId);
-    const label = document.getElementById(labelId);
-    if (badge) {
-      badge.textContent = 'Captured ✓';
-      badge.className = 'text-[9px] px-1.5 py-0.5 rounded font-mono font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+    // No live camera (desktop, or camera permission denied): pick a real photo instead. Never make one up.
+    const picker = document.getElementById('cameraFileInput');
+    if (picker) {
+      picker.value = '';
+      picker.click();
+    } else {
+      showToast('No camera available', 'Allow camera access or use a phone to take this photo.', '📷');
     }
-    if (label) {
-      label.textContent = 'Retake Photo';
-    }
-    if (typeof audioSynth !== 'undefined' && audioSynth) {
-      try { audioSynth.playSuccess(); } catch (e) {}
-    }
-    showToast('Photo Captured ✓', 'Document photo captured for your application.', '📷');
     return;
   }
+
+  if (deliverRegistrationCapture(base64Image)) return;
 
   processDocumentUpload(base64Image);
 }

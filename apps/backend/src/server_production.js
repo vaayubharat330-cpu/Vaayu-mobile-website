@@ -181,6 +181,38 @@ function holdResponseUntilCommitted(res) {
   };
 }
 
+// Emails an admin's support reply to the customer when their account has an address and email is set
+// up. The outcome is kept on the reply (emailStatus SENT / FAILED / NOT_SENT with the reason), so staff
+// can see whether the customer was told outside the app.
+function emailSupportReply(ticket, replyText) {
+  const mailer = require('./services/mailer');
+  const setStatus = (status, detail) => {
+    const store = db.getDb();
+    const row = (store.support_tickets || []).find(t => t.id === ticket.id);
+    const reply = row && row.replies && row.replies[row.replies.length - 1];
+    if (!reply) return;
+    reply.emailStatus = status;
+    reply.emailDetail = detail ? String(detail).slice(0, 200) : null;
+    db.saveDb(store);
+  };
+  const users = db.getDb().users || [];
+  const phone = String(ticket.customerPhone || '').replace(/\D/g, '').slice(-10);
+  const customer = users.find(u => ticket.customerId && u.id === ticket.customerId)
+    || users.find(u => phone && String(u.phone || '').replace(/\D/g, '').slice(-10) === phone && mailer.isValidEmail(u.email));
+  if (!mailer.configured()) return setStatus('NOT_SENT', 'Email is not set up on this server.');
+  if (!customer || !mailer.isValidEmail(customer.email)) return setStatus('NOT_SENT', 'The customer has no email address on their account.');
+  setStatus('QUEUED', null);
+  const name = customer.name || ticket.customerName || 'there';
+  const subject = `Re: ${ticket.subject || 'Your VAAYU support request'}`;
+  mailer.sendMail({
+    to: customer.email,
+    category: 'SUPPORT',
+    subject,
+    text: `Hi ${name},\n\n${replyText}\n\nYou can also see this reply in the VAAYU app under Support > My tickets.\n\nVAAYU Support\nTicket ${ticket.id}`,
+  }).then(() => setStatus('SENT', mailer.maskEmail(customer.email)))
+    .catch(error => setStatus('FAILED', error.message));
+}
+
 // Reads the whole request body before routing. Handlers attach their own 'data'/'end' listeners,
 // sometimes after an await; a stream that already ended would never fire 'end' again and the
 // request would hang. This buffers the body, enforces the size cap, and replays it to listeners.
@@ -520,6 +552,25 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify({ success: true, applications }));
   }
 
+  // A photo the applicant took during sign-up (admin review only; files live outside the web root).
+  const applicationDocMatch = pathname.match(/^\/api\/admin\/driver-applications\/([^/]+)\/documents\/([a-z_]+)$/);
+  if (applicationDocMatch && req.method === 'GET') {
+    const { APPLICATION_DOCUMENTS } = require('./http/driverRegistrationRoutes');
+    const application = (db.getDb().driver_applications || []).find(a => a.id === decodeURIComponent(applicationDocMatch[1]));
+    const ref = application && application.capturedDocuments && application.capturedDocuments[applicationDocMatch[2]];
+    const record = ref && typeof ref === 'object' ? (db.getDb().registration_documents || []).find(d => d.id === ref.id) : null;
+    if (!record) {
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ success: false, error: 'No photo for this document.' }));
+    }
+    const filePath = path.resolve(APPLICATION_DOCUMENTS, path.basename(record.fileName));
+    return fs.readFile(filePath, (error, file) => {
+      if (error) { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: 'The photo file is missing.' })); }
+      res.writeHead(200, { 'Content-Type': record.contentType, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+      res.end(file);
+    });
+  }
+
   // Approve or reject a driver application (admin). Approval creates the driver profile
   // with the same OFFLINE and KYC PENDING state as an admin-created driver.
   if (pathname.startsWith('/api/admin/driver-applications/') && pathname.endsWith('/decision') && req.method === 'POST') {
@@ -696,8 +747,9 @@ const server = http.createServer(async (req, res) => {
         return res.end(JSON.stringify({ success: false, error: 'ticketId, a non-empty reply, and a valid status are required.' }));
       }
       const updated = db.updateSupportTicket ? db.updateSupportTicket(data.ticketId, data) : null;
+      if (updated && data.reply) emailSupportReply(updated, String(data.reply).trim());
       res.writeHead(updated ? 200 : 404, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify(updated ? { success: true, ticket: updated } : { success: false, error: 'Support ticket not found.' }));
+      return res.end(JSON.stringify(updated ? { success: true, ticket: db.getDb().support_tickets.find(t => t.id === updated.id) || updated } : { success: false, error: 'Support ticket not found.' }));
     });
     return;
   }

@@ -67,6 +67,40 @@
       }).catch(error => alert(error.message || 'Could not download the export.'));
     }
 
+    // Photos an applicant took during sign-up, loaded with the admin token (they are not public files).
+    const APPLICATION_PHOTO_LABELS = { license_front: 'Driving licence', rc_front: 'RC (front)', vehicle_photo: 'Vehicle', driver_selfie: 'Selfie' };
+    function ApplicationPhotos({ application }) {
+      const [photos, setPhotos] = useState({});
+      const keys = Object.keys(APPLICATION_PHOTO_LABELS).filter(key => application.capturedDocuments && typeof application.capturedDocuments[key] === 'object' && application.capturedDocuments[key]);
+      useEffect(() => {
+        let cancelled = false;
+        const urls = [];
+        keys.forEach(async key => {
+          try {
+            const response = await originalFetch(`/api/admin/driver-applications/${encodeURIComponent(application.id)}/documents/${key}`, { headers: { Authorization: `Bearer ${activeAdminToken}` } });
+            if (!response.ok) throw new Error();
+            const url = URL.createObjectURL(await response.blob());
+            urls.push(url);
+            if (!cancelled) setPhotos(previous => ({ ...previous, [key]: url }));
+          } catch (_) { if (!cancelled) setPhotos(previous => ({ ...previous, [key]: 'MISSING' })); }
+        });
+        return () => { cancelled = true; urls.forEach(url => URL.revokeObjectURL(url)); };
+      }, [application.id]);
+      if (!keys.length) return <p data-testid={`application-no-photos-${application.id}`} className="text-amber-400">No photos were sent with this application. Ask the driver to re-apply from the latest app.</p>;
+      return (
+        <div data-testid={`application-photos-${application.id}`} className="grid grid-cols-2 gap-2">
+          {keys.map(key => (
+            <a key={key} href={photos[key] && photos[key] !== 'MISSING' ? photos[key] : undefined} target="_blank" rel="noopener" className="block bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+              {photos[key] && photos[key] !== 'MISSING'
+                ? <img data-testid={`application-photo-${key}`} src={photos[key]} alt={APPLICATION_PHOTO_LABELS[key]} className="w-full h-24 object-cover" />
+                : <div className="h-24 flex items-center justify-center text-slate-500 text-[10px]">{photos[key] === 'MISSING' ? 'Photo missing' : 'Loading…'}</div>}
+              <p className="px-2 py-1 text-[10px] text-slate-400">{APPLICATION_PHOTO_LABELS[key]}</p>
+            </a>
+          ))}
+        </div>
+      );
+    }
+
     function AdminApp() {
       // Admin RBAC User Authentication State
       const [adminUser, setAdminUser] = useState(null);
@@ -961,6 +995,7 @@
                               <p>City: <span className="text-slate-300">{app.city}</span></p>
                               <p>Applied: <span className="text-slate-300">{new Date(app.createdAt).toLocaleString()}</span></p>
                             </div>
+                            <ApplicationPhotos application={app} />
                             <textarea
                               value={applicationNotes[app.id] || ''}
                               onChange={(e) => setApplicationNotes({ ...applicationNotes, [app.id]: e.target.value })}
@@ -1299,7 +1334,7 @@
                       <h2 className="text-xl font-bold text-white flex items-center">
                         <i className="fa-solid fa-headset text-cyan-400 mr-2.5"></i> Customer & Driver Support Desk
                       </h2>
-                      <p className="text-xs text-slate-400">Record support replies and resolve tickets. Replies are saved to the ticket; outbound SMS/email delivery is not configured.</p>
+                      <p className="text-xs text-slate-400">Record support replies and resolve tickets. Replies are saved to the ticket and shown in the customer's app. They are also emailed when the customer has an email address and email is set up.</p>
                     </div>
                     <span className="text-xs font-mono text-cyan-400 font-bold px-3 py-1 bg-cyan-500/20 rounded-xl border border-cyan-500/30">
                       {tickets.length} Total Tickets
@@ -1355,7 +1390,14 @@
                           <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
                             <span className="text-[10px] text-slate-500 font-bold">ADMIN REPLY LOG:</span>
                             {t.replies.map((r, rIdx) => (
-                              <p key={rIdx} className="text-slate-300 italic">"{r.reply}"</p>
+                              <div key={rIdx}>
+                                <p className="text-slate-300 italic">"{r.reply}"</p>
+                                {r.emailStatus && (
+                                  <p data-testid={`ticket-reply-email-${t.id}-${rIdx}`} className={`text-[10px] ${r.emailStatus === 'SENT' ? 'text-emerald-400' : r.emailStatus === 'FAILED' ? 'text-rose-400' : 'text-slate-500'}`}>
+                                    {r.emailStatus === 'SENT' ? `Emailed to ${r.emailDetail}` : r.emailStatus === 'QUEUED' ? 'Sending email…' : r.emailStatus === 'FAILED' ? `Email failed: ${r.emailDetail}` : `Not emailed: ${r.emailDetail}`}
+                                  </p>
+                                )}
+                              </div>
                             ))}
                           </div>
                         )}

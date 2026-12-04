@@ -358,6 +358,15 @@ class OtpChallengeService {
     return true;
   }
 
+  // True while a verified challenge can still back a registration: same phone, not yet used, at most
+  // 15 minutes old. Does not consume it.
+  verificationUsable(id, phone) {
+    const cleanPhone = normalizePhone(phone);
+    const row = store().otp_challenges.find((c) => c.id === id);
+    return Boolean(row && row.status === 'VERIFIED' && row.phone === cleanPhone && !row.consumedFor
+      && Date.now() - Date.parse(row.verifiedAt) <= 15 * 60 * 1000);
+  }
+
   recordSignIn(id, role) {
     const data = store();
     const row = data.otp_challenges.find((c) => c.id === id);
