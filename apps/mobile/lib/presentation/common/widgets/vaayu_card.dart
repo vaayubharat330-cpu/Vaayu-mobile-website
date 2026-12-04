@@ -43,7 +43,9 @@ class VaayuCard extends StatelessWidget {
         borderRadius: effectiveRadius,
         border: Border.all(color: effectiveBorder, width: 1.0),
       ),
-      child: child,
+      // A transparent Material above the card's background, so list tiles and switches inside the card
+      // draw their tap highlight on top of it instead of underneath, where it would be hidden.
+      child: Material(type: MaterialType.transparency, child: child),
     );
 
     if (onTap != null) {

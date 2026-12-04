@@ -1,8 +1,8 @@
 /// Phone + OTP sign-in for customers and driver partners.
 ///
-/// Flow: [sendOtp] asks the server to send a code to the phone (shown in the OTP
-/// console until SMS is connected), then [verifyOtp] exchanges the code for a
-/// signed session, which is stored by [SessionManager].
+/// Flow: [sendOtp] asks the server to send a code (by SMS, or by email while SMS
+/// is not set up), then [verifyOtp] exchanges the code for a signed session,
+/// which is stored by [SessionManager].
 library auth_service;
 
 import '../../core/models/auth_session.dart';
@@ -20,10 +20,18 @@ extension SignInRoleWire on SignInRole {
 class OtpChallenge {
   final String challengeId;
   final String maskedPhone;
+  /// Where the code went when it was emailed (for example `s****@gmail.com`), otherwise null.
+  final String? maskedEmail;
   final int resendAfterSeconds;
 
-  const OtpChallenge({required this.challengeId, required this.maskedPhone, required this.resendAfterSeconds});
+  const OtpChallenge({required this.challengeId, required this.maskedPhone, this.maskedEmail, required this.resendAfterSeconds});
+
+  /// What to show after "Sent to".
+  String get sentTo => maskedEmail ?? maskedPhone;
 }
+
+/// Server codes that mean the sign-in needs an email address before a code can be sent.
+const emailNeededCodes = {'EMAIL_REQUIRED', 'INVALID_EMAIL'};
 
 class SignInResult {
   final AuthSession session;
@@ -54,6 +62,7 @@ class AuthService {
     required SignInRole role,
     bool isSignUp = false,
     String? name,
+    String? email,
   }) async {
     final clean = cleanPhone(phone);
     if (clean == null) throw const ApiException('Enter a valid 10-digit mobile number.');
@@ -62,6 +71,7 @@ class AuthService {
       'appType': role.appType,
       'isSignUp': isSignUp,
       if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+      if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
     });
     final data = response.data;
     if (!response.isSuccess || data is! Map || data['success'] != true) {
@@ -70,6 +80,7 @@ class AuthService {
     return OtpChallenge(
       challengeId: data['challengeId']?.toString() ?? '',
       maskedPhone: data['maskedPhone']?.toString() ?? clean,
+      maskedEmail: data['maskedEmail']?.toString(),
       resendAfterSeconds: (data['resendAfterSeconds'] as num?)?.toInt() ?? 30,
     );
   }
@@ -80,6 +91,7 @@ class AuthService {
     required SignInRole role,
     bool isSignUp = false,
     String? name,
+    String? email,
   }) async {
     final clean = cleanPhone(phone);
     if (clean == null) throw const ApiException('Enter a valid 10-digit mobile number.');
@@ -91,6 +103,7 @@ class AuthService {
       'appType': role.appType,
       'isSignUp': isSignUp,
       if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+      if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
     });
     final data = response.data;
     if (!response.isSuccess || data is! Map || data['token'] == null) {

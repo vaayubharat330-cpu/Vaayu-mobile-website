@@ -5,25 +5,33 @@ import 'package:flutter/services.dart';
 
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';
+import '../../../core/network/api_error.dart';
 import '../../../domain/auth/auth_service.dart';
 import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
 
 /// Phone + OTP sign-in for customers and driver partners.
 ///
-/// Step 1: choose Customer or Driver, enter the mobile number (and a name when
-/// creating an account). Step 2: enter the code sent to that number.
+/// Step 1: enter the mobile number (and a name and email when creating an account).
+/// While SMS is not set up the code is emailed; a number with no email on file is
+/// asked for one once. Step 2: enter the code.
+///
+/// The customer app and the driver app each pass [fixedRole], which hides the
+/// Customer / Driver choice.
 class LoginScreen extends StatefulWidget {
   final AuthService authService;
   final void Function(SignInResult result) onSignedIn;
   /// True in development builds: shows where to read the code while SMS is not connected.
   final bool showDevelopmentHint;
+  /// Signs in only this role and hides the role choice.
+  final SignInRole? fixedRole;
 
   const LoginScreen({
     super.key,
     required this.authService,
     required this.onSignedIn,
     this.showDevelopmentHint = false,
+    this.fixedRole,
   });
 
   @override
@@ -34,9 +42,12 @@ class _LoginScreenState extends State<LoginScreen> {
   final _phoneController = TextEditingController();
   final _nameController = TextEditingController();
   final _otpController = TextEditingController();
+  final _emailController = TextEditingController();
 
-  SignInRole _role = SignInRole.customer;
+  late SignInRole _role = widget.fixedRole ?? SignInRole.customer;
   bool _isSignUp = false;
+  /// Set when the server needs an email address for this number before it can send a code.
+  bool _needsEmail = false;
   bool _busy = false;
   String? _error;
   OtpChallenge? _challenge;
@@ -49,6 +60,7 @@ class _LoginScreenState extends State<LoginScreen> {
     _phoneController.dispose();
     _nameController.dispose();
     _otpController.dispose();
+    _emailController.dispose();
     super.dispose();
   }
 
@@ -65,9 +77,21 @@ class _LoginScreenState extends State<LoginScreen> {
     });
   }
 
+  bool get _showEmailField => _isSignUp || _needsEmail;
+
+  String? get _typedEmail {
+    final email = _emailController.text.trim();
+    return _showEmailField && email.isNotEmpty ? email : null;
+  }
+
   Future<void> _sendCode() async {
     if (_isSignUp && _nameController.text.trim().length < 2) {
       setState(() => _error = 'Enter your name to create an account.');
+      return;
+    }
+    final email = _emailController.text.trim();
+    if (_needsEmail && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      setState(() => _error = 'Enter a valid email address. We will send the sign-in code there.');
       return;
     }
     setState(() {
@@ -80,6 +104,7 @@ class _LoginScreenState extends State<LoginScreen> {
         role: _role,
         isSignUp: _isSignUp,
         name: _isSignUp ? _nameController.text : null,
+        email: _typedEmail,
       );
       if (!mounted) return;
       setState(() {
@@ -93,6 +118,7 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() {
         _busy = false;
         _error = e.toString();
+        if (e is ApiException && emailNeededCodes.contains(e.code)) _needsEmail = true;
       });
     }
   }
@@ -109,6 +135,7 @@ class _LoginScreenState extends State<LoginScreen> {
         role: _role,
         isSignUp: _isSignUp,
         name: _isSignUp ? _nameController.text : null,
+        email: _typedEmail,
       );
       if (!mounted) return;
       setState(() => _busy = false);
@@ -170,8 +197,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   if (widget.showDevelopmentHint) ...[
                     const SizedBox(height: VaayuSpacing.lg),
                     Text(
-                      'Development build: SMS is not connected yet. Read the code from the '
-                      'OTP console on the server (/otp-console, admin sign-in).',
+                      'Development build: if email is not set up on the server either, read the '
+                      'code from the OTP console (/otp-console, admin sign-in).',
                       textAlign: TextAlign.center,
                       style: textTheme.bodySmall?.copyWith(color: colors.textTertiary),
                     ),
@@ -191,6 +218,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (widget.fixedRole == null) ...[
         SegmentedButton<SignInRole>(
           segments: const [
             ButtonSegment(value: SignInRole.customer, label: Text('Customer'), icon: Icon(Icons.person_outline)),
@@ -205,6 +233,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   }),
         ),
         const SizedBox(height: VaayuSpacing.lg),
+        ],
         Text(_isSignUp ? 'Create your account' : 'Sign in',
             style: textTheme.titleLarge?.copyWith(color: colors.textPrimary, fontWeight: FontWeight.w700)),
         const SizedBox(height: VaayuSpacing.md),
@@ -229,6 +258,23 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           onSubmitted: (_) => _busy ? null : _sendCode(),
         ),
+        if (_showEmailField) ...[
+          const SizedBox(height: VaayuSpacing.md),
+          TextField(
+            key: const Key('login_email'),
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            decoration: InputDecoration(
+              labelText: 'Email address',
+              helperText: _needsEmail
+                  ? 'We send your sign-in code here. You only need to enter it once.'
+                  : 'Your sign-in codes are sent here.',
+              border: const OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => _busy ? null : _sendCode(),
+          ),
+        ],
         const SizedBox(height: VaayuSpacing.lg),
         VaayuButton(
           key: const Key('login_send_code'),
@@ -266,7 +312,7 @@ class _LoginScreenState extends State<LoginScreen> {
         Text('Enter the code',
             style: textTheme.titleLarge?.copyWith(color: colors.textPrimary, fontWeight: FontWeight.w700)),
         const SizedBox(height: VaayuSpacing.xs),
-        Text('Sent to ${challenge.maskedPhone}', style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary)),
+        Text('Sent to ${challenge.sentTo}', key: const Key('login_sent_to'), style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary)),
         const SizedBox(height: VaayuSpacing.md),
         TextField(
           key: const Key('login_otp'),
