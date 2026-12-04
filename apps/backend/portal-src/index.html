@@ -79,7 +79,7 @@
       const [isLoading, setIsLoading] = useState(false);
 
       // Navigation & View State
-      const [currentView, setCurrentView] = useState('BOOKING'); // 'BOOKING' | 'ORDERS_HISTORY' | 'ACCOUNT' | 'WALLET' | 'SETTINGS' | 'SUPPORT'
+      const [currentView, setCurrentView] = useState('BOOKING'); // 'BOOKING' | 'ORDERS_HISTORY' | 'INCOMING' | 'ACCOUNT' | 'WALLET' | 'SETTINGS' | 'SUPPORT'
       const [bookingStep, setBookingStep] = useState('HOME'); // 'HOME' | 'LOCATION' | 'VEHICLE' | 'PAYMENT'
       const [isSidebarOpen, setIsSidebarOpen] = useState(false);
       const [bookingMode, setBookingMode] = useState('LOCAL'); // 'LOCAL' | 'OUTSTATION'
@@ -186,11 +186,20 @@
       const [nearbyVehiclesCount, setNearbyVehiclesCount] = useState(null);
       const [showSupportModal, setShowSupportModal] = useState(false);
       const [supportTicketNotice, setSupportTicketNotice] = useState('');
-      const [copiedOtp, setCopiedOtp] = useState(false);
 
       // Wallet Balance State
       const [walletBalance, setWalletBalance] = useState(0);
       const [walletMsg, setWalletMsg] = useState('');
+      const bookingKeyRef = useRef(null);
+      const [walletInfo, setWalletInfo] = useState(null); // { gateway, topUpAvailable, limits, transactions }
+      const [walletBusy, setWalletBusy] = useState(false);
+      const [customTopUp, setCustomTopUp] = useState('');
+      const [copiedCode, setCopiedCode] = useState('');
+
+      // Parcels other people are sending to this customer's phone number
+      const [incomingDeliveries, setIncomingDeliveries] = useState([]);
+      const [incomingLoading, setIncomingLoading] = useState(false);
+      const [incomingError, setIncomingError] = useState('');
 
       // Saved Addresses State
       const [savedAddresses, setSavedAddresses] = useState([
@@ -714,6 +723,7 @@
 
       // Handle Booking Creation
       async function handleCreateBooking() {
+        if (isDispatching) return;
         if (!pickupCoordinatesConfirmed) {
           alert('Choose a pickup address from the suggestions or use device GPS before continuing. The map starting point is only a search anchor.');
           return;
@@ -727,6 +737,8 @@
         }
 
         setIsDispatching(true);
+        // One key per booking: a retry after a network error is recognised and never books twice.
+        if (!bookingKeyRef.current) bookingKeyRef.current = `web_book_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
         try {
           const res = await fetch('/api/trips/create', {
             method: 'POST',
@@ -755,10 +767,13 @@
               goodsNotes,
               dispatchMode,
               scheduledDate,
-              scheduledTimeSlot
+              scheduledTimeSlot,
+              idempotencyKey: bookingKeyRef.current
             })
           });
           const data = await res.json();
+          // A definite answer from the server (success or refusal) ends this attempt; only a lost response keeps the key.
+          bookingKeyRef.current = null;
           if (!res.ok || !data.success || !data.trip) throw new Error(typeof data.error === 'string' ? data.error : (data.error?.message || 'Booking could not be confirmed.'));
           if (mapInstance.current) {
             try { mapInstance.current.remove(); } catch(e) {}
@@ -766,7 +781,7 @@
           }
           setActiveTrip(data.trip);
           setTripHistory(prev => [data.trip, ...prev.filter(trip => trip.id !== data.trip.id)]);
-          if (paymentMethod === 'WALLET') setWalletBalance(prev => Math.max(0, prev - data.trip.totalFare));
+          if (paymentMethod === 'WALLET') fetchWallet();
         } catch (e) {
           alert(e.message || 'Booking failed. Please try again.');
         } finally {
@@ -774,21 +789,93 @@
         }
       }
 
-      function handleCopyOtp() {
-        if (activeTrip) {
-          navigator.clipboard.writeText(activeTrip.deliveryOtp);
-          setCopiedOtp(true);
-          setTimeout(() => setCopiedOtp(false), 2000);
+      // Shows only the last 4 digits of a phone number.
+      function maskPhone(phone) {
+        const digits = String(phone || '').replace(/\D/g, '');
+        return digits.length >= 4 ? `•••••• ${digits.slice(-4)}` : '';
+      }
+
+      function handleCopyCode(label, code) {
+        if (!code) return;
+        navigator.clipboard.writeText(String(code));
+        setCopiedCode(label);
+        setTimeout(() => setCopiedCode(''), 2000);
+      }
+
+      // The receiver gets their own delivery code by signing in with their phone number,
+      // so the share message carries the tracking link, never a code.
+      function handleShareWhatsApp() {
+        if (!activeTrip) return;
+        const driver = activeTrip.driver || {};
+        const trackUrl = activeTrip.trackingToken ? `${window.location.origin}/public-track.html?token=${encodeURIComponent(activeTrip.trackingToken)}` : null;
+        const name = activeTrip.receiverName || receiverName;
+        const lines = [
+          `Hi${name ? ` ${name}` : ''}, a VAAYU ${activeTrip.vehicleName || 'delivery vehicle'}${driver.vehicleNumber ? ` (${driver.vehicleNumber})` : ''} is bringing you a parcel.`,
+          trackUrl ? `Track it live: ${trackUrl}` : null,
+          `To get your delivery code, sign in to VAAYU with this phone number and open "Parcels for me". Give the code to the driver only when the parcel is in your hands.`
+        ].filter(Boolean);
+        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(lines.join('\n'))}`, '_blank');
+      }
+
+      // Wallet balance and history, read from the ledger.
+      async function fetchWallet() {
+        try {
+          const response = await fetch('/api/customer/wallet?limit=30');
+          const result = await response.json();
+          if (!response.ok || !result.success) throw new Error(result.error?.message || 'Could not load the wallet.');
+          setWalletInfo(result.wallet);
+          setWalletBalance(Number(result.wallet.balance) || 0);
+        } catch (error) {
+          setWalletMsg(error.message || 'Could not load the wallet.');
         }
       }
 
-      function handleShareWhatsApp() {
-        if (activeTrip) {
-          const driver = activeTrip.driver || {};
-          const text = `Hi ${receiverName}, VAAYU truck (${activeTrip.vehicleName || 'delivery vehicle'}${driver.vehicleNumber ? ` - ${driver.vehicleNumber}` : ''}) is delivering your goods. Your 4-digit Delivery OTP PIN is: ${activeTrip.deliveryOtp}. Share this with the driver${driver.name ? ` ${driver.name}` : ''} upon arrival.`;
-          window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+      // Add money to the wallet. One key per click, so a double click or a retry is applied once.
+      async function handleAddWalletMoney(amount) {
+        const addVal = Number(amount);
+        if (!Number.isFinite(addVal) || addVal <= 0 || !currentUser || walletBusy) return;
+        setWalletBusy(true);
+        const idempotencyKey = `web_${currentUser.id}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`.replace(/[^\w:.-]/g, '_').slice(0, 120);
+        try {
+          const response = await fetch('/api/customer/wallet/top-up', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Idempotency-Key': idempotencyKey },
+            body: JSON.stringify({ amount: addVal, idempotencyKey })
+          });
+          const result = await response.json();
+          if (!response.ok || !result.success) throw new Error(result.error?.message || 'Top-up failed.');
+          setWalletBalance(Number(result.balance) || 0);
+          setWalletMsg(`₹${Number(result.amount).toLocaleString('en-IN')} added. Balance ₹${Number(result.balance).toLocaleString('en-IN')}.`);
+          setCustomTopUp('');
+          fetchWallet();
+          setTimeout(() => setWalletMsg(''), 4000);
+        } catch (error) {
+          setWalletMsg(error.message || 'Top-up failed.');
+          setTimeout(() => setWalletMsg(''), 6000);
+        } finally {
+          setWalletBusy(false);
         }
       }
+
+      async function fetchIncomingDeliveries() {
+        setIncomingLoading(true);
+        setIncomingError('');
+        try {
+          const response = await fetch('/api/customer/incoming-deliveries?status=ALL');
+          const result = await response.json();
+          if (!response.ok || !result.success) throw new Error(result.error?.message || 'Could not load parcels.');
+          setIncomingDeliveries(result.deliveries || []);
+        } catch (error) {
+          setIncomingError(error.message || 'Could not load parcels.');
+        } finally {
+          setIncomingLoading(false);
+        }
+      }
+
+      useEffect(() => {
+        if (!currentUser) return;
+        if (currentView === 'WALLET') fetchWallet();
+        if (currentView === 'INCOMING') fetchIncomingDeliveries();
+      }, [currentView, currentUser]);
 
       // Add Saved Address
       function handleAddSavedAddress(e) {
@@ -804,26 +891,6 @@
         setSavedAddresses([...savedAddresses, newAddr]);
         setNewAddrLabel('');
         setNewAddrText('');
-      }
-
-      // Add Wallet Balance
-      async function handleAddWalletMoney(amount) {
-        const addVal = parseInt(amount, 10);
-        if (isNaN(addVal) || addVal <= 0 || !currentUser) return;
-        try {
-          const response = await fetch('/api/customer/wallet/top-up', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ amount: addVal, referenceId: `TOPUP_${currentUser.id}_${Date.now()}` })
-          });
-          const result = await response.json();
-          if (!response.ok || !result.success) throw new Error(result.error || 'Online wallet top-up requires Razorpay gateway. Switch to UPI/Cash or request Admin credit.');
-          setWalletBalance(Number(result.walletBalance) || 0);
-          setWalletMsg(result.message || `₹${addVal} wallet balance added.`);
-          setTimeout(() => setWalletMsg(''), 4000);
-        } catch (error) {
-          setWalletMsg(error.message || 'Online wallet top-up requires Razorpay gateway. Use UPI/Cash or Admin Wallet Credit.');
-          setTimeout(() => setWalletMsg(''), 6000);
-        }
       }
 
       // Leaflet Map Init & Multi-Stop Markers
@@ -1237,6 +1304,11 @@
                 )}
               </button>
 
+              <button onClick={() => { setCurrentView('INCOMING'); setIsSidebarOpen(false); }} className={`w-full p-3 rounded-xl text-left font-bold text-xs flex items-center space-x-3 transition ${currentView === 'INCOMING' ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800'}`}>
+                <i className="fa-solid fa-box-open text-base w-6"></i>
+                <span>Parcels for me</span>
+              </button>
+
               <button onClick={() => { setCurrentView('ACCOUNT'); setIsSidebarOpen(false); }} className={`w-full p-3 rounded-xl text-left font-bold text-xs flex items-center space-x-3 transition ${currentView === 'ACCOUNT' ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800'}`}>
                 <i className="fa-solid fa-user-gear text-base w-6"></i>
                 <span>Account & Saved Addresses</span>
@@ -1307,9 +1379,20 @@
                               🚚
                             </div>
                             <div>
-                              <p className="text-sm font-bold text-white">{activeTrip.driver.name}</p>
-                              <p className="text-xs text-slate-400">{activeTrip.driver.vehicleNumber} ({activeTrip.vehicleName})</p>
-                              <p className="text-xs text-amber-400 font-semibold mt-0.5"><i className="fa-solid fa-star"></i> {activeTrip.driver.rating} ★ Rating</p>
+                              {activeTrip.driver ? (
+                                <>
+                                  <p className="text-sm font-bold text-white">{activeTrip.driver.name || 'VAAYU partner'}</p>
+                                  <p className="text-xs text-slate-400">{activeTrip.driver.vehicleNumber || ''} ({activeTrip.vehicleName})</p>
+                                  <p className="text-xs text-amber-400 font-semibold mt-0.5">
+                                    {Number(activeTrip.driver.rating) > 0 ? <><i className="fa-solid fa-star"></i> {Number(activeTrip.driver.rating).toFixed(1)} rating</> : 'New partner'}
+                                  </p>
+                                </>
+                              ) : (
+                                <>
+                                  <p className="text-sm font-bold text-white">Finding a driver…</p>
+                                  <p className="text-xs text-slate-400">{activeTrip.vehicleName}: we'll show the driver here once one accepts.</p>
+                                </>
+                              )}
                             </div>
                           </div>
 
@@ -1334,27 +1417,53 @@
                           </div>
                         </div>
 
-                        {/* OTP PIN CARD */}
-                        <div className="p-4 bg-gradient-to-br from-emerald-500/10 to-cyan-500/10 border border-emerald-500/30 rounded-xl space-y-3">
-                          <div className="flex justify-between items-center">
-                            <div>
-                              <span className="text-xs font-bold text-emerald-400 block">DELIVERY VERIFICATION OTP</span>
-                              <span className="text-[10px] text-slate-400">Share with driver at drop point</span>
+                        {/* HAND-OVER CODES: pickup code from the sender, delivery code from the receiver */}
+                        {(() => {
+                          const pickupDone = ['PICKUP_CONFIRMED', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF', 'DELIVERED'].includes(activeTrip.status);
+                          const delivered = activeTrip.status === 'DELIVERED';
+                          const receiverMasked = maskPhone(activeTrip.receiverPhone);
+                          const CodeRow = ({ label, hint, code, tone }) => (
+                            <div className={`p-3 rounded-xl border space-y-2 ${tone === 'cyan' ? 'bg-cyan-500/10 border-cyan-500/30' : 'bg-emerald-500/10 border-emerald-500/30'}`}>
+                              <div className="flex justify-between items-center">
+                                <div>
+                                  <span className={`text-xs font-bold block ${tone === 'cyan' ? 'text-cyan-400' : 'text-emerald-400'}`}>{label}</span>
+                                  <span className="text-[10px] text-slate-400">{hint}</span>
+                                </div>
+                                <span className={`text-3xl font-black font-mono tracking-widest bg-slate-950 px-3 py-1 rounded-xl border ${tone === 'cyan' ? 'text-cyan-400 border-cyan-500/30' : 'text-emerald-400 border-emerald-500/30'}`}>{code}</span>
+                              </div>
+                              <button onClick={() => handleCopyCode(label, code)} className="w-full py-1.5 bg-slate-950 hover:bg-slate-800 text-slate-200 text-[11px] font-bold rounded-lg border border-slate-800 transition">
+                                <i className="fa-solid fa-copy mr-1"></i> {copiedCode === label ? 'COPIED!' : 'Copy code'}
+                              </button>
                             </div>
-                            <span className="text-3xl font-black text-emerald-400 font-mono tracking-widest bg-slate-950 px-3 py-1 rounded-xl border border-emerald-500/30">
-                              {activeTrip.deliveryOtp}
-                            </span>
-                          </div>
-
-                          <div className="flex space-x-2">
-                            <button onClick={handleCopyOtp} className="flex-1 py-2 bg-slate-950 hover:bg-slate-800 text-slate-200 text-xs font-bold rounded-lg border border-slate-800 transition">
-                              <i className="fa-solid fa-copy mr-1"></i> {copiedOtp ? 'COPIED!' : 'Copy OTP'}
-                            </button>
-                            <button onClick={handleShareWhatsApp} className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition">
-                              <i className="fa-brands fa-whatsapp mr-1"></i> Share WhatsApp
-                            </button>
-                          </div>
-                        </div>
+                          );
+                          return (
+                            <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-3">
+                              {!pickupDone && activeTrip.pickupOtp && (
+                                <CodeRow label="PICKUP CODE" tone="cyan" code={activeTrip.pickupOtp} hint="Give this to the driver when they collect the parcel" />
+                              )}
+                              {pickupDone && !delivered && (
+                                <p className="text-[11px] text-cyan-300 font-semibold"><i className="fa-solid fa-circle-check mr-1"></i> Parcel collected with your pickup code.</p>
+                              )}
+                              {!delivered && activeTrip.deliveryOtp && (
+                                <CodeRow label="DELIVERY CODE" tone="emerald" code={activeTrip.deliveryOtp} hint="Give this to the driver only once the parcel is in your hands" />
+                              )}
+                              {!delivered && !activeTrip.deliveryOtp && (
+                                <div className="p-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 text-[11px] text-slate-300 space-y-1">
+                                  <p className="font-bold text-emerald-400">Delivery code is with the receiver</p>
+                                  <p>{activeTrip.receiverName || 'The receiver'}{receiverMasked ? ` (${receiverMasked})` : ''} sees it by signing in to VAAYU with their phone number and opening "Parcels for me". The driver hands over the parcel only after they read it out.</p>
+                                </div>
+                              )}
+                              {delivered && (
+                                <p className="text-[11px] text-emerald-300 font-semibold"><i className="fa-solid fa-circle-check mr-1"></i> Delivered and confirmed with the delivery code.</p>
+                              )}
+                              {!delivered && (
+                                <button onClick={handleShareWhatsApp} className="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition">
+                                  <i className="fa-brands fa-whatsapp mr-1"></i> Send tracking link to receiver
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })()}
 
                         {/* ORDER DETAILS SUMMARY */}
                         <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2 text-xs">
@@ -2667,7 +2776,7 @@
                           </div>
                           <div className="space-y-1.5">
                             <p className="text-slate-400"><strong className="text-slate-200">Driver:</strong> {t.driver ? t.driver.name : 'VAAYU Partner'} ({t.driver ? t.driver.phone : 'Unassigned'})</p>
-                            <p className="text-slate-400"><strong className="text-slate-200">Delivery OTP PIN:</strong> <span className="font-mono text-emerald-400 font-bold">{t.deliveryOtp}</span></p>
+                            {t.receiverName && <p className="text-slate-400"><strong className="text-slate-200">Receiver:</strong> {t.receiverName} {maskPhone(t.receiverPhone)}</p>}
                             <p className="text-slate-400"><strong className="text-slate-200">Total Fare:</strong> <span className="font-mono text-emerald-400 font-bold text-sm">₹{t.totalFare}</span></p>
                           </div>
                         </div>
@@ -2795,6 +2904,19 @@
                         + ₹2,000
                       </button>
                     </div>
+                    <form onSubmit={(e) => { e.preventDefault(); handleAddWalletMoney(customTopUp); }} className="flex gap-2 pt-1">
+                      <input type="number" min={walletInfo?.limits?.topUpMin || 10} max={walletInfo?.limits?.topUpMax || 10000} step="0.01" value={customTopUp} onChange={(e) => setCustomTopUp(e.target.value)} placeholder="Other amount (₹)" className="flex-1 px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white" />
+                      <button type="submit" disabled={walletBusy || !customTopUp} className="px-5 py-2 bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 font-black text-xs rounded-xl transition">{walletBusy ? 'ADDING…' : 'ADD'}</button>
+                    </form>
+                    {walletInfo && (
+                      <p className="text-[10px] text-slate-500">
+                        {walletInfo.gateway === 'SIMULATED' ? 'Test money: no real payment is taken until a payment provider is connected. ' : ''}
+                        Top-up ₹{walletInfo.limits.topUpMin}–₹{Number(walletInfo.limits.topUpMax).toLocaleString('en-IN')} at a time; wallet holds up to ₹{Number(walletInfo.limits.walletMax).toLocaleString('en-IN')}.
+                      </p>
+                    )}
+                    {walletInfo && !walletInfo.topUpAvailable && (
+                      <p className="text-[11px] text-amber-400 font-semibold">Adding money is switched off on this server.</p>
+                    )}
                   </div>
                 </div>
 
@@ -2805,24 +2927,67 @@
                   </h3>
 
                   <div className="space-y-2 text-xs">
-                    <div className="p-3 bg-slate-950 rounded-xl border border-slate-800/80 flex justify-between items-center">
-                      <div>
-                        <p className="font-bold text-white">Wallet Top-up</p>
-                        <p className="text-[10px] text-slate-400 font-mono">29 Sep 2026, 02:15 PM</p>
-                      </div>
-                      <span className="font-mono text-emerald-400 font-bold">+ ₹2,000.00</span>
-                    </div>
-
-                    <div className="p-3 bg-slate-950 rounded-xl border border-slate-800/80 flex justify-between items-center">
-                      <div>
-                        <p className="font-bold text-white">Trip Payment — Tata Ace Booking</p>
-                        <p className="text-[10px] text-slate-400 font-mono">28 Sep 2026, 11:40 AM</p>
-                      </div>
-                      <span className="font-mono text-rose-400 font-bold">- ₹750.00</span>
-                    </div>
+                    {!walletInfo && <p className="text-slate-500">Loading…</p>}
+                    {walletInfo && walletInfo.transactions.length === 0 && <p className="text-slate-500">No wallet activity yet.</p>}
+                    {walletInfo && walletInfo.transactions.map(tx => {
+                      const label = ({ CUSTOMER_TOPUP: 'Money added', TRIP_ESCROW: 'Trip fare held', TRIP_REFUND: 'Trip fare refunded', ESCROW_EXPIRY: 'Trip fare released', TRIP_ADJUSTMENT: 'Trip adjustment', GOODWILL_CREDIT: 'Credit from VAAYU support' })[tx.type] || tx.description || 'Wallet entry';
+                      const credit = tx.amountPaise > 0;
+                      return (
+                        <div key={tx.entryId} className="p-3 bg-slate-950 rounded-xl border border-slate-800/80 flex justify-between items-center">
+                          <div>
+                            <p className="font-bold text-white">{label}{tx.tripId ? <span className="text-slate-500 font-mono font-normal"> · {tx.tripId}</span> : null}</p>
+                            <p className="text-[10px] text-slate-400 font-mono">{new Date(tx.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+                          </div>
+                          <span className={`font-mono font-bold ${credit ? 'text-emerald-400' : 'text-rose-400'}`}>{credit ? '+' : '−'} ₹{Math.abs(Number(tx.amount)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 
+              </div>
+            )}
+
+            {/* VIEW: PARCELS OTHER PEOPLE ARE SENDING TO ME */}
+            {currentView === 'INCOMING' && (
+              <div className="max-w-4xl mx-auto space-y-4">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <h2 className="text-xl font-black text-white">Parcels for me</h2>
+                    <p className="text-xs text-slate-400">Parcels sent to {maskPhone(currentUser?.phone) || 'your number'}. Give the delivery code to the driver only when the parcel is in your hands.</p>
+                  </div>
+                  <button onClick={fetchIncomingDeliveries} className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-cyan-400 text-xs font-bold rounded-xl transition"><i className="fa-solid fa-rotate mr-1"></i> Refresh</button>
+                </div>
+                {incomingError && <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-300">{incomingError}</div>}
+                {incomingLoading && incomingDeliveries.length === 0 && <p className="text-xs text-slate-500">Loading…</p>}
+                {!incomingLoading && !incomingError && incomingDeliveries.length === 0 && (
+                  <div className="p-6 bg-slate-900 rounded-2xl border border-slate-800 text-center text-xs text-slate-400">No one is sending you a parcel right now.</div>
+                )}
+                {incomingDeliveries.map(d => {
+                  const done = ['DELIVERED', 'CANCELLED'].includes(d.status);
+                  return (
+                    <div key={d.id} className="p-4 bg-slate-900 rounded-2xl border border-slate-800 space-y-3 text-xs">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <p className="font-bold text-white text-sm">From {d.senderName || 'a VAAYU customer'}</p>
+                          <p className="text-slate-500 font-mono">{d.id} · {String(d.status).replace(/_/g, ' ')}</p>
+                        </div>
+                        {d.trackingToken && !done && (
+                          <a href={`/public-track.html?token=${encodeURIComponent(d.trackingToken)}`} target="_blank" rel="noopener" className="px-3 py-1.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-lg">Track live</a>
+                        )}
+                      </div>
+                      <p className="text-slate-400">From: <span className="text-white">{d.pickupAddress}</span></p>
+                      <p className="text-slate-400">To: <span className="text-white">{d.dropAddress}</span></p>
+                      {d.driver && d.driver.name && <p className="text-slate-400">Driver: <span className="text-white">{d.driver.name}{d.driver.vehicleNumber ? ` · ${d.driver.vehicleNumber}` : ''}</span></p>}
+                      {!done && d.deliveryOtp && (
+                        <div className="flex justify-between items-center p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl">
+                          <span className="font-bold text-emerald-400">YOUR DELIVERY CODE</span>
+                          <span className="text-2xl font-black font-mono tracking-widest text-emerald-400">{d.deliveryOtp}</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
 
@@ -3090,8 +3255,8 @@
                     </div>
                     <div>
                       <span className="text-slate-400 block font-semibold">ASSIGNED DRIVER & TRUCK</span>
-                      <strong className="text-white block">{invoiceTrip.driver.name}</strong>
-                      <span className="text-slate-400 font-mono">{invoiceTrip.driver.vehicleNumber} ({invoiceTrip.vehicleName})</span>
+                      <strong className="text-white block">{invoiceTrip.driver ? invoiceTrip.driver.name : 'Not assigned'}</strong>
+                      <span className="text-slate-400 font-mono">{invoiceTrip.driver ? invoiceTrip.driver.vehicleNumber : ''} ({invoiceTrip.vehicleName})</span>
                     </div>
                   </div>
 
