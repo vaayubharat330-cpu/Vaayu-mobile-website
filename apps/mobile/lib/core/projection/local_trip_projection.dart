@@ -33,6 +33,8 @@ class LocalTripProjection {
   final String? pickupOtp;
   final String? deliveryOtp;
   final String? podPhotoUrl;
+  /// Why the order was cancelled (by the customer, VAAYU staff, or because no driver was available).
+  final String? cancelReason;
   final DateTime updatedAt;
   final bool isOptimistic;
 
@@ -61,6 +63,7 @@ class LocalTripProjection {
     this.pickupOtp,
     this.deliveryOtp,
     this.podPhotoUrl,
+    this.cancelReason,
     required this.updatedAt,
     this.isOptimistic = false,
   });
@@ -119,6 +122,7 @@ class LocalTripProjection {
       pickupOtp: pickupOtp,
       deliveryOtp: deliveryOtp,
       podPhotoUrl: podPhotoUrl,
+      cancelReason: cancelReason,
       updatedAt: updatedAt ?? this.updatedAt,
       isOptimistic: isOptimistic ?? this.isOptimistic,
     );
@@ -149,6 +153,7 @@ class LocalTripProjection {
         'pickupOtp': pickupOtp,
         'deliveryOtp': deliveryOtp,
         'podPhotoUrl': podPhotoUrl,
+        'cancelReason': cancelReason,
         'updatedAt': updatedAt.toIso8601String(),
         'isOptimistic': isOptimistic,
       };
@@ -184,6 +189,7 @@ class LocalTripProjection {
       pickupOtp: json['pickupOtp'] as String?,
       deliveryOtp: json['deliveryOtp'] as String?,
       podPhotoUrl: json['podPhotoUrl'] as String?,
+      cancelReason: json['cancelReason'] as String?,
       updatedAt: DateTime.parse(json['updatedAt'] as String),
       isOptimistic: json['isOptimistic'] as bool? ?? false,
     );
@@ -234,6 +240,7 @@ class LocalTripProjection {
       pickupOtp: str(json['pickupOtp']),
       deliveryOtp: str(json['deliveryOtp']),
       podPhotoUrl: str(proof?['podPhotoUrl']) ?? str(json['podPhotoUrl']),
+      cancelReason: str(json['cancellationReason']) ?? str(json['cancelReason']) ?? fallback?.cancelReason,
       updatedAt: (updated != null ? DateTime.tryParse(updated) : null) ?? DateTime.now(),
     );
   }

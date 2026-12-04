@@ -22,6 +22,26 @@ class CustomerTripController {
 
   StreamSubscription? _projectionSubscription;
   String? _currentTrackedTripId;
+  Timer? _tripPoll;
+  /// How often a booking in progress is re-read from the server. Live updates also arrive over the
+  /// WebSocket; this catches anything missed, such as the server cancelling when no driver was found.
+  Duration tripPollInterval = const Duration(seconds: 5);
+  static const _finished = {'DELIVERED', 'CANCELLED', 'FAILED', 'COMPLETED'};
+
+  void _keepTripFresh() {
+    if (_tripPoll != null) return;
+    _tripPoll = Timer.periodic(tripPollInterval, (_) {
+      final status = _activeTripState.data?.status;
+      if (_currentTrackedTripId == null || (status != null && _finished.contains(status))) {
+        stopTripRefresh();
+        return;
+      }
+      refreshActiveTrip();
+    });
+  }
+
+  /// Stops re-reading the booking (finished, dismissed, signed out, or tests).
+  void stopTripRefresh() { _tripPoll?.cancel(); _tripPoll = null; }
 
   CustomerTripController({
     required CustomerTripService tripService,
@@ -83,6 +103,7 @@ class CustomerTripController {
 
       if (tripId.isNotEmpty) {
         _currentTrackedTripId = tripId;
+        _keepTripFresh();
         final proj = _projectionStore.getProjection(tripId);
         if (proj != null) {
           _activeTripState = ViewState.success(proj);
@@ -143,6 +164,7 @@ class CustomerTripController {
   /// Starts following [tripId] on the home screen (used when reopening an order).
   Future<void> resumeTrip(String tripId) async {
     _currentTrackedTripId = tripId;
+    _keepTripFresh();
     final cached = _projectionStore.getProjection(tripId);
     if (cached != null) {
       _activeTripState = ViewState.success(cached);
@@ -174,12 +196,14 @@ class CustomerTripController {
 
   /// Clears active tracking state upon completion or dismissal.
   void clearActiveTrip() {
+    stopTripRefresh();
     _currentTrackedTripId = null;
     _activeTripState = ViewState.initial();
     _activeTripStreamController.add(_activeTripState);
   }
 
   void dispose() {
+    stopTripRefresh();
     _projectionSubscription?.cancel();
     _estimateStreamController.close();
     _activeTripStreamController.close();

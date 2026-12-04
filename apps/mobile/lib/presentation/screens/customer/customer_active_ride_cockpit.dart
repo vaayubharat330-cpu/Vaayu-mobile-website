@@ -424,6 +424,11 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                           color: colors.textPrimary,
                         ),
                       ),
+                      if ((projection.cancelReason ?? '').isNotEmpty) ...[
+                        const SizedBox(height: VaayuSpacing.sm),
+                        Text(projection.cancelReason!, key: const Key('trip_cancel_reason'), textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 13, color: colors.textSecondary)),
+                      ],
                       const SizedBox(height: VaayuSpacing.md),
                       VaayuButton(
                         label: 'Dismiss & Return to Booking',
