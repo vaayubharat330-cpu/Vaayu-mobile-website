@@ -75,6 +75,9 @@ class DriverPartnerController {
   /// this catches any push that was missed (app in the background, connection dropped).
   Duration offerPollInterval = const Duration(seconds: 5);
 
+  /// Stops the offer re-check (used on sign-out and in tests).
+  void stopDutyTimers() { _offerPoll?.cancel(); _offerPoll = null; }
+
   /// On duty (online or on a trip): share location and keep checking for offers. Offline: stop both.
   Future<void> _syncLocationSharing() async {
     final profile = _profileState.data;
@@ -155,6 +158,9 @@ class DriverPartnerController {
 
   /// Forgets everything about the signed-in driver (used on sign-out).
   void resetForSignOut() {
+    stopDutyTimers();
+    _declined.clear();
+    locationSender?.stop();
     _profileState = ViewState.initial(); _profileStreamController.add(_profileState);
     _offersState = ViewState.initial(); _offersStreamController.add(_offersState);
     clearActiveDelivery();

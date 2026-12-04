@@ -1876,6 +1876,7 @@ void phaseCTests() {
       expect(find.byType(DriverActiveTripCockpit), findsOneWidget);
       expect(find.byType(DriverDutyToggleCard), findsNothing);
       expect(find.byType(DriverIncomingOfferSheet), findsNothing);
+      controller.stopDutyTimers();
     });
   });
 
