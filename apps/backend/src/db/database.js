@@ -1020,13 +1020,19 @@ module.exports = {
     const db = readDb();
     if (!db.driver_documents) db.driver_documents = [];
     const newDoc = {
-      id: `DOC_${Date.now()}`,
+      id: `DOC_${crypto.randomUUID()}`,
       driverId: docData.driver_id || docData.driverId || null,
       docType: docData.doc_type || docData.docType,
       docTitle: docData.doc_title || docData.docTitle || 'Verification Document',
       filePath: docData.file_path || docData.filePath,
-      docNumber: docData.doc_number || docData.docNumber || null,
-      status: 'PENDING_REVIEW',
+      docNumber: docData.doc_number || docData.docNumber || (() => {
+        // Only numbers read from the document itself; Aadhaar is kept to its last 4 digits.
+        const f = docData.extractedFields || {};
+        return f.panNumber || f.licenseNumber || f.vehicleNumber || f.permitNumber || (f.aadhaarLast4 ? `XXXXXXXX${f.aadhaarLast4}` : null) || null;
+      })(),
+      // VERIFIED only when the automatic check really passed; everything else waits for an admin.
+      status: docData.kycStatus === 'VERIFIED' ? 'VERIFIED' : 'PENDING_REVIEW',
+      verificationId: docData.verificationId || null,
       confidenceScore: null,
       ocrResult: docData.ocr_data || docData.ocrData || {},
       uploadedAt: new Date().toISOString()
@@ -1036,47 +1042,64 @@ module.exports = {
     return newDoc;
   },
 
+  // KYC progress built from what the driver actually uploaded. A document counts as verified only when its own
+  // check passed or an admin approved it; an upload waiting for review shows as "in review". Document numbers
+  // come only from the document itself (Aadhaar is masked to its last 4 digits), never from placeholders.
   getKycSummary: (driverId) => {
     const db = readDb();
     const summaryMap = db.kyc_summaries || {};
     const driver = (db.driver_profiles || []).find(d => d.id === driverId || d.userId === driverId);
     const isApproved = driver ? (driver.kycStatus === 'APPROVED' || driver.kycStatus === 'VERIFIED' || driver.kyc_status === 'APPROVED') : false;
-
-    if (summaryMap[driverId]) {
-      const summary = summaryMap[driverId];
-      if (isApproved) {
-        summary.status = 'APPROVED';
-        summary.all_owner_docs_verified = true;
-      }
-      return summary;
+    const docs = (db.driver_documents || []).filter(d => driver && (d.driverId === driver.id || d.driverId === driver.userId));
+    const groupOf = (type) => {
+      const t = String(type || '').toUpperCase();
+      if (t.includes('AADHAAR')) return 'aadhaar';
+      if (t.includes('PAN')) return 'pan';
+      if (t.includes('SELFIE') || t.includes('PROFILE_PHOTO')) return 'selfie';
+      if (t.includes('PERMIT')) return 'permit';
+      if (t.includes('RC')) return 'rc';
+      if (t.includes('LICENSE') || t.includes('LICENCE') || t === 'DL') return 'license';
+      return null;
+    };
+    const mask = (group, value) => {
+      if (!value) return null;
+      const v = String(value).replace(/\s+/g, '');
+      if (group === 'aadhaar') return v.length >= 4 ? `XXXX XXXX ${v.slice(-4)}` : null;
+      return String(value);
+    };
+    const checklist = {};
+    for (const group of ['aadhaar', 'pan', 'selfie', 'rc', 'license', 'permit']) {
+      const mine = docs.filter(d => groupOf(d.docType) === group).sort((x, y) => String(y.uploadedAt).localeCompare(String(x.uploadedAt)));
+      const verifiedDoc = mine.find(d => d.status === 'VERIFIED' || d.status === 'APPROVED');
+      const withNumber = mine.find(d => d.docNumber);
+      checklist[group] = {
+        uploaded: mine.length > 0,
+        verified: Boolean(verifiedDoc),
+        inReview: mine.length > 0 && !verifiedDoc,
+        number: mask(group, withNumber ? withNumber.docNumber : null),
+      };
     }
+    if (checklist.rc.number === null && driver && driver.vehicleNumber && checklist.rc.uploaded) checklist.rc.number = driver.vehicleNumber;
+    if (checklist.license.number === null && driver && driver.licenseNumber && checklist.license.uploaded) checklist.license.number = driver.licenseNumber;
 
-    const licenseNum = (driver && driver.licenseNumber) || 'TS092021004589';
-    const vehicleNum = (driver && driver.vehicleNumber) || 'TS09EA1234';
-
+    const ownerGroups = ['aadhaar', 'pan', 'selfie'];
+    const stored = summaryMap[driverId] || {};
     return {
+      ...stored,
       driverId: driverId || null,
-      step: isApproved ? 3 : 1,
-      status: isApproved ? 'APPROVED' : 'PENDING',
-      all_owner_docs_verified: isApproved,
-      owner_name: driver ? driver.name : null,
-      steps: [
-        {
-          step_id: 1,
-          title: 'Owner & Identity Verification',
-          status: isApproved ? 'APPROVED' : 'PENDING',
-          verified_count: isApproved ? 4 : 0,
-          total_count: 4
-        }
-      ],
-      checklist: {
-        aadhaar: { verified: isApproved, number: 'XXXX XXXX 8842' },
-        pan: { verified: isApproved, number: 'ABCDE1234F' },
-        selfie: { verified: isApproved },
-        rc: { verified: isApproved, number: vehicleNum },
-        license: { verified: isApproved, number: licenseNum },
-        permit: { verified: isApproved, number: 'TS/COMM/2023/8842' }
-      }
+      step: stored.step || (isApproved ? 3 : 1),
+      status: isApproved ? 'APPROVED' : (stored.status || 'PENDING'),
+      all_owner_docs_verified: ownerGroups.every(g => checklist[g].verified),
+      owner_name: stored.owner_name || (driver ? driver.name : null),
+      steps: [{
+        step_id: 1,
+        title: 'Owner & Identity Verification',
+        status: isApproved ? 'APPROVED' : (ownerGroups.every(g => checklist[g].uploaded) ? 'PENDING_REVIEW' : 'PENDING'),
+        verified_count: ownerGroups.filter(g => checklist[g].verified).length,
+        uploaded_count: ownerGroups.filter(g => checklist[g].uploaded).length,
+        total_count: ownerGroups.length
+      }],
+      checklist
     };
   },
 
@@ -1115,12 +1138,11 @@ module.exports = {
   saveVehicleDetails: (driverId, vehicleNumber, city, vehicleType, bodyType, fuelType) => {
     const db = readDb();
     const driver = (db.driver_profiles || []).find(d => d.id === driverId || d.userId === driverId);
-    if (driver) {
-      if (vehicleNumber) driver.vehicleNumber = vehicleNumber;
-      if (vehicleType) driver.vehicleId = vehicleType;
-      writeDb(db);
-    }
-    return { success: true, message: 'Vehicle details saved and verified.' };
+    if (!driver) return { success: false, error: 'Driver profile not found.' };
+    if (vehicleNumber) driver.vehicleNumber = vehicleNumber;
+    if (vehicleType) driver.vehicleId = vehicleType;
+    writeDb(db);
+    return { success: true, message: 'Vehicle details saved.' };
   },
 
   saveDriverDetails: (driverId, isSelfDriving, driverName, driverPhone) => {

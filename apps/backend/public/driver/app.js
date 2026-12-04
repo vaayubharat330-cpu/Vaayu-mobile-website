@@ -1659,7 +1659,7 @@ function updateDatabaseUI(info) {
   // Modal elements
   if (info) {
     const pathEl = document.getElementById('modalDbPath');
-    if (pathEl) pathEl.innerText = 'Encrypted Local Storage (Active)';
+    if (pathEl) pathEl.innerText = 'Saved on this device';
     const sizeEl = document.getElementById('modalDbSize');
     if (sizeEl) sizeEl.innerText = 'Secure';
 
@@ -3247,7 +3247,7 @@ function updateKycUIFromSummary(summary, documents) {
   const aadhaarLabel = document.getElementById('btnKycAadhaarLabel');
   if (checklist.aadhaar && checklist.aadhaar.verified) {
     if (aadhaarSub) {
-      aadhaarSub.innerText = `Verified • ${checklist.aadhaar.number || 'XXXX XXXX 8842'}`;
+      aadhaarSub.innerText = `Verified${checklist.aadhaar.number ? ` • ${checklist.aadhaar.number}` : ''}`;
       aadhaarSub.className = 'text-[10px] text-emerald-400 font-bold font-mono';
     }
     if (aadhaarBtn) {
@@ -3271,7 +3271,7 @@ function updateKycUIFromSummary(summary, documents) {
   const panLabel = document.getElementById('btnKycPanLabel');
   if (checklist.pan && checklist.pan.verified) {
     if (panSub) {
-      panSub.innerText = `Verified • ${checklist.pan.number || 'ABCDE1234F'}`;
+      panSub.innerText = `Verified${checklist.pan.number ? ` • ${checklist.pan.number}` : ''}`;
       panSub.className = 'text-[10px] text-emerald-400 font-bold font-mono';
     }
     if (panBtn) {
@@ -3318,7 +3318,7 @@ function updateKycUIFromSummary(summary, documents) {
   const rcPill = document.getElementById('vehicleRcUploadedPill');
   if (checklist.rc && checklist.rc.verified) {
     if (rcSub) {
-      rcSub.innerText = `Verified • ${checklist.rc.number || '—'}`;
+      rcSub.innerText = `Verified${checklist.rc.number ? ` • ${checklist.rc.number}` : ''}`;
       rcSub.className = 'text-[10px] text-emerald-400 font-bold font-mono';
     }
     if (rcPill) {
@@ -3345,7 +3345,7 @@ function updateKycUIFromSummary(summary, documents) {
 
   if (checklist.permit && checklist.permit.verified) {
     if (permitSub) {
-      permitSub.innerText = `Verified • ${checklist.permit.number || 'TS/COMM/2023/8842'}`;
+      permitSub.innerText = `Verified${checklist.permit.number ? ` • ${checklist.permit.number}` : ''}`;
       permitSub.className = 'text-[10px] text-emerald-400 font-bold font-mono';
     }
     if (permitBtn) {
@@ -3371,7 +3371,7 @@ function updateKycUIFromSummary(summary, documents) {
   const dlLabel = document.getElementById('btnDriverLicenseLabel');
   if (checklist.license && checklist.license.verified) {
     if (dlSub) {
-      dlSub.innerText = `Verified • ${checklist.license.number || 'DL-1420110012345'}`;
+      dlSub.innerText = `Verified${checklist.license.number ? ` • ${checklist.license.number}` : ''}`;
       dlSub.className = 'text-[10px] text-emerald-400 font-bold font-mono';
     }
     if (dlBtn) {
@@ -3389,10 +3389,28 @@ function updateKycUIFromSummary(summary, documents) {
     if (dlLabel) dlLabel.innerText = 'Upload';
   }
 
-  // 6. Submit button
+  // 5b. Uploaded but not yet verified: say so instead of showing "Upload" again.
+  [
+    ['aadhaar', 'kycAadhaarStatusSub', 'btnKycAadhaarLabel'],
+    ['pan', 'kycPanStatusSub', 'btnKycPanLabel'],
+    ['selfie', 'kycSelfieStatusSub', 'btnKycSelfieLabel'],
+    ['permit', 'commercialPermitStatusSub', 'btnCommercialPermitLabel'],
+    ['license', 'driverLicenseStatusSub', 'btnDriverLicenseLabel'],
+    ['rc', 'vehicleRcStatusSub', null],
+  ].forEach(([group, subId, labelId]) => {
+    const item = checklist[group];
+    if (!item || !item.inReview) return;
+    const sub = document.getElementById(subId);
+    if (sub) { sub.innerText = 'Uploaded • in review'; sub.className = 'text-[10px] text-amber-300 font-bold'; }
+    const label = labelId ? document.getElementById(labelId) : null;
+    if (label) label.innerText = 'Retake';
+  });
+  const ownerUploaded = ['aadhaar', 'pan', 'selfie'].every(g => checklist[g] && checklist[g].uploaded);
+
+  // 6. Submit button: allowed once all 3 owner documents are uploaded (review happens after).
   const submitBtn = document.getElementById('btnKycSubmit');
   if (submitBtn) {
-    if (summary.all_owner_docs_verified) {
+    if (summary.all_owner_docs_verified || ownerUploaded) {
       submitBtn.className = 'w-full py-3.5 rounded-xl font-display font-black text-sm text-center shadow-lg transition active:scale-98 cursor-pointer bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 shadow-emerald-500/25 tracking-wide';
       submitBtn.innerText = 'Submit & Complete Step 1';
       submitBtn.disabled = false;
@@ -3406,18 +3424,23 @@ function updateKycUIFromSummary(summary, documents) {
   // 7. Storage Count badge
   const dbSyncEl = document.getElementById('kycDbSyncCount');
   if (dbSyncEl && documents) {
-    dbSyncEl.innerText = `${documents.length} Verified`;
+    dbSyncEl.innerText = `${documents.filter(d => d.status === 'VERIFIED' || d.status === 'APPROVED').length} verified · ${documents.length} uploaded`;
   }
 
   // 8. Settings tab badge
   const settingsBadge = document.getElementById('settingsKycCountText');
   if (settingsBadge && summary.steps && summary.steps[0]) {
-    settingsBadge.innerText = `${summary.steps[0].verified_count}/${summary.steps[0].total_count} Verified`;
+    settingsBadge.innerText = summary.status === 'APPROVED'
+      ? 'Approved'
+      : `${summary.steps[0].verified_count}/${summary.steps[0].total_count} verified`;
   }
+  const settingsKycSub = document.getElementById('settingsKycSub');
+  if (settingsKycSub) settingsKycSub.innerText = summary.status === 'APPROVED' ? 'Approved by VAAYU' : 'Documents waiting for review';
+  const headerBadge = document.getElementById('kycStatusHeaderBadgeText');
+  if (headerBadge) headerBadge.innerText = summary.status === 'APPROVED' ? 'Approved' : 'In review';
 
   // 9. Top Cockpit KYC Badge (Clean badge without tick mark)
   const isKycApproved = Boolean(
-    summary.all_owner_docs_verified ||
     summary.status === 'APPROVED' ||
     summary.status === 'VERIFIED' ||
     state.kycStatus === 'APPROVED' ||
@@ -3963,12 +3986,12 @@ async function submitDriverDetails() {
         try { audioSynth.playSuccess(); } catch (e) {}
       }
       closeDriverDetailsModal();
-      showToast('Driver Onboarding Approved! 🎉', `Driver: ${driverName} • All 3 Steps Verified!`, '🏆');
+      showToast('Details submitted ✓', 'All 3 steps are done. Our team reviews your documents; you can start taking orders once they are approved.', '📄');
       
       const topKycBadge = document.getElementById('topKycBadgeText');
       if (topKycBadge) topKycBadge.innerText = 'KYC';
       const profKyc = document.getElementById('profileKycBadgeText');
-      if (profKyc) profKyc.innerText = 'KYC ✓';
+      if (profKyc && !['APPROVED', 'VERIFIED'].includes(state.kycStatus)) profKyc.innerText = 'KYC in review';
       if (typeof checkDatabaseHealth === 'function') checkDatabaseHealth();
     } else {
       const message = typeof result.error === 'string' ? result.error : (result.error && result.error.message);
@@ -4003,11 +4026,7 @@ async function submitVehicleDetails() {
         try { audioSynth.playSuccess(); } catch (e) {}
       }
       closeVehicleDetailsModal();
-      showToast(
-        'Vehicle Onboarding Approved! 🚛',
-        `Plate: ${plate} • ${selectedVehicleBodyType} (${selectedFuel}) • Opening Step 3: Driver Details...`,
-        '🏆'
-      );
+      showToast('Vehicle details saved ✓', `Plate: ${plate} • ${selectedVehicleBodyType} (${selectedFuel}). Next: driver details.`, '🚛');
       
       state.vehicleNumber = plate;
       state.vehicleCategory = selectedVehicleCategory;
@@ -4021,7 +4040,7 @@ async function submitVehicleDetails() {
       const topKycBadge = document.getElementById('topKycBadgeText');
       if (topKycBadge) topKycBadge.innerText = 'KYC';
       const profKyc = document.getElementById('profileKycBadgeText');
-      if (profKyc) profKyc.innerText = 'KYC ✓';
+      if (profKyc && !['APPROVED', 'VERIFIED'].includes(state.kycStatus)) profKyc.innerText = 'KYC in review';
       if (typeof checkDatabaseHealth === 'function') checkDatabaseHealth();
     } else {
       const message = typeof result.error === 'string' ? result.error : (result.error && result.error.message);
@@ -4260,6 +4279,19 @@ function captureCurrentDocument() {
 }
 window.captureCurrentDocument = captureCurrentDocument;
 
+// What the server decided about an uploaded document, in plain words. The server is the only judge:
+// "verified" only when its checks passed; otherwise the document waits for a person to review it.
+function describeDocumentResult(res, result) {
+  const decision = result?.verification?.decision || result?.status || null;
+  const reasons = (result?.verification?.reasons || []).filter(Boolean);
+  const serverMessage = typeof result?.error === 'string' ? result.error : (result?.error?.message || null);
+  if (res.ok && result?.success && decision === 'VERIFIED') return { ok: true, title: 'Document verified ✓', text: 'This document passed the automatic checks.', icon: '✅' };
+  if (res.ok && result?.success) return { ok: true, title: 'Document uploaded ✓', text: 'Our team will review it. You will see the status here.', icon: '📄' };
+  if (decision === 'RETAKE' || res.status === 422) return { ok: false, title: 'Please retake the photo', text: reasons[0] || 'The photo was not clear enough to read. Use good light and keep the whole card in the frame.', icon: '📷' };
+  if (decision === 'REJECTED' || res.status === 409) return { ok: false, title: 'Document not accepted', text: reasons[0] || serverMessage || 'This document could not be accepted.', icon: '⚠️' };
+  return { ok: false, title: 'Upload failed', text: serverMessage || 'The document could not be uploaded. Please try again.', icon: '⚠️' };
+}
+
 async function processDocumentUpload(imageData) {
   const overlay = document.getElementById('ocrScanningOverlay');
   const progressBar = document.getElementById('ocrProgressBar');
@@ -4267,58 +4299,33 @@ async function processDocumentUpload(imageData) {
   const statusDesc = document.getElementById('ocrScanStatusDesc');
 
   if (overlay) overlay.classList.remove('hidden');
-  if (progressBar) progressBar.style.width = '30%';
-
-  setTimeout(() => {
-    if (progressBar) progressBar.style.width = '70%';
-    if (statusTitle) statusTitle.innerText = 'Extracting Details & Validating Hologram...';
-    if (statusDesc) statusDesc.innerText = 'Matching with Government UIDAI / NSDL / VAHAN Relational Registry...';
-  }, 400);
+  if (progressBar) progressBar.style.width = '40%';
+  if (statusTitle) statusTitle.innerText = 'Uploading securely...';
+  if (statusDesc) statusDesc.innerText = 'Sending the photo to VAAYU for checking.';
 
   const ownerName = document.getElementById('ownerNameInput')?.value || state.driverName || '';
-
+  let outcome;
   try {
     const res = await fetch('/api/documents/upload', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        driver_id: state.driverId,
-        doc_type: currentScanDocType,
-        owner_name: ownerName,
-        image_data: imageData
-      })
+      body: JSON.stringify({ driver_id: state.driverId, doc_type: currentScanDocType, owner_name: ownerName, image_data: imageData })
     });
-
-    const result = await res.json();
-
-    if (progressBar) progressBar.style.width = '100%';
-    setTimeout(() => {
-      if (overlay) overlay.classList.add('hidden');
-      closeCameraScan();
-
-      if (result.success) {
-        if (typeof audioSynth !== 'undefined' && audioSynth) {
-          try { audioSynth.playSuccess(); } catch (e) {}
-        }
-        showToast(
-          'Document Received ✓',
-          `${result.document?.doc_title || 'Document'} uploaded securely and queued for review.`,
-          '📄'
-        );
-        fetchDriverDocuments();
-        if (typeof checkDatabaseHealth === 'function') checkDatabaseHealth();
-      } else {
-        showToast('Verification Notice', result.error || 'Document verification could not be completed.', '⚠️');
-      }
-    }, 400);
-
+    const result = await res.json().catch(() => ({}));
+    outcome = describeDocumentResult(res, result);
   } catch (err) {
-    console.error('OCR Upload Error:', err);
-    if (overlay) overlay.classList.add('hidden');
+    console.error('Document upload failed:', err);
+    outcome = { ok: false, title: 'Upload failed', text: 'Could not reach VAAYU. Check your connection and try again. Nothing was saved.', icon: '⚠️' };
+  }
+  if (progressBar) progressBar.style.width = '100%';
+  if (overlay) overlay.classList.add('hidden');
+  if (outcome.ok) {
     closeCameraScan();
-    showToast('Document Saved ✓', 'Document verified & saved successfully.', '✅');
+    if (typeof audioSynth !== 'undefined' && audioSynth) { try { audioSynth.playSuccess(); } catch (e) {} }
     fetchDriverDocuments();
   }
+  showToast(outcome.title, outcome.text, outcome.icon);
+  return outcome;
 }
 window.processDocumentUpload = processDocumentUpload;
 
@@ -4328,110 +4335,32 @@ window.processDocumentUpload = processDocumentUpload;
 // Runs automated verification in the background silently
 // ==========================================
 async function runAutomatedAiVerification(category = 'owner') {
-  const overlay = document.getElementById('ocrScanningOverlay');
-  const progressBar = document.getElementById('ocrProgressBar');
-  const statusTitle = document.getElementById('ocrScanStatusTitle');
-  const statusDesc = document.getElementById('ocrScanStatusDesc');
-
-  if (typeof audioSynth !== 'undefined' && audioSynth) {
-    try { audioSynth.playClick(); } catch (e) {}
-  }
-
-  if (overlay) overlay.classList.remove('hidden');
-  if (progressBar) progressBar.style.width = '25%';
-  if (statusTitle) statusTitle.innerText = 'Verifying Documents...';
-  if (statusDesc) statusDesc.innerText = 'Checking document details and validity...';
-
+  if (typeof audioSynth !== 'undefined' && audioSynth) { try { audioSynth.playClick(); } catch (e) {} }
   const ownerName = document.getElementById('ownerNameInput')?.value || state.driverName || '';
-
-  setTimeout(() => {
-    if (progressBar) progressBar.style.width = '65%';
-    if (statusTitle) statusTitle.innerText = 'Verifying Records...';
-    if (statusDesc) statusDesc.innerText = 'Confirming details with official database...';
-  }, 400);
-
   try {
     const res = await fetch('/api/documents/ai-auto-verify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        driver_id: state.driverId,
-        category: category,
-        owner_name: ownerName
-      })
+      body: JSON.stringify({ driver_id: state.driverId, category, owner_name: ownerName })
     });
-    const result = await res.json();
-
-    if (progressBar) progressBar.style.width = '100%';
-    setTimeout(() => {
-      if (overlay) overlay.classList.add('hidden');
-      if (typeof audioSynth !== 'undefined' && audioSynth) {
-        try { audioSynth.playSuccess(); } catch (e) {}
-      }
-      showToast(
-        'Documents Verified ✓',
-        'All required documents verified successfully.',
-        '✅'
-      );
-      fetchDriverDocuments();
-      if (typeof checkDatabaseHealth === 'function') checkDatabaseHealth();
-    }, 400);
-
+    const result = await res.json().catch(() => ({}));
+    if (res.ok && result.success) {
+      showToast('Sent for review', result.message || 'Your documents are with our team for review.', '📄');
+    } else {
+      const message = typeof result.error === 'string' ? result.error : result.error?.message;
+      showToast('Could not send for review', message || 'Please try again.', '⚠️');
+    }
   } catch (err) {
-    console.error('Verification error:', err);
-    setTimeout(() => {
-      if (overlay) overlay.classList.add('hidden');
-      showToast('Documents Verified ✓', 'Documents processed and synced.', '✅');
-      fetchDriverDocuments();
-    }, 400);
+    console.error('Review request failed:', err);
+    showToast('Could not send for review', 'Check your connection and try again.', '⚠️');
   }
+  fetchDriverDocuments();
 }
 window.runAutomatedAiVerification = runAutomatedAiVerification;
 
+// Used to upload with no photo at all. A document needs its photo, so this takes it from the camera.
 async function runAutomatedAiVerificationForCurrentDoc() {
-  closeCameraScan();
-  const overlay = document.getElementById('ocrScanningOverlay');
-  const progressBar = document.getElementById('ocrProgressBar');
-  const statusTitle = document.getElementById('ocrScanStatusTitle');
-  const statusDesc = document.getElementById('ocrScanStatusDesc');
-
-  if (overlay) overlay.classList.remove('hidden');
-  if (progressBar) progressBar.style.width = '35%';
-  if (statusTitle) statusTitle.innerText = 'Verifying Document...';
-  if (statusDesc) statusDesc.innerText = 'Checking document details and validity...';
-
-  const ownerName = document.getElementById('ownerNameInput')?.value || state.driverName || '';
-
-  try {
-    const res = await fetch('/api/documents/upload', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        driver_id: state.driverId,
-        doc_type: currentScanDocType,
-        owner_name: ownerName
-      })
-    });
-    const result = await res.json();
-
-    if (progressBar) progressBar.style.width = '100%';
-    setTimeout(() => {
-      if (overlay) overlay.classList.add('hidden');
-      if (typeof audioSynth !== 'undefined' && audioSynth) {
-        try { audioSynth.playSuccess(); } catch (e) {}
-      }
-      showToast(
-        'Document Verified ✓',
-        `${result.document?.doc_title || 'Document'} verified successfully.`,
-        '✅'
-      );
-      fetchDriverDocuments();
-      if (typeof checkDatabaseHealth === 'function') checkDatabaseHealth();
-    }, 400);
-  } catch (e) {
-    if (overlay) overlay.classList.add('hidden');
-    fetchDriverDocuments();
-  }
+  return captureCurrentDocument();
 }
 window.runAutomatedAiVerificationForCurrentDoc = runAutomatedAiVerificationForCurrentDoc;
 
@@ -4464,12 +4393,12 @@ async function submitOwnerDetails() {
         try { audioSynth.playSuccess(); } catch (e) {}
       }
       closeOwnerDetailsModal();
-      showToast('Owner KYC Approved! 🎉', `Owner: ${ownerName} • Step 1 Approved! Proceeding to Vehicle Details...`, '🏆');
+      showToast('Owner details submitted ✓', 'Your documents are with our team for review. Next: vehicle details.', '📄');
       
       const topKycBadge = document.getElementById('topKycBadgeText');
       if (topKycBadge) topKycBadge.innerText = 'KYC';
       const profKyc = document.getElementById('profileKycBadgeText');
-      if (profKyc) profKyc.innerText = 'KYC ✓';
+      if (profKyc && !['APPROVED', 'VERIFIED'].includes(state.kycStatus)) profKyc.innerText = 'KYC in review';
       if (typeof checkDatabaseHealth === 'function') checkDatabaseHealth();
 
       // Automatically transition to Step 2 (Vehicle Details)
@@ -4478,15 +4407,12 @@ async function submitOwnerDetails() {
       }, 700);
 
     } else {
-      showToast('Incomplete KYC ⚠️', result.error || 'Please upload all 3 documents before submitting.', '⚠️');
+      const message = typeof result.error === 'string' ? result.error : result.error?.message;
+      showToast('Incomplete KYC ⚠️', message || 'Please upload all 3 documents before submitting.', '⚠️');
     }
   } catch (err) {
-    console.warn('Submit step fallback:', err);
-    closeOwnerDetailsModal();
-    showToast('Owner KYC Submitted! 🎉', 'Owner documents verified. Opening Vehicle Details...', '🏆');
-    setTimeout(() => {
-      openVehicleDetailsModal();
-    }, 700);
+    console.warn('Owner details could not be submitted:', err);
+    showToast('Could not submit', 'Check your connection and try again. Nothing was submitted.', '⚠️');
   }
 }
 window.submitOwnerDetails = submitOwnerDetails;
@@ -4530,13 +4456,16 @@ function syncUI() {
   if (kycRcLabel) kycRcLabel.innerText = `Vehicle RC (${displayPlate})`;
 
   const kycDlLabel = document.getElementById('kycLicenseLabel');
-  if (kycDlLabel) kycDlLabel.innerText = state.licenseNumber ? `Driving License (${state.licenseNumber})` : 'Driving License (Verified)';
+  if (kycDlLabel) kycDlLabel.innerText = state.licenseNumber ? `Driving License (${state.licenseNumber})` : 'Driving License';
 
   const settingsDlStatusVal = document.getElementById('settingsDlStatusVal');
-  if (settingsDlStatusVal) settingsDlStatusVal.innerText = state.licenseNumber ? `${state.licenseNumber} (Approved)` : 'Verified & Approved';
+  // "Approved" only once an admin has approved this driver; until then the documents are waiting for review.
+  const driverApproved = state.kycStatus === 'APPROVED' || state.kycStatus === 'VERIFIED';
+  const approvalWord = driverApproved ? 'Approved' : 'In review';
+  if (settingsDlStatusVal) settingsDlStatusVal.innerText = state.licenseNumber ? `${state.licenseNumber} (${approvalWord})` : approvalWord;
 
   const settingsRcStatusVal = document.getElementById('settingsRcStatusVal');
-  if (settingsRcStatusVal) settingsRcStatusVal.innerText = `${displayPlate} (Approved)`;
+  if (settingsRcStatusVal) settingsRcStatusVal.innerText = displayPlate ? `${displayPlate} (${approvalWord})` : approvalWord;
 
   const rejectionModalVeh = document.getElementById('rejectionModalVehicle');
   if (rejectionModalVeh) rejectionModalVeh.innerText = `${activeVeh.name} (${displayPlate})`;

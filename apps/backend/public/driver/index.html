@@ -1309,12 +1309,12 @@
                 <span class="text-slate-400 font-semibold uppercase tracking-wider text-[10px]">Verification & Documents</span>
                 <span id="kycStatusHeaderBadge" class="text-emerald-400 font-bold flex items-center gap-1">
                   <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-                  <span id="kycStatusHeaderBadgeText">100% Verified</span>
+                  <span id="kycStatusHeaderBadgeText">Checking…</span>
                 </span>
               </div>
               <div class="grid grid-cols-2 gap-1.5 text-[10px]">
                 <div class="flex items-center gap-1.5 p-1.5 rounded-lg bg-slate-900 border border-slate-800/80 text-slate-300">
-                  <span class="text-emerald-400 font-bold">✓</span> <span id="kycLicenseLabel">Driving License (Verified)</span>
+                  <span class="text-emerald-400 font-bold">✓</span> <span id="kycLicenseLabel">Driving License</span>
                 </div>
                 <div class="flex items-center gap-1.5 p-1.5 rounded-lg bg-slate-900 border border-slate-800/80 text-slate-300">
                   <span class="text-emerald-400 font-bold">✓</span> <span id="kycAadhaarLabel">Aadhaar &amp; PAN Card</span>
@@ -1433,21 +1433,21 @@
                     <span class="text-base">📋</span>
                     <div>
                       <div class="font-bold text-xs text-white">Document Verification &amp; KYC</div>
-                      <span id="settingsKycSub" class="text-[10px] text-emerald-400 font-medium">Completed during Driver Registration</span>
+                      <span id="settingsKycSub" class="text-[10px] text-slate-400 font-medium">Checking status…</span>
                     </div>
                   </div>
                   <span id="settingsKycBadge" class="px-2 py-0.5 text-[10px] font-bold rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1">
-                    <span>✅</span> <span id="settingsKycCountText">Verified &amp; Active</span>
+                    <span>✅</span> <span id="settingsKycCountText">Checking…</span>
                   </span>
                 </div>
                 <div class="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-800/80 text-[10px]">
                   <div class="flex flex-col p-1.5 rounded-lg bg-slate-950/70 border border-slate-800">
                     <span class="text-slate-400">Driving License:</span>
-                    <span id="settingsDlStatusVal" class="text-emerald-400 font-mono font-bold truncate">Verified</span>
+                    <span id="settingsDlStatusVal" class="text-slate-300 font-mono font-bold truncate">—</span>
                   </div>
                   <div class="flex flex-col p-1.5 rounded-lg bg-slate-950/70 border border-slate-800">
                     <span class="text-slate-400">RC Registration:</span>
-                    <span id="settingsRcStatusVal" class="text-emerald-400 font-mono font-bold truncate">Verified</span>
+                    <span id="settingsRcStatusVal" class="text-slate-300 font-mono font-bold truncate">—</span>
                   </div>
                 </div>
               </div>
@@ -2374,10 +2374,10 @@
             <div class="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between text-[11px]">
               <span class="text-slate-400 flex items-center gap-1.5">
                 <span>🛡️ Storage:</span>
-                <strong class="text-emerald-400 font-mono">256-bit Encrypted Storage</strong>
+                <strong class="text-emerald-400 font-mono">Private storage</strong>
               </span>
               <span id="kycDbSyncCount" class="font-mono font-bold text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded border border-emerald-500/30">
-                Verified
+                —
               </span>
             </div>
 
@@ -2473,7 +2473,7 @@
                     <span>📄</span>
                     <span>Vehicle RC Certificate</span>
                   </div>
-                  <div id="vehicleRcStatusSub" class="text-[10px] text-emerald-400 font-mono font-bold">Front &amp; Back side verified</div>
+                  <div id="vehicleRcStatusSub" class="text-[10px] text-slate-400 font-mono font-bold">Front &amp; Back side required</div>
                 </div>
                 
                 <div class="flex items-center gap-1.5">
@@ -2609,10 +2609,10 @@
             <div class="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between text-[11px]">
               <span class="text-slate-400 flex items-center gap-1.5">
                 <span>🛡️ Storage:</span>
-                <strong class="text-emerald-400 font-mono">256-bit Encrypted Storage</strong>
+                <strong class="text-emerald-400 font-mono">Private storage</strong>
               </span>
               <span id="vehicleDbSyncBadge" class="font-mono font-bold text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded border border-emerald-500/30">
-                Verified
+                —
               </span>
             </div>
 
@@ -2925,10 +2925,10 @@
             <div class="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between text-[11px]">
               <span class="text-slate-400 flex items-center gap-1.5">
                 <span>🛡️ Storage:</span>
-                <strong class="text-emerald-400 font-mono">256-bit Encrypted Storage</strong>
+                <strong class="text-emerald-400 font-mono">Private storage</strong>
               </span>
               <span id="driverDbSyncBadge" class="font-mono font-bold text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded border border-emerald-500/30">
-                Verified
+                —
               </span>
             </div>
 
@@ -4003,7 +4003,7 @@
           <div class="p-3 bg-slate-950 rounded-2xl border border-slate-800 space-y-1">
             <div class="text-[9px] uppercase font-bold text-slate-500 tracking-wider">Storage Security Engine</div>
             <div id="modalDbPath" class="font-mono text-[10px] text-emerald-300 break-all bg-slate-900/90 p-2 rounded-xl border border-slate-800">
-              Encrypted Local Storage (Active)
+              Saved on this device
             </div>
             <div class="flex justify-between items-center text-[10px] text-slate-400 pt-1">
               <span>Storage Status: <strong id="modalDbSize" class="text-slate-200 font-mono">Secure</strong></span>
