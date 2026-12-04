@@ -47,12 +47,12 @@ android {
         create("customer") {
             dimension = "app"
             applicationId = "in.vaayu.customer"
-            resValue("string", "app_name", "VAAYU")
+            manifestPlaceholders["appName"] = "VAAYU"
         }
         create("driver") {
             dimension = "app"
             applicationId = "in.vaayu.partner"
-            resValue("string", "app_name", "VAAYU Partner")
+            manifestPlaceholders["appName"] = "VAAYU Partner"
         }
     }
 
