@@ -120,8 +120,8 @@ const handleProofRoute = createProofRoutes({ db, enforceDriverAccess, enforceSec
 const handleMerchantRoute = createMerchantRoutes({ db, createTextPdf, parseJsonBody, validateFields });
 const handleMerchantBatchRoute = createMerchantBatchRoutes({ db, authService, fareQuoteProvider, dispatchService, slaService, parseJsonBody, validateFields });
 const handleFleetVendorRoute = createFleetVendorRoutes({ db, parseJsonBody, validateFields });
-const handleSafetyRoute = createSafetyRoutes({ db, enforceSecurityChecks, enforceDriverAccess, parseJsonBody, validateFields, isLatitude, isLongitude });
-const handleSupportRoute = createSupportRoutes({ db, enforceSecurityChecks, parseJsonBody, validateFields });
+const handleSafetyRoute = createSafetyRoutes({ db, enforceSecurityChecks, enforceDriverAccess, parseJsonBody, validateFields, isLatitude, isLongitude, websocketService });
+const handleSupportRoute = createSupportRoutes({ db, enforceSecurityChecks, parseJsonBody, validateFields, websocketService });
 
 const PORT = process.env.PORT || 4000;
 const HOST = process.env.HOST || '127.0.0.1';

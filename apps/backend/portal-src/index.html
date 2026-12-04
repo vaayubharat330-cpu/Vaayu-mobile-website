@@ -230,6 +230,8 @@
       const [ticketsLoading, setTicketsLoading] = useState(false);
       const [ticketForm, setTicketForm] = useState({ category: 'Delivery issue', subject: '', tripId: '' });
       const [ticketMsg, setTicketMsg] = useState('');
+      const [callbackBusy, setCallbackBusy] = useState(false);
+      const [callbackMsg, setCallbackMsg] = useState('');
 
       // Profile editing
       const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -320,6 +322,20 @@
           const data = await res.json();
           if (res.ok && data.success) setMyTickets(data.tickets || []);
         } catch (e) {} finally { setTicketsLoading(false); }
+      }
+
+      // No public support number yet: the request goes to the admin panel and the team calls back.
+      async function handleRequestCallback(tripId) {
+        if (callbackBusy) return;
+        setCallbackBusy(true); setCallbackMsg('');
+        try {
+          const res = await fetch('/api/support/callback-request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tripId: tripId || null }) });
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(typeof data.error === 'string' ? data.error : 'Could not send the request.');
+          setCallbackMsg(data.alreadyRequested ? 'You already asked for a call back. Our team will call you on your registered number.' : 'Request sent. Our team will call you on your registered number.');
+          fetchMyTickets();
+        } catch (e) { setCallbackMsg(e.message || 'Could not send the request. Please try again.'); }
+        finally { setCallbackBusy(false); }
       }
 
       async function handleRaiseTicket(e) {
@@ -3363,10 +3379,12 @@
                       </h2>
                       <p className="text-xs text-slate-400">Get immediate help with trip issues, driver assistance, or billing queries</p>
                     </div>
-                    <a href="tel:18008229800" className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow-lg flex items-center">
-                      <i className="fa-solid fa-phone mr-1.5"></i> Call 1800-822-9800
-                    </a>
+                    <button data-testid="request-callback" disabled={callbackBusy} onClick={() => handleRequestCallback(null)} className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow-lg flex items-center disabled:opacity-60">
+                      <i className="fa-solid fa-phone mr-1.5"></i> {callbackBusy ? 'Sending…' : 'Request a call back'}
+                    </button>
                   </div>
+
+                  {callbackMsg && <p data-testid="callback-msg" className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-xs text-emerald-300">{callbackMsg}</p>}
 
                   {/* RAISE A TICKET */}
                   <form onSubmit={handleRaiseTicket} className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-3">
@@ -3417,13 +3435,8 @@
                     <h3 className="text-sm font-bold text-slate-300">Frequently Asked Questions</h3>
 
                     <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
-                      <h4 className="text-xs font-bold text-cyan-400">🛡️ Are my goods insured during transport?</h4>
-                      <p className="text-xs text-slate-300">Yes! All VAAYU goods bookings include transit insurance coverage up to ₹50,000 for standard items.</p>
-                    </div>
-
-                    <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
-                      <h4 className="text-xs font-bold text-cyan-400">🔑 How does the Delivery Verification OTP work?</h4>
-                      <p className="text-xs text-slate-300">Your 4-digit Delivery OTP PIN is generated upon booking confirmation. Only share this PIN with the driver after verifying your goods have safely arrived at the destination.</p>
+                      <h4 className="text-xs font-bold text-cyan-400">🔑 How do the pickup and delivery codes work?</h4>
+                      <p className="text-xs text-slate-300">Every booking has two 4-digit codes. The sender gives the pickup code to the driver when handing over the parcel. The receiver gives the delivery code to the driver only after checking the parcel has arrived safely. If you named a different receiver, they see the delivery code in their own VAAYU account under "Parcels for me".</p>
                     </div>
 
                     <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
@@ -3466,9 +3479,9 @@
                           })
                         });
                         const data = await res.json();
-                        setSupportTicketNotice(data.success ? `Ticket ${data.ticket?.id || ''} escalated to Operations Control Tower.` : (data.error || 'Could not log support ticket.'));
+                        setSupportTicketNotice(data.success ? `Ticket ${data.ticket?.id || ''} sent to our operations team. You can follow it under Support → My tickets.` : (data.error || 'Could not send the request. Please try again.'));
                       } catch (_) {
-                        setSupportTicketNotice('Network error while notifying support. Call 1800-822-9800 for urgent help.');
+                        setSupportTicketNotice('Could not reach support. Check your connection and try again.');
                       }
                     }} className="p-2.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-xl text-left text-slate-300 font-medium">
                       🚨 Driver is delayed / not moving
@@ -3480,17 +3493,20 @@
                           headers: { 'Content-Type': 'application/json' },
                           body: JSON.stringify({
                             category: 'Goods Loading & Safety Inquiry',
-                            subject: 'Customer requested loading/safety assistance (Hotline 1800-822-9800)',
+                            subject: 'Customer asked about goods loading and safety',
                             tripId: activeTrip?.id || null
                           })
                         });
                         const data = await res.json();
-                        setSupportTicketNotice(data.success ? `Ticket ${data.ticket?.id || ''} logged · Direct Safety Desk: 1800-822-9800.` : 'Direct Safety Desk: 1800-822-9800');
+                        setSupportTicketNotice(data.success ? `Ticket ${data.ticket?.id || ''} sent to our team. You can follow it under Support → My tickets.` : 'Could not send the request. Please try again.');
                       } catch (_) {
-                        setSupportTicketNotice('Direct Safety Desk: 1800-822-9800');
+                        setSupportTicketNotice('Could not reach support. Check your connection and try again.');
                       }
                     }} className="p-2.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-xl text-left text-slate-300 font-medium">
                       📦 Question about goods loading & safety
+                    </button>
+                    <button onClick={async () => { await handleRequestCallback(activeTrip?.id || null); setSupportTicketNotice('Call-back requested. Our team will call you on your registered number.'); }} className="p-2.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-xl text-left text-slate-300 font-medium">
+                      📞 Please call me back
                     </button>
                   </div>
                   {supportTicketNotice && (

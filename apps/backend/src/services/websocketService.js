@@ -117,6 +117,12 @@ class WebSocketService {
 
   authorizeRoomAccess(client, roomName) {
     if (!client) return { authorized: false, reason: 'Client not registered' };
+    // Support alerts carry customer and driver phone numbers, so only VAAYU staff may listen; fleet owners may not.
+    if (roomName === 'admin:support') {
+      const role = client.role || '';
+      const isStaff = role !== 'FLEET_OWNER' && (role.includes('ADMIN') || role.includes('SUPPORT') || role.includes('DISPATCH'));
+      return isStaff ? { authorized: true } : { authorized: false, reason: 'Forbidden: VAAYU staff only' };
+    }
     if (roomName.startsWith('fleet:') || roomName.startsWith('admin:')) {
       const isOperator = (client.role || '').includes('ADMIN') || (client.role || '').includes('DISPATCH') || (client.role || '').includes('SUPPORT') || client.role === 'FLEET_OWNER' || client.clientType === 'FLEET_ADMIN' || client.clientType === 'OPERATOR';
       return isOperator ? { authorized: true } : { authorized: false, reason: 'Forbidden: Admin access required for fleet stream' };

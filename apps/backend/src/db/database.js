@@ -1825,20 +1825,33 @@ module.exports = {
     // Never invent a driver or trip: an SOS must name the real people and order involved.
     const driver = (db.driver_profiles || []).find(d => d.id === driverId) || {};
     const alert = {
-      id: `SOS_${Date.now()}`,
+      id: `SOS_${crypto.randomUUID()}`,
       driverId: driverId || null,
       driverName: driver.name || null,
       driverPhone: driver.phone || null,
       tripId: tripId || null,
-      lat: parseFloat(lat) || 17.4850,
-      lng: parseFloat(lng) || 78.4041,
-      status: 'CRITICAL_DISPATCH_TRIGGERED',
-      notifiedContacts: ['Telangana Police Control (112)', 'Vaayu Safety Response Center'],
+      lat: Number.isFinite(parseFloat(lat)) ? parseFloat(lat) : null,
+      lng: Number.isFinite(parseFloat(lng)) ? parseFloat(lng) : null,
+      status: 'OPEN',
+      // Only the VAAYU admin panel is told. Police (112) and ambulance (108) are called by the driver directly.
+      notifiedContacts: ['VAAYU admin panel'],
       triggeredAt: new Date().toISOString()
     };
     db.sos_alerts.push(alert);
     writeDb(db);
-    return { success: true, message: 'SOS Panic Signal Sent to Emergency Services (112) & Ops Room!', alert };
+    return { success: true, message: 'SOS sent to the VAAYU operations team. For police or ambulance, call 112 or 108.', alert };
+  },
+
+  resolveSosAlert: (id, operatorId, note) => {
+    const db = readDb();
+    const alert = (db.sos_alerts || []).find(a => a.id === id);
+    if (!alert) return null;
+    alert.status = 'RESOLVED';
+    alert.resolvedBy = operatorId || null;
+    alert.resolutionNote = note || null;
+    alert.resolvedAt = new Date().toISOString();
+    writeDb(db);
+    return alert;
   },
 
   getSosAlerts: () => {

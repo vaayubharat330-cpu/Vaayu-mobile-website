@@ -44,7 +44,7 @@
     window.fetch = (input, init = {}) => {
       const requestUrl = typeof input === 'string' ? input : input.url;
       const reqPath = new URL(requestUrl, window.location.href).pathname;
-      if (activeAdminToken && (reqPath.startsWith('/api/admin/') || reqPath.startsWith('/api/system/') || reqPath.startsWith('/api/payments/') || reqPath === '/api/metrics')) {
+      if (activeAdminToken && (reqPath.startsWith('/api/admin/') || reqPath.startsWith('/api/system/') || reqPath.startsWith('/api/payments/') || reqPath.startsWith('/api/safety/') || reqPath === '/api/metrics')) {
         const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
         headers.set('Authorization', `Bearer ${activeAdminToken}`);
         init = { ...init, headers };
@@ -86,6 +86,9 @@
       const [vehicles, setVehicles] = useState([]);
       const [settings, setSettings] = useState({});
       const [tickets, setTickets] = useState([]);
+      const [sosAlerts, setSosAlerts] = useState([]);
+      // Live notices pushed over the websocket: call-back requests, new tickets and driver SOS.
+      const [liveNotices, setLiveNotices] = useState([]);
       const [logs, setLogs] = useState([]);
       const [advertisements, setAdvertisements] = useState([]);
       const [zones, setZones] = useState([]);
@@ -237,7 +240,7 @@
             ? window.location.origin 
             : '';
 
-          const [resAnalytics, resTrips, resDrivers, resCustomers, resVehicles, resSettings, resTickets, resLogs, resAds, resZones, resDisputes, resBroadcasts, resRejections, resPayouts, resKyc, resFleetLive, resSms, resDiag, resAlerts, resFinStats] = await Promise.all([
+          const [resAnalytics, resTrips, resDrivers, resCustomers, resVehicles, resSettings, resTickets, resLogs, resAds, resZones, resDisputes, resBroadcasts, resRejections, resPayouts, resKyc, resFleetLive, resSms, resDiag, resAlerts, resFinStats, resSos] = await Promise.all([
             fetch(`${baseUrl}/api/admin/analytics`).then(r => r.json()).catch(() => ({ success: false })),
             fetch(`${baseUrl}/api/admin/trips`).then(r => r.json()).catch(() => ({ success: false })),
             fetch(`${baseUrl}/api/admin/drivers`).then(r => r.json()).catch(() => ({ success: false })),
@@ -257,7 +260,8 @@
             fetch(`${baseUrl}/api/admin/otp/requests`).then(r => r.json()).catch(() => ({ success: false })),
             fetch(`${baseUrl}/api/system/diagnostics`).then(r => r.json()).catch(() => ({ success: false })),
             fetch(`${baseUrl}/api/admin/alerts`).then(r => r.json()).catch(() => ({ success: false })),
-            fetch(`${baseUrl}/api/admin/financial/stats`).then(r => r.json()).catch(() => ({ success: false }))
+            fetch(`${baseUrl}/api/admin/financial/stats`).then(r => r.json()).catch(() => ({ success: false })),
+            fetch(`${baseUrl}/api/safety/alerts`).then(r => r.json()).catch(() => ({ success: false }))
           ]);
 
           if (resAnalytics.success) setAnalyticsData(resAnalytics.analytics);
@@ -267,6 +271,7 @@
           if (resVehicles.success) setVehicles(resVehicles.vehicles);
           if (resSettings.success) setSettings(resSettings.settings);
           if (resTickets.success) setTickets(resTickets.tickets);
+          if (resSos && resSos.success) setSosAlerts(resSos.alerts || []);
           if (resLogs.success) setLogs(resLogs.logs);
           if (resAds.success) setAdvertisements(resAds.advertisements);
           if (resZones.success) setZones(resZones.zones);
@@ -318,13 +323,20 @@
             ws.onopen = () => {
               if (disposed) return;
               setWsConnected(true);
-              ['fleet:hyderabad', 'fleet:all', 'admin:control_tower'].forEach(room => {
+              ['fleet:hyderabad', 'fleet:all', 'admin:control_tower', 'admin:support'].forEach(room => {
                 try { ws.send(JSON.stringify({ action: 'join', room })); } catch (_) {}
               });
             };
             ws.onmessage = (event) => {
               try {
                 const msg = JSON.parse(event.data);
+                if (msg && (msg.event === 'support_ticket_created' || msg.event === 'driver_sos')) {
+                  const p = msg.payload || msg.data || {};
+                  const notice = msg.event === 'driver_sos'
+                    ? { key: `sos_${p.id}`, kind: 'SOS', title: `SOS from driver ${p.driverName || p.driverId || ''}`.trim(), detail: [p.driverPhone, p.tripId ? `trip ${p.tripId}` : null, Number.isFinite(p.lat) ? `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}` : null].filter(Boolean).join(' · ') }
+                    : { key: `tkt_${p.ticketId}`, kind: p.category === 'Call back request' ? 'CALLBACK' : 'TICKET', title: p.subject || 'New support ticket', detail: [p.customerName, p.customerPhone, p.tripId ? `trip ${p.tripId}` : null].filter(Boolean).join(' · ') };
+                  setLiveNotices(prev => [notice, ...prev.filter(n => n.key !== notice.key)].slice(0, 5));
+                }
                 if (msg && msg.event && msg.event !== 'pong' && msg.event !== 'connected' && msg.event !== 'room_joined') {
                   if (!refreshDebounce) {
                     refreshDebounce = setTimeout(() => {
@@ -696,6 +708,23 @@
 
             {/* MAIN MODULE WORKSPACE */}
             <main className="flex-1 p-6 overflow-y-auto">
+              {liveNotices.length > 0 && (
+                <div data-testid="live-notices" className="mb-5 space-y-2 max-w-5xl mx-auto">
+                  {liveNotices.map(n => (
+                    <div key={n.key} className={`p-3 rounded-2xl border text-xs flex items-center justify-between gap-3 ${n.kind === 'SOS' ? 'bg-rose-500/15 border-rose-500/40 text-rose-200' : 'bg-cyan-500/10 border-cyan-500/30 text-cyan-100'}`}>
+                      <div>
+                        <span className="font-black mr-2">{n.kind === 'SOS' ? '🚨 SOS' : n.kind === 'CALLBACK' ? '📞 Call back' : '🎫 Ticket'}</span>
+                        <span className="font-bold text-white">{n.title}</span>
+                        {n.detail && <span className="block text-slate-300 mt-0.5">{n.detail}</span>}
+                      </div>
+                      <div className="flex gap-2 shrink-0">
+                        <button onClick={() => { setActiveTab('SUPPORT'); setLiveNotices(prev => prev.filter(x => x.key !== n.key)); }} className="px-3 py-1.5 rounded-xl bg-slate-950/60 border border-slate-700 font-bold text-white">Open</button>
+                        <button onClick={() => setLiveNotices(prev => prev.filter(x => x.key !== n.key))} className="px-2 py-1.5 rounded-xl text-slate-400 hover:text-white" title="Dismiss">✕</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
               
               {/* TAB 1: EXECUTIVE ANALYTICS */}
               {activeTab === 'ANALYTICS' && hasPermission('ANALYTICS') && analyticsData && (
@@ -1108,6 +1137,33 @@
                     </span>
                   </div>
 
+                  {sosAlerts.some(a => a.status !== 'RESOLVED') && (
+                    <div data-testid="sos-alerts" className="bg-rose-500/10 p-5 rounded-3xl border border-rose-500/40 space-y-3 text-xs">
+                      <h3 className="font-bold text-rose-300 text-sm">🚨 Open driver SOS alerts</h3>
+                      {sosAlerts.filter(a => a.status !== 'RESOLVED').map(a => (
+                        <div key={a.id} className="bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center gap-3">
+                          <div className="text-slate-300">
+                            <p className="font-bold text-white">{a.driverName || a.driverId || 'Unknown driver'} {a.driverPhone && <span className="font-mono text-cyan-400 ml-1">{a.driverPhone}</span>}</p>
+                            <p>{new Date(a.triggeredAt).toLocaleString('en-IN')}{a.tripId ? ` · trip ${a.tripId}` : ''}</p>
+                            {Number.isFinite(a.lat) && Number.isFinite(a.lng) && (
+                              <a className="text-cyan-400 underline" target="_blank" rel="noopener noreferrer" href={`https://www.openstreetmap.org/?mlat=${a.lat}&mlon=${a.lng}#map=17/${a.lat}/${a.lng}`}>{a.lat.toFixed(5)}, {a.lng.toFixed(5)}</a>
+                            )}
+                          </div>
+                          <button onClick={async () => {
+                            const note = window.prompt('How was this SOS handled? (optional)') ;
+                            if (note === null) return;
+                            try {
+                              const r = await fetch('/api/safety/alerts/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.id, note }) });
+                              const d = await r.json();
+                              if (!r.ok || !d.success) throw new Error(typeof d.error === 'string' ? d.error : 'Could not mark the SOS as handled.');
+                              setSosAlerts(prev => prev.map(x => x.id === a.id ? d.alert : x));
+                            } catch (err) { window.alert(err.message || 'Could not mark the SOS as handled.'); }
+                          }} className="px-3 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-slate-950 font-bold">Mark handled</button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   <div className="space-y-4">
                     {tickets.length ? tickets.map(t => (
                       <div key={t.id} className="bg-slate-900 p-5 rounded-3xl border border-slate-800 shadow-xl space-y-3 text-xs">
@@ -1116,6 +1172,7 @@
                             <div className="flex items-center space-x-2">
                               <span className="font-mono text-cyan-400 font-bold">{t.id}</span>
                               <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${t.priority === 'HIGH' ? 'bg-rose-500/20 text-rose-400' : 'bg-amber-500/20 text-amber-400'}`}>{t.priority}</span>
+                              {t.issueCategory === 'Call back request' && <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300">📞 CALL BACK</span>}
                             </div>
                             <h3 className="font-bold text-white text-base mt-1">{t.subject}</h3>
                             <p className="text-slate-400">Customer: <strong className="text-white">{t.customerName}</strong> ({t.customerPhone})</p>
@@ -2378,7 +2435,7 @@
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="text-slate-400 font-semibold block mb-1">ACTION TARGET (PHONE OR URL)</label>
-                      <input name="actionUrl" type="text" required defaultValue="tel:+919849012345" placeholder="tel:+91... or https://..." className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white font-mono text-[11px] focus:outline-none focus:border-cyan-500" />
+                      <input name="actionUrl" type="text" required defaultValue="" placeholder="tel:+91... or https://..." className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white font-mono text-[11px] focus:outline-none focus:border-cyan-500" />
                     </div>
                     <div>
                       <label className="text-slate-400 font-semibold block mb-1">BUTTON TEXT (CTA)</label>

@@ -5920,16 +5920,69 @@ function closeSosModal() {
 }
 window.closeSosModal = closeSosModal;
 
-function triggerSosBroadcast(serviceName) {
+// Every SOS button records an alert for the admin panel with the driver's location. The 112/108 buttons are
+// real phone links, so the phone call itself still goes ahead.
+function currentSosPosition() {
+  return new Promise(resolve => {
+    const fallback = () => resolve({ lat: driverLat, lng: driverLng });
+    if (!navigator.geolocation) return fallback();
+    try {
+      navigator.geolocation.getCurrentPosition(
+        pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+        fallback,
+        { enableHighAccuracy: true, timeout: 4000, maximumAge: 15000 }
+      );
+    } catch (_) { fallback(); }
+  });
+}
+
+async function triggerSosBroadcast(serviceName) {
   if (typeof audioSynth !== 'undefined' && audioSynth) {
     try { audioSynth.playOrderAlert(); } catch (e) {}
   }
-  showToast(
-    '🚨 SOS Alert Transmitted!',
-    `Connecting to ${serviceName || 'Emergency Desk'}. Live GPS coordinates broadcasted.`,
-    '🚨'
-  );
+  if (!vaayuDriverToken) {
+    showToast('Not signed in', 'Sign in so the VAAYU team can be alerted. For police or ambulance, call 112 or 108.', '⚠️');
+    return;
+  }
+  showToast('🚨 Sending SOS…', 'Alerting the VAAYU operations team with your location.', '🚨');
+  try {
+    const { lat, lng } = await currentSosPosition();
+    const response = await fetch('/api/safety/sos-trigger', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lat, lng, trip_id: currentTrip?.tripId || null, service: serviceName || null })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) throw new Error(result.error?.message || result.error || 'SOS could not be sent.');
+    showToast('🚨 SOS sent', 'The VAAYU operations team has your location. For police or ambulance, call 112 or 108.', '🚨');
+  } catch (error) {
+    showToast('SOS not sent', `${error.message} Call 112 for police or 108 for an ambulance.`, '⚠️');
+  }
 }
+
+// There is no public support number yet: the request reaches the admin panel and the team calls back.
+async function requestDriverCallback() {
+  if (typeof audioSynth !== 'undefined' && audioSynth) {
+    try { audioSynth.playClick(); } catch (e) {}
+  }
+  if (!vaayuDriverToken) {
+    showToast('Not signed in', 'Sign in first so the team knows who to call.', '⚠️');
+    return;
+  }
+  try {
+    const response = await fetch('/api/support/callback-request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tripId: currentTrip?.tripId || null })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) throw new Error(result.error?.message || result.error || 'Request could not be sent.');
+    showToast('📞 Call back requested', result.alreadyRequested ? 'You already asked. The team will call your registered number.' : 'The team will call your registered number.', '📞');
+  } catch (error) {
+    showToast('Request not sent', error.message, '⚠️');
+  }
+}
+window.requestDriverCallback = requestDriverCallback;
 window.triggerSosBroadcast = triggerSosBroadcast;
 
 function handleSupportTopic(topic) {
@@ -6050,20 +6103,20 @@ function sendSupportChatMessage(customText) {
 
   // Instant helpful response for other topics
   setTimeout(() => {
-    let reply = "Thank you for contacting Captain Support. An agent has been alerted. For urgent support, please dial toll-free 1800-419-VAAYU.";
+    let reply = "Thanks for your message. Sign in so it reaches the VAAYU team, or use Request a call back.";
     
     if (lower.includes('reject') || lower.includes('breakdown') || lower.includes('cancel') || lower.includes('emergency')) {
       if (hasActive) {
         reply = `<strong>📋 Active Order Cancellation:</strong><br>To cancel safely without penalty, tap <strong>"2. Cancel Order"</strong> in the menu above and select your specific issue (Vehicle Breakdown, Customer Not Answering, or Parcel Issue) to record video proof.`;
       } else {
-        reply = `<strong>🚗 Vehicle Breakdown &amp; Roadside Support:</strong><br>You currently have no active delivery in progress.<br>For immediate roadside assistance or towing, contact our 24x7 helpline: <strong>1800-419-VAAYU</strong>.`;
+        reply = `<strong>🚗 Vehicle Breakdown:</strong><br>You have no active delivery right now. Tap <strong>Request a call back</strong> and the VAAYU team will call you.`;
       }
     } else if (lower.includes('customer') || lower.includes('call') || lower.includes('reach') || lower.includes('pick') || lower.includes('answering')) {
       reply = `<strong>📞 Customer Unreachable:</strong><br>1. Attempt calling the customer 3 times from your order screen.<br>2. Wait 5 minutes at the pickup or drop location.<br>3. Select <strong>'2. Cancel Order' &gt; '2. Customer Not Answering Call'</strong> to submit quick proof and cancel without penalty.`;
     } else if (lower.includes('store') || lower.includes('delay') || lower.includes('wait') || lower.includes('dark store')) {
       reply = `<strong>⏱️ Store Delay &gt; 15 mins:</strong><br>• Dark store delays exceeding 15 minutes are tracked automatically via live GPS geofencing.<br>• Waiting compensation of <strong>₹3.50/minute</strong> starts automatically.<br>• The extra compensation will be credited directly to your Pocket wallet at order pickup.`;
     } else if (lower.includes('payout') || lower.includes('bank') || lower.includes('wallet') || lower.includes('money') || lower.includes('utr')) {
-      reply = `<strong>💳 Payout &amp; Bank Settlement:</strong><br>• Instant UPI withdrawals are dispatched 24x7 within 30 seconds.<br>• For bank NEFT delays, your 12-digit UTR reference is available under <strong>Pocket &gt; Settlements</strong>.<br>• Need manual assistance? Accounts desk is reachable at 1800-419-VAAYU.`;
+      reply = `<strong>💳 Payout &amp; Bank Settlement:</strong><br>• Instant UPI withdrawals are dispatched 24x7 within 30 seconds.<br>• For bank NEFT delays, your 12-digit UTR reference is available under <strong>Pocket &gt; Settlements</strong>.<br>• Need help with a payout? Tap <strong>Request a call back</strong> and the team will call you.`;
     }
 
     appendChatBubble(reply, false);
