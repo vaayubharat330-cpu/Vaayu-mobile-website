@@ -1500,7 +1500,7 @@ void phaseCTests() {
             body: DriverDutyToggleCard(
               profile: profile.copyWith(status: 'ONLINE'),
               isOnline: true,
-              gpsSequence: 1042,
+              locationStatus: 'Sharing your location',
               onToggleDuty: (val) => toggledTarget = val,
             ),
           ),
@@ -1509,7 +1509,7 @@ void phaseCTests() {
 
       expect(find.text('ONLINE'), findsOneWidget);
       expect(find.text('GO OFFLINE'), findsOneWidget);
-      expect(find.text('GPS Broadcasting active (#1042)'), findsOneWidget);
+      expect(find.text('Sharing your location'), findsOneWidget);
     });
 
     testWidgets('E3.2: DriverIncomingOfferSheet renders route, earnings, distance, and countdown ring', (tester) async {

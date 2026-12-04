@@ -1,0 +1,88 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vaayu_mobile/core/network/api_client.dart';
+import 'package:vaayu_mobile/core/network/idempotency_manager.dart';
+import 'package:vaayu_mobile/core/security/secure_storage_service.dart';
+import 'package:vaayu_mobile/core/session/session_manager.dart';
+import 'package:vaayu_mobile/domain/telemetry/driver_location_sender.dart';
+import 'package:vaayu_mobile/domain/telemetry/telemetry_publisher.dart';
+
+class _FakeGps implements GpsSource {
+  LocationAccess access;
+  final controller = StreamController<GpsFix>.broadcast();
+  _FakeGps(this.access);
+  @override
+  Future<LocationAccess> ensureAccess() async => access;
+  @override
+  Stream<GpsFix> positions() => controller.stream;
+}
+
+/// On duty, the phone's real GPS position goes to the same endpoint the web driver page uses.
+void main() {
+  late List<RequestOptions> requests;
+
+  TelemetryPublisher publisher() {
+    final dio = Dio();
+    dio.httpClientAdapter = _Adapter((o) async {
+      requests.add(o);
+      return ResponseBody.fromString(jsonEncode({'success': true}), 200, headers: {
+        'content-type': ['application/json'],
+      });
+    });
+    return TelemetryPublisher(
+      apiClient: ApiClient(
+        baseUrl: 'http://test.local',
+        tokenProvider: SessionManager(storage: InMemorySecureStorageService()),
+        idempotencyManager: IdempotencyManager(),
+        dio: dio,
+      ),
+      minThrottleInterval: Duration.zero,
+    );
+  }
+
+  setUp(() => requests = []);
+
+  test('sends the GPS position to /api/telemetry/ping and keeps sending while on duty', () async {
+    final gps = _FakeGps(LocationAccess.granted);
+    final sender = DriverLocationSender(publisher: publisher(), gps: gps, interval: const Duration(milliseconds: 30));
+    await sender.start('usr_drv_1');
+    gps.controller.add(const GpsFix(17.4435, 78.3772, speed: 10, accuracy: 5));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    expect(requests, isNotEmpty);
+    expect(requests.every((r) => r.path.endsWith('/api/telemetry/ping')), isTrue);
+    final body = Map<String, dynamic>.from(requests.first.data as Map);
+    expect(body['driver_id'], 'usr_drv_1');
+    expect(body['lat'], 17.4435);
+    expect(body['lng'], 78.3772);
+    expect(body['status'], 'ONLINE');
+    expect(body['speed'], closeTo(36, 0.01));
+    expect(requests.length, greaterThan(1), reason: 'keeps sending without movement so the server sees the driver as live');
+    expect(sender.status.value, 'Sharing your location');
+
+    await sender.stop();
+    final after = requests.length;
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(requests.length, after);
+  });
+
+  test('without location permission nothing is sent and the driver is told why', () async {
+    final sender = DriverLocationSender(publisher: publisher(), gps: _FakeGps(LocationAccess.denied));
+    await sender.start('usr_drv_1');
+    expect(sender.isRunning, isFalse);
+    expect(sender.status.value, contains('Allow location'));
+    expect(requests, isEmpty);
+  });
+}
+
+class _Adapter implements HttpClientAdapter {
+  final Future<ResponseBody> Function(RequestOptions options) _handler;
+  _Adapter(this._handler);
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<dynamic>? requestStream, Future<void>? cancelFuture) => _handler(options);
+  @override
+  void close({bool force = false}) {}
+}

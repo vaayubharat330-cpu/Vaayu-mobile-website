@@ -7,6 +7,7 @@ import '../../core/projection/local_trip_projection.dart';
 import '../../core/projection/projection_store.dart';
 import '../../domain/driver/driver_models.dart';
 import '../../domain/driver/driver_partner_service.dart';
+import '../../domain/telemetry/driver_location_sender.dart';
 import 'view_state.dart';
 
 class DriverPartnerController {
@@ -20,8 +21,10 @@ class DriverPartnerController {
   final _activeDeliveryStreamController = StreamController<ViewState<LocalTripProjection>>.broadcast();
   StreamSubscription? _projectionSubscription;
   String? _currentActiveOrderId;
+  /// Shares the phone's GPS position while on duty; the server only offers orders to drivers it can locate.
+  final DriverLocationSender? locationSender;
 
-  DriverPartnerController({required DriverPartnerService driverService, required LocalTripProjectionStore projectionStore}) : _driverService = driverService, _projectionStore = projectionStore {
+  DriverPartnerController({required DriverPartnerService driverService, required LocalTripProjectionStore projectionStore, this.locationSender}) : _driverService = driverService, _projectionStore = projectionStore {
     _projectionSubscription = _projectionStore.projectionsStream.listen(_onProjectionUpdated);
   }
 
@@ -53,6 +56,7 @@ class DriverPartnerController {
         } else {
           await loadProfile(driverId: driverId);
         }
+        await _syncLocationSharing();
       }
       return success;
     } catch (_) { return false; }
@@ -63,6 +67,20 @@ class DriverPartnerController {
     try { _profileState = ViewState.success(await _driverService.getProfile(driverId: driverId)); }
     catch (e) { _profileState = ViewState.failure(e.toString(), _profileState.data); }
     _profileStreamController.add(_profileState);
+    await _syncLocationSharing();
+  }
+
+  /// On duty (online or on a trip): share location. Offline: stop.
+  Future<void> _syncLocationSharing() async {
+    final sender = locationSender;
+    final profile = _profileState.data;
+    if (sender == null || profile == null || profile.id.isEmpty) return;
+    final onDuty = profile.status == 'ONLINE' || profile.status == 'ON_TRIP' || profile.status == 'BUSY';
+    if (onDuty) {
+      await sender.start(profile.id, currentTripId: () => _activeDeliveryState.data?.tripId);
+    } else if (sender.isRunning) {
+      await sender.stop();
+    }
   }
 
   Future<void> loadOffers({String? driverId}) async {

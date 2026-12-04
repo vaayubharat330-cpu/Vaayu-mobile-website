@@ -19,6 +19,8 @@ class DriverDutyToggleCard extends StatelessWidget {
   final bool isLoading;
   final bool isPublishingGps;
   final int? gpsSequence;
+  /// Real location-sharing state from the phone's GPS, shown while online.
+  final String? locationStatus;
   final ValueChanged<bool> onToggleDuty;
 
   const DriverDutyToggleCard({
@@ -28,6 +30,7 @@ class DriverDutyToggleCard extends StatelessWidget {
     this.isLoading = false,
     this.isPublishingGps = false,
     this.gpsSequence,
+    this.locationStatus,
     required this.onToggleDuty,
   });
 
@@ -225,10 +228,8 @@ class DriverDutyToggleCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     isOnline
-                        ? (gpsSequence != null
-                            ? 'GPS Broadcasting active (#$gpsSequence)'
-                            : 'GPS Ready & Broadcasting telemetry')
-                        : 'Telemetry Idle — Go online to receive rides',
+                        ? (locationStatus ?? 'Finding your location...')
+                        : 'Go online to receive orders',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,

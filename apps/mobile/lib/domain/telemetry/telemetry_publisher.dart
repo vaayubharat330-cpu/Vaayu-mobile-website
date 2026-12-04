@@ -53,7 +53,6 @@ class LocationPoint {
 
 class TelemetryPublisher {
   final ApiClient _apiClient;
-  final WebSocketClient? _wsClient;
   final Duration minThrottleInterval;
   final double minDistanceMeters;
 
@@ -63,11 +62,11 @@ class TelemetryPublisher {
 
   TelemetryPublisher({
     required ApiClient apiClient,
+    // Kept for existing callers; location is no longer sent over the WebSocket.
     WebSocketClient? wsClient,
     this.minThrottleInterval = const Duration(seconds: 3),
     this.minDistanceMeters = 10.0,
-  })  : _apiClient = apiClient,
-        _wsClient = wsClient;
+  }) : _apiClient = apiClient;
 
   LocationPoint? get lastPublishedPoint => _lastPublishedPoint;
 
@@ -117,29 +116,20 @@ class TelemetryPublisher {
     _isPublishing = true;
 
     try {
-      final payload = {
-        'driverId': driverId,
+      // Same endpoint and fields as the web driver page. The server ignores location sent over the
+      // WebSocket, so this always goes over HTTPS.
+      final response = await _apiClient.post('/api/telemetry/ping', body: {
+        'driver_id': driverId,
         'lat': lat,
         'lng': lng,
         if (heading != null) 'heading': heading,
-        if (speed != null) 'speed': speed,
+        if (speed != null) 'speed': speed * 3.6, // m/s from GPS -> km/h, as the web page sends
         if (accuracy != null) 'accuracy': accuracy,
+        'status': currentTripId != null ? 'ON_TRIP' : 'ONLINE',
         if (currentTripId != null) 'tripId': currentTripId,
-        'timestamp': newPoint.timestamp.toIso8601String(),
-      };
-
-      // Send over active WebSocket if available, otherwise fallback to HTTP
-      if (_wsClient != null && _wsClient.isConnected) {
-        _wsClient.send({
-          'type': 'driver_location_ping',
-          'data': payload,
-        });
-      } else {
-        await _apiClient.post(
-          '/api/driver/location/update',
-          body: payload,
-        );
-      }
+        'timestamp': newPoint.timestamp.millisecondsSinceEpoch,
+      });
+      if (!response.isSuccess) return false;
 
       _lastPublishedPoint = newPoint;
       _lastPublishedTime = DateTime.now();

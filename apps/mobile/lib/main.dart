@@ -23,6 +23,7 @@ import 'domain/customer/customer_models.dart';
 import 'domain/customer/customer_trip_service.dart';
 import 'domain/driver/driver_partner_service.dart';
 import 'domain/telemetry/telemetry_publisher.dart';
+import 'domain/telemetry/driver_location_sender.dart';
 import 'presentation/screens/driver/driver_application_screen.dart';
 import 'presentation/navigation/app_router.dart';
 import 'presentation/state/customer_trip_controller.dart';
@@ -230,6 +231,7 @@ class VaayuContainer {
     final driverCtrl = DriverPartnerController(
       driverService: driverService,
       projectionStore: projStore,
+      locationSender: DriverLocationSender(publisher: telemetryPub),
     );
 
     final appRouter = AppRouter(initialSession: sessionMgr.currentSession);

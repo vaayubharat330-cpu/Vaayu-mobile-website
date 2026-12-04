@@ -82,7 +82,12 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
               final profile = (profileSnapshot.data ?? widget.controller.profileState).data;
               final isOnline = profile?.status == 'ONLINE';
               return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                DriverDutyToggleCard(profile: profile, isOnline: isOnline, isLoading: _isTogglingDuty, onToggleDuty: _handleDutyToggle),
+                widget.controller.locationSender == null
+                    ? DriverDutyToggleCard(profile: profile, isOnline: isOnline, isLoading: _isTogglingDuty, onToggleDuty: _handleDutyToggle)
+                    : ValueListenableBuilder<String>(
+                        valueListenable: widget.controller.locationSender!.status,
+                        builder: (context, locationStatus, _) => DriverDutyToggleCard(profile: profile, isOnline: isOnline, isLoading: _isTogglingDuty, locationStatus: locationStatus, onToggleDuty: _handleDutyToggle),
+                      ),
                 const SizedBox(height: VaayuSpacing.md),
                 Material(
                   color: colors.surface,
