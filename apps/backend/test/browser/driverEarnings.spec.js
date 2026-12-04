@@ -46,7 +46,8 @@ test('driver Pocket shows server earnings and requests a payout', async ({ page,
   const driver = created.data.driver;
   await call('POST', '/api/admin/drivers/update-kyc', admin(), { driverId: driver.id, kycStatus: 'APPROVED' });
   const driverToken = sign({ id: driver.userId, name: driver.name, phone: driver.phone, role: 'DRIVER' });
-  const pickup = { lat: 17.3850, lng: 78.4867 }, drop = { lat: 17.4400, lng: 78.3489 };
+  // Own pickup point for this run, so this test's driver is the nearest one (other test drivers stay online elsewhere).
+  const pickup = { lat: Number((17.36 + Math.random() * 0.05).toFixed(5)), lng: Number((78.44 + Math.random() * 0.05).toFixed(5)) }, drop = { lat: 17.4400, lng: 78.3489 };
   await call('POST', '/api/driver/update', driverToken, { driver_id: driver.id, status: 'ONLINE', ...pickup });
   await call('POST', '/api/driver/location/update', driverToken, { driverId: driver.id, ...pickup, speed: 0, bearing: 0 });
 

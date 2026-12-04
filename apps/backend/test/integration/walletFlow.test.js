@@ -78,7 +78,8 @@ test('Wallet: top-up, pay, settle to driver, payout, refund, goodwill credit', a
   const driver = created.data.driver;
   assert.equal((await request('POST', '/api/admin/drivers/update-kyc', admin, { driverId: driver.id, kycStatus: 'APPROVED' })).status, 200);
   const driverToken = token({ id: driver.userId, name: driver.name, phone: driver.phone, role: 'DRIVER' });
-  const pickup = { lat: 17.3850, lng: 78.4867 };
+  // Own pickup point for this run, so this test's driver is the nearest one (other test drivers stay online elsewhere).
+  const pickup = { lat: Number((17.36 + Math.random() * 0.05).toFixed(5)), lng: Number((78.44 + Math.random() * 0.05).toFixed(5)) };
   const drop = { lat: 17.4400, lng: 78.3489 };
   assert.equal((await request('POST', '/api/driver/update', driverToken, { driver_id: driver.id, status: 'ONLINE', ...pickup })).status, 200);
   assert.equal((await request('POST', '/api/driver/location/update', driverToken, { driverId: driver.id, ...pickup, speed: 0, bearing: 0 })).status, 200);

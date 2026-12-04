@@ -2,7 +2,8 @@
 // cancellation. Branch logic is moved from server_production.js. Each matched route answers and returns true at once, so
 // the router stops here, including when a guard has refused the request. The /api/admin/ prefix is also gated upstream.
 
-function createAdminDispatchRoutes({ db, redisLockManager, dispatchService, websocketService, deliveryStateMachine, enforceSecurityChecks, parseJsonBody }) {
+function createAdminDispatchRoutes({ db, redisLockManager, dispatchService, websocketService, deliveryStateMachine, enforceSecurityChecks, parseJsonBody, tripCancellationService = null }) {
+  const cancellations = tripCancellationService || require('../services/tripCancellationService').createTripCancellationService({ db, deliveryStateMachine, redisLockManager, websocketService });
   return async function handleAdminDispatchRoute(req, res, { pathname }) {
     if (pathname === '/api/admin/dispatch/assign' && req.method === 'POST') {
       const secPassed = await enforceSecurityChecks(req, res, { requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN', 'DISPATCH_OPERATOR'] });
@@ -214,61 +215,16 @@ function createAdminDispatchRoutes({ db, redisLockManager, dispatchService, webs
           return res.end(JSON.stringify({ success: false, error: 'Operator cancellation reason is mandatory' }));
         }
 
-        const trip = db.getTripById(orderId);
-        if (!trip) {
-          res.writeHead(404, { 'Content-Type': 'application/json' });
-          return res.end(JSON.stringify({ success: false, error: `Trip ${orderId} not found` }));
-        }
-
-        if (trip.status === 'DELIVERED' || trip.status === 'CANCELLED' || trip.status === 'FAILED') {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          return res.end(JSON.stringify({ success: false, error: `Cannot cancel an already terminal trip in state ${trip.status}` }));
-        }
-
-        // Release the driver lock if assigned.
-        if (trip.driver && (trip.driver.id || trip.driver.userId)) {
-          await redisLockManager.releaseDriverLock(trip.driver.id || trip.driver.userId, orderId);
-        }
-
-        // Execute the state machine transition for ADMIN.
-        const smResult = await deliveryStateMachine.transition(orderId, 'CANCELLED', { type: 'ADMIN', id: req.user.id }, { reason });
-
-        const oldStatus = trip.status;
-        trip.status = 'CANCELLED';
-        trip.cancelledAt = new Date().toISOString();
-        trip.cancellationReason = reason.trim();
-        trip.cancelledBy = req.user.id;
-        trip.version = (trip.version || 1) + 1;
-
-        if (!trip.auditTrail) trip.auditTrail = [];
-        trip.auditTrail.push({
-          timestamp: new Date().toISOString(),
-          action: 'AUDIT_ADMIN_CANCEL_OVERRIDE',
-          operatorId: req.user.id,
-          operatorRole: req.user.role,
-          previousStatus: oldStatus,
-          newStatus: 'CANCELLED',
-          reason: reason.trim()
-        });
-
-        db.saveTrip(trip);
-
-        // Broadcast WebSocket notifications.
-        websocketService.broadcastToRoom('fleet:all', 'trip_cancelled', { orderId, reason: reason.trim(), cancelledBy: req.user.id });
-        websocketService.broadcastToRoom('admin:control_tower', 'operator_action', { action: 'CANCEL_OVERRIDE', orderId, operatorId: req.user.id });
-        if (trip.customerId) {
-          websocketService.broadcastToRoom(`customer:${trip.customerId}`, 'trip_cancelled', { orderId, reason: reason.trim() });
-        }
-        if (trip.driver && (trip.driver.id || trip.driver.userId)) {
-          websocketService.broadcastToRoom(`driver:${trip.driver.id || trip.driver.userId}`, 'trip_cancelled', { orderId, reason: reason.trim() });
-        }
-
-        res.writeHead(200, { 'Content-Type': 'application/json' });
+        // The state machine must accept the cancellation; the trip is never forced to CANCELLED.
+        const result = await cancellations.cancelByStaff(orderId, { operator: req.user, reason, source: 'AUDIT_ADMIN_CANCEL_OVERRIDE' });
+        res.writeHead(result.status, { 'Content-Type': 'application/json' });
+        if (!result.success) return res.end(JSON.stringify({ success: false, error: result.error }));
         return res.end(JSON.stringify({
           success: true,
-          message: `Trip ${orderId} operationally cancelled by operator`,
-          stateMachineResult: smResult,
-          trip
+          message: `Trip ${orderId} cancelled by VAAYU team`,
+          previousStatus: result.previousStatus,
+          paymentRefund: result.paymentRefund,
+          trip: result.trip
         }));
       });
       return true;

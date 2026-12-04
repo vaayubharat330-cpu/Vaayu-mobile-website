@@ -1171,7 +1171,9 @@ module.exports = {
     const db = readDb();
     if (!db.order_rejections) db.order_rejections = [];
     const newRejection = {
-      id: `REJ_${Date.now()}`,
+      id: `REJ_${crypto.randomUUID()}`,
+      kind: rejectionData.kind === 'CANCEL_REQUEST' ? 'CANCEL_REQUEST' : 'REJECTION',
+      tripStatusAtRequest: rejectionData.tripStatusAtRequest || null,
       orderId: rejectionData.orderId || rejectionData.order_id || null,
       driverId: rejectionData.driverId || rejectionData.driver_id || null,
       driverName: rejectionData.driverName || null,
@@ -1194,8 +1196,15 @@ module.exports = {
     const db = readDb();
     const rej = (db.order_rejections || []).find(r => r.id === rejectionId);
     if (rej && rej.status === 'PENDING_REVIEW') {
-      rej.status = action === 'APPROVE' ? 'APPROVED_NO_PENALTY' : 'REJECTED_PENALTY_PENDING_RECONCILIATION';
-      rej.reviewNotes = notes || (action === 'APPROVE' ? 'Video evidence verified. No penalty applied.' : 'Cancellation unverified. ₹100 penalty requires ledger reconciliation; no wallet debit was made.');
+      // Any penalty for an unproven rejection waits for the fare/penalty rules; nothing is charged here.
+      if (action === 'CLOSE') { rej.status = 'CLOSED'; rej.reviewNotes = notes || 'Closed.'; }
+      else if (rej.kind === 'CANCEL_REQUEST') {
+        rej.status = action === 'APPROVE' ? 'APPROVED_TRIP_CANCELLED' : 'DECLINED_CONTINUE_TRIP';
+        rej.reviewNotes = notes || (action === 'APPROVE' ? 'Approved. The trip was cancelled.' : 'Declined. Please continue the trip or call the VAAYU team.');
+      } else {
+        rej.status = action === 'APPROVE' ? 'APPROVED_NO_PENALTY' : 'REJECTED_PENALTY_PENDING_RECONCILIATION';
+        rej.reviewNotes = notes || (action === 'APPROVE' ? 'Video proof accepted. No penalty.' : 'Video proof not accepted. Penalty decision pending.');
+      }
       rej.reviewedAt = new Date().toISOString();
       writeDb(db);
     }

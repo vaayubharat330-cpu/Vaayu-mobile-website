@@ -6,7 +6,7 @@ const path = require('path');
 const BACKEND_ROOT = path.resolve(__dirname, '..', '..');
 const REJECTION_PROOFS = path.resolve(BACKEND_ROOT, 'private_uploads', 'rejection_proofs');
 
-function createAdminCancellationRoutes({ db, paymentProvider, enforceSecurityChecks, parseJsonBody, walletService = null }) {
+function createAdminCancellationRoutes({ db, paymentProvider, enforceSecurityChecks, parseJsonBody, walletService = null, tripCancellationService = null, websocketService = null }) {
   return async function handleAdminCancellationRoute(req, res, { pathname, parsedUrl }) {
     if (pathname === '/api/admin/rejections' && req.method === 'GET') {
       const rejections = db.getOrderRejections ? db.getOrderRejections() : [];
@@ -47,7 +47,7 @@ function createAdminCancellationRoutes({ db, paymentProvider, enforceSecurityChe
     if (pathname === '/api/admin/rejections/update' && req.method === 'POST') {
       let body = '';
       req.on('data', chunk => { body += chunk; });
-      req.on('end', () => {
+      req.on('end', async () => {
         let data = {};
         try { data = JSON.parse(body); } catch(e) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: 'Invalid JSON payload.' })); }
         const action = String(data.action || '').toUpperCase();
@@ -61,7 +61,28 @@ function createAdminCancellationRoutes({ db, paymentProvider, enforceSecurityChe
           res.writeHead(409, { 'Content-Type': 'application/json' });
           return res.end(JSON.stringify({ success: false, error: existing.status !== 'PENDING_REVIEW' ? 'Rejection has already been reviewed.' : 'Cannot approve a rejection without video proof.' }));
         }
+        // A cancel request on an accepted trip: approving cancels the trip (refunding a wallet payment); if the
+        // trip has already ended, the request is closed without changing anything.
+        let tripCancellation = null;
+        if (existing.kind === 'CANCEL_REQUEST' && action === 'APPROVE') {
+          if (!tripCancellationService) { res.writeHead(503, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: 'Trip cancellation is not available.' })); }
+          const trip = db.getTripById ? db.getTripById(existing.orderId) : null;
+          if (trip && ['DELIVERED', 'CANCELLED', 'FAILED'].includes(trip.status)) {
+            const closed = db.updateOrderRejection(data.rejectionId, 'CLOSE', `Trip had already ended (${trip.status}); nothing was changed.`);
+            res.writeHead(409, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ success: false, error: `Trip had already ended (${trip.status}). The request was closed.`, rejection: closed }));
+          }
+          tripCancellation = await tripCancellationService.cancelByStaff(existing.orderId, { operator: req.user || { id: 'admin' }, reason: `Driver cancel request approved: ${existing.reasonTitle || existing.reason}`, source: 'DRIVER_CANCEL_REQUEST_APPROVED' });
+          if (!tripCancellation.success) { res.writeHead(tripCancellation.status || 409, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: tripCancellation.error })); }
+        }
         const updated = db.updateOrderRejection ? db.updateOrderRejection(data.rejectionId, action, data.notes) : null;
+        if (updated && existing.kind === 'CANCEL_REQUEST' && websocketService) {
+          try { websocketService.broadcastToRoom(`driver:${existing.driverId}`, 'cancel_request_reviewed', { orderId: existing.orderId, approved: action === 'APPROVE', notes: updated.reviewNotes }); } catch (_) {}
+        }
+        if (updated && tripCancellation) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ success: true, rejection: updated, trip: tripCancellation.trip, paymentRefund: tripCancellation.paymentRefund }));
+        }
         res.writeHead(updated ? 200 : 409, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify(updated ? { success: true, rejection: updated } : { success: false, error: 'Could not review rejection.' }));
       });

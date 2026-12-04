@@ -104,17 +104,19 @@ const handleTripBookingRoute = createTripBookingRoutes({ db, fareQuoteProvider, 
 const handleDispatchRoute = createDispatchRoutes({ db, dispatchService, mapEngine, driverLocationService, enforceSecurityChecks, enforceDriverAccess, parseJsonBody, redisRateLimiter });
 const handleOrderRoute = createOrderRoutes({ db, deliveryStateMachine, redisLockManager, otpService, paymentProvider, idempotencyService, dispatchService, driverLocationService, DELIVERY_STATES, enforceSecurityChecks, parseJsonBody });
 const { createWalletService } = require('./services/walletService');
+const { createTripCancellationService } = require('./services/tripCancellationService');
+const tripCancellationService = createTripCancellationService({ db, deliveryStateMachine, redisLockManager, websocketService, driverLocationService });
 const walletService = createWalletService({ paymentService: require('./services/ledger/paymentIntegrationService').paymentIntegrationService, db });
 const handleCustomerRoute = createCustomerRoutes({ db, metricsService, driverLocationService, mapEngine, logger, deliveryStateMachine, enforceSecurityChecks, parseJsonBody, walletService });
 const handleAdminAuthRoute = createAdminAuthRoutes({ redisRateLimiter, parseJsonBody, configuredAdminUsers, ADMIN_PERMISSIONS, authService, otpChallenges, crypto });
 const handleAdminOpsRoute = createAdminOpsRoutes({ db, driverLocationService, redisLockManager, mapEngine, deliveryStateMachine, enforceSecurityChecks });
-const handleAdminDispatchRoute = createAdminDispatchRoutes({ db, redisLockManager, dispatchService, websocketService, deliveryStateMachine, enforceSecurityChecks, parseJsonBody });
+const handleAdminDispatchRoute = createAdminDispatchRoutes({ db, redisLockManager, dispatchService, websocketService, deliveryStateMachine, enforceSecurityChecks, parseJsonBody, tripCancellationService });
 const handleBreakdownRoute = createBreakdownRoutes({ db, redisLockManager, websocketService, enforceSecurityChecks, parseJsonBody });
 const handleTrackingRoute = createTrackingRoutes({ db });
 const handleKycFleetRoute = createKycFleetRoutes({ db, redisLockManager, driverLocationService, websocketService, enforceSecurityChecks, parseJsonBody });
 const handleAdminContentRoute = createAdminContentRoutes({ db, paymentProvider, notificationProvider, enforceSecurityChecks, parseJsonBody });
 const handleDriverPartnerRoute = createDriverPartnerRoutes({ walletService, db, dispatchService, driverLocationService, websocketService, redisLockManager, documentOcrProvider, deliveryStateMachine, DELIVERY_STATES, enforceSecurityChecks, enforceDriverAccess, parseJsonBody });
-const handleAdminCancellationRoute = createAdminCancellationRoutes({ db, paymentProvider, enforceSecurityChecks, parseJsonBody, walletService });
+const handleAdminCancellationRoute = createAdminCancellationRoutes({ db, paymentProvider, enforceSecurityChecks, parseJsonBody, walletService, tripCancellationService, websocketService });
 const handlePaymentRoute = createPaymentRoutes({ db, paymentProvider, enforceSecurityChecks, parseJsonBody, validateFields });
 const handleRadarRoute = createRadarRoutes({ db, enforceSecurityChecks });
 const handleProofRoute = createProofRoutes({ db, enforceDriverAccess, enforceSecurityChecks });
@@ -479,14 +481,25 @@ const server = http.createServer(async (req, res) => {
     req.on('end', async () => {
       let data = {};
       try { data = JSON.parse(body); } catch(e) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: 'Invalid JSON payload.' })); }
-      const allowedStatuses = ['DRIVER_ASSIGNED', 'IN_TRANSIT', 'DELIVERED', 'CANCELLED', 'FAILED'];
-      if (!data.tripId || !allowedStatuses.includes(String(data.status || '').toUpperCase())) {
+      // Staff may only end a trip: cancel it (through the cancellation service, which refunds a wallet payment and
+      // releases the driver) or mark a failed delivery at the drop point (through the delivery state machine).
+      // Moving a trip forward (assigned, in transit, delivered) is the driver's job, with OTPs; staff cannot skip it.
+      const status = String(data.status || '').toUpperCase();
+      const reason = String(data.reason || '').trim();
+      if (!data.tripId || !['CANCELLED', 'FAILED'].includes(status) || !reason || reason.length > 300) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify({ success: false, error: `tripId and a status from ${allowedStatuses.join(', ')} are required.` }));
+        return res.end(JSON.stringify({ success: false, error: 'tripId, a status of CANCELLED or FAILED, and a reason (up to 300 characters) are required.' }));
       }
-      const updated = db.updateTripStatus ? await db.updateTripStatus(data.tripId, String(data.status).toUpperCase()) : null;
-      res.writeHead(updated ? 200 : 404, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify(updated ? { success: true, trip: updated } : { success: false, error: 'Trip not found.' }));
+      if (status === 'CANCELLED') {
+        const result = await tripCancellationService.cancelByStaff(String(data.tripId), { operator: req.user, reason, source: 'ADMIN_CANCEL' });
+        res.writeHead(result.status, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify(result.success ? { success: true, trip: result.trip, paymentRefund: result.paymentRefund } : { success: false, error: result.error }));
+      }
+      const trip = db.getTripById ? db.getTripById(String(data.tripId)) : null;
+      if (!trip) { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: 'Trip not found.' })); }
+      const failed = await deliveryStateMachine.transition(String(data.tripId), 'FAILED', { type: 'ADMIN', id: req.user.id }, { reason, idempotencyKey: `staff-fail:${data.tripId}` });
+      res.writeHead(failed.success ? 200 : 409, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify(failed.success ? { success: true, trip: failed.trip || db.getTripById(String(data.tripId)) } : { success: false, error: failed.error?.message || `A trip in ${trip.status} cannot be marked failed.` }));
     });
     return;
   }

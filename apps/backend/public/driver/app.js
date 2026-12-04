@@ -1755,6 +1755,11 @@ function initSocketConnection() {
         if (envelope.event === 'dispatch_offer' || envelope.event === 'dispatch:offer_created') {
           console.log('📥 Received incoming trip offer:', envelope.data);
           handleIncomingTripRequest(envelope.data.trip || envelope.data);
+        } else if (envelope.event === 'trip_cancelled') {
+          handleTripCancelledByTeam(envelope.data || {});
+        } else if (envelope.event === 'cancel_request_reviewed') {
+          const d = envelope.data || {};
+          if (!d.approved) showToast('Cancel request declined', d.notes || 'Please continue the trip or call the VAAYU team.', '⚠️');
         } else if (envelope.event === 'emergency_assignment') {
           console.log('🚨 Received emergency assignment:', envelope.data);
           showToast('Emergency Assignment 🚨', envelope.data.message || 'Emergency assignment received!', '🚨');
@@ -1766,6 +1771,22 @@ function initSocketConnection() {
     console.warn('Socket initialization exception:', err);
     updateGatewayStatus(Boolean(vaayuDriverToken), vaayuDriverToken ? 'REST polling active' : 'Sign in to receive offers');
   }
+}
+
+// The VAAYU team cancelled the trip this driver is on (for example after approving a cancel request).
+function handleTripCancelledByTeam(data) {
+  if (!currentTrip || String(currentTrip.tripId) !== String(data.orderId)) return;
+  currentTrip = null;
+  currentTripStatus = null;
+  state.status = 'ONLINE';
+  if (typeof clearOrderRoute === 'function') clearOrderRoute();
+  if (typeof activeWaypointMarkers !== 'undefined') {
+    activeWaypointMarkers.forEach(m => { try { liveMap.removeLayer(m); } catch (e) {} });
+    activeWaypointMarkers = [];
+  }
+  renderActiveTripUI();
+  syncUI();
+  showToast('Trip cancelled', `Order ${data.orderId} was cancelled by the VAAYU team. ${data.reason || ''}`.trim(), '🚫');
 }
 
 function updateGatewayStatus(connected, text) {
@@ -2920,7 +2941,7 @@ function submitCustomerFeedback() {
     closeCustomerFeedbackModal();
     showToast(
       'All Feedback Submitted! ★',
-      'Both customers reviewed separately. Total +₹621.65 added to your Pocket wallet.',
+      'Thanks. Your ratings were saved.',
       '⭐'
     );
   }
@@ -4891,7 +4912,7 @@ function syncPartnerCareMenuUI() {
               </div>
               <span class="text-[9px] text-rose-400 font-mono font-bold">Select Specific Issue</span>
             </div>
-            <p class="text-[10px] text-slate-400">Choose your issue below to record mandatory video proof &amp; cancel without penalty:</p>
+            <p class="text-[10px] text-slate-400">Choose your issue below and record a short video. The VAAYU team reviews it before the order is cancelled:</p>
             <div class="space-y-1.5">
               <!-- 1. Vehicle Breakdown -->
               <button data-on="click" data-action="handleCancelIssueSelect" data-args='["vehicle_breakdown"]' type="button" class="w-full p-2.5 rounded-xl bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-rose-500/60 text-left flex items-center justify-between transition active:scale-98 cursor-pointer">
@@ -5053,7 +5074,7 @@ function handlePartnerMenuSelect(option) {
         1. 🚗💥 <strong>1. Vehicle Breakdown</strong> (Tyre puncture, engine failure, accident)<br>
         2. 📞⏳ <strong>2. Customer Not Answering Call</strong> (Unreachable after 3 calls &amp; 5m wait)<br>
         3. 📦⚠️ <strong>3. Parcel Issue</strong> (Damaged box, leakage, load mismatch)<br><br>
-        <em>Note: You will be asked to record a short video proof of the issue to verify and cancel without penalty.</em>
+        <em>You will record a short video of the issue. If you have already accepted the order, the VAAYU team reviews it and the order stays with you until they reply.</em>
       `, false);
     }, 200);
   } else if (option === 'main_menu') {
@@ -5098,7 +5119,7 @@ function handleCancelIssueSelect(issueKey) {
   setTimeout(() => {
     appendChatBubble(`
       <strong>📹 Mandatory Video Proof Required for ${issueLabel}:</strong><br>
-      Please record a 3 to 15-second video proof showing the <strong>${proofPrompt}</strong> to cancel safely without penalty.<br>
+      Please record a 3 to 15-second video proof showing the <strong>${proofPrompt}</strong> so the VAAYU team can review it.<br>
       Opening video recorder now...
     `, false);
 
@@ -5573,13 +5594,14 @@ async function submitOrderRejection() {
     duration: rejectionVideoDuration
   };
 
+  let data = null;
   try {
     const res = await fetch('/api/trip/emergency-reject', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
-    const data = await res.json();
+    data = await res.json();
     if (!res.ok || !data.success) throw new Error(data.error?.message || data.error || `Could not submit rejection (HTTP ${res.status}).`);
   } catch (err) {
     console.warn('[!] Emergency rejection submission failed:', err);
@@ -5593,7 +5615,31 @@ async function submitOrderRejection() {
     return;
   }
 
-  // Reset active order state in client
+  let reasonTitle = '1. Vehicle Breakdown';
+  if (currentRejectionReason === 'customer_issue') reasonTitle = '2. Customer Not Answering Call';
+  else if (currentRejectionReason === 'package_issue') reasonTitle = '3. Parcel Issue';
+
+  // After accepting, this is only a request: the trip stays with the driver until the VAAYU team replies.
+  if (data && data.kind === 'CANCEL_REQUEST') {
+    closeOrderRejectionModal();
+    if (submitBtn) submitBtn.removeAttribute('disabled');
+    if (btnText) btnText.innerText = 'SUBMIT VIDEO PROOF';
+    if (btnIcon) btnIcon.innerText = '🎥';
+    if (typeof appendChatBubble === 'function') {
+      appendChatBubble(`
+        ⏳ <strong>Cancel request sent to the VAAYU team.</strong><br>
+        • <strong>Order:</strong> #${orderId}<br>
+        • <strong>Reason:</strong> ${reasonTitle}<br>
+        • The trip is still yours until they reply. ${currentTripStatus === 'PICKUP_CONFIRMED' || currentTripStatus === 'IN_TRANSIT' || currentTripStatus === 'DRIVER_AT_DROPOFF' ? 'Keep the parcel safe.' : 'Stay where you are if you can.'}<br>
+      `, false);
+    }
+    partnerCareState = 'main';
+    if (typeof syncPartnerCareMenuUI === 'function') syncPartnerCareMenuUI();
+    showToast('Cancel request sent', 'The VAAYU team will review your video. The trip stays with you until they reply.', '⏳');
+    return;
+  }
+
+  // Before accepting: the trip has gone back to dispatch.
   currentTrip = null;
   currentTripStatus = null;
   state.status = 'ONLINE';
@@ -5613,10 +5659,6 @@ async function submitOrderRejection() {
 
   // Close modal
   closeOrderRejectionModal();
-
-  let reasonTitle = '1. Vehicle Breakdown';
-  if (currentRejectionReason === 'customer_issue') reasonTitle = '2. Customer Not Answering Call';
-  else if (currentRejectionReason === 'package_issue') reasonTitle = '3. Parcel Issue';
 
   if (typeof appendChatBubble === 'function') {
     appendChatBubble(`
@@ -5843,7 +5885,7 @@ function handleSupportTopic(topic) {
     if (topic === 'customer_unreachable') {
       sendSupportChatMessage('Customer Not Answering (Wait timer & return flow)');
     } else if (topic === 'store_delay') {
-      sendSupportChatMessage('Store Delay > 15 mins (Auto wait compensation)');
+      sendSupportChatMessage('Store Delay > 15 mins');
     } else if (topic === 'payout_query') {
       sendSupportChatMessage('Payout / Bank Delay (Check UTR & status)');
     } else if (topic === 'vehicle_breakdown') {
@@ -5955,14 +5997,14 @@ function sendSupportChatMessage(customText) {
     
     if (lower.includes('reject') || lower.includes('breakdown') || lower.includes('cancel') || lower.includes('emergency')) {
       if (hasActive) {
-        reply = `<strong>📋 Active Order Cancellation:</strong><br>To cancel safely without penalty, tap <strong>"2. Cancel Order"</strong> in the menu above and select your specific issue (Vehicle Breakdown, Customer Not Answering, or Parcel Issue) to record video proof.`;
+        reply = `<strong>📋 Active Order Cancellation:</strong><br>To ask to cancel, tap <strong>"2. Cancel Order"</strong> in the menu above and select your specific issue (Vehicle Breakdown, Customer Not Answering, or Parcel Issue) to record video proof.`;
       } else {
         reply = `<strong>🚗 Vehicle Breakdown:</strong><br>You have no active delivery right now. Tap <strong>Request a call back</strong> and the VAAYU team will call you.`;
       }
     } else if (lower.includes('customer') || lower.includes('call') || lower.includes('reach') || lower.includes('pick') || lower.includes('answering')) {
-      reply = `<strong>📞 Customer Unreachable:</strong><br>1. Attempt calling the customer 3 times from your order screen.<br>2. Wait 5 minutes at the pickup or drop location.<br>3. Select <strong>'2. Cancel Order' &gt; '2. Customer Not Answering Call'</strong> to submit quick proof and cancel without penalty.`;
+      reply = `<strong>📞 Customer Unreachable:</strong><br>1. Attempt calling the customer 3 times from your order screen.<br>2. Wait 5 minutes at the pickup or drop location.<br>3. Select <strong>'2. Cancel Order' &gt; '2. Customer Not Answering Call'</strong> to send a short video. The VAAYU team reviews it.`;
     } else if (lower.includes('store') || lower.includes('delay') || lower.includes('wait') || lower.includes('dark store')) {
-      reply = `<strong>⏱️ Store Delay &gt; 15 mins:</strong><br>• Dark store delays exceeding 15 minutes are tracked automatically via live GPS geofencing.<br>• Waiting compensation of <strong>₹3.50/minute</strong> starts automatically.<br>• The extra compensation will be credited directly to your Pocket wallet at order pickup.`;
+      reply = `<strong>⏱️ Store Delay &gt; 15 mins:</strong><br>• Waiting time is not paid extra yet.<br>• If a store keeps you waiting, tap <strong>Request a call back</strong> and the VAAYU team will follow up.`;
     } else if (lower.includes('payout') || lower.includes('bank') || lower.includes('wallet') || lower.includes('money') || lower.includes('utr')) {
       reply = `<strong>💳 Payouts:</strong><br>• Tap <strong>Request payout</strong> in Pocket. The amount is held from your earnings and our team reviews it.<br>• You can follow each request's status in Pocket.<br>• Need help with a payout? Tap <strong>Request a call back</strong>.`;
     }
@@ -6671,7 +6713,7 @@ function initApplication() {
   if (btnViewCalendarPocket) {
     btnViewCalendarPocket.addEventListener('click', () => {
       audioSynth.playClick();
-      alert(`🔥 Attendance & Milestone Streak\n\nDays Active in September: ${state.workingDaysMonth} / 30 Days\nDiamond Partner Tier: Maintained\nWeekly Attendance Incentive: ₹200.00 Awarded\n\nDeliver on 3 more days this week to qualify for the ₹500 Mega Festival Bonus!`);
+      alert(`🔥 Days active this month: ${state.workingDaysMonth}\n\nAttendance incentives and bonuses are not set up yet.`);
     });
   }
 
