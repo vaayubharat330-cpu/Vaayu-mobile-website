@@ -70,12 +70,24 @@ class DriverPartnerController {
     await _syncLocationSharing();
   }
 
-  /// On duty (online or on a trip): share location. Offline: stop.
+  Timer? _offerPoll;
+  /// How often the offer list is re-checked while online. Offers are also pushed over the WebSocket;
+  /// this catches any push that was missed (app in the background, connection dropped).
+  Duration offerPollInterval = const Duration(seconds: 5);
+
+  /// On duty (online or on a trip): share location and keep checking for offers. Offline: stop both.
   Future<void> _syncLocationSharing() async {
-    final sender = locationSender;
     final profile = _profileState.data;
-    if (sender == null || profile == null || profile.id.isEmpty) return;
+    if (profile == null || profile.id.isEmpty) return;
     final onDuty = profile.status == 'ONLINE' || profile.status == 'ON_TRIP' || profile.status == 'BUSY';
+    if (onDuty) {
+      _offerPoll ??= Timer.periodic(offerPollInterval, (_) => loadOffers(quiet: true));
+    } else {
+      _offerPoll?.cancel();
+      _offerPoll = null;
+    }
+    final sender = locationSender;
+    if (sender == null) return;
     if (onDuty) {
       await sender.start(profile.id, currentTripId: () => _activeDeliveryState.data?.tripId);
     } else if (sender.isRunning) {
@@ -83,17 +95,25 @@ class DriverPartnerController {
     }
   }
 
-  Future<void> loadOffers({String? driverId}) async {
-    _offersState = ViewState.loading(_offersState.data); _offersStreamController.add(_offersState);
-    try { _offersState = ViewState.success(await _driverService.getOffers(driverId: driverId)); }
+  Future<void> loadOffers({String? driverId, bool quiet = false}) async {
+    if (!quiet) { _offersState = ViewState.loading(_offersState.data); _offersStreamController.add(_offersState); }
+    try { _offersState = ViewState.success((await _driverService.getOffers(driverId: driverId)).where((o) => !_declined.contains(o.orderId)).toList()); }
     catch (e) { _offersState = ViewState.failure(e.toString(), _offersState.data); }
     _offersStreamController.add(_offersState);
   }
 
-  void declineOffer(String orderId) {
-    if (_offersState.data == null) return;
-    _offersState = ViewState.success(_offersState.data!.where((o) => o.orderId != orderId).toList());
-    _offersStreamController.add(_offersState);
+  final Set<String> _declined = {};
+
+  /// Hides the offer at once and tells the server, which passes the order to the next driver.
+  Future<void> declineOffer(String orderId) async {
+    _declined.add(orderId);
+    if (_offersState.data != null) {
+      _offersState = ViewState.success(_offersState.data!.where((o) => o.orderId != orderId).toList());
+      _offersStreamController.add(_offersState);
+    }
+    final driverId = _profileState.data?.profileId ?? _profileState.data?.id;
+    if (driverId == null || driverId.isEmpty) return;
+    try { await _driverService.declineOffer(orderId, driverId: driverId); } catch (_) {}
   }
 
   Future<bool> acceptOffer(String orderId) async {
@@ -142,5 +162,5 @@ class DriverPartnerController {
 
   void clearActiveDelivery() { _currentActiveOrderId = null; _activeDeliveryState = ViewState.initial(); _activeDeliveryStreamController.add(_activeDeliveryState); }
 
-  void dispose() { _projectionSubscription?.cancel(); _profileStreamController.close(); _offersStreamController.close(); _activeDeliveryStreamController.close(); }
+  void dispose() { _offerPoll?.cancel(); _projectionSubscription?.cancel(); _profileStreamController.close(); _offersStreamController.close(); _activeDeliveryStreamController.close(); }
 }

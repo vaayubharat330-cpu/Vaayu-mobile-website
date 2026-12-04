@@ -92,6 +92,12 @@ class DriverPartnerService {
     }
   }
 
+  /// Tells the server the driver declined, so the order goes to the next driver straight away.
+  Future<bool> declineOffer(String orderId, {required String driverId, String reason = 'Driver declined the offer'}) async {
+    final response = await _apiClient.post('/api/dispatch/decline', body: {'orderId': orderId, 'driverId': driverId, 'reason': reason});
+    return response.isSuccess;
+  }
+
   Future<Map<String, dynamic>> acceptOffer(String orderId, {String? idempotencyKey}) => submitTransition(orderId: orderId, action: 'accept', idempotencyKey: idempotencyKey);
   Future<Map<String, dynamic>> startArriving(String orderId, {String? idempotencyKey}) => submitTransition(orderId: orderId, action: 'start-arriving', idempotencyKey: idempotencyKey);
   Future<Map<String, dynamic>> arrivedPickup(String orderId, {Map<String, dynamic>? metadata, String? idempotencyKey}) => submitTransition(orderId: orderId, action: 'arrived-pickup', metadata: metadata, idempotencyKey: idempotencyKey);

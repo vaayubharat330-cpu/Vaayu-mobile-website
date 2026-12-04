@@ -18,8 +18,20 @@ const { isHeldForSchedule } = require('./customerScheduleService');
  * This prevents delayed accept/decline/timeout messages from an old offer from
  * cancelling or replacing a newer offer after a rapid re-dispatch.
  */
-/** How long an unmatched order keeps being retried before it is left for the customer or an operator. */
-const WAITING_RETRY_WINDOW_MS = 30 * 60 * 1000;
+/** How long an unmatched order keeps being retried. After this it is cancelled as "no driver available". */
+const WAITING_RETRY_WINDOW_MS = Math.max(1, Number(process.env.DISPATCH_NO_DRIVER_TIMEOUT_MIN) || 10) * 60 * 1000;
+
+/** Orders that searched for a driver for the whole window without one accepting. */
+function ordersWithNoDriverFound(trips, now = Date.now(), activeOffers = new Map()) {
+  return (trips || []).filter((t) => {
+    if (!t || t.status !== DELIVERY_STATES.SEARCHING_DRIVER) return false;
+    if (isHeldForSchedule(t)) return false;
+    if (activeOffers && activeOffers.has(t.id)) return false;
+    // A scheduled booking starts searching at its dispatch time, not when it was made.
+    const started = new Date(t.dispatchAt || t.createdAt || 0).getTime();
+    return Number.isFinite(started) && started > 0 && now - started > WAITING_RETRY_WINDOW_MS;
+  });
+}
 
 /** Orders searching for a driver, booked recently, not held for a later slot and without a live offer. */
 function ordersWaitingForDriver(trips, now = Date.now(), activeOffers = new Map()) {
@@ -27,8 +39,8 @@ function ordersWaitingForDriver(trips, now = Date.now(), activeOffers = new Map(
     if (!t || t.status !== DELIVERY_STATES.SEARCHING_DRIVER) return false;
     if (isHeldForSchedule(t)) return false;
     if (activeOffers && activeOffers.has(t.id)) return false;
-    const created = new Date(t.createdAt || 0).getTime();
-    return Number.isFinite(created) && created > 0 && now - created <= WAITING_RETRY_WINDOW_MS;
+    const started = new Date(t.dispatchAt || t.createdAt || 0).getTime();
+    return Number.isFinite(started) && started > 0 && now - started <= WAITING_RETRY_WINDOW_MS;
   });
 }
 
@@ -405,4 +417,4 @@ class DispatchService {
 
 const dispatchService = new DispatchService();
 
-module.exports = { DispatchService, dispatchService, ordersWaitingForDriver, WAITING_RETRY_WINDOW_MS };
+module.exports = { DispatchService, dispatchService, ordersWaitingForDriver, ordersWithNoDriverFound, WAITING_RETRY_WINDOW_MS };

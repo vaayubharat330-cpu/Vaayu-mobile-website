@@ -42,7 +42,7 @@ const { mapEngine } = require('./map-engine');
 const { driverLocationService } = require('./services/driverLocationService');
 const { websocketService } = require('./services/websocketService');
 const { deliveryStateMachine, DELIVERY_STATES } = require('./services/deliveryStateMachine');
-const { dispatchService } = require('./services/dispatchService');
+const { dispatchService, ordersWithNoDriverFound } = require('./services/dispatchService');
 const { authService } = require('./services/authService');
 const { redisRateLimiter } = require('./services/redisRateLimiter');
 const { dueScheduledTrips } = require('./services/customerScheduleService');
@@ -892,6 +892,17 @@ async function processDueMerchantSchedules() {
   }
 }
 
+// An order nobody accepted within the dispatch window is cancelled with a clear reason, and a wallet payment returned,
+// instead of leaving the customer on "Finding driver" indefinitely.
+const NO_DRIVER_REASON = 'No driver was available nearby. Your booking was cancelled and any payment returned. Please try booking again.';
+async function cancelOrdersWithNoDriver() {
+  const expired = ordersWithNoDriverFound(db.getTrips ? db.getTrips() : [], Date.now(), dispatchService.activeOffers);
+  for (const trip of expired) {
+    const result = await tripCancellationService.cancelByStaff(trip.id, { operator: { id: 'SYSTEM', role: 'SYSTEM' }, reason: NO_DRIVER_REASON, source: 'NO_DRIVER_FOUND' });
+    logger.info('dispatch_no_driver_cancelled', `Order ${trip.id} cancelled: no driver accepted in time`, { orderId: trip.id, cancelled: Boolean(result && result.success) });
+  }
+}
+
 // Customer bookings for a later slot are held in CREATED; send each one to drivers once its dispatch time arrives.
 let customerScheduleRunInProgress = false;
 async function processDueCustomerSchedules() {
@@ -1019,6 +1030,7 @@ Promise.all([db.initPersistence(), redisReady]).then(() => server.listen(PORT, H
     const retryTimer = setInterval(async () => {
       if (retryRunning) return;
       retryRunning = true;
+      try { await cancelOrdersWithNoDriver(); } catch (error) { logger.error('dispatch_no_driver_cancel_failed', error.message || 'No-driver cancellation failed.'); }
       try { await dispatchService.retryWaitingOrders(); } catch (error) { logger.error('dispatch_retry_poll_failed', error.message || 'Dispatch retry failed.'); }
       finally { retryRunning = false; }
     }, 10_000);
