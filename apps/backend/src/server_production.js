@@ -90,6 +90,7 @@ const { createMerchantRoutes } = require('./http/merchantRoutes');
 const { createMerchantBatchRoutes } = require('./http/merchantBatchRoutes');
 const { createFleetVendorRoutes } = require('./http/fleetVendorRoutes');
 const { createSafetyRoutes } = require('./http/safetyRoutes');
+const { createShareRoutes } = require('./http/shareRoutes');
 const { createSupportRoutes } = require('./http/supportRoutes');
 redisRateLimiter.setUserResolver(req => { const token = authService.extractToken(req); return token ? authService.verifyToken(token) : null; });
 const handleOpsRoute = createOpsRoutes({ db, redisRateLimiter, websocketService, routeRegistryService, PortalContextService, circuitBreakerService, metricsService });
@@ -120,6 +121,7 @@ const handleProofRoute = createProofRoutes({ db, enforceDriverAccess, enforceSec
 const handleMerchantRoute = createMerchantRoutes({ db, createTextPdf, parseJsonBody, validateFields });
 const handleMerchantBatchRoute = createMerchantBatchRoutes({ db, authService, fareQuoteProvider, dispatchService, slaService, parseJsonBody, validateFields });
 const handleFleetVendorRoute = createFleetVendorRoutes({ db, parseJsonBody, validateFields });
+const handleShareRoute = createShareRoutes();
 const handleSafetyRoute = createSafetyRoutes({ db, enforceSecurityChecks, enforceDriverAccess, parseJsonBody, validateFields, isLatitude, isLongitude, websocketService });
 const handleSupportRoute = createSupportRoutes({ db, enforceSecurityChecks, parseJsonBody, validateFields, websocketService });
 
@@ -447,6 +449,8 @@ const server = http.createServer(async (req, res) => {
   if (await handleMerchantBatchRoute(req, res, { pathname, parsedUrl })) return;
 
   if (await handleFleetVendorRoute(req, res, { pathname })) return;
+
+  if (await handleShareRoute(req, res, { pathname, parsedUrl })) return;
 
   if (await handleSafetyRoute(req, res, { pathname })) return;
 

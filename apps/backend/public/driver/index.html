@@ -3536,35 +3536,17 @@
             <button id="btnCloseShareModal" class="text-slate-400 hover:text-white text-lg font-bold p-1">&times;</button>
           </div>
 
-          <p class="text-xs text-slate-300">Anyone can open and test this application on any smartphone or browser:</p>
+          <p class="text-xs text-slate-300">Open the VAAYU driver app on a phone: scan the QR code or copy a link.</p>
 
-          <!-- QR Code Preview -->
+          <!-- QR code, made by this server for the link selected below -->
           <div class="bg-white p-3 rounded-2xl w-44 h-44 mx-auto flex items-center justify-center shadow-lg">
-            <img id="shareQrImg" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://car-watch-passing-eval.trycloudflare.com" alt="QR Code" class="w-full h-full object-contain" />
+            <img id="shareQrImg" alt="QR code for the selected link" class="w-full h-full object-contain hidden" />
+            <span id="shareQrEmpty" class="text-[11px] text-slate-500 text-center">Loading…</span>
           </div>
-          <p class="text-[10px] text-center text-slate-400">Scan QR with your mobile camera to launch on phone</p>
+          <p id="shareQrCaption" class="text-[10px] text-center text-slate-400">Scan with your phone camera</p>
 
-          <div class="space-y-2.5 text-xs">
-            <div>
-              <span class="text-[10px] text-slate-400 uppercase font-semibold">Worldwide Public Link (Cloudflare Edge HTTPS)</span>
-              <div class="flex items-center gap-1.5 mt-1">
-                <input type="text" readonly id="inputPublicShareUrl" value="https://car-watch-passing-eval.trycloudflare.com" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 font-mono text-[11px] text-emerald-400 truncate focus:outline-none" />
-                <button id="btnCopyPublicUrl" class="px-3 py-2 bg-vaayu-600 hover:bg-vaayu-500 text-white font-bold text-xs rounded-xl shadow active:scale-95 transition">
-                  Copy
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <span class="text-[10px] text-slate-400 uppercase font-semibold">Same Wi-Fi Network Link</span>
-              <div class="flex items-center gap-1.5 mt-1">
-                <input type="text" readonly id="inputLocalShareUrl" value="http://10.220.97.138:8080" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 font-mono text-[11px] text-sky-400 truncate focus:outline-none" />
-                <button id="btnCopyLocalUrl" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-xl border border-slate-700 active:scale-95 transition">
-                  Copy
-                </button>
-              </div>
-            </div>
-          </div>
+          <div id="shareLinkList" class="space-y-2.5 text-xs"></div>
+          <p class="text-[10px] text-slate-500">A Wi-Fi link only works on a phone connected to the same network as this computer.</p>
         </div>
       </div>
 

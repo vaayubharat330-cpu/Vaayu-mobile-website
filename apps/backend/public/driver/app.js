@@ -6936,12 +6936,70 @@ function initApplication() {
   const btnShareApp = document.getElementById('btnShareApp');
   const btnMobileShare = document.getElementById('btnMobileShare');
   const btnCloseShareModal = document.getElementById('btnCloseShareModal');
-  const btnCopyPublicUrl = document.getElementById('btnCopyPublicUrl');
-  const btnCopyLocalUrl = document.getElementById('btnCopyLocalUrl');
+
+  // Links come from the server: this address, a configured public address, and the Wi-Fi address while testing.
+  function showShareQr(url) {
+    const img = document.getElementById('shareQrImg');
+    const empty = document.getElementById('shareQrEmpty');
+    const caption = document.getElementById('shareQrCaption');
+    if (!img || !empty) return;
+    img.onload = () => { img.classList.remove('hidden'); empty.classList.add('hidden'); };
+    img.onerror = () => { img.classList.add('hidden'); empty.classList.remove('hidden'); empty.textContent = 'QR code unavailable. Copy the link instead.'; };
+    img.src = `/api/public/share-qr?url=${encodeURIComponent(url)}`;
+    if (caption) caption.textContent = `Scan to open ${url}`;
+  }
+
+  async function loadShareLinks() {
+    const list = document.getElementById('shareLinkList');
+    const empty = document.getElementById('shareQrEmpty');
+    if (!list) return;
+    list.textContent = '';
+    try {
+      const response = await fetch('/api/public/share-info');
+      const data = await response.json();
+      const links = (data && data.success && Array.isArray(data.links)) ? data.links : [];
+      if (!links.length) throw new Error('No share links available.');
+      links.forEach((link, index) => {
+        const row = document.createElement('div');
+        row.setAttribute('data-share-kind', link.kind);
+        const label = document.createElement('span');
+        label.className = 'text-[10px] text-slate-400 uppercase font-semibold';
+        label.textContent = link.label;
+        const line = document.createElement('div');
+        line.className = 'flex items-center gap-1.5 mt-1';
+        const input = document.createElement('input');
+        input.type = 'text'; input.readOnly = true; input.value = link.url;
+        input.className = 'flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 font-mono text-[11px] text-emerald-400 truncate focus:outline-none';
+        const qrBtn = document.createElement('button');
+        qrBtn.type = 'button'; qrBtn.textContent = 'QR';
+        qrBtn.className = 'px-2.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-xl border border-slate-700';
+        qrBtn.addEventListener('click', () => showShareQr(link.url));
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button'; copyBtn.textContent = 'Copy';
+        copyBtn.className = 'px-3 py-2 bg-vaayu-600 hover:bg-vaayu-500 text-white font-bold text-xs rounded-xl shadow active:scale-95 transition';
+        copyBtn.addEventListener('click', () => {
+          const done = () => { try { audioSynth.playSuccess(); } catch (_) {} copyBtn.textContent = 'Copied ✓'; setTimeout(() => { copyBtn.textContent = 'Copy'; }, 2000); };
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link.url).then(done).catch(() => { input.select(); });
+          else input.select();
+        });
+        line.append(input, qrBtn, copyBtn);
+        row.append(label, line);
+        list.append(row);
+        if (index === 0) showShareQr(link.url);
+      });
+    } catch (error) {
+      if (empty) empty.textContent = 'Could not load share links.';
+      const msg = document.createElement('p');
+      msg.className = 'text-rose-300';
+      msg.textContent = error.message || 'Could not load share links.';
+      list.append(msg);
+    }
+  }
 
   function openShareModal() {
     audioSynth.playClick();
     if (shareModal) shareModal.classList.remove('hidden');
+    loadShareLinks();
   }
 
   function closeShareModal() {
@@ -6951,36 +7009,6 @@ function initApplication() {
   if (btnShareApp) btnShareApp.addEventListener('click', openShareModal);
   if (btnMobileShare) btnMobileShare.addEventListener('click', openShareModal);
   if (btnCloseShareModal) btnCloseShareModal.addEventListener('click', closeShareModal);
-
-  if (btnCopyPublicUrl) {
-    btnCopyPublicUrl.addEventListener('click', () => {
-      const url = document.getElementById('inputPublicShareUrl').value;
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(url).then(() => {
-          audioSynth.playSuccess();
-          btnCopyPublicUrl.innerText = 'Copied! ✓';
-          setTimeout(() => btnCopyPublicUrl.innerText = 'Copy', 2000);
-        });
-      } else {
-        prompt('Copy public link:', url);
-      }
-    });
-  }
-
-  if (btnCopyLocalUrl) {
-    btnCopyLocalUrl.addEventListener('click', () => {
-      const url = document.getElementById('inputLocalShareUrl').value;
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(url).then(() => {
-          audioSynth.playSuccess();
-          btnCopyLocalUrl.innerText = 'Copied! ✓';
-          setTimeout(() => btnCopyLocalUrl.innerText = 'Copy', 2000);
-        });
-      } else {
-        prompt('Copy Wi-Fi link:', url);
-      }
-    });
-  }
 
   // Audio Toggle
   const btnAudioToggle = document.getElementById('btnAudioToggle');
