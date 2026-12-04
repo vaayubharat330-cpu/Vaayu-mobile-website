@@ -56,6 +56,10 @@ Every money call takes an idempotency key; a replay returns the first result. Th
 | Realtime | A parcel's receiver could not follow the trip live | Receiver (verified phone in token) may join `trip:<id>`; strangers still refused |
 | Ops | `/health/live` failed when the database was down (restart loops) | Liveness checks only the process; `/health/ready` checks PostgreSQL and Redis |
 | Ops | Canary split sent requests with no user/IP to a random version | Sticky: no stable key → baseline |
+| Customer web | Wallet top-up sent no idempotency key (always refused) and history was hard-coded fake entries | Real top-up with key, any amount, ledger history, "test money" label |
+| Customer web | Order card showed one code; sender saw the receiver's code | Pickup code for the sender; delivery code only for the receiver, who sees it under "Parcels for me" |
+| Customer web | Trip screen crashed (blank page) before a driver was assigned; fake rating shown | "Finding a driver…"; real rating or "New partner" |
+| Customer web | Double-click on Book could book twice | One idempotency key per booking |
 | Tests | Trace test picked the wallet top-up entry instead of a trip entry; canary test never started the record store | Fixed test setup |
 
 ## How to test (disposable stack)
