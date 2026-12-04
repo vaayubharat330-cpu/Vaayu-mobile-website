@@ -41,11 +41,16 @@ function evaluateProductionReadiness(env = process.env) {
   const jwtReady = hasValue(env, 'JWT_SECRET') && env.JWT_SECRET.length >= 32;
   const adminReady = hasValue(env, 'VAAYU_ADMIN_USERS_JSON');
   const providers = Object.entries(PROVIDER_ENV).map(([name, keys]) => evaluateProvider(env, name, keys));
+  // Sign-in needs a way to deliver OTPs: MSG91, the signed webhook, or the operator console switched on on purpose.
+  const otpChannel = hasValue(env, 'MSG91_AUTH_KEY') && hasValue(env, 'MSG91_OTP_TEMPLATE_ID')
+    ? 'MSG91'
+    : hasValue(env, 'OTP_DELIVERY_WEBHOOK_URL') ? 'WEBHOOK' : String(env.VAAYU_OTP_CONSOLE) === 'true' ? 'CONSOLE' : null;
 
   const checks = [
     { name: 'durableDatabase', ready: durableDatabase, requiredInProduction: true },
     { name: 'jwtSecret', ready: jwtReady, requiredInProduction: true },
     { name: 'adminConfiguration', ready: adminReady, requiredInProduction: true },
+    { name: 'otpDelivery', ready: Boolean(otpChannel), channel: otpChannel, requiredInProduction: true },
     ...providers.map((provider) => ({
       name: `${provider.name}Provider`,
       ready: provider.ready,

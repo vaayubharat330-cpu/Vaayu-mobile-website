@@ -206,7 +206,9 @@ test('VAAYU FINAL Production Release Gate Verification (F1–F8)', async (t) => 
       MAPS_PROVIDER_ENABLED: 'false',
       RAZORPAY_ENABLED: 'false',
       SMS_PROVIDER_ENABLED: 'false',
-      EMAIL_PROVIDER_ENABLED: 'false'
+      EMAIL_PROVIDER_ENABLED: 'false',
+      // Sign-in still needs a code channel; deployment validation uses the operator console on purpose.
+      VAAYU_OTP_CONSOLE: 'true'
     };
     const readiness = evaluateProductionReadiness(deferredProviderEnv);
     assert.equal(readiness.ready, true, 'Engineering release can be validated with explicitly deferred providers');

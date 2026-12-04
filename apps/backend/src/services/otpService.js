@@ -111,6 +111,24 @@ class OtpService {
       createdAt: now.toISOString(),
       expiresAt: expiresAt.toISOString()
     };
+    // With MSG91 set up, the receiver gets the PIN by SMS; the entry records how that went (never the auth key).
+    const msg91 = require('./msg91Client');
+    if (msg91.deliveryPinConfigured() && cleanPhone.length === 10) {
+      smsEntry.deliveryStatus = 'QUEUED';
+      msg91.sendDeliveryPin(cleanPhone, codeStr, tripId)
+        .then(result => { smsEntry.deliveryStatus = 'SENT'; smsEntry.providerStatus = `MSG91:${result.requestId}`; })
+        .catch(error => { smsEntry.deliveryStatus = 'FAILED'; smsEntry.deliveryError = String(error.message || 'failed').slice(0, 200); })
+        .finally(() => {
+          try {
+            const dbData = db.getDb();
+            const row = (dbData.otp_sms_log || []).find(entry => entry.id === smsEntry.id);
+            if (row) Object.assign(row, { deliveryStatus: smsEntry.deliveryStatus, providerStatus: smsEntry.providerStatus || null, deliveryError: smsEntry.deliveryError || null });
+            db.saveDb(dbData);
+          } catch (_) {}
+        });
+    } else {
+      smsEntry.deliveryStatus = 'NOT_SENT';
+    }
     this.smsInbox.unshift(smsEntry);
     if (this.smsInbox.length > 200) this.smsInbox.pop();
     try {

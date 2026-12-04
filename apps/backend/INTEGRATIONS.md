@@ -16,6 +16,8 @@ Set `MESSAGING_PROVIDER_WEBHOOK_URL` to an HTTPS endpoint and `MESSAGING_PROVIDE
 
 ## OTP delivery
 
+**MSG91 (preferred).** Set `MSG91_AUTH_KEY` and `MSG91_OTP_TEMPLATE_ID` to send sign-in OTPs through MSG91's OTP API; VAAYU generates the code and verifies it itself, so MSG91 only delivers it. Set `MSG91_DELIVERY_TEMPLATE_ID` as well to SMS the receiver's delivery PIN through MSG91's flow API (template variables `##otp##` and `##order##`). Indian SMS needs a DLT-registered sender ID and DLT-approved templates before MSG91 will deliver. When MSG91 refuses a sign-in code, the request fails with `OTP_DELIVERY_FAILED` and the challenge is discarded; a failed delivery PIN is recorded on the order's SMS log as `FAILED` with MSG91's reason. Production readiness blocks start-up unless MSG91, the webhook below, or `VAAYU_OTP_CONSOLE=true` provides a way to deliver codes.
+
 The existing OTP adapter uses `OTP_DELIVERY_WEBHOOK_URL` over HTTPS and `OTP_DELIVERY_WEBHOOK_SECRET`. Its `X-VAAYU-Signature` is HMAC-SHA256 over the raw JSON body. In development without a webhook, OTPs are demo-delivered and may be returned to the local client; production rejects missing OTP configuration.
 
 ## Zones and rejection review

@@ -3,7 +3,9 @@
 // - Each challenge is scoped to one app and one purpose, expires, allows a fixed number of
 //   attempts, and is single use.
 // - Resends are limited per phone and per hour.
-// Delivery channel (OTP_DELIVERY_WEBHOOK_URL / VAAYU_OTP_CONSOLE):
+// Delivery channel (MSG91_AUTH_KEY + MSG91_OTP_TEMPLATE_ID / OTP_DELIVERY_WEBHOOK_URL / VAAYU_OTP_CONSOLE):
+// - MSG91: the code is sent by SMS through MSG91's OTP API (POST /api/v5/otp) with the DLT-approved OTP
+//   template. VAAYU generates and verifies the code itself; MSG91 only delivers it. Never shown anywhere.
 // - WEBHOOK: the code is sent to the SMS provider over a signed HTTPS request. Never shown anywhere.
 // - CONSOLE: no SMS provider is connected. The code is kept encrypted (AES-256-GCM) until it is
 //   used or expires, and only admins can read it on /otp-console.html. Production requires
@@ -72,6 +74,7 @@ function maskPhone(phone) {
 }
 
 function deliveryMode() {
+  if (require('./msg91Client').otpConfigured()) return 'MSG91';
   if (process.env.OTP_DELIVERY_WEBHOOK_URL) return 'WEBHOOK';
   if (process.env.NODE_ENV !== 'production' || process.env.VAAYU_OTP_CONSOLE === 'true') return 'CONSOLE';
   return 'NONE';
@@ -92,6 +95,14 @@ function openCode(sealed) {
   const decipher = crypto.createDecipheriv('aes-256-gcm', sealKey(), Buffer.from(sealed.iv, 'base64'));
   decipher.setAuthTag(Buffer.from(sealed.tag, 'base64'));
   return Buffer.concat([decipher.update(Buffer.from(sealed.data, 'base64')), decipher.final()]).toString('utf8');
+}
+
+const msg91 = require('./msg91Client');
+
+function deliverViaMsg91(phone, code) {
+  return msg91.sendOtp(phone, code, { length: CODE_LENGTH, expiryMinutes: Math.ceil(TTL_MS / 60000) })
+    .then(result => ({ providerStatus: `MSG91:${result.requestId}` }))
+    .catch(error => { throw new OtpError('OTP_DELIVERY_FAILED', error.message || 'SMS provider unavailable.', 502); });
 }
 
 function deliverViaWebhook(phone, code, appType, challengeId) {
@@ -195,9 +206,11 @@ class OtpChallengeService {
     db.saveDb(data);
 
     try {
-      const result = mode === 'WEBHOOK'
-        ? await deliverViaWebhook(cleanPhone, code, app, id)
-        : { providerStatus: null };
+      const result = mode === 'MSG91'
+        ? await deliverViaMsg91(cleanPhone, code)
+        : mode === 'WEBHOOK'
+          ? await deliverViaWebhook(cleanPhone, code, app, id)
+          : { providerStatus: null };
       this.setDelivery(id, mode === 'CONSOLE' ? 'CONSOLE' : 'SENT', result.providerStatus);
     } catch (error) {
       this.setDelivery(id, 'FAILED', null, error.message);

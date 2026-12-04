@@ -9,7 +9,9 @@ const baseProductionEnv = () => ({
   PERSISTENCE_PROVIDER: 'postgres',
   DATABASE_URL: 'postgresql://vaayu:secret@db.example/vaayu',
   JWT_SECRET: '01234567890123456789012345678901',
-  VAAYU_ADMIN_USERS_JSON: '[]'
+  VAAYU_ADMIN_USERS_JSON: '[]',
+  MSG91_AUTH_KEY: 'msg91-key',
+  MSG91_OTP_TEMPLATE_ID: 'otp-template'
 });
 
 test('production readiness accepts deferred external providers when explicitly disabled', () => {
@@ -103,4 +105,19 @@ test('non-production environments can report incomplete deployment configuration
   assert.equal(result.environment, 'non-production');
   assert.equal(result.ready, true);
   assert.deepEqual(result.blockingFailures, []);
+});
+
+test('production readiness requires a way to deliver sign-in OTPs', () => {
+  const env = baseProductionEnv();
+  delete env.MSG91_AUTH_KEY;
+  delete env.MSG91_OTP_TEMPLATE_ID;
+  let result = evaluateProductionReadiness(env);
+  assert.equal(result.ready, false);
+  assert.deepEqual(result.blockingFailures, ['otpDelivery']);
+  assert.equal(evaluateProductionReadiness({ ...env, MSG91_AUTH_KEY: 'k' }).ready, false, 'the template id is needed too');
+  result = evaluateProductionReadiness({ ...env, OTP_DELIVERY_WEBHOOK_URL: 'https://sms.example/otp' });
+  assert.equal(result.checks.find(c => c.name === 'otpDelivery').channel, 'WEBHOOK');
+  result = evaluateProductionReadiness({ ...env, VAAYU_OTP_CONSOLE: 'true' });
+  assert.equal(result.checks.find(c => c.name === 'otpDelivery').channel, 'CONSOLE');
+  assert.equal(evaluateProductionReadiness(baseProductionEnv()).checks.find(c => c.name === 'otpDelivery').channel, 'MSG91');
 });
