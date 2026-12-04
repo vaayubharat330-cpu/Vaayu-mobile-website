@@ -60,38 +60,45 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
     }
   }
 
+  /// Pickup: the SENDER (the person who booked) holds the pickup code.
   void _handlePickupOtpFlow() {
     DriverOtpVerificationDialog.show(
       context,
-      title: 'Verify Customer OTP',
-      subtitle: 'Ask the rider for their 4-digit start PIN.',
-      actionLabel: 'Verify & Start Trip',
+      title: 'Pickup code',
+      subtitle: 'Ask the sender for the 4-digit pickup code shown in their VAAYU app.',
+      actionLabel: 'Confirm pickup',
       onVerify: (otp) async {
         final confirmed = await widget.controller.advanceState(
           action: 'confirm-pickup',
           otp: otp,
         );
-        if (confirmed) {
-          // Immediately start transit
-          await widget.controller.advanceState(action: 'start-transit');
-          return true;
+        if (!confirmed) {
+          throw Exception(widget.controller.activeDeliveryState.errorMessage ?? 'Wrong pickup code.');
         }
-        return false;
+        // Goods are on board; start the drive to the drop location.
+        await widget.controller.advanceState(action: 'start-transit');
+        return true;
       },
     );
   }
 
+  /// Drop: the RECEIVER holds the delivery code (the sender holds it only when they
+  /// are also the receiver). Payment settlement runs on the server after a valid code.
   void _handleCompleteTripFlow() {
     DriverOtpVerificationDialog.show(
       context,
-      title: 'Complete Delivery PIN',
-      subtitle: 'Enter rider delivery PIN or tap verify to settle payment.',
-      actionLabel: 'Verify & Complete Trip',
+      title: 'Delivery code',
+      subtitle: 'Ask the receiver for the 4-digit delivery code sent to their phone.',
+      actionLabel: 'Confirm delivery',
       onVerify: (otp) async {
-        return await widget.controller.advanceState(
+        final delivered = await widget.controller.advanceState(
           action: 'complete',
           otp: otp,
         );
+        if (!delivered) {
+          throw Exception(widget.controller.activeDeliveryState.errorMessage ?? 'Wrong delivery code.');
+        }
+        return true;
       },
     );
   }

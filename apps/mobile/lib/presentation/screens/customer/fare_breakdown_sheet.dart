@@ -31,9 +31,15 @@ class FareBreakdownSheet extends StatelessWidget {
     final baseFare = (breakdown['baseFare'] as num?)?.toDouble() ?? 40.0;
     final distanceFare = (breakdown['distanceFare'] as num?)?.toDouble() ?? 
         ((estimate.distanceKm ?? 0.0) * 12.0);
+    final timeFare = (breakdown['timeFare'] as num?)?.toDouble() ?? 0.0;
+    final helperFee = (breakdown['helperFee'] as num?)?.toDouble() ?? 0.0;
+    final extraDropsFee = (breakdown['extraDropsFee'] as num?)?.toDouble() ?? 0.0;
+    final waitingFee = (breakdown['waitingFee'] as num?)?.toDouble() ?? 0.0;
+    final tollFee = (breakdown['tollFee'] as num?)?.toDouble() ?? 0.0;
+    final surgeAdjustment = (breakdown['surgeAdjustment'] as num?)?.toDouble() ?? 0.0;
     final surgeMultiplier = (breakdown['surgeMultiplier'] as num?)?.toDouble() ?? 1.0;
-    final hasSurge = surgeMultiplier > 1.0;
-    final totalFare = estimate.estimatedFare ?? (baseFare + distanceFare);
+    final hasSurge = surgeMultiplier > 1.0 || surgeAdjustment > 0;
+    final totalFare = estimate.estimatedFare ?? (baseFare + distanceFare + timeFare);
 
     return Container(
       decoration: BoxDecoration(
@@ -97,10 +103,20 @@ class FareBreakdownSheet extends StatelessWidget {
             const SizedBox(height: VaayuSpacing.sm),
             _buildRow('Base Fare', '₹${baseFare.toStringAsFixed(2)}', colors),
             _buildRow('Distance Charge', '₹${distanceFare.toStringAsFixed(2)}', colors),
+            if (timeFare > 0)
+              _buildRow('Transit Time Charge', '₹${timeFare.toStringAsFixed(2)}', colors),
+            if (helperFee > 0)
+              _buildRow('Loading Helper Fee', '₹${helperFee.toStringAsFixed(2)}', colors),
+            if (extraDropsFee > 0)
+              _buildRow('Extra Stops Fee', '₹${extraDropsFee.toStringAsFixed(2)}', colors),
+            if (waitingFee > 0)
+              _buildRow('Waiting Time Charge', '₹${waitingFee.toStringAsFixed(2)}', colors),
+            if (tollFee > 0)
+              _buildRow('Toll & Zone Fee', '₹${tollFee.toStringAsFixed(2)}', colors),
             if (hasSurge)
               _buildRow(
                 'Dynamic Demand Adjustment (${surgeMultiplier.toStringAsFixed(1)}x)',
-                'Applied',
+                surgeAdjustment > 0 ? '₹${surgeAdjustment.toStringAsFixed(2)}' : 'Applied',
                 colors,
                 valueColor: colors.warning,
               ),

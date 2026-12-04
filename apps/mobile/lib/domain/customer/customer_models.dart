@@ -46,6 +46,7 @@ class FareEstimateResult {
   final double? durationMins;
   final String? vehicleId;
   final Map<String, dynamic>? fareBreakdown;
+  final Map<String, double>? tierFares;
   final String? error;
 
   const FareEstimateResult({
@@ -55,17 +56,43 @@ class FareEstimateResult {
     this.durationMins,
     this.vehicleId,
     this.fareBreakdown,
+    this.tierFares,
     this.error,
   });
 
   factory FareEstimateResult.fromJson(Map<String, dynamic> json) {
+    final selected = json['selectedEstimate'] is Map<String, dynamic>
+        ? json['selectedEstimate'] as Map<String, dynamic>
+        : null;
+    final rawEstimates = json['estimates'] is List ? json['estimates'] as List : null;
+    Map<String, double>? parsedTiers;
+    if (rawEstimates != null) {
+      final map = <String, double>{};
+      for (final item in rawEstimates) {
+        if (item is Map) {
+          final id = item['vehicleId']?.toString();
+          final fare = (item['totalFare'] as num?)?.toDouble() ??
+              (item['estimatedFare'] as num?)?.toDouble();
+          if (id != null && fare != null) {
+            map[id] = fare;
+          }
+        }
+      }
+      if (map.isNotEmpty) parsedTiers = map;
+    }
+
+    final rawFare = json['estimatedFare'] ?? selected?['totalFare'];
+    final rawDuration = json['durationMins'] ?? json['durationMin'] ?? selected?['durationMin'];
+    final rawBreakdown = json['fareBreakdown'] ?? selected?['fareBreakdown'];
+
     return FareEstimateResult(
       success: json['success'] == true,
-      estimatedFare: json['estimatedFare'] != null ? (json['estimatedFare'] as num).toDouble() : null,
+      estimatedFare: rawFare != null ? (rawFare as num).toDouble() : null,
       distanceKm: json['distanceKm'] != null ? (json['distanceKm'] as num).toDouble() : null,
-      durationMins: json['durationMins'] != null ? (json['durationMins'] as num).toDouble() : null,
-      vehicleId: json['vehicleId'] as String?,
-      fareBreakdown: json['fareBreakdown'] as Map<String, dynamic>?,
+      durationMins: rawDuration != null ? (rawDuration as num).toDouble() : null,
+      vehicleId: (json['vehicleId'] ?? selected?['vehicleId']) as String?,
+      fareBreakdown: rawBreakdown is Map<String, dynamic> ? rawBreakdown : null,
+      tierFares: parsedTiers,
       error: json['error'] as String?,
     );
   }
@@ -85,6 +112,12 @@ class CreateBookingRequest {
   final int extraDropsCount;
   final bool isOutstation;
 
+  /// Person receiving the parcel. When [receiverPhone] is set and differs from the
+  /// sender's phone, the delivery OTP goes to that number and only that person can
+  /// see it; the sender then holds only the pickup OTP.
+  final String? receiverName;
+  final String? receiverPhone;
+
   const CreateBookingRequest({
     required this.idempotencyKey,
     required this.pickupLat,
@@ -98,6 +131,8 @@ class CreateBookingRequest {
     this.helperCount = 0,
     this.extraDropsCount = 0,
     this.isOutstation = false,
+    this.receiverName,
+    this.receiverPhone,
   });
 
   CreateBookingRequest copyWith({
@@ -113,6 +148,8 @@ class CreateBookingRequest {
     int? helperCount,
     int? extraDropsCount,
     bool? isOutstation,
+    String? receiverName,
+    String? receiverPhone,
   }) {
     return CreateBookingRequest(
       idempotencyKey: idempotencyKey ?? this.idempotencyKey,
@@ -127,6 +164,8 @@ class CreateBookingRequest {
       helperCount: helperCount ?? this.helperCount,
       extraDropsCount: extraDropsCount ?? this.extraDropsCount,
       isOutstation: isOutstation ?? this.isOutstation,
+      receiverName: receiverName ?? this.receiverName,
+      receiverPhone: receiverPhone ?? this.receiverPhone,
     );
   }
 
@@ -144,6 +183,131 @@ class CreateBookingRequest {
       'helperCount': helperCount,
       'extraDropsCount': extraDropsCount,
       'isOutstation': isOutstation,
+      if (receiverName != null && receiverName!.trim().isNotEmpty) 'receiverName': receiverName!.trim(),
+      if (receiverPhone != null && receiverPhone!.trim().isNotEmpty) 'receiverPhone': receiverPhone!.trim(),
     };
+  }
+}
+
+/// Normalises an Indian mobile number to its last 10 digits, or null when it is not
+/// a valid mobile number (must start with 6-9). Mirrors the backend's check.
+String? normalizeIndianMobile(String? raw) {
+  if (raw == null) return null;
+  final digits = raw.replaceAll(RegExp(r'\D'), '');
+  if (digits.length < 10) return null;
+  final last10 = digits.substring(digits.length - 10);
+  return RegExp(r'^[6-9]\d{9}$').hasMatch(last10) ? last10 : null;
+}
+
+/// A parcel someone else booked that is addressed to the signed-in user's phone.
+/// Served by `GET /api/customer/incoming-deliveries`. [deliveryOtp] is the code the
+/// receiver reads to the driver at drop; the server only sends it to the receiver.
+class IncomingDelivery {
+  final String id;
+  final String status;
+  final String? senderName;
+  final String? pickupAddress;
+  final String? dropAddress;
+  final String? goodsCategory;
+  final String? vehicleName;
+  final String? receiverName;
+  final String? driverName;
+  final String? driverPhone;
+  final String? driverVehicleNumber;
+  final String? deliveryOtp;
+  final String? trackingToken;
+  final DateTime? createdAt;
+
+  const IncomingDelivery({
+    required this.id,
+    required this.status,
+    this.senderName,
+    this.pickupAddress,
+    this.dropAddress,
+    this.goodsCategory,
+    this.vehicleName,
+    this.receiverName,
+    this.driverName,
+    this.driverPhone,
+    this.driverVehicleNumber,
+    this.deliveryOtp,
+    this.trackingToken,
+    this.createdAt,
+  });
+
+  bool get isActive => !const {'DELIVERED', 'CANCELLED', 'FAILED'}.contains(status.toUpperCase());
+
+  factory IncomingDelivery.fromJson(Map<String, dynamic> json) {
+    String? str(dynamic v) => v == null || v.toString().isEmpty ? null : v.toString();
+    final driver = json['driver'] is Map ? Map<String, dynamic>.from(json['driver'] as Map) : null;
+    final created = str(json['createdAt']);
+    return IncomingDelivery(
+      id: str(json['id']) ?? '',
+      status: str(json['status']) ?? 'UNKNOWN',
+      senderName: str(json['senderName']),
+      pickupAddress: str(json['pickupAddress']),
+      dropAddress: str(json['dropAddress']),
+      goodsCategory: str(json['goodsCategory']),
+      vehicleName: str(json['vehicleName']),
+      receiverName: str(json['receiverName']),
+      driverName: str(driver?['name']),
+      driverPhone: str(driver?['phone']),
+      driverVehicleNumber: str(driver?['vehicleNumber']),
+      deliveryOtp: str(json['deliveryOtp']),
+      trackingToken: str(json['trackingToken']),
+      createdAt: created == null ? null : DateTime.tryParse(created),
+    );
+  }
+}
+
+/// One of the signed-in customer's own bookings, from `GET /api/trips/history`.
+class TripHistoryItem {
+  final String tripId;
+  final String status;
+  final String? pickupAddress;
+  final String? dropAddress;
+  final String? vehicleName;
+  final String? receiverName;
+  final String? driverName;
+  final double? totalFare;
+  final String? paymentMethod;
+  final double? distanceKm;
+  final DateTime? createdAt;
+
+  const TripHistoryItem({
+    required this.tripId,
+    required this.status,
+    this.pickupAddress,
+    this.dropAddress,
+    this.vehicleName,
+    this.receiverName,
+    this.driverName,
+    this.totalFare,
+    this.paymentMethod,
+    this.distanceKm,
+    this.createdAt,
+  });
+
+  bool get isActive => !const {'DELIVERED', 'COMPLETED', 'CANCELLED', 'FAILED'}.contains(status.toUpperCase());
+
+  factory TripHistoryItem.fromJson(Map<String, dynamic> json) {
+    String? str(dynamic v) => v == null || v.toString().isEmpty ? null : v.toString();
+    double? num_(dynamic v) => v is num ? v.toDouble() : double.tryParse(v?.toString() ?? '');
+    final driver = json['driver'] is Map ? Map<String, dynamic>.from(json['driver'] as Map) : null;
+    final payment = json['paymentInfo'] is Map ? Map<String, dynamic>.from(json['paymentInfo'] as Map) : null;
+    final created = str(json['createdAt']);
+    return TripHistoryItem(
+      tripId: str(json['id']) ?? str(json['tripId']) ?? str(json['orderId']) ?? '',
+      status: str(json['status']) ?? 'UNKNOWN',
+      pickupAddress: str(json['pickupAddress']),
+      dropAddress: str(json['dropAddress']),
+      vehicleName: str(json['vehicleName']),
+      receiverName: str(json['receiverName']),
+      driverName: str(driver?['name']),
+      totalFare: num_(json['totalFare']),
+      paymentMethod: str(payment?['paymentMethod']) ?? str(json['paymentMethod']),
+      distanceKm: num_(json['distanceKm']),
+      createdAt: created == null ? null : DateTime.tryParse(created)?.toLocal(),
+    );
   }
 }

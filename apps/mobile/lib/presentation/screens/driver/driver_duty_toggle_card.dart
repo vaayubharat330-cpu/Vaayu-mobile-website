@@ -36,10 +36,10 @@ class DriverDutyToggleCard extends StatelessWidget {
     final colors = VaayuTheme.colorsOf(context);
 
     final name = profile?.name.isNotEmpty == true ? profile!.name : 'Partner Driver';
-    final rating = profile?.rating ?? 5.0;
+    final rating = profile?.rating;
     final todayEarnings = profile?.todayEarnings ?? 0.0;
     final todayTrips = profile?.todayTrips ?? 0;
-    final vehiclePlate = profile?.vehiclePlate ?? 'KA 01 EQ 4421';
+    final vehiclePlate = profile?.vehiclePlate ?? 'Vehicle not added';
 
     return VaayuCard(
       elevation: VaayuElevation.medium,
@@ -88,7 +88,7 @@ class DriverDutyToggleCard extends StatelessWidget {
                       children: [
                         MetricChip(
                           icon: Icons.star,
-                          value: rating.toStringAsFixed(1),
+                          value: rating != null ? rating.toStringAsFixed(1) : 'New',
                           accentColor: colors.warning,
                         ),
                         const SizedBox(width: VaayuSpacing.xs),

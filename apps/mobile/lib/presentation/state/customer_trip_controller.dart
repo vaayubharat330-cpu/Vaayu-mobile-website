@@ -107,6 +107,64 @@ class CustomerTripController {
     }
   }
 
+  /// Pulls the latest trip from the server (status, driver, ETA, and the codes this
+  /// user is allowed to see). Used on screen open and pull-to-refresh.
+  Future<void> refreshActiveTrip() async {
+    final tripId = _currentTrackedTripId;
+    if (tripId == null) return;
+    try {
+      final latest = await _tripService.trackTrip(tripId);
+      if (latest != null && latest.tripId == _currentTrackedTripId) {
+        _activeTripState = ViewState.success(latest);
+        _activeTripStreamController.add(_activeTripState);
+      }
+    } catch (_) {
+      // Keep showing the last known state; live updates will catch up.
+    }
+  }
+
+  /// Parcels other people are sending to this user's phone number.
+  Future<List<IncomingDelivery>> loadIncomingDeliveries({bool activeOnly = true}) {
+    return _tripService.fetchIncomingDeliveries(activeOnly: activeOnly);
+  }
+
+  /// The customer's own bookings, newest first. [status] is ACTIVE, COMPLETED or CANCELLED.
+  Future<List<TripHistoryItem>> loadTripHistory({required String status}) {
+    return _tripService.fetchTripHistory(status: status);
+  }
+
+  /// Starts following [tripId] on the home screen (used when reopening an order).
+  Future<void> resumeTrip(String tripId) async {
+    _currentTrackedTripId = tripId;
+    final cached = _projectionStore.getProjection(tripId);
+    if (cached != null) {
+      _activeTripState = ViewState.success(cached);
+      _activeTripStreamController.add(_activeTripState);
+    }
+    await refreshActiveTrip();
+  }
+
+  /// On app launch, picks up a booking that is still in progress so the customer
+  /// lands back on its live tracking instead of an empty booking form.
+  Future<String?> restoreActiveTrip() async {
+    if (_currentTrackedTripId != null) return _currentTrackedTripId;
+    try {
+      final active = await _tripService.fetchTripHistory(status: 'ACTIVE');
+      if (active.isEmpty) return null;
+      await resumeTrip(active.first.tripId);
+      return active.first.tripId;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Forgets the signed-in customer's estimate and tracked trip (used on sign-out).
+  void resetForSignOut() {
+    _estimateState = ViewState.initial();
+    _estimateStreamController.add(_estimateState);
+    clearActiveTrip();
+  }
+
   /// Clears active tracking state upon completion or dismissal.
   void clearActiveTrip() {
     _currentTrackedTripId = null;

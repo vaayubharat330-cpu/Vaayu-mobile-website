@@ -22,7 +22,24 @@ class WebSocketEventDecoder {
               _map(frame['payload']) ??
               frame),
         );
+      case 'delivery:state_changed':
+        final change = _map(frame['data']) ?? _map(frame['payload']) ?? frame;
+        return TripStateChangedEvent(
+          tripId: _requiredString(change, const ['orderId', 'tripId', 'id']),
+          toState: _requiredString(change, const ['toState', 'status']),
+          fromState: _string(change['fromState']),
+          version: _optionalInt(change, const ['version']),
+        );
+      // Admin cancellation notice: carries only the order id, so it is handled like a
+      // state change and the full trip is fetched.
+      case 'trip_cancelled':
+        final cancelled = _map(frame['data']) ?? _map(frame['payload']) ?? frame;
+        return TripStateChangedEvent(
+          tripId: _requiredString(cancelled, const ['orderId', 'tripId', 'id']),
+          toState: 'CANCELLED',
+        );
       case 'driver_location_ping':
+      case 'LIVE_TRIP_LOCATION': // server name for a driver position on a trip room
         final payload = _map(frame['data']) ??
             _map(frame['payload']) ??
             frame;
@@ -38,6 +55,8 @@ class WebSocketEventDecoder {
           sequence: _optionalInt(payload, const ['sequence', 'seq']),
         );
       case 'offer_dispatched':
+      case 'dispatch:offer_created': // automatic dispatch
+      case 'dispatch_offer': // manual assignment by operations
         return OfferDispatchedEvent(
           _map(frame['data']) ?? _map(frame['payload']) ?? frame,
         );

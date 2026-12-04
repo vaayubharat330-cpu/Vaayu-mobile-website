@@ -79,6 +79,20 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   String _selectedVehicleId = 'v_2w';
   bool _isBooking = false;
 
+  // Receiver. When someone else receives the parcel, the delivery code goes to their
+  // phone and only they can give it to the driver; the sender keeps the pickup code.
+  bool _iAmReceiver = true;
+  final TextEditingController _receiverNameController = TextEditingController();
+  final TextEditingController _receiverPhoneController = TextEditingController();
+  String? _receiverPhoneError;
+
+  @override
+  void dispose() {
+    _receiverNameController.dispose();
+    _receiverPhoneController.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -112,8 +126,23 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   }
 
   Future<void> _handleBookRide() async {
+    String? receiverPhone;
+    String? receiverName;
+    if (!_iAmReceiver) {
+      receiverPhone = normalizeIndianMobile(_receiverPhoneController.text);
+      if (receiverPhone == null) {
+        setState(() {
+          _receiverPhoneError = 'Enter the receiver\'s 10-digit mobile number';
+        });
+        return;
+      }
+      final name = _receiverNameController.text.trim();
+      receiverName = name.isEmpty ? null : name;
+    }
+
     setState(() {
       _isBooking = true;
+      _receiverPhoneError = null;
     });
 
     // Generate client-side UUID intent for server-enforced idempotency
@@ -130,6 +159,8 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       dropLng: _dropoff.lng,
       dropAddress: _dropoff.address,
       vehicleId: _selectedVehicleId,
+      receiverName: receiverName,
+      receiverPhone: receiverPhone,
     );
 
     final success = await widget.controller.bookTrip(request);
@@ -266,9 +297,10 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
               VehicleTierSelector(
                 selectedVehicleId: _selectedVehicleId,
                 onTierSelected: _onVehicleSelected,
-                estimatedFares: estimate?.estimatedFare != null
-                    ? {_selectedVehicleId: estimate!.estimatedFare!}
-                    : null,
+                estimatedFares: estimate?.tierFares ??
+                    (estimate?.estimatedFare != null
+                        ? {_selectedVehicleId: estimate!.estimatedFare!}
+                        : null),
               ),
 
               const SizedBox(height: VaayuSpacing.md),
@@ -370,7 +402,63 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
 
               const SizedBox(height: VaayuSpacing.lg),
 
-              // 5. Booking Action Button
+              // 5. Receiver
+              VaayuCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Who receives this parcel?',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.textPrimary),
+                    ),
+                    SwitchListTile.adaptive(
+                      key: const ValueKey('receiver_is_me_switch'),
+                      contentPadding: EdgeInsets.zero,
+                      value: _iAmReceiver,
+                      onChanged: (v) => setState(() {
+                        _iAmReceiver = v;
+                        _receiverPhoneError = null;
+                      }),
+                      title: Text('I will receive it myself', style: TextStyle(fontSize: 13, color: colors.textPrimary)),
+                      subtitle: Text(
+                        _iAmReceiver
+                            ? 'You get both codes: pickup and delivery.'
+                            : 'You get the pickup code. The receiver gets the delivery code by SMS.',
+                        style: TextStyle(fontSize: 11, color: colors.textSecondary),
+                      ),
+                    ),
+                    if (!_iAmReceiver) ...[
+                      TextField(
+                        key: const ValueKey('receiver_name_field'),
+                        controller: _receiverNameController,
+                        maxLength: 80,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(labelText: 'Receiver name', counterText: ''),
+                      ),
+                      const SizedBox(height: VaayuSpacing.sm),
+                      TextField(
+                        key: const ValueKey('receiver_phone_field'),
+                        controller: _receiverPhoneController,
+                        keyboardType: TextInputType.phone,
+                        maxLength: 14,
+                        decoration: InputDecoration(
+                          labelText: 'Receiver mobile number',
+                          prefixText: '+91 ',
+                          counterText: '',
+                          errorText: _receiverPhoneError,
+                        ),
+                        onChanged: (_) {
+                          if (_receiverPhoneError != null) setState(() => _receiverPhoneError = null);
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: VaayuSpacing.lg),
+
+              // 6. Booking Action Button
               VaayuButton(
                 label: 'Confirm & Dispatch Ride',
                 leadingIcon: Icons.electric_bolt,

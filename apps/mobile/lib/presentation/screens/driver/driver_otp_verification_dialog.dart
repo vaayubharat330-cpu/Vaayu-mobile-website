@@ -15,17 +15,17 @@ class DriverOtpVerificationDialog extends StatefulWidget {
 
   const DriverOtpVerificationDialog({
     super.key,
-    this.title = 'Verify Customer OTP',
-    this.subtitle = 'Ask the rider for their 4-digit start PIN.',
-    this.actionLabel = 'Verify & Start Trip',
+    this.title = 'Pickup code',
+    this.subtitle = 'Ask the sender for the 4-digit pickup code shown in their VAAYU app.',
+    this.actionLabel = 'Confirm pickup',
     required this.onVerify,
   });
 
   static Future<bool?> show(
     BuildContext context, {
-    String title = 'Verify Customer OTP',
-    String subtitle = 'Ask the rider for their 4-digit start PIN.',
-    String actionLabel = 'Verify & Start Trip',
+    String title = 'Pickup code',
+    String subtitle = 'Ask the sender for the 4-digit pickup code shown in their VAAYU app.',
+    String actionLabel = 'Confirm pickup',
     required Future<bool> Function(String otp) onVerify,
   }) {
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
@@ -74,7 +74,7 @@ class _DriverOtpVerificationDialogState extends State<DriverOtpVerificationDialo
     final otp = _otpController.text.trim();
     if (otp.length != 4 || int.tryParse(otp) == null) {
       setState(() {
-        _errorMessage = 'Please enter a valid 4-digit numeric PIN';
+        _errorMessage = 'Enter the 4-digit code';
       });
       return;
     }
@@ -92,14 +92,15 @@ class _DriverOtpVerificationDialogState extends State<DriverOtpVerificationDialo
       } else {
         setState(() {
           _isSubmitting = false;
-          _errorMessage = 'Incorrect PIN. Please re-check with customer.';
+          _errorMessage = 'That code did not work. Check it and try again.';
         });
       }
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _errorMessage = 'Verification error: $e';
+        // Show the server's reason (wrong code, not at location, network) as-is.
+        _errorMessage = e.toString().replaceFirst('Exception: ', '');
       });
     }
   }

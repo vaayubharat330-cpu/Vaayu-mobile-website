@@ -31,6 +31,12 @@ import 'domain/operations/operations_service.dart';
 import 'presentation/state/operations_controller.dart';
 import 'domain/simulator/scenario_runner.dart';
 import 'presentation/simulator/multi_role_simulator_shell.dart';
+import 'core/models/auth_session.dart';
+import 'domain/auth/auth_service.dart';
+import 'domain/wallet/wallet_service.dart';
+import 'presentation/screens/auth/login_screen.dart';
+import 'presentation/screens/customer/customer_app_shell.dart';
+import 'presentation/screens/driver/driver_app_shell.dart';
 
 class VaayuContainer {
   final AppConfig config;
@@ -144,14 +150,29 @@ class VaayuContainer {
       projectionStore: projStore,
       persistenceService: persistence,
       fetchAuthoritativeTrip: (tripId) async {
-        final res = await client.get('/api/orders/track/$tripId');
+        final res = await client.get('/api/trips/${Uri.encodeComponent(tripId)}');
         if (res.statusCode == 200 && res.data is Map<String, dynamic>) {
           final data = res.data as Map<String, dynamic>;
-          return LocalTripProjection.fromJson(data);
+          final trip = data['trip'];
+          if (trip is! Map) return null;
+          final eta = data['liveEta'] is Map ? data['liveEta'] as Map : null;
+          final etaMinutes = (eta?['etaMinutes'] as num?)?.round() ??
+              (eta?['durationMin'] as num?)?.round();
+          return LocalTripProjection.fromServerTrip(
+            Map<String, dynamic>.from(trip),
+            fallback: projStore.getProjection(tripId),
+            etaMinutes: etaMinutes,
+          );
         }
         return null;
       },
     );
+
+    // Trip status notices carry no trip body; fetch the full trip so the screen
+    // gets the new status together with the viewer's OTPs and driver details.
+    wsEventRouter.stateChangeStream.listen((change) {
+      resyncCoord.resyncTrip(change.tripId).catchError((_) => null);
+    });
 
     final queueFlusher = OfflineQueueFlusher(
       persistenceService: persistence,
@@ -246,14 +267,21 @@ void main() async {
   runApp(const VaayuMobileApp());
 }
 
-class VaayuMobileApp extends StatefulWidget {
-  const VaayuMobileApp({super.key});
+/// Developer tools: the multi-role simulator and runtime diagnostics.
+///
+/// Opened from Account > Developer tools in development builds only. It runs on its
+/// own container with in-memory session storage, so the development sign-ins it uses
+/// never replace the real signed-in session on the device.
+class DeveloperToolsApp extends StatefulWidget {
+  final VoidCallback? onExit;
+
+  const DeveloperToolsApp({super.key, this.onExit});
 
   @override
-  State<VaayuMobileApp> createState() => _VaayuMobileAppState();
+  State<DeveloperToolsApp> createState() => _DeveloperToolsAppState();
 }
 
-class _VaayuMobileAppState extends State<VaayuMobileApp> {
+class _DeveloperToolsAppState extends State<DeveloperToolsApp> {
   VaayuContainer? _container;
   AppLifecycleObserver? _lifecycleObserver;
   bool _isLoading = true;
@@ -290,7 +318,7 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
 
   Future<void> _initContainer() async {
     try {
-      final container = await VaayuContainer.initialize();
+      final container = await VaayuContainer.initialize(customStorage: InMemorySecureStorageService());
       _lifecycleObserver = AppLifecycleObserver(lifecycleManager: container.lifecycleManager);
       WidgetsBinding.instance.addObserver(_lifecycleObserver!);
       final opsService = OperationsService(
@@ -755,6 +783,9 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
       themeMode: ThemeMode.dark,
       home: Scaffold(
         appBar: AppBar(
+          leading: widget.onExit == null
+              ? null
+              : IconButton(icon: const Icon(Icons.close), tooltip: 'Close developer tools', onPressed: widget.onExit),
           title: const Text('VAAYU Mobility Client (P15B Runtime)'),
         ),
         body: SingleChildScrollView(
@@ -926,6 +957,227 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The VAAYU app: sign-in first, then the customer or driver app for the signed-in role.
+///
+/// While signed in it keeps one live connection open and joins the signed-in user's
+/// own channels (`customer:<id>`, or `driver:<id>` and `driver:<profileId>`), so trip
+/// updates and new delivery offers arrive without pulling to refresh.
+class VaayuMobileApp extends StatefulWidget {
+  const VaayuMobileApp({super.key});
+
+  @override
+  State<VaayuMobileApp> createState() => _VaayuMobileAppState();
+}
+
+class _VaayuMobileAppState extends State<VaayuMobileApp> {
+  VaayuContainer? _container;
+  AuthService? _authService;
+  WalletService? _walletService;
+  AppLifecycleObserver? _lifecycleObserver;
+  String? _startupError;
+  AuthSession? _session;
+  String? _connectedUserId;
+  final List<StreamSubscription<dynamic>> _subscriptions = [];
+  final _navigatorKey = GlobalKey<NavigatorState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  @override
+  void dispose() {
+    for (final s in _subscriptions) {
+      s.cancel();
+    }
+    if (_lifecycleObserver != null) WidgetsBinding.instance.removeObserver(_lifecycleObserver!);
+    super.dispose();
+  }
+
+  Future<void> _start() async {
+    try {
+      final container = await VaayuContainer.initialize();
+      final observer = AppLifecycleObserver(lifecycleManager: container.lifecycleManager);
+      WidgetsBinding.instance.addObserver(observer);
+      _lifecycleObserver = observer;
+
+      _subscriptions.add(container.sessionManager.sessionStream.listen((session) {
+        if (!mounted) return;
+        setState(() => _session = session);
+        _syncLiveConnection(session);
+      }));
+      // A new offer for this driver: reload the list so it shows with its timer.
+      _subscriptions.add(container.webSocketEventRouter.offerStream.listen((_) {
+        if (_session?.role == 'DRIVER') container.driverPartnerController.loadOffers();
+      }));
+      // Once the driver profile loads, also join the channel keyed by the profile id.
+      _subscriptions.add(container.driverPartnerController.profileStream.listen((state) {
+        final profileId = state.data?.profileId;
+        if (_session?.role == 'DRIVER' && profileId != null && profileId.isNotEmpty) {
+          container.webSocketClient.joinRoom('driver:$profileId');
+        }
+      }));
+
+      if (!mounted) return;
+      setState(() {
+        _container = container;
+        _authService = AuthService(apiClient: container.apiClient, sessionManager: container.sessionManager);
+        _walletService = WalletService(apiClient: container.apiClient, idempotencyManager: container.idempotencyManager);
+        _session = container.sessionManager.currentSession;
+      });
+      _syncLiveConnection(_session);
+    } catch (e) {
+      if (mounted) setState(() => _startupError = e.toString());
+    }
+  }
+
+  /// Connects and joins this user's channels on sign-in; disconnects on sign-out.
+  Future<void> _syncLiveConnection(AuthSession? session) async {
+    final container = _container;
+    if (container == null) return;
+    final userId = session?.userId;
+    if (userId == _connectedUserId) return;
+    _connectedUserId = userId;
+
+    final ws = container.webSocketClient;
+    await ws.disconnect();
+    if (session == null) return;
+
+    if (session.role == 'CUSTOMER') {
+      ws.joinRoom('customer:${session.userId}');
+      // Land back on a booking that is still in progress.
+      container.customerTripController.restoreActiveTrip();
+    } else if (session.role == 'DRIVER') {
+      ws.joinRoom('driver:${session.userId}');
+      container.driverPartnerController.loadProfile();
+    }
+    await ws.connect();
+  }
+
+  void _onSignedIn(SignInResult result) {
+    final container = _container;
+    if (container == null) return;
+    // The driver's profile channel is joined once the profile loads (see _start).
+    // The session stream updates the screen; this covers a stream event that fired first.
+    setState(() => _session = result.session);
+    _syncLiveConnection(result.session);
+  }
+
+  Future<void> _signOut() async {
+    final container = _container;
+    if (container == null) return;
+    await container.webSocketClient.disconnect();
+    _connectedUserId = null;
+    container.customerTripController.resetForSignOut();
+    container.driverPartnerController.resetForSignOut();
+    container.projectionStore.clear();
+    container.driverLocationStore.clear();
+    container.offerStore.clear();
+    await container.sessionManager.clearSession();
+    if (mounted) setState(() => _session = null);
+  }
+
+  VoidCallback? get _developerTools {
+    final container = _container;
+    if (container == null || !container.config.isDevelopment) return null;
+    return () {
+      _navigatorKey.currentState?.push(MaterialPageRoute<void>(
+        builder: (ctx) => DeveloperToolsApp(onExit: () => Navigator.of(ctx).pop()),
+      ));
+    };
+  }
+
+  Widget _home() {
+    final container = _container;
+    if (_startupError != null) {
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Text('VAAYU could not start.', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              Text(_startupError!, textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () {
+                  setState(() => _startupError = null);
+                  _start();
+                },
+                child: const Text('Try again'),
+              ),
+            ]),
+          ),
+        ),
+      );
+    }
+    if (container == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    final session = _session;
+    if (session == null) {
+      return LoginScreen(
+        authService: _authService!,
+        onSignedIn: _onSignedIn,
+        showDevelopmentHint: container.config.isDevelopment,
+      );
+    }
+    switch (session.role) {
+      case 'CUSTOMER':
+        return CustomerAppShell(
+          key: ValueKey('customer_${session.userId}'),
+          session: session,
+          controller: container.customerTripController,
+          locationStore: container.driverLocationStore,
+          webSocketClient: container.webSocketClient,
+          walletService: _walletService!,
+          onSignOut: _signOut,
+          onOpenDeveloperTools: _developerTools,
+        );
+      case 'DRIVER':
+        return DriverAppShell(
+          key: ValueKey('driver_${session.userId}'),
+          session: session,
+          controller: container.driverPartnerController,
+          webSocketClient: container.webSocketClient,
+          walletService: _walletService!,
+          onSignOut: _signOut,
+          onOpenDeveloperTools: _developerTools,
+        );
+      default:
+        // Merchants, fleet owners and operations staff use the web portals.
+        return Scaffold(
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('This account (${session.role.toLowerCase()}) uses the VAAYU web portal.',
+                    textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                FilledButton(onPressed: _signOut, child: const Text('Sign out')),
+              ]),
+            ),
+          ),
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'VAAYU',
+      debugShowCheckedModeBanner: false,
+      navigatorKey: _navigatorKey,
+      theme: VaayuTheme.light(),
+      darkTheme: VaayuTheme.dark(),
+      themeMode: ThemeMode.dark,
+      home: _home(),
     );
   }
 }

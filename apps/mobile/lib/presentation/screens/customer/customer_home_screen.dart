@@ -9,6 +9,7 @@ import '../../state/customer_trip_controller.dart';
 import '../../state/view_state.dart';
 import 'customer_booking_sheet.dart';
 import 'customer_active_ride_cockpit.dart';
+import 'incoming_deliveries_screen.dart';
 
 /// Full Customer Experience Home Screen.
 /// Seamlessly transitions between Ride Booking and Live Active Ride Cockpit.
@@ -82,6 +83,16 @@ class CustomerHomeScreen extends StatelessWidget {
               );
             },
           ),
+          IconButton(
+            key: const ValueKey('incoming_deliveries_button'),
+            icon: Icon(Icons.move_to_inbox_outlined, size: 20, color: colors.textSecondary),
+            tooltip: 'Incoming deliveries',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => IncomingDeliveriesScreen(controller: controller),
+              ),
+            ),
+          ),
           if (onLogout != null)
             IconButton(
               icon: Icon(Icons.logout, size: 20, color: colors.textSecondary),
@@ -96,6 +107,16 @@ class CustomerHomeScreen extends StatelessWidget {
         builder: (context, snapshot) {
           final tripState = snapshot.data ?? controller.activeTripState;
           final hasActiveTrip = tripState.data != null;
+          final activeTrip = tripState.data;
+          if (activeTrip != null && activeTrip.tripId.isNotEmpty) {
+            // Subscribe to this trip's live channel once (the client re-joins after
+            // reconnects) and pull the full trip so the codes and driver show at once.
+            final room = 'trip:${activeTrip.tripId}';
+            if (!webSocketClient.subscribedRooms.contains(room)) {
+              webSocketClient.joinRoom(room);
+              WidgetsBinding.instance.addPostFrameCallback((_) => controller.refreshActiveTrip());
+            }
+          }
           final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
           final Widget content = hasActiveTrip

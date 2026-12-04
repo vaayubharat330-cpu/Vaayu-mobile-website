@@ -1115,10 +1115,113 @@ void phaseCTests() {
       // Verify Driver Arriving Status and Monotonic Version
       expect(find.text('Driver Arriving'), findsOneWidget);
       expect(find.text('v4'), findsOneWidget);
-      expect(find.text('START TRIP PIN'), findsOneWidget);
+      expect(find.text('PICKUP CODE'), findsOneWidget);
       expect(find.text('8492'), findsOneWidget, reason: 'Prominent 4-digit pickup OTP must be displayed');
       expect(find.text('Suresh Kumar'), findsOneWidget);
       expect(find.text('+91 7842416560'), findsOneWidget);
+      // No invented rating for a driver without one.
+      expect(find.text('4.9'), findsNothing);
+      expect(find.text('New partner'), findsOneWidget);
+    });
+
+    testWidgets('E2.2b: Two-OTP model - sender sees pickup code; receiver code shown only when sent', (tester) async {
+      final tripStore = LocalTripProjectionStore();
+      final controller = CustomerTripController(
+        tripService: CustomerTripService(
+          apiClient: ApiClient(
+            baseUrl: 'http://test',
+            tokenProvider: SessionManager(storage: InMemorySecureStorageService()),
+            idempotencyManager: IdempotencyManager(),
+          ),
+          projectionStore: tripStore,
+          persistenceService: InMemoryLocalPersistenceService(),
+          idempotencyManager: IdempotencyManager(),
+        ),
+        projectionStore: tripStore,
+      );
+
+      // Separate receiver: the server sends the sender only the pickup code.
+      tripStore.applyUpdate(LocalTripProjection(
+        tripId: 'TRIP_TWO_OTP_001',
+        status: 'DRIVER_AT_PICKUP',
+        version: 5,
+        pickupLat: 17.385,
+        pickupLng: 78.486,
+        dropLat: 17.443,
+        dropLng: 78.377,
+        totalFare: 145.0,
+        pickupOtp: '4821',
+        receiverName: 'Anita',
+        receiverPhone: '9876543210',
+        updatedAt: DateTime.now(),
+      ));
+      await tester.pumpWidget(MaterialApp(
+        theme: VaayuTheme.dark(),
+        home: Scaffold(body: CustomerActiveRideCockpit(controller: controller, locationStore: DriverLocationStore())),
+      ));
+      expect(find.text('PICKUP CODE'), findsOneWidget);
+      expect(find.text('4821'), findsOneWidget);
+      expect(find.text('DELIVERY CODE'), findsNothing);
+      expect(find.byKey(const ValueKey('receiver_code_note')), findsOneWidget);
+      expect(find.textContaining('••••••3210'), findsOneWidget);
+
+      // After pickup, the spent pickup code disappears.
+      tripStore.applyUpdate(LocalTripProjection(
+        tripId: 'TRIP_TWO_OTP_001',
+        status: 'IN_TRANSIT',
+        version: 7,
+        pickupLat: 17.385,
+        pickupLng: 78.486,
+        dropLat: 17.443,
+        dropLng: 78.377,
+        totalFare: 145.0,
+        pickupOtp: '4821',
+        receiverName: 'Anita',
+        receiverPhone: '9876543210',
+        updatedAt: DateTime.now(),
+      ));
+      await tester.pump();
+      expect(find.text('PICKUP CODE'), findsNothing);
+      expect(find.text('On the Way'), findsOneWidget);
+    });
+
+    testWidgets('E2.2c: Sender who is also the receiver sees both codes', (tester) async {
+      final tripStore = LocalTripProjectionStore();
+      final controller = CustomerTripController(
+        tripService: CustomerTripService(
+          apiClient: ApiClient(
+            baseUrl: 'http://test',
+            tokenProvider: SessionManager(storage: InMemorySecureStorageService()),
+            idempotencyManager: IdempotencyManager(),
+          ),
+          projectionStore: tripStore,
+          persistenceService: InMemoryLocalPersistenceService(),
+          idempotencyManager: IdempotencyManager(),
+        ),
+        projectionStore: tripStore,
+      );
+      tripStore.applyUpdate(LocalTripProjection(
+        tripId: 'TRIP_SELF_001',
+        status: 'DRIVER_ACCEPTED',
+        version: 3,
+        pickupLat: 17.385,
+        pickupLng: 78.486,
+        dropLat: 17.443,
+        dropLng: 78.377,
+        totalFare: 99.0,
+        pickupOtp: '1111',
+        deliveryOtp: '2222',
+        driverRating: 4.6,
+        updatedAt: DateTime.now(),
+      ));
+      await tester.pumpWidget(MaterialApp(
+        theme: VaayuTheme.dark(),
+        home: Scaffold(body: CustomerActiveRideCockpit(controller: controller, locationStore: DriverLocationStore())),
+      ));
+      expect(find.text('1111'), findsOneWidget);
+      expect(find.text('2222'), findsOneWidget);
+      expect(find.text('DELIVERY CODE'), findsOneWidget);
+      expect(find.text('4.6'), findsOneWidget);
     });
 
     testWidgets('E2.3: Decoupled driver GPS updates do not mutate trip projection version', (tester) async {
@@ -1288,6 +1391,57 @@ void phaseCTests() {
       expect(find.text('₹185.00'), findsOneWidget);
       expect(find.text('Base Fare'), findsOneWidget);
       expect(find.text('Distance Charge'), findsOneWidget);
+    });
+
+    test('E2.6: FareEstimateResult & ActiveTripSummary parse backend API payload contracts', () {
+      final quote = FareEstimateResult.fromJson({
+        'success': true,
+        'distanceKm': 14.2,
+        'durationMin': 32,
+        'selectedEstimate': {
+          'vehicleId': 'v_2w',
+          'totalFare': 174,
+          'fareBreakdown': {'baseFare': 40, 'distanceFare': 98, 'timeFare': 32, 'tollFee': 4},
+        },
+        'estimates': [
+          {'vehicleId': 'v_2w', 'totalFare': 174},
+          {'vehicleId': 'v_3w', 'totalFare': 434},
+          {'vehicleId': 'v_ace', 'totalFare': 602},
+        ],
+      });
+
+      expect(quote.success, isTrue);
+      expect(quote.estimatedFare, 174.0);
+      expect(quote.durationMins, 32.0);
+      expect(quote.vehicleId, 'v_2w');
+      expect(quote.tierFares?['v_2w'], 174.0);
+      expect(quote.tierFares?['v_3w'], 434.0);
+      expect(quote.tierFares?['v_ace'], 602.0);
+
+      final summary = ActiveTripSummary.fromJson({
+        'id': 'TR-HYD-101',
+        'status': 'IN_TRANSIT',
+        'customerName': 'Suraj Enterprise Shipper',
+        'pickupAddress': 'Charminar, Hyderabad',
+        'dropAddress': 'Hitec City, Hyderabad',
+        'totalFare': 210,
+      });
+
+      expect(summary.id, 'TR-HYD-101');
+      expect(summary.customerName, 'Suraj Enterprise Shipper');
+      expect(summary.pickupAddress, 'Charminar, Hyderabad');
+      expect(summary.dropoffAddress, 'Hitec City, Hyderabad');
+      expect(summary.totalFare, 210.0);
+
+      final drv = FleetDriverLive.fromJson({
+        'driverId': 'drv_1',
+        'name': 'Suraj',
+        'phone': '+91 7842416560',
+        'rating': '4.95',
+        'dutyStatus': 'ONLINE',
+        'livenessState': 'ONLINE',
+      });
+      expect(drv.rating, 4.95);
     });
   });
 
@@ -1463,7 +1617,7 @@ void phaseCTests() {
       await tester.tap(find.byKey(const Key('btn_otp_confirm')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Please enter a valid 4-digit numeric PIN'), findsOneWidget);
+      expect(find.text('Enter the 4-digit code'), findsOneWidget);
       expect(submittedOtp, isNull);
 
       // 2. Enter incorrect 4-digit PIN
@@ -1472,7 +1626,7 @@ void phaseCTests() {
       await tester.pumpAndSettle();
 
       expect(submittedOtp, '1234');
-      expect(find.text('Incorrect PIN. Please re-check with customer.'), findsOneWidget);
+      expect(find.text('That code did not work. Check it and try again.'), findsOneWidget);
 
       // 3. Enter correct 4-digit PIN
       await tester.enterText(find.byKey(const Key('input_otp_pin')), '5544');

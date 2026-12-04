@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import '../lib/core/persistence/local_persistence_service.dart';
-import '../lib/core/persistence/pending_mutation.dart';
+import 'package:vaayu_mobile/core/persistence/local_persistence_service.dart';
+import 'package:vaayu_mobile/core/persistence/pending_mutation.dart';
 
 void main() {
   test('file persistence round-trips retry metadata', () async {

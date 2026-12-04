@@ -35,12 +35,24 @@ class DriverOffer {
       dropLat: (json['dropLat'] as num?)?.toDouble() ?? 0.0,
       dropLng: (json['dropLng'] as num?)?.toDouble() ?? 0.0,
       dropAddress: json['dropAddress']?.toString() ?? '',
-      estimatedFare: (json['estimatedFare'] as num?)?.toDouble() ?? 0.0,
+      // Server sends the driver's net (after commission and GST) as estimatedEarnings.
+      estimatedFare: (json['estimatedEarnings'] as num?)?.toDouble() ??
+          (json['estimatedFare'] as num?)?.toDouble() ?? 0.0,
       distanceKm: (json['distanceKm'] as num?)?.toDouble() ?? 0.0,
-      expiresAt: json['expiresAt'] != null
-          ? DateTime.tryParse(json['expiresAt'].toString()) ?? DateTime.now()
-          : DateTime.now().add(const Duration(seconds: 30)),
+      expiresAt: _offerExpiry(json['offerExpiresAt'] ?? json['expiresAt']),
     );
+  }
+
+  /// The server sends the offer deadline as epoch milliseconds (or an ISO string).
+  static DateTime _offerExpiry(dynamic raw) {
+    if (raw is num) return DateTime.fromMillisecondsSinceEpoch(raw.toInt());
+    if (raw is String) {
+      final asInt = int.tryParse(raw);
+      if (asInt != null) return DateTime.fromMillisecondsSinceEpoch(asInt);
+      final parsed = DateTime.tryParse(raw);
+      if (parsed != null) return parsed.toLocal();
+    }
+    return DateTime.now().add(const Duration(seconds: 30));
   }
 
   int remainingSeconds([Duration offset = Duration.zero]) {
@@ -55,24 +67,32 @@ class DriverProfile {
   final String name;
   final String phone;
   final String status;
-  final double rating;
+  /// Average customer rating; null until the driver has been rated (never invented).
+  final double? rating;
   final double todayEarnings;
   final int todayTrips;
   final double pocketBalance;
   final String? vehiclePlate;
   final String? vehicleId;
+  /// Driver profile record id (the server addresses dispatch offers to `driver:<profileId>`).
+  /// [id] is the partner (user) id.
+  final String? profileId;
+  /// UPI ID the driver last used for a withdrawal, to prefill the next one.
+  final String? payoutUpiId;
 
   const DriverProfile({
     required this.id,
     required this.name,
     required this.phone,
     required this.status,
-    required this.rating,
+    this.rating,
     required this.todayEarnings,
     required this.todayTrips,
     required this.pocketBalance,
     this.vehiclePlate,
     this.vehicleId,
+    this.profileId,
+    this.payoutUpiId,
   });
 
   factory DriverProfile.fromJson(Map<String, dynamic> json) {
@@ -81,12 +101,15 @@ class DriverProfile {
       name: json['name']?.toString() ?? '',
       phone: json['phone']?.toString() ?? '',
       status: json['status']?.toString() ?? 'OFFLINE',
-      rating: double.tryParse(json['rating']?.toString() ?? '5.0') ?? 5.0,
+      rating: double.tryParse(json['rating']?.toString() ?? ''),
       todayEarnings: (json['today_earnings'] as num?)?.toDouble() ?? 0.0,
       todayTrips: (json['today_trips'] as num?)?.toInt() ?? 0,
       pocketBalance: (json['pocket_balance'] as num?)?.toDouble() ?? 0.0,
       vehiclePlate: json['vehicle_plate']?.toString() ?? json['vehicle_number']?.toString(),
       vehicleId: json['vehicle_id']?.toString(),
+      profileId: json['id']?.toString() ??
+          (json['profile'] is Map ? (json['profile'] as Map)['id']?.toString() : null),
+      payoutUpiId: json['payout_upi_id']?.toString(),
     );
   }
 
@@ -101,6 +124,8 @@ class DriverProfile {
     double? pocketBalance,
     String? vehiclePlate,
     String? vehicleId,
+    String? profileId,
+    String? payoutUpiId,
   }) {
     return DriverProfile(
       id: id ?? this.id,
@@ -113,6 +138,8 @@ class DriverProfile {
       pocketBalance: pocketBalance ?? this.pocketBalance,
       vehiclePlate: vehiclePlate ?? this.vehiclePlate,
       vehicleId: vehicleId ?? this.vehicleId,
+      profileId: profileId ?? this.profileId,
+      payoutUpiId: payoutUpiId ?? this.payoutUpiId,
     );
   }
 }

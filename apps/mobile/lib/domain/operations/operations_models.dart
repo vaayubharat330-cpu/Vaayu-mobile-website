@@ -168,23 +168,29 @@ class FleetDriverLive {
     this.reservedOrderId,
   });
 
+  static double? _toDouble(dynamic value) =>
+      value is num ? value.toDouble() : double.tryParse(value?.toString() ?? '');
+
+  static int? _toInt(dynamic value) =>
+      value is num ? value.toInt() : int.tryParse(value?.toString() ?? '');
+
   factory FleetDriverLive.fromJson(Map<String, dynamic> json) {
     return FleetDriverLive(
-      driverId: json['driverId'] as String? ?? json['userId'] as String? ?? '',
-      name: json['name'] as String? ?? 'Driver Partner',
-      phone: json['phone'] as String? ?? '',
-      vehicleId: json['vehicleId'] as String?,
-      vehicleName: json['vehicleName'] as String?,
-      vehicleNumber: json['vehicleNumber'] as String?,
-      rating: (json['rating'] as num?)?.toDouble() ?? 4.8,
-      dutyStatus: json['dutyStatus'] as String? ?? 'OFFLINE',
-      livenessState: json['livenessState'] as String? ?? 'OFFLINE',
-      lat: (json['lat'] as num?)?.toDouble(),
-      lng: (json['lng'] as num?)?.toDouble(),
-      speed: (json['speed'] as num?)?.toDouble(),
-      pingAgeSec: (json['pingAgeSec'] as num?)?.toInt(),
-      isReserved: json['isReserved'] as bool? ?? false,
-      reservedOrderId: json['reservedOrderId'] as String?,
+      driverId: json['driverId']?.toString() ?? json['userId']?.toString() ?? '',
+      name: json['name']?.toString() ?? 'Driver Partner',
+      phone: json['phone']?.toString() ?? '',
+      vehicleId: json['vehicleId']?.toString(),
+      vehicleName: json['vehicleName']?.toString(),
+      vehicleNumber: json['vehicleNumber']?.toString(),
+      rating: _toDouble(json['rating']) ?? 4.8,
+      dutyStatus: json['dutyStatus']?.toString() ?? 'OFFLINE',
+      livenessState: json['livenessState']?.toString() ?? 'OFFLINE',
+      lat: _toDouble(json['lat']),
+      lng: _toDouble(json['lng']),
+      speed: _toDouble(json['speed']),
+      pingAgeSec: _toInt(json['pingAgeSec']),
+      isReserved: json['isReserved'] == true,
+      reservedOrderId: json['reservedOrderId']?.toString(),
     );
   }
 }
@@ -230,14 +236,14 @@ class ActiveTripSummary {
         0.0;
 
     return ActiveTripSummary(
-      id: json['id'] as String? ?? '',
+      id: json['id'] as String? ?? json['tripId'] as String? ?? '',
       status: json['status'] as String? ?? 'UNKNOWN',
-      customerName: cust?['name'] as String? ?? 'Rider',
-      customerPhone: cust?['phone'] as String?,
+      customerName: cust?['name'] as String? ?? json['customerName'] as String? ?? 'Rider',
+      customerPhone: cust?['phone'] as String? ?? json['customerPhone'] as String?,
       driverId: drv?['id'] as String? ?? drv?['userId'] as String?,
       driverName: drv?['name'] as String?,
-      pickupAddress: pickup?['address'] as String? ?? 'Pickup Location',
-      dropoffAddress: dropoff?['address'] as String? ?? 'Destination Location',
+      pickupAddress: pickup?['address'] as String? ?? json['pickupAddress'] as String? ?? 'Pickup Location',
+      dropoffAddress: dropoff?['address'] as String? ?? json['dropAddress'] as String? ?? json['dropoffAddress'] as String? ?? 'Destination Location',
       totalFare: fareVal,
       waitingTimeSec: (json['waitingTimeSec'] as num?)?.toInt() ?? 0,
       liveEta: json['liveEta'] is Map

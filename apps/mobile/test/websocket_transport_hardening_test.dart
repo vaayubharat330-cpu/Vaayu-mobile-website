@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
-import '../lib/core/websocket/websocket_client.dart';
+import 'package:vaayu_mobile/core/websocket/websocket_client.dart';
 
 class FakeSocket implements IWebSocketChannel {
   final StreamController<dynamic> controller = StreamController<dynamic>.broadcast();

@@ -27,7 +27,23 @@ class DriverPartnerService {
   Future<DriverProfile> getProfile({String? driverId}) async {
     final path = driverId != null ? '/api/driver/profile?id=$driverId' : '/api/driver/profile';
     final response = await _apiClient.get(path);
-    if (response.statusCode == 200 && response.data is Map<String, dynamic>) return DriverProfile.fromJson(response.data as Map<String, dynamic>);
+    if (response.statusCode == 200 && response.data is Map<String, dynamic>) {
+      final data = response.data as Map<String, dynamic>;
+      // Trips this driver is in the middle of (accepted and not yet delivered). Putting them
+      // in the projection store lets the dashboard reopen the active trip after an app restart.
+      final activeTrips = data['activeTrips'];
+      if (activeTrips is List) {
+        for (final raw in activeTrips.whereType<Map>()) {
+          final trip = Map<String, dynamic>.from(raw);
+          final tripId = trip['id']?.toString() ?? trip['orderId']?.toString() ?? '';
+          if (tripId.isEmpty) continue;
+          _projectionStore.applyAuthoritativeSnapshot(
+            LocalTripProjection.fromServerTrip(trip, fallback: _projectionStore.getProjection(tripId)),
+          );
+        }
+      }
+      return DriverProfile.fromJson(data);
+    }
     throw Exception('Failed to fetch driver profile (${response.statusCode})');
   }
 
@@ -57,13 +73,20 @@ class DriverPartnerService {
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final data = response.data is Map<String, dynamic> ? response.data as Map<String, dynamic> : <String, dynamic>{};
         await _persistenceService.removePendingMutation(effKey);
-        if (data['order'] is Map<String, dynamic>) {
-          final orderMap = data['order'] as Map<String, dynamic>;
-          _projectionStore.applyAuthoritativeSnapshot(LocalTripProjection(tripId: orderId, status: orderMap['status']?.toString() ?? '', version: (orderMap['version'] as num?)?.toInt() ?? 1, pickupLat: (orderMap['pickupLat'] as num?)?.toDouble() ?? 0.0, pickupLng: (orderMap['pickupLng'] as num?)?.toDouble() ?? 0.0, dropLat: (orderMap['dropLat'] as num?)?.toDouble() ?? 0.0, dropLng: (orderMap['dropLng'] as num?)?.toDouble() ?? 0.0, totalFare: (orderMap['totalFare'] as num?)?.toDouble() ?? 0.0, updatedAt: DateTime.now()));
+        // The server returns the updated trip as `trip` (older builds used `order`).
+        final tripMap = data['trip'] is Map ? data['trip'] : data['order'];
+        if (tripMap is Map) {
+          _projectionStore.applyAuthoritativeSnapshot(LocalTripProjection.fromServerTrip(
+            Map<String, dynamic>.from(tripMap),
+            fallback: _projectionStore.getProjection(orderId),
+          ));
         }
         return data;
       }
-      throw Exception('Transition $action failed with status ${response.statusCode}');
+      // A rejected step (wrong code, outside the geofence, wrong state) is final for this
+      // attempt: drop the queued intent so it is not replayed, and surface the reason.
+      await _persistenceService.removePendingMutation(effKey);
+      throw TransitionRejectedException.fromResponse(action, response.statusCode, response.data);
     } catch (_) {
       rethrow;
     }
@@ -76,4 +99,47 @@ class DriverPartnerService {
   Future<Map<String, dynamic>> startTransit(String orderId, {String? idempotencyKey}) => submitTransition(orderId: orderId, action: 'start-transit', idempotencyKey: idempotencyKey);
   Future<Map<String, dynamic>> arrivedDropoff(String orderId, {Map<String, dynamic>? metadata, String? idempotencyKey}) => submitTransition(orderId: orderId, action: 'arrived-dropoff', metadata: metadata, idempotencyKey: idempotencyKey);
   Future<Map<String, dynamic>> completeTrip(String orderId, String otp, {Map<String, dynamic>? proof, String? idempotencyKey}) => submitTransition(orderId: orderId, action: 'complete', otp: otp, proof: proof, idempotencyKey: idempotencyKey);
+}
+
+/// A trip step the server refused. [message] is written for the driver.
+class TransitionRejectedException implements Exception {
+  final String action;
+  final int statusCode;
+  final String? code;
+  final String message;
+
+  const TransitionRejectedException({
+    required this.action,
+    required this.statusCode,
+    required this.message,
+    this.code,
+  });
+
+  factory TransitionRejectedException.fromResponse(String action, int statusCode, dynamic body) {
+    String? code;
+    String? serverMessage;
+    if (body is Map) {
+      final err = body['error'];
+      if (err is Map) {
+        code = err['code']?.toString();
+        serverMessage = err['message']?.toString();
+      } else if (err != null) {
+        serverMessage = err.toString();
+      }
+    }
+    String message;
+    if (code == 'OTP_VERIFICATION_FAILED') {
+      message = action == 'complete'
+          ? 'Wrong delivery code. Ask the receiver to read it again from their VAAYU app or SMS.'
+          : 'Wrong pickup code. Ask the sender to read it again from their VAAYU app.';
+    } else if (code == 'GEOFENCE_VALIDATION_FAILED') {
+      message = serverMessage ?? 'You are not close enough to the location yet.';
+    } else {
+      message = serverMessage ?? 'Could not update the trip (error $statusCode). Try again.';
+    }
+    return TransitionRejectedException(action: action, statusCode: statusCode, code: code, message: message);
+  }
+
+  @override
+  String toString() => message;
 }

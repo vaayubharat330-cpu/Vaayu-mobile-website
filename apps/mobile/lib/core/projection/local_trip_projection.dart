@@ -1,6 +1,11 @@
 /// Immutable Read-Only Projection of Server Trip State
 /// INVARIANT: This is strictly a local view model projection of backend truth.
 /// It NEVER executes dispatch scoring, ledger calculations, or state transitions locally.
+///
+/// OTP visibility is decided by the server per viewer:
+/// - [pickupOtp] reaches only the sender (booking customer or owning merchant).
+/// - [deliveryOtp] reaches only the receiver, or the sender when they are also the receiver.
+/// The app shows whatever the server sent and never derives either code.
 const Object _unset = Object();
 
 class LocalTripProjection {
@@ -11,12 +16,18 @@ class LocalTripProjection {
   final String? driverId;
   final String? driverName;
   final String? driverPhone;
+  final double? driverRating; // null until the driver has real ratings
+  final String? driverVehicleNumber;
   final double? driverLat;
   final double? driverLng;
   final double pickupLat;
   final double pickupLng;
   final double dropLat;
   final double dropLng;
+  final String? pickupAddress;
+  final String? dropAddress;
+  final String? receiverName;
+  final String? receiverPhone;
   final int? etaMinutes;
   final double totalFare;
   final String? pickupOtp;
@@ -33,12 +44,18 @@ class LocalTripProjection {
     this.driverId,
     this.driverName,
     this.driverPhone,
+    this.driverRating,
+    this.driverVehicleNumber,
     this.driverLat,
     this.driverLng,
     required this.pickupLat,
     required this.pickupLng,
     required this.dropLat,
     required this.dropLng,
+    this.pickupAddress,
+    this.dropAddress,
+    this.receiverName,
+    this.receiverPhone,
     this.etaMinutes,
     required this.totalFare,
     this.pickupOtp,
@@ -54,6 +71,15 @@ class LocalTripProjection {
   bool shouldApplyUpdate(int incomingVersion) {
     return incomingVersion > version;
   }
+
+  /// True once the goods have been handed to the driver; the pickup code is spent.
+  bool get isPickupDone => const {
+        'PICKUP_CONFIRMED',
+        'PICKED_UP',
+        'IN_TRANSIT',
+        'DRIVER_AT_DROPOFF',
+        'DELIVERED',
+      }.contains(status.toUpperCase());
 
   /// Copy with updated fields for optimistic UI decorators.
   ///
@@ -76,12 +102,18 @@ class LocalTripProjection {
       driverId: driverId,
       driverName: driverName,
       driverPhone: driverPhone,
+      driverRating: driverRating,
+      driverVehicleNumber: driverVehicleNumber,
       driverLat: identical(driverLat, _unset) ? this.driverLat : driverLat as double?,
       driverLng: identical(driverLng, _unset) ? this.driverLng : driverLng as double?,
       pickupLat: pickupLat,
       pickupLng: pickupLng,
       dropLat: dropLat,
       dropLng: dropLng,
+      pickupAddress: pickupAddress,
+      dropAddress: dropAddress,
+      receiverName: receiverName,
+      receiverPhone: receiverPhone,
       etaMinutes: identical(etaMinutes, _unset) ? this.etaMinutes : etaMinutes as int?,
       totalFare: totalFare,
       pickupOtp: pickupOtp,
@@ -100,12 +132,18 @@ class LocalTripProjection {
         'driverId': driverId,
         'driverName': driverName,
         'driverPhone': driverPhone,
+        'driverRating': driverRating,
+        'driverVehicleNumber': driverVehicleNumber,
         'driverLat': driverLat,
         'driverLng': driverLng,
         'pickupLat': pickupLat,
         'pickupLng': pickupLng,
         'dropLat': dropLat,
         'dropLng': dropLng,
+        'pickupAddress': pickupAddress,
+        'dropAddress': dropAddress,
+        'receiverName': receiverName,
+        'receiverPhone': receiverPhone,
         'etaMinutes': etaMinutes,
         'totalFare': totalFare,
         'pickupOtp': pickupOtp,
@@ -115,27 +153,88 @@ class LocalTripProjection {
         'isOptimistic': isOptimistic,
       };
 
-  factory LocalTripProjection.fromJson(Map<String, dynamic> json) =>
-      LocalTripProjection(
-        tripId: json['tripId'] as String,
-        status: json['status'] as String,
-        version: json['version'] as int? ?? 1,
-        customerId: json['customerId'] as String?,
-        driverId: json['driverId'] as String?,
-        driverName: json['driverName'] as String?,
-        driverPhone: json['driverPhone'] as String?,
-        driverLat: (json['driverLat'] as num?)?.toDouble(),
-        driverLng: (json['driverLng'] as num?)?.toDouble(),
-        pickupLat: (json['pickupLat'] as num).toDouble(),
-        pickupLng: (json['pickupLng'] as num).toDouble(),
-        dropLat: (json['dropLat'] as num).toDouble(),
-        dropLng: (json['dropLng'] as num).toDouble(),
-        etaMinutes: json['etaMinutes'] as int?,
-        totalFare: (json['totalFare'] as num).toDouble(),
-        pickupOtp: json['pickupOtp'] as String?,
-        deliveryOtp: json['deliveryOtp'] as String?,
-        podPhotoUrl: json['podPhotoUrl'] as String?,
-        updatedAt: DateTime.parse(json['updatedAt'] as String),
-        isOptimistic: json['isOptimistic'] as bool? ?? false,
-      );
+  /// Reads both the app's own persisted shape ([toJson]) and a raw server trip
+  /// (`id`/`orderId`, nested `driver`, no `updatedAt` on fresh trips).
+  factory LocalTripProjection.fromJson(Map<String, dynamic> json) {
+    if (json['tripId'] is! String || json['updatedAt'] is! String || json['driver'] is Map) {
+      return LocalTripProjection.fromServerTrip(json);
+    }
+    return LocalTripProjection(
+      tripId: json['tripId'] as String,
+      status: json['status'] as String,
+      version: (json['version'] as num?)?.toInt() ?? 1,
+      customerId: json['customerId'] as String?,
+      driverId: json['driverId'] as String?,
+      driverName: json['driverName'] as String?,
+      driverPhone: json['driverPhone'] as String?,
+      driverRating: (json['driverRating'] as num?)?.toDouble(),
+      driverVehicleNumber: json['driverVehicleNumber'] as String?,
+      driverLat: (json['driverLat'] as num?)?.toDouble(),
+      driverLng: (json['driverLng'] as num?)?.toDouble(),
+      pickupLat: (json['pickupLat'] as num).toDouble(),
+      pickupLng: (json['pickupLng'] as num).toDouble(),
+      dropLat: (json['dropLat'] as num).toDouble(),
+      dropLng: (json['dropLng'] as num).toDouble(),
+      pickupAddress: json['pickupAddress'] as String?,
+      dropAddress: json['dropAddress'] as String?,
+      receiverName: json['receiverName'] as String?,
+      receiverPhone: json['receiverPhone'] as String?,
+      etaMinutes: (json['etaMinutes'] as num?)?.toInt(),
+      totalFare: (json['totalFare'] as num).toDouble(),
+      pickupOtp: json['pickupOtp'] as String?,
+      deliveryOtp: json['deliveryOtp'] as String?,
+      podPhotoUrl: json['podPhotoUrl'] as String?,
+      updatedAt: DateTime.parse(json['updatedAt'] as String),
+      isOptimistic: json['isOptimistic'] as bool? ?? false,
+    );
+  }
+
+  /// Builds a projection from a backend trip object as returned by
+  /// `POST /api/trips/create` (`trip`), `GET /api/trips/:id` (`trip`) and trip events.
+  /// Missing coordinates fall back to [fallback] (e.g. the booking request) rather than
+  /// inventing values.
+  factory LocalTripProjection.fromServerTrip(
+    Map<String, dynamic> json, {
+    LocalTripProjection? fallback,
+    int? etaMinutes,
+  }) {
+    final driver = json['driver'] is Map ? Map<String, dynamic>.from(json['driver'] as Map) : null;
+    final proof = json['proofOfDelivery'] is Map
+        ? Map<String, dynamic>.from(json['proofOfDelivery'] as Map)
+        : null;
+
+    String? str(dynamic v) => v == null ? null : (v.toString().isEmpty ? null : v.toString());
+    double? dbl(dynamic v) => v is num ? v.toDouble() : (v is String ? double.tryParse(v) : null);
+
+    final id = str(json['tripId']) ?? str(json['orderId']) ?? str(json['id']) ?? fallback?.tripId ?? '';
+    final updated = str(json['updatedAt']) ?? str(json['createdAt']);
+
+    return LocalTripProjection(
+      tripId: id,
+      status: str(json['status']) ?? str(json['toState']) ?? fallback?.status ?? 'UNKNOWN',
+      version: (json['version'] as num?)?.toInt() ?? fallback?.version ?? 1,
+      customerId: str(json['customerId']) ?? fallback?.customerId,
+      driverId: str(driver?['id']) ?? str(driver?['userId']) ?? str(json['driverId']),
+      driverName: str(driver?['name']) ?? str(json['driverName']),
+      driverPhone: str(driver?['phone']) ?? str(json['driverPhone']),
+      driverRating: dbl(driver?['rating']),
+      driverVehicleNumber: str(driver?['vehicleNumber']),
+      driverLat: dbl(driver?['currentLat']) ?? dbl(json['driverLat']),
+      driverLng: dbl(driver?['currentLng']) ?? dbl(json['driverLng']),
+      pickupLat: dbl(json['pickupLat']) ?? fallback?.pickupLat ?? 0.0,
+      pickupLng: dbl(json['pickupLng']) ?? fallback?.pickupLng ?? 0.0,
+      dropLat: dbl(json['dropLat']) ?? fallback?.dropLat ?? 0.0,
+      dropLng: dbl(json['dropLng']) ?? fallback?.dropLng ?? 0.0,
+      pickupAddress: str(json['pickupAddress']) ?? fallback?.pickupAddress,
+      dropAddress: str(json['dropAddress']) ?? fallback?.dropAddress,
+      receiverName: str(json['receiverName']) ?? fallback?.receiverName,
+      receiverPhone: str(json['receiverPhone']) ?? fallback?.receiverPhone,
+      etaMinutes: etaMinutes ?? (json['etaMinutes'] as num?)?.toInt(),
+      totalFare: dbl(json['totalFare']) ?? fallback?.totalFare ?? 0.0,
+      pickupOtp: str(json['pickupOtp']),
+      deliveryOtp: str(json['deliveryOtp']),
+      podPhotoUrl: str(proof?['podPhotoUrl']) ?? str(json['podPhotoUrl']),
+      updatedAt: (updated != null ? DateTime.tryParse(updated) : null) ?? DateTime.now(),
+    );
+  }
 }

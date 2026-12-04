@@ -219,9 +219,11 @@ class OperationsIncidentCard extends StatelessWidget {
           const SizedBox(height: 8),
 
           // Context entity metadata
-          Row(
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
             children: [
-              if (alert.orderId != null) ...[
+              if (alert.orderId != null)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
@@ -237,9 +239,7 @@ class OperationsIncidentCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
-              ],
-              if (alert.driverName != null) ...[
+              if (alert.driverName != null)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
@@ -254,46 +254,45 @@ class OperationsIncidentCard extends StatelessWidget {
                     ),
                   ),
                 ),
-              ],
             ],
           ),
 
           // Operator Intervention CTA Bar
           if (alert.orderId != null) ...[
             const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                if (onCancelOverride != null) ...[
-                  VaayuButton(
-                    key: Key('btn_cancel_${alert.id}'),
-                    label: 'Cancel Trip',
-                    isFullWidth: false,
-                    variant: VaayuButtonVariant.danger,
-                    onPressed: () => onCancelOverride!(alert.orderId!),
-                  ),
-                  const SizedBox(width: 6),
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.end,
+                children: [
+                  if (onCancelOverride != null)
+                    VaayuButton(
+                      key: Key('btn_cancel_${alert.id}'),
+                      label: 'Cancel Trip',
+                      isFullWidth: false,
+                      variant: VaayuButtonVariant.danger,
+                      onPressed: () => onCancelOverride!(alert.orderId!),
+                    ),
+                  if (onAssignDriver != null)
+                    VaayuButton(
+                      key: Key('btn_assign_${alert.id}'),
+                      label: 'Manual Assign',
+                      isFullWidth: false,
+                      variant: VaayuButtonVariant.secondary,
+                      onPressed: () => onAssignDriver!(alert.orderId!),
+                    ),
+                  if (onRedispatch != null)
+                    VaayuButton(
+                      key: Key('btn_redispatch_${alert.id}'),
+                      label: 'Re-Dispatch',
+                      isFullWidth: false,
+                      variant: VaayuButtonVariant.primary,
+                      onPressed: () => onRedispatch!(alert.orderId!),
+                    ),
                 ],
-                if (onAssignDriver != null) ...[
-                  VaayuButton(
-                    key: Key('btn_assign_${alert.id}'),
-                    label: 'Manual Assign',
-                    isFullWidth: false,
-                    variant: VaayuButtonVariant.secondary,
-                    onPressed: () => onAssignDriver!(alert.orderId!),
-                  ),
-                  const SizedBox(width: 6),
-                ],
-                if (onRedispatch != null) ...[
-                  VaayuButton(
-                    key: Key('btn_redispatch_${alert.id}'),
-                    label: 'Re-Dispatch',
-                    isFullWidth: false,
-                    variant: VaayuButtonVariant.primary,
-                    onPressed: () => onRedispatch!(alert.orderId!),
-                  ),
-                ],
-              ],
+              ),
             ),
           ],
         ],

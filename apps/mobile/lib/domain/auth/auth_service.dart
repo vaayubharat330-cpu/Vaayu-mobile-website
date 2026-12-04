@@ -1,0 +1,112 @@
+/// Phone + OTP sign-in for customers and driver partners.
+///
+/// Flow: [sendOtp] asks the server to send a code to the phone (shown in the OTP
+/// console until SMS is connected), then [verifyOtp] exchanges the code for a
+/// signed session, which is stored by [SessionManager].
+library auth_service;
+
+import '../../core/models/auth_session.dart';
+import '../../core/network/api_client.dart';
+import '../../core/network/api_error.dart';
+import '../../core/session/session_manager.dart';
+
+enum SignInRole { customer, driver }
+
+extension SignInRoleWire on SignInRole {
+  /// The value the server expects in `appType`.
+  String get appType => this == SignInRole.driver ? 'DRIVER' : 'CUSTOMER';
+}
+
+class OtpChallenge {
+  final String challengeId;
+  final String maskedPhone;
+  final int resendAfterSeconds;
+
+  const OtpChallenge({required this.challengeId, required this.maskedPhone, required this.resendAfterSeconds});
+}
+
+class SignInResult {
+  final AuthSession session;
+  /// Driver profile record id, present when a driver signs in.
+  final String? driverProfileId;
+
+  const SignInResult({required this.session, this.driverProfileId});
+}
+
+class AuthService {
+  final ApiClient _apiClient;
+  final SessionManager _sessionManager;
+
+  AuthService({required ApiClient apiClient, required SessionManager sessionManager})
+      : _apiClient = apiClient,
+        _sessionManager = sessionManager;
+
+  /// Keeps the last 10 digits of an Indian mobile number, or returns null if invalid.
+  static String? cleanPhone(String input) {
+    final digits = input.replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 10) return null;
+    final ten = digits.substring(digits.length - 10);
+    return RegExp(r'^[6-9]\d{9}$').hasMatch(ten) ? ten : null;
+  }
+
+  Future<OtpChallenge> sendOtp({
+    required String phone,
+    required SignInRole role,
+    bool isSignUp = false,
+    String? name,
+  }) async {
+    final clean = cleanPhone(phone);
+    if (clean == null) throw const ApiException('Enter a valid 10-digit mobile number.');
+    final response = await _apiClient.post('/api/auth/send-otp', body: {
+      'phone': clean,
+      'appType': role.appType,
+      'isSignUp': isSignUp,
+      if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+    });
+    final data = response.data;
+    if (!response.isSuccess || data is! Map || data['success'] != true) {
+      throw ApiException.fromResponse(response.statusCode, data, 'Could not send the code. Please try again.');
+    }
+    return OtpChallenge(
+      challengeId: data['challengeId']?.toString() ?? '',
+      maskedPhone: data['maskedPhone']?.toString() ?? clean,
+      resendAfterSeconds: (data['resendAfterSeconds'] as num?)?.toInt() ?? 30,
+    );
+  }
+
+  Future<SignInResult> verifyOtp({
+    required String phone,
+    required String otp,
+    required SignInRole role,
+    bool isSignUp = false,
+    String? name,
+  }) async {
+    final clean = cleanPhone(phone);
+    if (clean == null) throw const ApiException('Enter a valid 10-digit mobile number.');
+    final code = otp.trim();
+    if (!RegExp(r'^\d{4,6}$').hasMatch(code)) throw const ApiException('Enter the code you received.');
+    final response = await _apiClient.post('/api/auth/verify-otp', body: {
+      'phone': clean,
+      'otp': code,
+      'appType': role.appType,
+      'isSignUp': isSignUp,
+      if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+    });
+    final data = response.data;
+    if (!response.isSuccess || data is! Map || data['token'] == null) {
+      throw ApiException.fromResponse(response.statusCode, data, 'That code did not work. Please try again.');
+    }
+    final user = data['user'] is Map ? Map<String, dynamic>.from(data['user'] as Map) : <String, dynamic>{};
+    final session = AuthSession.fromJwt(data['token'].toString(), additionalProfile: user);
+    final expectedRole = role.appType;
+    if (session.role != expectedRole) {
+      throw ApiException(expectedRole == 'DRIVER'
+          ? 'This number is not registered as a VAAYU driver partner.'
+          : 'This number belongs to a ${session.role.toLowerCase()} account. Use the matching app.');
+    }
+    await _sessionManager.establishSession(session);
+    return SignInResult(session: session, driverProfileId: data['driverProfileId']?.toString());
+  }
+
+  Future<void> signOut() => _sessionManager.clearSession();
+}

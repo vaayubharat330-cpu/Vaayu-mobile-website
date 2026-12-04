@@ -50,12 +50,16 @@ class CustomerActiveRideCockpit extends StatelessWidget {
         }
 
         final status = projection.status.toUpperCase();
-        final isSearching = status == 'CREATED' || status == 'REQUESTED' || status == 'SEARCHING';
+        final isSearching = status == 'CREATED' ||
+            status == 'REQUESTED' ||
+            status == 'SEARCHING' ||
+            status == 'SEARCHING_DRIVER';
         final isDriverAssigned = status == 'DRIVER_ASSIGNED' ||
             status == 'DRIVER_ACCEPTED' ||
             status == 'DRIVER_ARRIVING' ||
             status == 'DRIVER_AT_PICKUP';
         final isInTransit = status == 'IN_TRANSIT' ||
+            status == 'PICKUP_CONFIRMED' ||
             status == 'PICKED_UP' ||
             status == 'DRIVER_AT_DROPOFF';
         final isCompleted = status == 'DELIVERED' || status == 'COMPLETED';
@@ -141,59 +145,37 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                   ),
                 ),
 
-              // 3. Driver Assigned & Pickup OTP Banner
-              if (isDriverAssigned) ...[
-                if (projection.pickupOtp != null)
-                  Container(
-                    margin: const EdgeInsets.only(bottom: VaayuSpacing.md),
-                    padding: const EdgeInsets.symmetric(horizontal: VaayuSpacing.md, vertical: VaayuSpacing.sm * 1.5),
-                    decoration: BoxDecoration(
-                      color: colors.primary.withValues(alpha: 0.12),
-                      borderRadius: VaayuRadius.lgBorder,
-                      border: Border.all(color: colors.primary, width: 1.5),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'START TRIP PIN',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.8,
-                                color: colors.primary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Share OTP with driver at pickup',
-                              style: TextStyle(fontSize: 12, color: colors.textPrimary),
-                            ),
-                          ],
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: colors.primary,
-                            borderRadius: VaayuRadius.mdBorder,
-                          ),
-                          child: Text(
-                            projection.pickupOtp!,
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 4,
-                              color: colors.onPrimary,
-                            ),
-                          ),
-                        ),
-                      ],
+              // 3. Hand-over codes. The server decides which ones this user may see:
+              //    pickup code -> sender; delivery code -> receiver (or sender if same person).
+              if (!isCompleted && !isCancelled) ...[
+                if (projection.pickupOtp != null && !projection.isPickupDone)
+                  _HandoverCodeBanner(
+                    key: const ValueKey('pickup_code_banner'),
+                    label: 'PICKUP CODE',
+                    hint: 'Give this to the driver when they collect the parcel',
+                    code: projection.pickupOtp!,
+                  ),
+                if (projection.deliveryOtp != null)
+                  _HandoverCodeBanner(
+                    key: const ValueKey('delivery_code_banner'),
+                    label: 'DELIVERY CODE',
+                    hint: 'Give this to the driver only when the parcel reaches you',
+                    code: projection.deliveryOtp!,
+                    emphasised: projection.isPickupDone,
+                  )
+                else if (projection.receiverPhone != null)
+                  Padding(
+                    key: const ValueKey('receiver_code_note'),
+                    padding: const EdgeInsets.only(bottom: VaayuSpacing.md),
+                    child: Text(
+                      'The delivery code was sent to ${projection.receiverName ?? 'the receiver'} '
+                      '(${_maskPhone(projection.receiverPhone!)}). They give it to the driver at drop-off.',
+                      style: TextStyle(fontSize: 12, color: colors.textSecondary),
                     ),
                   ),
+              ],
 
+              if (isDriverAssigned || isInTransit) ...[
                 // Driver Profile Card
                 VaayuCard(
                   child: Row(
@@ -224,16 +206,28 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                             const SizedBox(height: 2),
                             Row(
                               children: [
-                                MetricChip(
-                                  icon: Icons.star,
-                                  value: '4.9',
-                                  accentColor: colors.warning,
-                                ),
-                                const SizedBox(width: VaayuSpacing.xs),
-                                Text(
-                                  projection.driverPhone ?? '+91 7842416560',
-                                  style: TextStyle(fontSize: 12, color: colors.textSecondary),
-                                ),
+                                if (projection.driverRating != null) ...[
+                                  MetricChip(
+                                    icon: Icons.star,
+                                    value: projection.driverRating!.toStringAsFixed(1),
+                                    accentColor: colors.warning,
+                                  ),
+                                  const SizedBox(width: VaayuSpacing.xs),
+                                ] else ...[
+                                  Text(
+                                    'New partner',
+                                    style: TextStyle(fontSize: 12, color: colors.textSecondary),
+                                  ),
+                                  const SizedBox(width: VaayuSpacing.xs),
+                                ],
+                                if (projection.driverPhone != null)
+                                  Flexible(
+                                    child: Text(
+                                      projection.driverPhone!,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(fontSize: 12, color: colors.textSecondary),
+                                    ),
+                                  ),
                               ],
                             ),
                           ],
@@ -383,7 +377,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Reconciled to double-entry ledger with ₹0 discrepancy',
+                        'Delivered and confirmed with the delivery code',
                         style: TextStyle(fontSize: 12, color: colors.textSecondary),
                       ),
                       const SizedBox(height: VaayuSpacing.md),
@@ -481,11 +475,12 @@ class CustomerActiveRideCockpit extends StatelessWidget {
 
   String _formatStatusLabel(String status) {
     return switch (status) {
-      'CREATED' || 'REQUESTED' || 'SEARCHING' => 'Finding Driver',
+      'CREATED' || 'REQUESTED' || 'SEARCHING' || 'SEARCHING_DRIVER' => 'Finding Driver',
       'DRIVER_ASSIGNED' || 'DRIVER_ACCEPTED' => 'Driver Assigned',
       'DRIVER_ARRIVING' => 'Driver Arriving',
       'DRIVER_AT_PICKUP' => 'At Pickup Point',
-      'IN_TRANSIT' || 'PICKED_UP' => 'Ride in Progress',
+      'PICKUP_CONFIRMED' => 'Parcel Picked Up',
+      'IN_TRANSIT' || 'PICKED_UP' => 'On the Way',
       'DRIVER_AT_DROPOFF' => 'Arrived at Destination',
       'DELIVERED' || 'COMPLETED' => 'Completed',
       'CANCELLED' => 'Cancelled',
@@ -495,13 +490,93 @@ class CustomerActiveRideCockpit extends StatelessWidget {
 
   StatusBadgeType _statusBadgeType(String status) {
     return switch (status) {
-      'CREATED' || 'REQUESTED' || 'SEARCHING' => StatusBadgeType.connecting,
+      'CREATED' || 'REQUESTED' || 'SEARCHING' || 'SEARCHING_DRIVER' => StatusBadgeType.connecting,
       'DRIVER_ASSIGNED' || 'DRIVER_ACCEPTED' || 'DRIVER_ARRIVING' => StatusBadgeType.online,
       'DRIVER_AT_PICKUP' => StatusBadgeType.warning,
-      'IN_TRANSIT' || 'PICKED_UP' || 'DRIVER_AT_DROPOFF' => StatusBadgeType.online,
+      'PICKUP_CONFIRMED' || 'IN_TRANSIT' || 'PICKED_UP' || 'DRIVER_AT_DROPOFF' => StatusBadgeType.online,
       'DELIVERED' || 'COMPLETED' => StatusBadgeType.online,
       'CANCELLED' => StatusBadgeType.danger,
       _ => StatusBadgeType.neutral,
     };
+  }
+}
+
+/// Shows only the last 4 digits of a phone number, e.g. "••••••3210".
+String _maskPhone(String phone) {
+  final digits = phone.replaceAll(RegExp(r'\D'), '');
+  if (digits.length < 4) return phone;
+  return '••••••${digits.substring(digits.length - 4)}';
+}
+
+/// A 4-digit hand-over code the user reads out to the driver.
+class _HandoverCodeBanner extends StatelessWidget {
+  final String label;
+  final String hint;
+  final String code;
+  final bool emphasised;
+
+  const _HandoverCodeBanner({
+    super.key,
+    required this.label,
+    required this.hint,
+    required this.code,
+    this.emphasised = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = VaayuTheme.colorsOf(context);
+    final accent = emphasised ? colors.primary : colors.secondary;
+    return Semantics(
+      label: '$label $code. $hint',
+      child: Container(
+        margin: const EdgeInsets.only(bottom: VaayuSpacing.md),
+        padding: const EdgeInsets.symmetric(horizontal: VaayuSpacing.md, vertical: VaayuSpacing.sm * 1.5),
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: 0.12),
+          borderRadius: VaayuRadius.lgBorder,
+          border: Border.all(color: accent, width: 1.5),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                      color: accent,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(hint, style: TextStyle(fontSize: 12, color: colors.textPrimary)),
+                ],
+              ),
+            ),
+            const SizedBox(width: VaayuSpacing.sm),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: accent,
+                borderRadius: VaayuRadius.mdBorder,
+              ),
+              child: Text(
+                code,
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 4,
+                  color: colors.onPrimary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

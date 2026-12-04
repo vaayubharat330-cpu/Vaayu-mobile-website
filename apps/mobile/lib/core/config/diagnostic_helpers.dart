@@ -70,4 +70,33 @@ class DiagnosticCredentials {
       expiresAt: now.add(const Duration(hours: 24)),
     );
   }
+
+  /// Resolves development-only operator session strictly gated to development mode.
+  static AuthSession? getDevelopmentAdminSession({
+    required bool isDevelopment,
+    String? externalToken,
+    String? userId,
+  }) {
+    if (!isDevelopment) return null;
+
+    const envToken = String.fromEnvironment('VAAYU_DEV_ADMIN_TOKEN');
+    const envUserId = String.fromEnvironment('VAAYU_DEV_ADMIN_ID', defaultValue: 'usr_admin_dev_01');
+
+    final token = externalToken ?? (envToken.isNotEmpty ? envToken : null);
+    if (token == null || token.isEmpty) {
+      return null;
+    }
+
+    final now = DateTime.now();
+    return AuthSession(
+      userId: userId ?? envUserId,
+      token: token,
+      role: 'DISPATCH_OPERATOR',
+      name: 'Control Tower Operator',
+      phone: '+919876543210',
+      city: 'Hyderabad',
+      issuedAt: now,
+      expiresAt: now.add(const Duration(hours: 24)),
+    );
+  }
 }

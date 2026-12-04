@@ -28,6 +28,8 @@ class WebSocketEventRouter {
       StreamController<WebSocketEvent>.broadcast();
   final StreamController<UnknownWebSocketEvent> _unknownController =
       StreamController<UnknownWebSocketEvent>.broadcast();
+  final StreamController<TripStateChangedEvent> _stateChangeController =
+      StreamController<TripStateChangedEvent>.broadcast();
 
   WebSocketEventRouter({
     required ProjectionStore projectionStore,
@@ -43,6 +45,10 @@ class WebSocketEventRouter {
   Stream<OfferDispatchedEvent> get offerStream => _offerController.stream;
   Stream<WebSocketEvent> get eventStream => _eventController.stream;
   Stream<UnknownWebSocketEvent> get unknownStream => _unknownController.stream;
+
+  /// Trip status notices. The payload is not a full trip, so listeners refetch
+  /// the trip (see ResyncCoordinator) instead of applying it to ProjectionStore.
+  Stream<TripStateChangedEvent> get stateChangeStream => _stateChangeController.stream;
   DriverLocationStore get locationStore => _locationStore;
   OfferStore get offerStore => _offerStore;
 
@@ -55,6 +61,9 @@ class WebSocketEventRouter {
       switch (event) {
         case TripStateUpdateEvent(:final projection):
           return _projectionStore.applyUpdate(projection);
+        case TripStateChangedEvent():
+          _stateChangeController.add(event);
+          return true;
         case DriverLocationPingEvent():
           final applied = _locationStore.apply(
             DriverLocationProjection(
@@ -74,7 +83,7 @@ class WebSocketEventRouter {
           final offerId = _string(event.payload, const ['offerId', 'id']) ??
               '${event.payload['orderId'] ?? 'offer'}-$receivedAt';
           final orderId = _string(event.payload, const ['orderId', 'tripId', 'id']) ?? '';
-          final expiresAt = _date(event.payload, const ['expiresAt', 'expires_at']);
+          final expiresAt = _date(event.payload, const ['expiresAt', 'expires_at', 'offerExpiresAt']);
           final serverTime = _date(
             event.payload,
             const ['serverTime', 'serverTimestamp', 'server_time'],
@@ -124,6 +133,7 @@ class WebSocketEventRouter {
     await _offerController.close();
     await _eventController.close();
     await _unknownController.close();
+    await _stateChangeController.close();
     await _locationStore.dispose();
     await _offerStore.dispose();
   }

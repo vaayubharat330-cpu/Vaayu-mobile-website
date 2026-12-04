@@ -9,6 +9,22 @@ class TripStateUpdateEvent extends WebSocketEvent {
   const TripStateUpdateEvent(this.projection);
 }
 
+/// Server notice that a trip moved to a new state (`delivery:state_changed`).
+/// It carries only ids and the new status, not the full trip, so consumers
+/// fetch the authoritative trip (which includes the viewer's OTPs) on receipt.
+class TripStateChangedEvent extends WebSocketEvent {
+  final String tripId;
+  final String? fromState;
+  final String toState;
+  final int? version;
+  const TripStateChangedEvent({
+    required this.tripId,
+    required this.toState,
+    this.fromState,
+    this.version,
+  });
+}
+
 class DriverLocationPingEvent extends WebSocketEvent {
   final String tripId;
   final double latitude;

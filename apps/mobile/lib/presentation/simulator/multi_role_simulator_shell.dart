@@ -3,7 +3,10 @@
 /// Allows live dev-mode switching across Customer, Driver, Operations, and Scenario Runner.
 library multi_role_simulator_shell;
 
+import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../core/config/diagnostic_helpers.dart';
 import '../../core/models/auth_session.dart';
 import '../../core/projection/driver_location_store.dart';
 import '../../core/projection/projection_store.dart';
@@ -76,10 +79,14 @@ class _MultiRoleSimulatorShellState extends State<MultiRoleSimulatorShell> {
 
   Future<void> _syncSessionForTab(SimulatorTab tab) async {
     final now = DateTime.now();
+    const isDev = !kReleaseMode;
     AuthSession session;
+    bool hasExternalToken = false;
     switch (tab) {
       case SimulatorTab.customer:
-        session = AuthSession(
+        final envSession = DiagnosticCredentials.getDevelopmentCustomerSession(isDevelopment: isDev);
+        hasExternalToken = envSession != null;
+        session = envSession ?? AuthSession(
           userId: 'usr_cust_sim_01',
           token: 'sim_customer_token',
           role: 'CUSTOMER',
@@ -91,7 +98,9 @@ class _MultiRoleSimulatorShellState extends State<MultiRoleSimulatorShell> {
         );
         break;
       case SimulatorTab.driver:
-        session = AuthSession(
+        final envSession = DiagnosticCredentials.getDevelopmentDriverSession(isDevelopment: isDev);
+        hasExternalToken = envSession != null;
+        session = envSession ?? AuthSession(
           userId: 'usr_drv_sim_01',
           token: 'sim_driver_token',
           role: 'DRIVER',
@@ -104,7 +113,9 @@ class _MultiRoleSimulatorShellState extends State<MultiRoleSimulatorShell> {
         break;
       case SimulatorTab.operations:
       case SimulatorTab.scenarios:
-        session = AuthSession(
+        final envSession = DiagnosticCredentials.getDevelopmentAdminSession(isDevelopment: isDev);
+        hasExternalToken = envSession != null;
+        session = envSession ?? AuthSession(
           userId: 'usr_admin_sim_01',
           token: 'sim_admin_token',
           role: 'DISPATCH_OPERATOR',
@@ -119,12 +130,16 @@ class _MultiRoleSimulatorShellState extends State<MultiRoleSimulatorShell> {
 
     await widget.sessionManager.establishSession(session);
     widget.router.updateSession(session);
+    if (hasExternalToken) {
+      unawaited(widget.webSocketClient.connect());
+    }
     if (mounted) setState(() {});
   }
 
-  void _onTabSelected(SimulatorTab tab) {
+  Future<void> _onTabSelected(SimulatorTab tab) async {
+    await _syncSessionForTab(tab);
+    if (!mounted) return;
     setState(() => _currentTab = tab);
-    _syncSessionForTab(tab);
   }
 
   Future<void> _executeScenario(String scenarioId) async {

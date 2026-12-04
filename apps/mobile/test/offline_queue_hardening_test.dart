@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import '../lib/core/persistence/local_persistence_service.dart';
-import '../lib/core/persistence/pending_mutation.dart';
-import '../lib/core/projection/projection_store.dart';
-import '../lib/core/resync/offline_queue_flusher.dart';
+import 'package:vaayu_mobile/core/persistence/local_persistence_service.dart';
+import 'package:vaayu_mobile/core/persistence/pending_mutation.dart';
+import 'package:vaayu_mobile/core/projection/projection_store.dart';
+import 'package:vaayu_mobile/core/resync/offline_queue_flusher.dart';
 
 PendingMutation _mutation({int retryCount = 0, bool retryExhausted = false}) => PendingMutation(
       intentId: 'intent-1',

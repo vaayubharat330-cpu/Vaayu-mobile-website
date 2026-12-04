@@ -115,6 +115,13 @@ class DriverPartnerController {
     }
   }
 
+  /// Forgets everything about the signed-in driver (used on sign-out).
+  void resetForSignOut() {
+    _profileState = ViewState.initial(); _profileStreamController.add(_profileState);
+    _offersState = ViewState.initial(); _offersStreamController.add(_offersState);
+    clearActiveDelivery();
+  }
+
   void clearActiveDelivery() { _currentActiveOrderId = null; _activeDeliveryState = ViewState.initial(); _activeDeliveryStreamController.add(_activeDeliveryState); }
 
   void dispose() { _projectionSubscription?.cancel(); _profileStreamController.close(); _offersStreamController.close(); _activeDeliveryStreamController.close(); }

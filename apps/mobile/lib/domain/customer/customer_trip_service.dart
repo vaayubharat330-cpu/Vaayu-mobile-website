@@ -4,6 +4,7 @@
 library customer_trip_service;
 
 import '../../core/network/api_client.dart';
+import '../../core/network/api_error.dart';
 import '../../core/network/idempotency_manager.dart';
 import '../../core/projection/local_trip_projection.dart';
 import '../../core/projection/projection_store.dart';
@@ -41,9 +42,7 @@ class CustomerTripService {
           : <String, dynamic>{};
       return FareEstimateResult.fromJson(data);
     } else {
-      final errorMsg = response.data is Map && (response.data as Map)['error'] != null
-          ? (response.data as Map)['error'].toString()
-          : 'Failed to retrieve fare estimate (${response.statusCode})';
+      final errorMsg = apiErrorMessage(response.data, 'Could not get a fare right now. Please try again.');
       return FareEstimateResult(
         success: false,
         error: errorMsg,
@@ -93,26 +92,33 @@ class CustomerTripService {
         await _persistenceService.removePendingMutation(effKey);
 
         if (tripId.isNotEmpty) {
-          final snapshot = LocalTripProjection(
-            tripId: tripId,
-            status: tripData['status']?.toString() ?? 'CREATED',
-            version: (tripData['version'] as num?)?.toInt() ?? 1,
-            pickupLat: (tripData['pickupLat'] as num?)?.toDouble() ?? request.pickupLat,
-            pickupLng: (tripData['pickupLng'] as num?)?.toDouble() ?? request.pickupLng,
-            dropLat: (tripData['dropLat'] as num?)?.toDouble() ?? request.dropLat,
-            dropLng: (tripData['dropLng'] as num?)?.toDouble() ?? request.dropLng,
-            totalFare: (tripData['totalFare'] as num?)?.toDouble() ?? 0.0,
-            updatedAt: DateTime.now(),
+          // Keep the server's view of the trip, including the OTPs it chose to show
+          // this customer (pickup OTP always; delivery OTP only if they are the receiver).
+          final snapshot = LocalTripProjection.fromServerTrip(
+            tripData,
+            fallback: LocalTripProjection(
+              tripId: tripId,
+              status: 'CREATED',
+              version: 1,
+              pickupLat: request.pickupLat,
+              pickupLng: request.pickupLng,
+              dropLat: request.dropLat,
+              dropLng: request.dropLng,
+              pickupAddress: request.pickupAddress,
+              dropAddress: request.dropAddress,
+              receiverName: request.receiverName,
+              receiverPhone: request.receiverPhone,
+              totalFare: 0.0,
+              updatedAt: DateTime.now(),
+            ),
           );
           _projectionStore.applyAuthoritativeSnapshot(snapshot);
         }
 
         return data;
       } else {
-        final errorMsg = response.data is Map && (response.data as Map)['error'] != null
-            ? (response.data as Map)['error'].toString()
-            : 'Booking failed with status ${response.statusCode}';
-        throw Exception(errorMsg);
+        // 402: not enough wallet balance. The server's message says how much to add.
+        throw ApiException.fromResponse(response.statusCode, response.data, 'Booking failed. Please try again.');
       }
     } catch (e) {
       // Intent remains in persistence if transient failure occurred
@@ -142,46 +148,74 @@ class CustomerTripService {
       final data = response.data is Map<String, dynamic>
           ? response.data as Map<String, dynamic>
           : <String, dynamic>{};
-      if (data['order'] != null && data['order'] is Map<String, dynamic>) {
-        final orderMap = data['order'] as Map<String, dynamic>;
-        final snapshot = LocalTripProjection(
-          tripId: tripId,
-          status: orderMap['status']?.toString() ?? 'CANCELLED',
-          version: (orderMap['version'] as num?)?.toInt() ?? 999,
-          pickupLat: 0.0,
-          pickupLng: 0.0,
-          dropLat: 0.0,
-          dropLng: 0.0,
-          totalFare: 0.0,
-          updatedAt: DateTime.now(),
-        );
-        _projectionStore.applyAuthoritativeSnapshot(snapshot);
+      final tripMap = data['trip'] is Map ? data['trip'] : data['order'];
+      if (tripMap is Map) {
+        _projectionStore.applyAuthoritativeSnapshot(LocalTripProjection.fromServerTrip(
+          Map<String, dynamic>.from(tripMap),
+          fallback: _projectionStore.getProjection(tripId),
+        ));
       }
       return data;
     } else {
-      throw Exception('Failed to cancel trip (${response.statusCode})');
+      throw ApiException.fromResponse(response.statusCode, response.data, 'Could not cancel the trip.');
     }
   }
 
-  /// Refreshes authoritative tracking data for the active trip.
+  /// Refreshes the authoritative trip (status, driver, ETA, and this viewer's OTPs).
   Future<LocalTripProjection?> trackTrip(String tripId) async {
-    final response = await _apiClient.get('/api/orders/track/$tripId');
+    final response = await _apiClient.get('/api/trips/${Uri.encodeComponent(tripId)}');
     if (response.statusCode == 200 && response.data is Map<String, dynamic>) {
       final data = response.data as Map<String, dynamic>;
-      final snapshot = LocalTripProjection(
-        tripId: tripId,
-        status: data['status']?.toString() ?? 'UNKNOWN',
-        version: (data['version'] as num?)?.toInt() ?? 1,
-        pickupLat: (data['pickupLat'] as num?)?.toDouble() ?? 0.0,
-        pickupLng: (data['pickupLng'] as num?)?.toDouble() ?? 0.0,
-        dropLat: (data['dropLat'] as num?)?.toDouble() ?? 0.0,
-        dropLng: (data['dropLng'] as num?)?.toDouble() ?? 0.0,
-        totalFare: (data['totalFare'] as num?)?.toDouble() ?? 0.0,
-        updatedAt: DateTime.now(),
-      );
-      _projectionStore.applyAuthoritativeSnapshot(snapshot);
-      return snapshot;
+      final trip = data['trip'];
+      if (trip is Map) {
+        final eta = data['liveEta'] is Map ? data['liveEta'] as Map : null;
+        final snapshot = LocalTripProjection.fromServerTrip(
+          Map<String, dynamic>.from(trip),
+          fallback: _projectionStore.getProjection(tripId),
+          etaMinutes: (eta?['etaMinutes'] as num?)?.round(),
+        );
+        _projectionStore.applyAuthoritativeSnapshot(snapshot);
+        return _projectionStore.getProjection(tripId) ?? snapshot;
+      }
     }
     return _projectionStore.getProjection(tripId);
+  }
+
+  /// Parcels other people booked to the signed-in user's phone number.
+  /// [activeOnly] = true lists deliveries still on the way; false lists finished ones.
+  Future<List<IncomingDelivery>> fetchIncomingDeliveries({bool activeOnly = true}) async {
+    final response = await _apiClient.get(
+      '/api/customer/incoming-deliveries',
+      queryParameters: {'status': activeOnly ? 'ACTIVE' : 'COMPLETED'},
+    );
+    if (response.statusCode >= 200 && response.statusCode < 300 && response.data is Map) {
+      final list = (response.data as Map)['deliveries'];
+      if (list is List) {
+        return list
+            .whereType<Map>()
+            .map((m) => IncomingDelivery.fromJson(Map<String, dynamic>.from(m)))
+            .toList();
+      }
+      return const [];
+    }
+    throw ApiException.fromResponse(response.statusCode, response.data, 'Could not load incoming deliveries.');
+  }
+
+  /// The signed-in customer's own bookings. [status] is ACTIVE, COMPLETED or CANCELLED.
+  Future<List<TripHistoryItem>> fetchTripHistory({required String status}) async {
+    final response = await _apiClient.get('/api/trips/history', queryParameters: {'status': status});
+    if (response.isSuccess && response.data is Map) {
+      final list = (response.data as Map)['trips'];
+      if (list is List) {
+        final items = list
+            .whereType<Map>()
+            .map((m) => TripHistoryItem.fromJson(Map<String, dynamic>.from(m)))
+            .toList();
+        items.sort((a, b) => (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
+        return items;
+      }
+      return const [];
+    }
+    throw ApiException.fromResponse(response.statusCode, response.data, 'Could not load your orders.');
   }
 }

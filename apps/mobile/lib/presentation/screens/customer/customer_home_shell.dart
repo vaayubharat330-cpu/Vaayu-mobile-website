@@ -39,6 +39,8 @@ class CustomerHomeViewModel {
     required double dropLng,
     required String dropAddress,
     required String vehicleId,
+    String? receiverName,
+    String? receiverPhone,
   }) {
     return _controller.bookTrip(CreateBookingRequest(
       idempotencyKey: idempotencyKey,
@@ -49,6 +51,8 @@ class CustomerHomeViewModel {
       dropLng: dropLng,
       dropAddress: dropAddress,
       vehicleId: vehicleId,
+      receiverName: receiverName,
+      receiverPhone: receiverPhone,
     ));
   }
 
