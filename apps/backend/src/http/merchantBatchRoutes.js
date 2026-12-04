@@ -4,6 +4,7 @@
 // Each matched route answers and returns true at once, so the router stops here.
 const { csvCell, isLatitude, isLongitude } = require('./helpers');
 const { idempotencyService } = require('../services/idempotencyService');
+const { otpService } = require('../services/otpService');
 const { metricsService } = require('../services/metricsService');
 
 function createMerchantBatchRoutes({ db, authService, fareQuoteProvider, dispatchService, slaService, parseJsonBody, validateFields }) {
@@ -41,9 +42,14 @@ function createMerchantBatchRoutes({ db, authService, fareQuoteProvider, dispatc
 
         // Batch booking is a financial/dispatch command: callers may retry after a network
         // timeout, so accept the same idempotency contract as customer trip creation.
-        const effKey = data.idempotencyKey || (req.headers ? req.headers['x-idempotency-key'] : null);
+        const rawKey = data.idempotencyKey || (req.headers ? req.headers['x-idempotency-key'] : null);
+        // Scope the key to the calling merchant and bind it to the payload, as customer booking does.
+        const scopeId = req.authorizedMerchantId || (req.user && req.user.id) || 'anonymous';
+        const effKey = rawKey ? `merchant:batch:${scopeId}:${rawKey}` : null;
+        const { idempotencyKey: _ignoredKey, ...fingerprintSource } = data;
+        const batchFingerprint = rawKey ? require('crypto').createHash('sha256').update(JSON.stringify(fingerprintSource)).digest('hex') : null;
         if (effKey) {
-          const existing = await idempotencyService.findExistingResponse(effKey);
+          const existing = await idempotencyService.findExistingResponse(effKey, { fingerprint: batchFingerprint });
           if (existing.found) {
             res.writeHead(existing.statusCode, { 'Content-Type': 'application/json' });
             return res.end(typeof existing.body === 'string' ? existing.body : JSON.stringify(existing.body));
@@ -88,6 +94,11 @@ function createMerchantBatchRoutes({ db, authService, fareQuoteProvider, dispatc
           resData = { success: false, error: error.message || 'Batch booking could not be created.' };
         }
         if (resData.success) {
+          // Each receiver gets their own delivery OTP on their phone (OTP console until SMS is live).
+          for (const trip of resData.trips || []) {
+            if (!trip.receiverPhone || !trip.deliveryOtp) continue;
+            try { otpService.recordDeliveryOtp(trip.receiverPhone, trip.deliveryOtp, trip.id, 'TRIP_DELIVERY'); } catch (_) {}
+          }
           resData.dispatch = await Promise.all((resData.trips || []).map(async trip => {
             try { return await dispatchService.findAndOfferDriver(trip.id); }
             catch (error) { return { success: false, orderId: trip.id, error: error.message || 'Dispatch could not start.' }; }
@@ -98,7 +109,7 @@ function createMerchantBatchRoutes({ db, authService, fareQuoteProvider, dispatc
 
         const responsePayload = resData;
         if (resData.success && effKey) {
-          await idempotencyService.saveResponse(effKey, resData.trips?.[0]?.id || null, 200, responsePayload);
+          await idempotencyService.saveResponse(effKey, resData.trips?.[0]?.id || null, 200, responsePayload, { fingerprint: batchFingerprint });
         }
 
         res.writeHead(resData.success ? 200 : 400, { 'Content-Type': 'application/json' });
@@ -173,7 +184,13 @@ function createMerchantBatchRoutes({ db, authService, fareQuoteProvider, dispatc
     if (pathname === '/api/merchant/calculate-savings' && req.method === 'GET') {
       const trips = parsedUrl.query.trips || parsedUrl.query.deliveriesPerMonth || 20;
       const category = parsedUrl.query.category || parsedUrl.query.vehicleCategory || 'v_ace';
-      const resData = db.calculateVehicleSavings ? db.calculateVehicleSavings(trips, category) : { netMonthlySavings: 35000 };
+      const q = parsedUrl.query;
+      const resData = db.calculateVehicleSavings(trips, category, {
+        merchantId: req.authorizedMerchantId || (req.user && (req.user.merchantId || req.user.tenantId)) || null,
+        typicalTripKm: q.typicalTripKm, vehicleEmi: q.vehicleEmi, driverSalary: q.driverSalary,
+        fuelMaintenance: q.fuelMaintenance, insurancePermits: q.insurancePermits
+      });
+      if (resData && resData.success === false) { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(resData)); return true; }
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ success: true, savings: resData }));
       return true;

@@ -1,3 +1,4 @@
+const { normalizePhone } = require('../security/tripSecretRedaction');
 // Customer profile, wallet top-up (not live), trip history, single trip detail, and trip chat. Branch logic is moved
 // from server_production.js. Each matched route answers and returns true at once, so the router stops here, including
 // when a guard has refused the request. A method that a route does not handle falls through (returns false) as before.
@@ -117,20 +118,42 @@ function createCustomerRoutes({
       return true;
     }
 
+    // Parcels addressed to the signed-in customer's verified phone number, sent by someone else.
+    // The receiver uses this to follow the delivery and read the delivery OTP to the driver at drop.
+    if (pathname === '/api/customer/incoming-deliveries' && req.method === 'GET') {
+      if (!await enforceSecurityChecks(req, res, { requiredRoles: ['CUSTOMER'] })) return true;
+      const myPhone = normalizePhone(req.user.phone);
+      const ACTIVE_STATES = ['CREATED', 'SEARCHING_DRIVER', 'DRIVER_ASSIGNED', 'DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF'];
+      const statusFilter = String(parsedUrl.query.status || 'ACTIVE').toUpperCase();
+      const incoming = !myPhone ? [] : (db.getTrips ? db.getTrips() : [])
+        .filter(t => t && normalizePhone(t.receiverPhone) === myPhone && t.customerId !== req.user.id)
+        .filter(t => statusFilter === 'ALL' || (statusFilter === 'ACTIVE' ? ACTIVE_STATES.includes(t.status) : !ACTIVE_STATES.includes(t.status)))
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+        .slice(0, 50)
+        .map(t => ({
+          id: t.id, status: t.status, senderName: t.customerName || t.senderName || null,
+          pickupAddress: t.pickupAddress, dropAddress: t.dropAddress, dropLat: t.dropLat, dropLng: t.dropLng,
+          goodsCategory: t.goodsCategory, vehicleName: t.vehicleName, receiverName: t.receiverName || null,
+          receiverPhone: t.receiverPhone, customerPhone: t.customerPhone, customerId: t.customerId,
+          driver: t.driver ? { name: t.driver.name || null, phone: t.driver.phone || null, vehicleNumber: t.driver.vehicleNumber || null } : null,
+          deliveryOtp: t.deliveryOtp, trackingToken: t.trackingToken, createdAt: t.createdAt, updatedAt: t.updatedAt || null
+        }));
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: true, count: incoming.length, deliveries: incoming }));
+      return true;
+    }
+
     // One trip with its live ETA and audit log.
     const singleTripMatch = pathname.match(/^\/api\/trips\/((?:TRIP_|ORD-)[^\/]+)$/);
     if (singleTripMatch && req.method === 'GET') {
       const orderId = singleTripMatch[1];
-      if (!await enforceSecurityChecks(req, res, { requiredRoles: ['CUSTOMER', 'DRIVER', 'ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN'], targetOrderId: orderId })) return true;
+      if (!await enforceSecurityChecks(req, res, { requiredRoles: ['CUSTOMER', 'DRIVER', 'ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN'], targetOrderId: orderId, allowReceiver: true })) return true;
       const trip = db.getTripById(orderId);
       if (!trip) {
         res.writeHead(404, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: false, error: 'Trip not found' }));
         return true;
       }
-
-      const secPassed = await enforceSecurityChecks(req, res, { targetOrderId: orderId });
-      if (!secPassed) return true;
 
       let telemetry = null;
       if (trip.driver && (trip.driver.id || trip.driver.userId)) {

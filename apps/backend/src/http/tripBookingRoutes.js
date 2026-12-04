@@ -12,6 +12,11 @@ function createTripBookingRoutes({
   paymentIntegrationService: injectedPaymentService
 }) {
   const paymentService = injectedPaymentService || defaultPaymentIntegrationService;
+  const stableStringify = value => {
+    if (value === null || typeof value !== 'object') return JSON.stringify(value);
+    if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+    return `{${Object.keys(value).sort().map(k => `${JSON.stringify(k)}:${stableStringify(value[k])}`).join(',')}}`;
+  };
   return async function handleTripBookingRoute(req, res, { pathname }) {
     if (pathname === '/api/trips/estimate' && req.method === 'POST') {
       let body = ''; req.on('data', chunk => { body += chunk; });
@@ -34,7 +39,7 @@ function createTripBookingRoutes({
     if (pathname === '/api/trips/create' && req.method === 'POST') {
       let body=''; req.on('data',chunk=>{body+=chunk;});
       req.on('end',async()=>{
-        let idempotencyOwned=false,idempotencyFinalized=false,effKey=null,walletEscrowCreated=false,tripPersisted=false;
+        let idempotencyOwned=false,idempotencyFinalized=false,effKey=null,bookingFingerprint=null,walletEscrowCreated=false,tripPersisted=false;
         let walletEscrowKey=null,tempOrderIdForRollback=null;
         try {
           const secPassed=await enforceSecurityChecks(req,res,{routeName:'trips:create',requiredRoles:['CUSTOMER','ADMIN','SUPER_ADMIN']}); if(!secPassed)return;
@@ -42,9 +47,16 @@ function createTripBookingRoutes({
           if(data.isOutstation&&!isAdminFeatureEnabled('enableOutstation')){res.writeHead(403,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,error:'Outstation bookings are currently disabled.'}));}
           if(data.vehicleId==='v_17ft'&&!isAdminFeatureEnabled('enable17ftTruck')){res.writeHead(403,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,error:'The 17ft truck category is currently disabled.'}));}
           effKey=data.idempotencyKey||(req.headers?req.headers['x-idempotency-key']:null);
-          if(effKey){const existing=await idempotencyService.findExistingResponse(effKey);if(existing.found){res.writeHead(existing.statusCode,{'Content-Type':'application/json'});return res.end(typeof existing.body==='string'?existing.body:JSON.stringify(existing.body));}idempotencyOwned=true;}
+          // Keys are scoped to the caller (one customer's key can never replay another customer's booking)
+          // and bound to a fingerprint of the payload (a reused key with a different payload is rejected).
+          if(effKey){effKey=`trips:create:${req.user.id}:${effKey}`;const{idempotencyKey:_ik,customerId:_cid,...fpSource}=data;bookingFingerprint=crypto.createHash('sha256').update(stableStringify(fpSource)).digest('hex');}
+          if(effKey){const existing=await idempotencyService.findExistingResponse(effKey,{fingerprint:bookingFingerprint});if(existing.found){res.writeHead(existing.statusCode,{'Content-Type':'application/json'});return res.end(typeof existing.body==='string'?existing.body:JSON.stringify(existing.body));}idempotencyOwned=true;}
           const coord=v=>(typeof v==='string'&&v.trim()!==''?Number(v):v);const pLat=coord(data.pickupLat),pLng=coord(data.pickupLng),dLat=coord(data.dropLat),dLng=coord(data.dropLng);
           if(!validateFields(res,[[isLatitude(pLat),'pickupLat must be a valid latitude'],[isLongitude(pLng),'pickupLng must be a valid longitude'],[isLatitude(dLat),'dropLat must be a valid latitude'],[isLongitude(dLng),'dropLng must be a valid longitude']]))return;
+          const receiverName=typeof data.receiverName==='string'&&data.receiverName.trim()?data.receiverName.trim().slice(0,80):null;
+          const receiverPhoneDigits=data.receiverPhone==null||data.receiverPhone===''?null:String(data.receiverPhone).replace(/\D/g,'').slice(-10);
+          if(!validateFields(res,[[receiverPhoneDigits===null||/^[6-9]\d{9}$/.test(receiverPhoneDigits),'receiverPhone must be a valid 10-digit Indian mobile number']]))return;
+          const receiverPhone=receiverPhoneDigits;
           const vehicleId=data.vehicleId||'v_ace',helperCount=parseInt(data.helperCount||0,10),extraDropsCount=parseInt(data.extraDropsCount||0,10),waitingTimeMinutes=isAdminFeatureEnabled('enableWaitingTimeBilling')?parseInt(data.waitingTimeMinutes||0,10):0,driverTip=Math.max(0,parseInt(data.driverTip||0,10)),isOutstation=Boolean(data.isOutstation),intermediateStops=Array.isArray(data.intermediateStops)?data.intermediateStops:[];
           const goodsCategory=data.goodsCategory||'House Furniture & Appliances',isFragile=Boolean(data.isFragile),goodsNotes=data.goodsNotes||'',dispatchMode=data.dispatchMode||'NOW',scheduledDate=data.scheduledDate||new Date().toISOString().split('T')[0],scheduledTimeSlot=data.scheduledTimeSlot||'09:00 AM - 10:00 AM';
           const quoteRes=await fareQuoteProvider.getFareQuote(pLat,pLng,dLat,dLng,{vehicleId,helperCount,extraDropsCount,isOutstation,intermediateStops,waitingTimeMinutes});
@@ -70,17 +82,17 @@ function createTripBookingRoutes({
             walletEscrowCreated=true;
             paymentInfo={success:true,provider:'VAAYU_WALLET',status:'PAID',requiresPayment:false,isPaid:true,deferred:false,orderId:tempOrderId,amount:finalTotalFare,paymentMethod,timestamp:new Date().toISOString(),escrow:escrowResult};
           } else paymentInfo=await paymentProvider.processPayment(tempOrderId,finalTotalFare,paymentMethod);
-          const newTrip={id:tempOrderId,tripId:tempOrderId,customerId,customerName:data.senderName||(req.user?req.user.name:null),customerPhone:data.senderPhone||(req.user?req.user.phone:null),vehicleId,vehicleName:vehicleEstimate.vehicleName,isOutstation,goodsCategory,isFragile,goodsNotes,dispatchMode,scheduledDate,scheduledTimeSlot,pickupAddress:data.pickupAddress||'Custom Pickup Location',pickupLat:pLat,pickupLng:pLng,dropAddress:data.dropAddress||'Custom Drop Location',dropLat:dLat,dropLng:dLng,intermediateStops,distanceKm:quoteRes.distanceKm,durationMin:quoteRes.durationMin,fareBreakdown:finalFareBreakdown,totalFare:finalTotalFare,fareProvider:quoteRes.provider,paymentInfo,pickupOtp,deliveryOtp,trackingToken:crypto.randomBytes(32).toString('base64url'),version:1,status:DELIVERY_STATES.CREATED,driver:null,createdAt:new Date().toISOString()};
+          const newTrip={id:tempOrderId,tripId:tempOrderId,customerId,receiverName,receiverPhone,customerName:data.senderName||(req.user?req.user.name:null),customerPhone:data.senderPhone||(req.user?req.user.phone:null),vehicleId,vehicleName:vehicleEstimate.vehicleName,isOutstation,goodsCategory,isFragile,goodsNotes,dispatchMode,scheduledDate,scheduledTimeSlot,pickupAddress:data.pickupAddress||'Custom Pickup Location',pickupLat:pLat,pickupLng:pLng,dropAddress:data.dropAddress||'Custom Drop Location',dropLat:dLat,dropLng:dLng,intermediateStops,distanceKm:quoteRes.distanceKm,durationMin:quoteRes.durationMin,fareBreakdown:finalFareBreakdown,totalFare:finalTotalFare,fareProvider:quoteRes.provider,paymentInfo,pickupOtp,deliveryOtp,trackingToken:crypto.randomBytes(32).toString('base64url'),version:1,status:DELIVERY_STATES.CREATED,driver:null,createdAt:new Date().toISOString()};
           orderIdService.attachInternalValues(newTrip,portalContext);
           db.createTrip(newTrip);
           await db.waitForCommit();
           tripPersisted=true;
-          try{const customerPhone=req.user?.phone||newTrip.customerPhone||null;otpService.recordDeliveryOtp(customerPhone,deliveryOtp,newTrip.id,'TRIP_DELIVERY');}catch(_){ }
+          try{const otpRecipientPhone=newTrip.receiverPhone||req.user?.phone||newTrip.customerPhone||null;otpService.recordDeliveryOtp(otpRecipientPhone,deliveryOtp,newTrip.id,'TRIP_DELIVERY');}catch(_){ }
           metricsService.increment('orders_created_total');logger.info('order_created',`New trip order created ${newTrip.id}`,{orderId:newTrip.id,customerId:newTrip.customerId});
           const dispatchRes=await dispatchService.findAndOfferDriver(newTrip.id);const createdTrip=db.getTripById(newTrip.id);
-          const responseTrip={...(createdTrip||newTrip)};delete responseTrip.deliveryOtp;
+          const responseTrip={...(createdTrip||newTrip)}; // OTP visibility is enforced per viewer by tripSecretRedaction
           const responsePayload={success:true,trip:responseTrip,dispatch:dispatchRes};
-          if(effKey){await idempotencyService.saveResponse(effKey,newTrip.id,200,responsePayload);idempotencyFinalized=true;}
+          if(effKey){await idempotencyService.saveResponse(effKey,newTrip.id,200,responsePayload,{fingerprint:bookingFingerprint});idempotencyFinalized=true;}
           res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify(responsePayload));
         } catch(err){
           logger.error('trip_booking_failed',err.message,{idempotencyKey:effKey});

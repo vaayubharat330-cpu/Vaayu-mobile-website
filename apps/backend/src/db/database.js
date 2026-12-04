@@ -1397,7 +1397,7 @@ module.exports = {
       lat: d.currentLat ?? null,
       lng: d.currentLng ?? null,
       status: d.status || 'ONLINE',
-      rating: d.rating || 4.9,
+      rating: d.rating ?? null, // null = new driver with no ratings yet
       heading: null
     }));
   },
@@ -1469,29 +1469,49 @@ module.exports = {
     };
   },
 
-  calculateVehicleSavings: (monthlyTripsCount = 20, vehicleCategory = 'v_ace') => {
-    const trips = parseInt(monthlyTripsCount, 10) || 20;
-    
-    // Ownership Cost Breakdown for Private Delivery Truck (Monthly)
-    const vehicleEmi = 14500; // Monthly Loan EMI for Tata Ace / Bolero
-    const driverSalary = 18000; // Full-time Driver Monthly Salary
-    const fuelMaintenance = 15000; // Fuel & Maintenance per Month
-    const insurancePermits = 2500; // Insurance & Commercial Permits
-    const totalPrivateTruckCost = vehicleEmi + driverSalary + fuelMaintenance + insurancePermits; // ₹50,000 / month
+  // Own-truck vs VAAYU cost comparison. The VAAYU side uses real fares: the merchant's own average
+  // delivered fare for this vehicle when they have history, otherwise the live tariff for a typical
+  // trip. The own-truck side is a set of stated assumptions the merchant can override.
+  calculateVehicleSavings: (monthlyTripsCount = 20, vehicleCategory = 'v_ace', options = {}) => {
+    const trips = Math.max(1, Math.min(10000, parseInt(monthlyTripsCount, 10) || 20));
+    const num = (value, fallback) => { const n = Number(value); return Number.isFinite(n) && n >= 0 ? n : fallback; };
+    const assumptions = {
+      vehicleEmi: num(options.vehicleEmi, 14500),
+      driverSalary: num(options.driverSalary, 18000),
+      fuelMaintenance: num(options.fuelMaintenance, 15000),
+      insurancePermits: num(options.insurancePermits, 2500)
+    };
+    const totalPrivateTruckCost = assumptions.vehicleEmi + assumptions.driverSalary + assumptions.fuelMaintenance + assumptions.insurancePermits;
 
-    // VAAYU On-Demand Pay-per-trip Cost
-    let avgTripFare = 350; // Ace 7ft base average
-    if (vehicleCategory === 'v_3w') avgTripFare = 200;
-    if (vehicleCategory === 'v_pickup_8ft') avgTripFare = 450;
-    if (vehicleCategory === 'v_14ft') avgTripFare = 850;
+    const db = readDb();
+    const vehicle = (db.vehicles || []).find(v => v.id === vehicleCategory) || null;
+    let avgTripFare = null;
+    let fareSource = null;
+    if (options.merchantId) {
+      const history = (db.trips || []).filter(t => t && (t.merchantId === options.merchantId || t.merchant_id === options.merchantId) && t.vehicleId === vehicleCategory && t.status === 'DELIVERED' && Number(t.totalFare) > 0);
+      if (history.length > 0) {
+        avgTripFare = Math.round(history.reduce((sum, t) => sum + Number(t.totalFare), 0) / history.length);
+        fareSource = `MERCHANT_HISTORY_${history.length}_TRIPS`;
+      }
+    }
+    if (avgTripFare === null && vehicle) {
+      const typicalKm = num(options.typicalTripKm, 10);
+      const extraKm = Math.max(0, typicalKm - num(vehicle.includedKm, 0));
+      avgTripFare = Math.round(num(vehicle.baseFare, 0) + extraKm * num(vehicle.perKmRate, 0));
+      fareSource = `LIVE_TARIFF_${typicalKm}KM`;
+    }
+    if (avgTripFare === null) return { success: false, error: `Unknown vehicle category: ${vehicleCategory}` };
 
     const totalVaayuCost = trips * avgTripFare;
     const netMonthlySavings = Math.max(0, totalPrivateTruckCost - totalVaayuCost);
-    const percentageSaved = Math.round((netMonthlySavings / totalPrivateTruckCost) * 100);
+    const percentageSaved = totalPrivateTruckCost > 0 ? Math.round((netMonthlySavings / totalPrivateTruckCost) * 100) : 0;
 
     return {
       monthlyTripsCount: trips,
       vehicleCategory,
+      avgTripFare,
+      fareSource,
+      ownTruckAssumptions: assumptions,
       privateOwnershipCost: totalPrivateTruckCost,
       vaayuOnDemandCost: totalVaayuCost,
       netMonthlySavings,
@@ -1541,8 +1561,8 @@ module.exports = {
         requiredSlaTime: b.requiredSlaTime || null,
         senderName: b.merchantName || merchant.businessName || 'B2B Corporate Client',
         senderPhone: merchant.phone || null,
-        receiverName: b.recipientName || 'Receiving Contact',
-        receiverPhone: b.recipientPhone || null,
+        receiverName: b.recipientName || b.receiverName || 'Receiving Contact',
+        receiverPhone: (() => { const d = String(b.recipientPhone || b.receiverPhone || '').replace(/\D/g, '').slice(-10); return d.length === 10 ? d : null; })(),
         pickupAddress: b.pickupAddress || 'Kukatpally Industrial Estate, Hyderabad',
         pickupLat: Number.isFinite(Number(b.pickupLat)) ? Number(b.pickupLat) : 17.4850,
         pickupLng: Number.isFinite(Number(b.pickupLng)) ? Number(b.pickupLng) : 78.4041,
@@ -1561,8 +1581,10 @@ module.exports = {
         requiredSlaTime: b.requiredSlaTime || null,
         paymentMode: 'POSTPAID_CREDIT_LINE',
         status: 'CREATED',
+        // Both OTPs are required by the delivery state machine: without a pickup OTP a merchant
+        // order could never be confirmed at pickup.
+        pickupOtp: String(crypto.randomInt(1000, 10000)),
         deliveryOtp: String(crypto.randomInt(1000, 10000)),
-        trackingToken: crypto.randomBytes(32).toString('base64url'),
         version: 1,
         createdAt: new Date().toISOString()
       };

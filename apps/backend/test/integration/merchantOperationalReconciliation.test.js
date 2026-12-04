@@ -189,18 +189,19 @@ test('Merchant operational reconciliation: merchant order, driver lifecycle, adm
   const pickupOtp = String(trip.pickupOtp);
   const deliveryOtp = String(trip.deliveryOtp);
 
-  assert.equal((await request('POST', '/api/orders/confirm-pickup', driverToken, {
+  const pickupConfirm = await request('POST', '/api/orders/confirm-pickup', driverToken, {
     orderId: tripId,
     otp: pickupOtp,
     idempotencyKey: `MERCHANT-CERT:${tripId}:PICKUP_CONFIRM`
-  })).status, 200);
+  });
+  assert.equal(pickupConfirm.status, 200, JSON.stringify(pickupConfirm.data));
   assert.equal((await request('POST', '/api/orders/start-transit', driverToken, {
     orderId: tripId,
     idempotencyKey: `MERCHANT-CERT:${tripId}:TRANSIT`
   })).status, 200);
 
   assert.equal((await request('POST', '/api/driver/location/update', driverToken, {
-    driverId: driver.id, lat: 17.4400, lng: 78.3489, speed: 0, bearing: 0
+    driverId: driver.id, lat: 17.4400, lng: 78.3489, speed: 0, bearing: 0, bypassSpeedFilter: true
   })).status, 200);
   assert.equal((await request('POST', '/api/orders/arrived-dropoff', driverToken, {
     orderId: tripId,

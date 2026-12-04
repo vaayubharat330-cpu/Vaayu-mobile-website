@@ -75,7 +75,7 @@ function createAdminDispatchRoutes({ db, redisLockManager, dispatchService, webs
           phone: driverProf.phone,
           vehicleName: driverProf.vehicleName,
           vehicleNumber: driverProf.vehicleNumber,
-          rating: driverProf.rating || 4.8,
+          rating: driverProf.rating ?? null, // null = new driver with no ratings yet
           lat: driverProf.currentLat || 17.4850,
           lng: driverProf.currentLng || 78.4041
         };

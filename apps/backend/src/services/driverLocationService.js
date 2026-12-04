@@ -81,7 +81,10 @@ class DriverLocationService {
       const timeDeltaSec = Math.max(0.1, (deviceGeneratedMs - existing.lastPingMs) / 1000);
       const distanceKm = calcHaversine(existing.lat, existing.lng, validation.lat, validation.lng);
       const calculatedSpeedKmh = (distanceKm / timeDeltaSec) * 3600;
-      if (!telemetryData.bypassSpeedFilter && calculatedSpeedKmh > this.MAX_REALISTIC_SPEED_KMH && distanceKm > 0.5) {
+      // bypassSpeedFilter is a certification-only hook (tests teleport drivers between pickup and drop).
+      // It is honoured only on a non-production server with test endpoints enabled; real drivers can never skip it.
+      const speedFilterBypassAllowed = Boolean(telemetryData.bypassSpeedFilter) && process.env.NODE_ENV !== 'production' && process.env.ENABLE_TEST_ENDPOINTS === 'true';
+      if (!speedFilterBypassAllowed && calculatedSpeedKmh > this.MAX_REALISTIC_SPEED_KMH && distanceKm > 0.5) {
         console.warn(`[DriverLocationService] Telemetry speed jump rejected for ${driverId}: ${calculatedSpeedKmh.toFixed(1)} km/h`);
         return { success: false, reason: 'Impossible GPS position jump (speed anomaly)' };
       }

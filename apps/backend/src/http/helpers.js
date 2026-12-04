@@ -48,7 +48,9 @@ function configuredAdminUsers() {
 // Brotli / Gzip Payload Compression Helper
 function sendCompressedJsonResponse(req, res, statusCode, dataObj, extraHeaders = {}) {
   const acceptEncoding = (req.headers ? (req.headers['accept-encoding'] || '') : '').toLowerCase();
-  let payload = typeof dataObj === 'string' ? Buffer.from(dataObj) : Buffer.from(JSON.stringify(dataObj));
+  const { redactTripSecrets, redactJsonBody } = require('../security/tripSecretRedaction');
+  const user = req && req.user ? req.user : null;
+  let payload = typeof dataObj === 'string' ? Buffer.from(redactJsonBody(dataObj, user)) : Buffer.from(JSON.stringify(redactTripSecrets(dataObj, user)));
 
   const headers = {
     'Content-Type': 'application/json',

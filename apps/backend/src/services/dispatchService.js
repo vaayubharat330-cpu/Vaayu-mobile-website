@@ -99,7 +99,8 @@ class DispatchService {
     const etaMin = pickupEtaObj.pickupEtaMin;
     const distanceScore = Math.max(0, 100 - (distKm * 8)) * this.WEIGHTS.DISTANCE;
     const etaScore = Math.max(0, 60 - (etaMin * 2)) * this.WEIGHTS.ETA;
-    const rating = parseFloat(driver.rating) || 4.5;
+    // Unrated (new) drivers rank with a neutral prior so they still receive offers; this is a scoring input only, never displayed.
+    const rating = Number.isFinite(parseFloat(driver.rating)) ? parseFloat(driver.rating) : 4.5;
     const ratingScore = rating * this.WEIGHTS.RATING;
     const capacityScore = (driver.vehicleId === order.vehicleId) ? this.WEIGHTS.CAPACITY_FIT : 0;
     const todayTrips = parseInt(driver.todayTrips || driver.todayTripsCount || 0, 10);
@@ -173,7 +174,7 @@ class DispatchService {
         phone: dProf.phone,
         vehicleId: dProf.vehicleId,
         vehicleNumber: dProf.vehicleNumber,
-        rating: dProf.rating || 4.8,
+        rating: dProf.rating ?? null, // null = new driver with no ratings yet
         todayTrips: dProf.totalTrips || 0,
         lat,
         lng

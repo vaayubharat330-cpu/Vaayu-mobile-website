@@ -57,6 +57,7 @@ async function readTrip(tripId) {
 function connectWs(auth) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(`${wsBase}/ws?token=${encodeURIComponent(auth)}`);
+    attachInbox(ws);
     const onError = error => { ws.removeListener('open', onOpen); reject(error); };
     const onOpen = () => { ws.removeListener('error', onError); resolve(ws); };
     ws.once('error', onError);
@@ -64,8 +65,17 @@ function connectWs(auth) {
   });
 }
 
+// Every message is buffered from socket creation, so an event that arrives before the test
+// starts waiting for it (e.g. the 'connected' greeting) is not lost.
+function attachInbox(ws) {
+  ws._inbox = [];
+  ws.on('message', raw => { try { ws._inbox.push(JSON.parse(raw.toString())); } catch (_) {} });
+}
+
 function waitForMessage(ws, predicate, timeoutMs = 5000) {
   return new Promise((resolve, reject) => {
+    const buffered = (ws._inbox || []).findIndex(m => !predicate || predicate(m));
+    if (buffered !== -1) { const [m] = ws._inbox.splice(buffered, 1); return resolve(m); }
     const timer = setTimeout(() => {
       ws.off('message', onMessage);
       reject(new Error('Timed out waiting for WebSocket message'));
@@ -76,6 +86,7 @@ function waitForMessage(ws, predicate, timeoutMs = 5000) {
         if (!predicate || predicate(message)) {
           clearTimeout(timer);
           ws.off('message', onMessage);
+          setImmediate(() => { const i = (ws._inbox || []).indexOf(message); if (i === -1) { const j = (ws._inbox || []).findIndex(m => JSON.stringify(m) === JSON.stringify(message)); if (j !== -1) ws._inbox.splice(j, 1); } });
           resolve(message);
         }
       } catch (_) {}

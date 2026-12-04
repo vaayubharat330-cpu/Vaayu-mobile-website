@@ -85,7 +85,7 @@ function createAdminOpsRoutes({ db, driverLocationService, redisLockManager, map
           vehicleName: dProf.vehicleName || vehicle?.name || null,
           vehicleNumber: dProf.vehicleNumber,
           vehicleCapacityKg: vehicle ? Number(vehicle.capacityKg) || 0 : 0,
-          rating: dProf.rating || 4.8,
+          rating: dProf.rating ?? null, // null = new driver with no ratings yet
           dutyStatus,
           livenessState,
           lat,

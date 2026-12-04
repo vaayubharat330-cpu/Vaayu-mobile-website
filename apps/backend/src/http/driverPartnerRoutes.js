@@ -38,14 +38,15 @@ function createDriverPartnerRoutes({
         const todayEarningsVal = Number(driver.todayEarnings ?? (daily_logs.find(l => l.isToday)?.earnings ?? 0));
         const allFeedback = (db.readDb ? (db.readDb().feedback || []) : []).filter(f => String(f.driverId) === String(driver.id) || String(f.driverId) === String(driver.userId));
         let computedRating = null;
-        if (allFeedback.length > 0) computedRating = (allFeedback.reduce((sum, f) => sum + Number(f.rating || 5), 0) / allFeedback.length).toFixed(2);
+        const ratedFeedback = allFeedback.filter(f => f && f.rating !== null && f.rating !== undefined && f.rating !== '' && Number.isFinite(Number(f.rating)));
+        if (ratedFeedback.length > 0) computedRating = (ratedFeedback.reduce((sum, f) => sum + Number(f.rating), 0) / ratedFeedback.length).toFixed(2);
         else if (driver.rating !== null && driver.rating !== undefined && driver.rating !== '') computedRating = Number(driver.rating).toFixed(2);
         const rejections = (db.readDb ? (db.readDb().order_rejections || []) : []).filter(r => String(r.driverId) === String(driver.id) || String(r.driverId) === String(driver.userId));
         const totalOfferInteractions = driverTrips.length + rejections.length;
         let computedAcceptanceRate = null;
         if (totalOfferInteractions > 0) computedAcceptanceRate = `${((driverTrips.length / totalOfferInteractions) * 100).toFixed(1)}%`;
         else if (driver.acceptanceRate !== null && driver.acceptanceRate !== undefined && driver.acceptanceRate !== '') computedAcceptanceRate = `${Number(driver.acceptanceRate).toFixed(1)}%`;
-        else if (totalTripsCount > 0) computedAcceptanceRate = '100.0%';
+        // No offer history: acceptance rate is unknown (null), not an invented 100%.
         const activeTrips = driverTrips.filter(trip => !['CREATED', 'SEARCHING_DRIVER', 'DRIVER_ASSIGNED', 'DELIVERED', 'CANCELLED', 'FAILED'].includes(trip.status)).map(trip => { const { deliveryOtp, pickupOtp, trackingToken, ...safeTrip } = trip; return safeTrip; });
         const cleanPhone = String(driver.phone || '').replace(/\D/g, '').slice(-10);
         const driverApp = (db.getDb().driver_applications || []).find(a => String(a.phone || '').replace(/\D/g, '').slice(-10) === cleanPhone);

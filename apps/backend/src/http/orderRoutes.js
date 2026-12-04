@@ -80,6 +80,9 @@ function createOrderRoutes({
 
           const statusCode = result.success ? 200 : 400;
           if (effKey && result.success) await idempotencyService.saveResponse(effKey, orderId, statusCode, result);
+          // A rejected command (geofence, OTP, state) must release its idempotency lease so the driver can
+          // retry with the same key after fixing the cause, instead of getting 409 until the lease expires.
+          else if (effKey && idempotencyService.abortResponse) { try { await idempotencyService.abortResponse(effKey); } catch (_) {} }
           res.writeHead(statusCode, { 'Content-Type': 'application/json' });
           return res.end(JSON.stringify(result));
         } catch (error) {
@@ -199,6 +202,9 @@ function createOrderRoutes({
 
           const statusCode = result.success ? 200 : 400;
           if (effKey && result.success) await idempotencyService.saveResponse(effKey, orderId, statusCode, result);
+          // A rejected command (geofence, OTP, state) must release its idempotency lease so the driver can
+          // retry with the same key after fixing the cause, instead of getting 409 until the lease expires.
+          else if (effKey && idempotencyService.abortResponse) { try { await idempotencyService.abortResponse(effKey); } catch (_) {} }
           res.writeHead(statusCode, { 'Content-Type': 'application/json' });
           return res.end(JSON.stringify(result));
         } catch (error) {

@@ -1,10 +1,11 @@
+const { isTripReceiver } = require('../security/tripSecretRedaction');
 // Request guards: authentication, role, object-ownership checks for API routes.
 // The logic is unchanged from server_production.js. Dependencies are supplied through createGuards().
 const { hasRequiredRole } = require('./helpers');
 
 function createGuards({ db, redisRateLimiter, authService, metricsService, logger }) {
   async function enforceSecurityChecks(req, res, options = {}) {
-    const { routeName = 'default', requiredRoles = null, targetOrderId = null } = options;
+    const { routeName = 'default', requiredRoles = null, targetOrderId = null, allowReceiver = false } = options;
     const rateCheck = await redisRateLimiter.checkRateLimit(req, res, routeName);
     if (rateCheck.error && process.env.NODE_ENV === 'production') {
       res.writeHead(503, { 'Content-Type': 'application/json' });
@@ -47,6 +48,9 @@ function createGuards({ db, redisRateLimiter, authService, metricsService, logge
         const trip = db.getTripById(targetOrderId);
         let isAuthorized = false;
         if (trip && user.role === 'CUSTOMER' && trip.customerId) isAuthorized = user.id === trip.customerId;
+        // Read-only routes may also admit the named receiver (matched by the phone verified at login),
+        // so a different person receiving the parcel can track it and get the delivery OTP.
+        if (!isAuthorized && allowReceiver && trip && user.role === 'CUSTOMER' && isTripReceiver(trip, user)) isAuthorized = true;
         if (trip && user.role === 'DRIVER') {
           const assignedDriverId = trip.driver ? (trip.driver.id || trip.driver.userId) : null;
           const dbDrivers = db.getDrivers ? db.getDrivers() : [];

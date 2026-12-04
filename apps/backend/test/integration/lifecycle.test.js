@@ -95,6 +95,7 @@ test('E2E: Full delivery lifecycle with automatic dispatch, geofenced telemetry,
   const customerToken = makeToken({ id: 'cust_auto_1', name: 'Ananya Sharma', phone: '9876543211', role: 'CUSTOMER' });
   const bookingIdempotencyKey = `e2e-booking-${Date.now()}`;
   const bookingPayload = {
+    receiverName: 'Lifecycle Receiver', receiverPhone: '9123400001',
     pickupLat: 17.3850,
     pickupLng: 78.4867,
     dropLat: 17.4400,
@@ -115,7 +116,7 @@ test('E2E: Full delivery lifecycle with automatic dispatch, geofenced telemetry,
   assert.ok(bookData.success, 'Booking success flag');
   const trip = bookData.trip;
   assert.ok(trip.pickupOtp, 'Pickup OTP may be returned for the authenticated booking flow');
-  assert.equal(Object.prototype.hasOwnProperty.call(trip, 'deliveryOtp'), false, 'Delivery OTP must not be returned in booking response');
+  assert.equal(Object.prototype.hasOwnProperty.call(trip, 'deliveryOtp'), false, 'Delivery OTP belongs to the separate receiver and must not be returned to the sender');
   assert.ok(trip.trackingToken, 'Tracking token must be returned');
   assert.ok(bookData.dispatch?.success, 'Booking flow must execute automatic dispatch');
   assert.equal(bookData.dispatch?.assignedDriver?.driverId, driver.id, 'Automatic dispatch must select the online eligible driver');

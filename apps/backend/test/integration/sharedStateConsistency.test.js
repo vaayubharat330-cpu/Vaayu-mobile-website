@@ -72,6 +72,8 @@ test('Cross-role shared state: customer booking, dispatch, driver acceptance and
     dropLng: 78.3489,
     pickupAddress: 'Abids, Hyderabad',
     dropAddress: 'Hitec City, Hyderabad',
+    receiverName: 'Shared State Receiver',
+    receiverPhone: '9123400002',
     vehicleId: 'v_2w',
     paymentMethod: 'CASH_ON_DELIVERY',
     idempotencyKey: key

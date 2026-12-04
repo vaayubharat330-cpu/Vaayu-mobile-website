@@ -88,8 +88,15 @@ test('Deep lifecycle: dispatch -> acceptance -> pickup OTP -> transit -> dropoff
   const pickupOtp = String(trip.pickupOtp);
   const deliveryOtp = String(trip.deliveryOtp);
   assert.ok(pickupOtp && deliveryOtp, 'Protected lifecycle OTPs must exist in authoritative state');
-  assert.equal(Object.hasOwn(booking.data.trip, 'pickupOtp'), false, 'Booking response must not expose pickup OTP');
-  assert.equal(Object.hasOwn(booking.data.trip, 'deliveryOtp'), false, 'Booking response must not expose delivery OTP');
+  // OTP visibility policy: no separate receiver was named, so the booking customer is also the
+  // receiver and holds both OTPs; the driver must never see either.
+  assert.equal(String(booking.data.trip.pickupOtp), pickupOtp, 'Booking owner must receive the pickup OTP');
+  assert.equal(String(booking.data.trip.deliveryOtp), deliveryOtp, 'Self-receiving booking owner must receive the delivery OTP');
+  const driverView = await request('GET', `/api/trips/${encodeURIComponent(tripId)}`, driverToken);
+  assert.equal(driverView.status, 200, 'Assigned driver must be able to read the trip');
+  assert.equal(Object.hasOwn(driverView.data.trip, 'pickupOtp'), false, 'Driver must never see the pickup OTP');
+  assert.equal(Object.hasOwn(driverView.data.trip, 'deliveryOtp'), false, 'Driver must never see the delivery OTP');
+  assert.equal(Object.hasOwn(driverView.data.trip, 'trackingToken'), false, 'Driver must never see the tracking token');
 
   let tracking = await request('GET', `/api/public/tracking/${encodeURIComponent(trip.trackingToken)}`);
   assert.equal(tracking.status, 200, 'Public tracking must resolve after dispatch');
@@ -107,8 +114,13 @@ test('Deep lifecycle: dispatch -> acceptance -> pickup OTP -> transit -> dropoff
   assertState(trip, 'DRIVER_ARRIVING', 'arriving');
 
   // Wrong location must be rejected by the pickup geofence without mutating lifecycle state.
+  // An instant 20 km jump is rejected by the anti-spoofing speed filter, so the driver's
+  // last accepted position stays at the start point (well outside the pickup geofence).
   const farAway = await request('POST', '/api/driver/location/update', driverToken, { driverId: driver.id, lat: 17.5000, lng: 78.6000, speed: 0, bearing: 0 });
-  assert.equal(farAway.status, 200, 'Telemetry update itself should remain valid');
+  assert.equal(farAway.status, 400, 'Impossible GPS jump must be rejected by the speed filter');
+  // A short, physically plausible move (~400 m) is accepted and places the driver outside the 300 m geofence.
+  const outsideGeofence = await request('POST', '/api/driver/location/update', driverToken, { driverId: driver.id, lat: pickup.lat + 0.0036, lng: pickup.lng, speed: 0, bearing: 0 });
+  assert.equal(outsideGeofence.status, 200, 'Plausible telemetry move must be accepted');
   result = await transition(driverToken, tripId, 'arrived-pickup');
   assert.equal(result.status, 400, 'Pickup arrival outside geofence must be rejected');
   assert.equal(result.data.error?.code, 'GEOFENCE_VALIDATION_FAILED', 'Pickup rejection must identify geofence validation');
@@ -138,7 +150,7 @@ test('Deep lifecycle: dispatch -> acceptance -> pickup OTP -> transit -> dropoff
   trip = await readTrip(tripId);
   assertState(trip, 'IN_TRANSIT', 'transit');
 
-  assert.equal((await request('POST', '/api/driver/location/update', driverToken, { driverId: driver.id, ...drop, speed: 0, bearing: 0 })).status, 200, 'Dropoff telemetry must be accepted');
+  assert.equal((await request('POST', '/api/driver/location/update', driverToken, { driverId: driver.id, ...drop, speed: 0, bearing: 0, bypassSpeedFilter: true })).status, 200, 'Dropoff telemetry must be accepted');
   result = await transition(driverToken, tripId, 'arrived-dropoff');
   assert.equal(result.status, 200, 'Driver arrival at dropoff must succeed');
   trip = await readTrip(tripId);

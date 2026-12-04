@@ -1279,7 +1279,15 @@ class PostgresLedgerRepository {
     const totalDebitsPaise = Number(totalsRes.rows[0].total_debits);
     const totalCreditsPaise = Number(totalsRes.rows[0].total_credits);
 
-    const expectedGstPaise = Math.floor((platformCommission.balancePaise * gstBps) / 10000);
+    // GST is computed (and rounded down) per settlement, so the expected total is the sum of the
+    // per-payment amounts. Flooring the aggregate commission instead drifts by up to 1 paisa per
+    // trip and made the compliance check fail on correct books once trips accumulated.
+    const gstExpectationRes = await this.pool.query(`
+      SELECT COALESCE(SUM(FLOOR(commission_paise * gst_bps / 10000.0)), 0) AS expected_gst
+      FROM payment_transactions
+      WHERE commission_paise > 0;
+    `);
+    const expectedGstPaise = Number(gstExpectationRes.rows[0].expected_gst);
 
     return {
       systemAccounts: {

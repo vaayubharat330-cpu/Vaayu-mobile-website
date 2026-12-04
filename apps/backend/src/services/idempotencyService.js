@@ -90,7 +90,26 @@ class IdempotencyService {
     return entry.lock;
   }
 
-  async findExistingResponse(idempotencyKey) {
+  // Request-fingerprint aware lookup. When the caller supplies a fingerprint of the request
+  // payload, a replay is only served for an identical payload; reusing a key with a different
+  // payload is rejected with 409 instead of silently returning the earlier response.
+  async findExistingResponse(idempotencyKey, options = {}) {
+    const result = await this._findExistingResponseRaw(idempotencyKey);
+    if (!result.found || !result.body || typeof result.body !== 'object') return result;
+    const { __requestFingerprint: storedFingerprint, ...publicBody } = result.body;
+    if (options.fingerprint && storedFingerprint && storedFingerprint !== options.fingerprint) {
+      metricsService.increment('idempotency_payload_conflict_total');
+      return {
+        found: true,
+        statusCode: 409,
+        body: { success: false, error: { code: 'IDEMPOTENCY_KEY_REUSED', message: 'This idempotency key was already used for a different request. Use a new key for a new request.' } },
+        fromCache: 'PAYLOAD_CONFLICT'
+      };
+    }
+    return storedFingerprint ? { ...result, body: publicBody } : result;
+  }
+
+  async _findExistingResponseRaw(idempotencyKey) {
     if (!idempotencyKey || typeof idempotencyKey !== 'string') return { found: false };
 
     if (this.memoryCache.has(idempotencyKey)) {
@@ -179,8 +198,11 @@ class IdempotencyService {
     }
   }
 
-  async saveResponse(idempotencyKey, orderId, statusCode, body) {
+  async saveResponse(idempotencyKey, orderId, statusCode, body, options = {}) {
     if (!idempotencyKey || typeof idempotencyKey !== 'string') return;
+    if (options.fingerprint && body && typeof body === 'object' && !Array.isArray(body)) {
+      body = { ...body, __requestFingerprint: options.fingerprint };
+    }
 
     // A physical command may already have committed while a dependent side effect
     // (settlement/refund/provider work) is still pending. Persisting that response as

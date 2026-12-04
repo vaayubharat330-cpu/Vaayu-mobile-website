@@ -1,3 +1,4 @@
+const { redactTripSecrets } = require('../security/tripSecretRedaction');
 const crypto = require('crypto');
 const { driverLocationService } = require('./driverLocationService');
 const { redisPubSub } = require('./redisPubSub');
@@ -138,8 +139,20 @@ class WebSocketService {
       if (client.role === 'ADMIN' || client.role === 'SUPER_ADMIN' || client.role === 'FLEET_ADMIN') return { authorized: true };
       const tripId = roomName.replace('trip:', '');
       const trip = db.getTripById(tripId);
-      const participantId = client.role === 'DRIVER' ? (trip?.driver?.id || trip?.driver?.userId) : trip?.customerId;
-      return (trip && participantId && String(client.userId) === String(participantId)) ? { authorized: true } : { authorized: false, reason: 'Forbidden: Trip subscription authorization failed' };
+      // A driver token carries the user id, while trips store the driver profile id (and user id):
+      // accept either, otherwise the assigned driver could never subscribe to their own trip.
+      const participantIds = client.role === 'DRIVER'
+        ? [trip?.driver?.id, trip?.driver?.userId, trip?.driverId].filter(Boolean).map(String)
+        : client.role === 'MERCHANT'
+          ? [trip?.customerId, trip?.merchantId].filter(Boolean).map(String).filter(id => id === String(client.userId) || id === String(client.merchantId))
+          : [trip?.customerId].filter(Boolean).map(String);
+      const callerIds = [client.userId, client.role === 'MERCHANT' ? client.merchantId : null].filter(Boolean).map(String);
+      if (client.role === 'DRIVER' && typeof db.getDrivers === 'function') {
+        for (const profile of db.getDrivers() || []) {
+          if (profile && String(profile.userId) === String(client.userId) && profile.id) callerIds.push(String(profile.id));
+        }
+      }
+      return (trip && participantIds.some(id => callerIds.includes(id))) ? { authorized: true } : { authorized: false, reason: 'Forbidden: Trip subscription authorization failed' };
     }
     return { authorized: false, reason: 'Forbidden: Unknown room' };
   }
@@ -204,11 +217,24 @@ class WebSocketService {
     if (!subscriberIds || subscriberIds.size === 0) return 0;
     const eventId = typeof metadata.eventId === 'string' && metadata.eventId.trim() ? metadata.eventId.trim() : `evt_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
     const timestamp = Number.isFinite(Number(metadata.timestamp)) ? Number(metadata.timestamp) : Date.now();
-    const messageStr = JSON.stringify({ event: eventName, eventId, room: roomName, timestamp: new Date(timestamp).toISOString(), data: payload });
+    const isoTimestamp = new Date(timestamp).toISOString();
+    const rawMessageStr = JSON.stringify({ event: eventName, eventId, room: roomName, timestamp: isoTimestamp, data: payload });
+    const needsRedaction = /pickupOtp|deliveryOtp|trackingToken/.test(rawMessageStr);
+    const messageCache = new Map();
     let deliveredCount = 0;
     for (const clientId of subscriberIds) {
       const client = this.clients.get(clientId);
       if (!client || !client.socket) continue;
+      // Trip secrets are redacted per recipient: only the trip owner receives real OTPs.
+      let messageStr = rawMessageStr;
+      if (needsRedaction) {
+        const viewer = client.userId ? { id: client.userId, role: client.role, merchantId: client.merchantId, tenantId: client.tenantId } : null;
+        const cacheKey = `${viewer ? viewer.role : 'anon'}:${viewer ? viewer.id : ''}`;
+        if (!messageCache.has(cacheKey)) {
+          messageCache.set(cacheKey, JSON.stringify({ event: eventName, eventId, room: roomName, timestamp: isoTimestamp, data: redactTripSecrets(payload, viewer) }));
+        }
+        messageStr = messageCache.get(cacheKey);
+      }
       const bufferedBytes = client.socket.bufferedAmount || 0;
       if (bufferedBytes > this.MAX_BUFFERED_AMOUNT_BYTES) {
         if (this.SLOW_CONSUMER_DROP_TYPES.has(eventName)) {
@@ -250,7 +276,27 @@ class WebSocketService {
     return this.broadcastToRoomLocal(roomName, eventName, payload, { eventId: publishResult?.eventId || eventId, timestamp: publishResult?.envelope?.timestamp || requestedTimestamp });
   }
 
+  // The trip a driver is currently executing, decided by the server from trip state, never by the
+  // client: a driver could otherwise publish their location into any trip room by sending its id.
+  findActiveTripIdForDriver(driverId) {
+    const ACTIVE = new Set(['DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF']);
+    if (!db || typeof db.getTrips !== 'function') return null;
+    const ids = new Set([String(driverId)]);
+    if (typeof db.getDrivers === 'function') {
+      for (const profile of db.getDrivers() || []) {
+        if (profile && (String(profile.id) === String(driverId) || String(profile.userId) === String(driverId))) {
+          if (profile.id) ids.add(String(profile.id));
+          if (profile.userId) ids.add(String(profile.userId));
+        }
+      }
+    }
+    const trip = (db.getTrips() || []).find(t => t && ACTIVE.has(t.status) && t.driver && (ids.has(String(t.driver.id)) || ids.has(String(t.driver.userId))));
+    return trip ? trip.id : null;
+  }
+
   async handleDriverLocationPing(driverId, telemetryData) {
+    const authoritativeTripId = this.findActiveTripIdForDriver(driverId);
+    telemetryData = { ...(telemetryData || {}), tripId: authoritativeTripId };
     const result = await driverLocationService.updateDriverLocation(driverId, telemetryData);
     if (!result.success) return { success: false, reason: result.reason };
     const driverState = result.driver;

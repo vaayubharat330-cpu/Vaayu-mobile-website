@@ -87,7 +87,7 @@ class DeliveryStateMachine {
       if (nextState === DELIVERY_STATES.DELIVERED && (!otp || String(otp).trim() !== String(trip.deliveryOtp).trim())) return { success: false, error: { code: 'OTP_VERIFICATION_FAILED', message: 'Invalid Delivery OTP' } };
       const newVersion = currentVersion + 1; const updatedAt = new Date().toISOString(); trip.status = nextState; trip.version = newVersion; trip.updatedAt = updatedAt;
       if (nextState === DELIVERY_STATES.DRIVER_ASSIGNED && metadata.assignedDriver) {
-        const d = metadata.assignedDriver; trip.driver = { id: d.driverId || d.id || d.userId, name: d.driverName || d.name || null, phone: d.phone || null, vehicleNumber: d.vehicleNumber || null, rating: Number(d.rating || 4.9), currentLat: d.lat ?? null, currentLng: d.lng ?? null };
+        const d = metadata.assignedDriver; trip.driver = { id: d.driverId || d.id || d.userId, userId: d.userId || null, name: d.driverName || d.name || null, phone: d.phone || null, vehicleNumber: d.vehicleNumber || null, rating: (d.rating === null || d.rating === undefined || d.rating === '') ? null : Number(d.rating), currentLat: d.lat ?? null, currentLng: d.lng ?? null };
         trip.driverReservationId = metadata.reservationId || null; trip.offerExpiresAt = metadata.offerExpiresAt || null;
       }
       if (nextState === DELIVERY_STATES.DELIVERED) { trip.completedAt = updatedAt; if (proof) trip.proofOfDelivery = { podPhotoUrl: proof.podPhotoUrl || null, receiverName: typeof proof.receiverName === 'string' ? proof.receiverName.trim().slice(0, 120) || null : null, capturedAt: updatedAt, capturedBy: actorId }; }

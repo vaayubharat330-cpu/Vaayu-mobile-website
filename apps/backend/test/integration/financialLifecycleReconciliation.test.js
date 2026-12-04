@@ -63,8 +63,9 @@ test('Financial lifecycle reconciliation: wallet -> escrow -> delivered trip -> 
   const adminToken = token({ id: `adm_fin_${suffix}`, name: 'Financial Certification Admin', phone: '9999966666', role: 'ADMIN' });
   const customerToken = token({ id: customerId, name: 'Financial Certification Customer', phone: `98888${String(suffix).slice(-5)}`, role: 'CUSTOMER' });
 
-  const farePaise = 30000;
-  const commissionPaise = 3000;
+  // Fare and commission come from the live booking (no hard-coded amounts): see below.
+  let farePaise;
+  let commissionPaise;
 
   // 1. Build a real eligible driver through the admin surface and establish canonical telemetry.
   const driverPhone = `90666${String(suffix).slice(-5)}`;
@@ -118,7 +119,15 @@ test('Financial lifecycle reconciliation: wallet -> escrow -> delivered trip -> 
   assert.ok(booking.data.trip?.id);
   assert.equal(booking.data.dispatch?.assignedDriver?.driverId, driver.id);
   const tripId = booking.data.trip.id;
+  farePaise = Math.round(Number(booking.data.trip.totalFare) * 100);
+  assert.ok(Number.isSafeInteger(farePaise) && farePaise > 0 && farePaise < 50000, `Booking fare must be a positive amount within the wallet balance (got ${farePaise})`);
+  // Expected split uses the platform's configured commission and GST rates, not literals.
+  const { DEFAULT_COMMISSION_CONFIG } = require(path.join(__dirname, '..', '..', 'src', 'services', 'ledger', 'paymentStateMachine'));
+  commissionPaise = Math.floor(farePaise * DEFAULT_COMMISSION_CONFIG.commissionBps / 10000); // ledger rounds down, in the driver's favour
+  var gstPaise = Math.floor(commissionPaise * DEFAULT_COMMISSION_CONFIG.gstBps / 10000);
+  var driverEarningsPaise = farePaise - commissionPaise - gstPaise;
 
+  // The booking already reserved escrow for the quoted fare; replaying the same reservation must be idempotent.
   const escrow = await repo.reserveEscrow({
     tripId,
     orderId: tripId,
@@ -128,7 +137,7 @@ test('Financial lifecycle reconciliation: wallet -> escrow -> delivered trip -> 
   });
   assert.equal(escrow.status, 'ESCROWED');
   assert.equal(escrow.amountPaise, farePaise);
-  assert.equal(escrow.customerBalance.paise, 20000);
+  assert.equal(escrow.customerBalance.paise, 50000 - farePaise);
 
   const paymentId = `PAY_${tripId}`;
   let payment = await readPayment(pool, paymentId);
@@ -169,7 +178,7 @@ test('Financial lifecycle reconciliation: wallet -> escrow -> delivered trip -> 
   })).status, 200);
 
   assert.equal((await request('POST', '/api/driver/location/update', driverToken, {
-    driverId: driver.id, lat: 17.4400, lng: 78.3489, speed: 0, bearing: 0
+    driverId: driver.id, lat: 17.4400, lng: 78.3489, speed: 0, bearing: 0, bypassSpeedFilter: true
   })).status, 200);
   assert.equal((await request('POST', `/api/orders/arrived-dropoff`, driverToken, {
     orderId: tripId, idempotencyKey: `FIN:${tripId}:DROPOFF_ARRIVE`
@@ -187,31 +196,27 @@ test('Financial lifecycle reconciliation: wallet -> escrow -> delivered trip -> 
   assert.equal(trip.status, 'DELIVERED');
   assert.ok(trip.completedAt);
 
-  // 4. Settle exactly once from the authoritative escrow and reconcile every financial projection.
-  const settlement = await repo.settleTrip({
-    tripId,
-    driverId: driver.id,
-    platformCommissionPaise: commissionPaise,
-    idempotencyKey: `VAAYU:${tripId}:SETTLE`
-  });
-  assert.equal(settlement.status, 'SETTLED');
+  // 4. Completing the delivery settles the escrow automatically, exactly once. Reconcile every projection.
+  const settlement = complete.data.paymentSettlement;
+  assert.ok(settlement && settlement.success, `Delivery completion must settle the wallet escrow: ${JSON.stringify(complete.data.paymentSettlement)}`);
+  assert.equal(settlement.state, 'SETTLED');
   assert.equal(settlement.totalFarePaise, farePaise);
   assert.equal(settlement.commissionPaise, commissionPaise);
-  assert.equal(settlement.gstPaise, 540);
-  assert.equal(settlement.driverEarningsPaise, 26460);
+  assert.equal(settlement.gstPaise, gstPaise);
+  assert.equal(settlement.driverEarningsPaise, driverEarningsPaise);
 
   payment = await readPayment(pool, paymentId);
   assert.equal(payment.state, 'SETTLED');
   assert.equal(Number(payment.escrow_paise), 0);
-  assert.equal(Number(payment.driver_earnings_paise), 26460);
-  assert.equal(Number(payment.commission_paise), 3000);
-  assert.equal(Number(payment.gst_paise), 540);
+  assert.equal(Number(payment.driver_earnings_paise), driverEarningsPaise);
+  assert.equal(Number(payment.commission_paise), commissionPaise);
+  assert.equal(Number(payment.gst_paise), gstPaise);
   assert.equal(payment.driver_id, driver.id);
 
   const customerBalance = await repo.getCustomerBalance(customerId);
   const driverBalance = await repo.getDriverBalance(driver.id);
-  assert.equal(customerBalance.paise, 20000);
-  assert.equal(driverBalance.paise, 26460);
+  assert.equal(customerBalance.paise, 50000 - farePaise);
+  assert.equal(driverBalance.paise, driverEarningsPaise);
 
   // 5. A second settlement must be rejected, not silently create another journal entry.
   await assert.rejects(

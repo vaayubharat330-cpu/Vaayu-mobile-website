@@ -225,8 +225,11 @@ async function readBodyOnce(req, res, limit) {
   return true;
 }
 
+const { installResponseRedaction, redactTripSecrets } = require('./security/tripSecretRedaction');
 const server = http.createServer(async (req, res) => {
   try {
+  // Redaction sits underneath the durable-commit barrier so both normal and 503 paths pass through it.
+  installResponseRedaction(req, res);
   holdResponseUntilCommitted(res);
   await new Promise((resolve) => helmetHandler(req, res, resolve));
   const requestUrl = new URL(req.url, 'http://localhost');

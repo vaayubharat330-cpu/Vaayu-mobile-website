@@ -107,7 +107,8 @@ class SlaService {
    */
   getMerchantSlaMetrics(merchantId) {
     const allTrips = db.getTrips ? db.getTrips() : [];
-    const merchantTrips = allTrips.filter(t => t.merchantId === merchantId || (t.internalValues && t.internalValues.isEnterpriseOrder));
+    // Strictly this merchant's orders. Matching every enterprise order leaked other merchants' SLA data.
+    const merchantTrips = allTrips.filter(t => t && (t.merchantId === merchantId || t.merchant_id === merchantId));
 
     const totalOrders = merchantTrips.length;
     if (totalOrders === 0) {
@@ -115,13 +116,15 @@ class SlaService {
         merchantId,
         totalOrders: 0,
         deliveredOrders: 0,
-        slaComplianceRate: 100.0,
-        onTimePickupRate: 100.0,
-        onTimeDeliveryRate: 100.0,
-        avgPickupTimeMins: 11.2,
-        avgDeliveryDurationMins: 28.5,
+        // No orders yet: report "no data" rather than invented performance figures.
+        slaComplianceRate: null,
+        onTimePickupRate: null,
+        onTimeDeliveryRate: null,
+        avgPickupTimeMins: null,
+        avgDeliveryDurationMins: null,
         totalBreaches: 0,
-        slaTier: 'GOLD_SLA',
+        slaTier: 'NO_DATA',
+        targetCompliance: this.SLA_TARGETS.TARGET_COMPLIANCE_PERCENT,
         recentBreaches: []
       };
     }
@@ -164,9 +167,9 @@ class SlaService {
 
     const slaComplianceRate = parseFloat(((compliantCount / totalOrders) * 100).toFixed(1));
     const onTimePickupRate = parseFloat(((pickupOnTimeCount / totalOrders) * 100).toFixed(1));
-    const onTimeDeliveryRate = parseFloat(((deliveryOnTimeCount / Math.max(1, deliveredCount)) * 100).toFixed(1));
-    const avgPickupTimeMins = pickupCount > 0 ? parseFloat((totalPickupMins / pickupCount).toFixed(1)) : 11.5;
-    const avgDeliveryDurationMins = deliveredCount > 0 ? parseFloat((totalDeliveryMins / deliveredCount).toFixed(1)) : 27.4;
+    const onTimeDeliveryRate = deliveredCount > 0 ? parseFloat(((deliveryOnTimeCount / deliveredCount) * 100).toFixed(1)) : null;
+    const avgPickupTimeMins = pickupCount > 0 ? parseFloat((totalPickupMins / pickupCount).toFixed(1)) : null;
+    const avgDeliveryDurationMins = deliveredCount > 0 ? parseFloat((totalDeliveryMins / deliveredCount).toFixed(1)) : null;
 
     let slaTier = 'GOLD_SLA';
     if (slaComplianceRate < 90.0) slaTier = 'NEEDS_ATTENTION';
@@ -192,6 +195,23 @@ class SlaService {
    * Operations Control Tower Platform Global SLA Analytics
    * @returns {Object} globalSlaAnalytics
    */
+  // Real per-zone compliance: each trip is attributed to the configured zone containing its pickup.
+  computeZoneSlaPerformance(trips) {
+    const { zoneService } = require('./zoneService');
+    const byZone = new Map();
+    for (const trip of trips) {
+      const zone = Number.isFinite(Number(trip.pickupLat)) && Number.isFinite(Number(trip.pickupLng)) ? zoneService.findPickupZone(trip.pickupLat, trip.pickupLng) : null;
+      const key = zone ? zone.id : 'UNZONED';
+      if (!byZone.has(key)) byZone.set(key, { zone: key, zoneName: zone ? zone.name : 'Outside configured zones', totalTrips: 0, compliantTrips: 0 });
+      const bucket = byZone.get(key);
+      bucket.totalTrips++;
+      if (this.evaluateTripSla(trip).isCompliant) bucket.compliantTrips++;
+    }
+    return [...byZone.values()]
+      .map(b => ({ ...b, complianceRate: parseFloat(((b.compliantTrips / b.totalTrips) * 100).toFixed(1)) }))
+      .sort((a, b) => b.totalTrips - a.totalTrips);
+  }
+
   getGlobalSlaAnalytics() {
     const allTrips = db.getTrips ? db.getTrips() : [];
     const totalTrips = allTrips.length;
@@ -222,7 +242,7 @@ class SlaService {
       }
     });
 
-    const overallSlaRate = totalTrips > 0 ? parseFloat(((compliantCount / totalTrips) * 100).toFixed(1)) : 97.5;
+    const overallSlaRate = totalTrips > 0 ? parseFloat(((compliantCount / totalTrips) * 100).toFixed(1)) : null;
 
     return {
       totalTripsEvaluated: totalTrips,
@@ -230,11 +250,7 @@ class SlaService {
       targetSlaRate: this.SLA_TARGETS.TARGET_COMPLIANCE_PERCENT,
       breachDistribution: breachTypes,
       activeBreachAlerts: activeBreaches,
-      zoneSlaPerformance: [
-        { zone: 'HYD_HITEC_CITY', complianceRate: 98.2, totalTrips: Math.max(12, Math.floor(totalTrips * 0.4)) },
-        { zone: 'HYD_KUKATPALLY', complianceRate: 96.5, totalTrips: Math.max(8, Math.floor(totalTrips * 0.3)) },
-        { zone: 'HYD_SECUNDERABAD', complianceRate: 94.8, totalTrips: Math.max(5, Math.floor(totalTrips * 0.2)) }
-      ],
+      zoneSlaPerformance: this.computeZoneSlaPerformance(allTrips),
       timestamp: new Date().toISOString()
     };
   }
