@@ -60,13 +60,15 @@ function createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, pa
         const appType = ['CUSTOMER', 'MERCHANT', 'DRIVER', 'FLEET_OWNER'].includes(String(data.appType || '').toUpperCase())
           ? String(data.appType).toUpperCase()
           : 'CUSTOMER';
-        otpChallenges.send({ phone: cleanPhone, appType, purpose: 'LOGIN', ip: req.socket.remoteAddress }).then((challenge) => {
+        otpChallenges.send({ phone: cleanPhone, appType, purpose: 'LOGIN', ip: req.socket.remoteAddress, email: data.email || null }).then((challenge) => {
           res.writeHead(200, { 'Content-Type': 'application/json' });
           return end(JSON.stringify({
             success: true,
-            message: `OTP sent to ${challenge.maskedPhone}`,
+            message: `OTP sent to ${challenge.maskedEmail || challenge.maskedPhone}`,
             challengeId: challenge.challengeId,
+            channel: challenge.channel,
             maskedPhone: challenge.maskedPhone,
+            maskedEmail: challenge.maskedEmail || null,
             expiresAt: challenge.expiresAt,
             resendAfterSeconds: challenge.resendAfterSeconds,
           }));

@@ -87,6 +87,10 @@
       const [signupEmail, setSignupEmail] = useState('');
       const [signupCity, setSignupCity] = useState('Hyderabad');
       const [loginPhone, setLoginPhone] = useState('');
+      // Sign-in codes go by email while SMS is not set up; a number with no address on file asks for one.
+      const [loginEmail, setLoginEmail] = useState('');
+      const [needsEmail, setNeedsEmail] = useState(false);
+      const [otpSentTo, setOtpSentTo] = useState('');
       const [otpCode, setOtpCode] = useState('');
       const [activeOtp, setActiveOtp] = useState('');
       const [otpMsg, setOtpMsg] = useState('');
@@ -477,17 +481,21 @@
             body: JSON.stringify({
               phone: phoneToUse,
               isSignUp: authTab === 'SIGNUP',
-              name: signupName
+              name: signupName,
+              email: (authTab === 'SIGNUP' ? signupEmail : loginEmail) || undefined
             })
           });
           const data = await res.json();
           if (data.success) {
             setActiveOtp(data.otp);
             setOtpMsg(data.message);
+            setOtpSentTo(data.maskedEmail || '');
+            setNeedsEmail(false);
             setAuthStep('OTP');
             setOtpCode('');
             setOtpTimer(30);
           } else {
+            if (data.code === 'EMAIL_REQUIRED' || data.code === 'INVALID_EMAIL') setNeedsEmail(true);
             setAuthError(typeof data.error === 'string' ? data.error : (data.error?.message || 'Failed to send OTP.'));
           }
         } catch (err) {
@@ -1383,7 +1391,7 @@
                       </div>
 
                       <div>
-                        <label className="text-xs font-semibold text-slate-400 block mb-1">EMAIL ADDRESS (OPTIONAL)</label>
+                        <label className="text-xs font-semibold text-slate-400 block mb-1">{needsEmail ? 'EMAIL ADDRESS (FOR YOUR SIGN-IN CODE)' : 'EMAIL ADDRESS (OPTIONAL)'}</label>
                         <input type="email" value={signupEmail} onChange={(e) => setSignupEmail(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-500" placeholder="suraj@example.com" />
                       </div>
 
@@ -1403,6 +1411,14 @@
                           <input type="text" value={loginPhone} onChange={(e) => setLoginPhone(e.target.value)} required className="flex-1 bg-slate-950 border border-slate-800 rounded-r-xl px-4 py-3 text-white font-mono text-sm focus:outline-none focus:border-cyan-500" placeholder="10-digit mobile number" />
                         </div>
                       </div>
+
+                      {needsEmail && (
+                        <div>
+                          <label className="text-xs font-semibold text-slate-400 block mb-1">EMAIL ADDRESS</label>
+                          <input data-testid="login-email" type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-cyan-500" placeholder="you@example.com" />
+                          <p className="text-[11px] text-slate-500 mt-1">We send your sign-in code to this address and save it to your account.</p>
+                        </div>
+                      )}
 
                       <button type="submit" disabled={isLoading} className="w-full py-3.5 bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-slate-950 font-black rounded-xl text-base shadow-lg shadow-cyan-500/25 transition flex items-center justify-center space-x-2">
                         <span>{isLoading ? 'SENDING OTP...' : 'SEND OTP VERIFICATION CODE'}</span>
@@ -1427,7 +1443,7 @@
                   <div className="text-center space-y-1">
                     <h3 className="font-bold text-white text-base">Enter 6-Digit Verification OTP</h3>
                     <p className="text-xs text-slate-400">
-                      Verification code sent to <strong className="text-cyan-400 font-mono">+91 {authTab === 'SIGNUP' ? signupPhone : loginPhone}</strong>
+                      Verification code sent to <strong data-testid="otp-sent-to" className="text-cyan-400 font-mono">{otpSentTo ? otpSentTo : `+91 ${authTab === 'SIGNUP' ? signupPhone : loginPhone}`}</strong>
                     </p>
                   </div>
 

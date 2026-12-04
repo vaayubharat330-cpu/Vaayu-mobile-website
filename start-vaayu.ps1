@@ -99,8 +99,11 @@ foreach ($key in @('JWT_SECRET', 'DATABASE_URL')) {
 }
 Ok 'apps\backend\.env found'
 
-if (-not (Test-Path (Join-Path $backend 'node_modules'))) {
-  Step 'Installing backend packages (first run only)'
+# Install on first run, and again whenever package-lock.json changed since the last install.
+$installedLock = Join-Path $backend 'node_modules\.package-lock.json'
+$wantedLock = Join-Path $backend 'package-lock.json'
+if (-not (Test-Path $installedLock) -or ((Get-Item $wantedLock).LastWriteTime -gt (Get-Item $installedLock).LastWriteTime)) {
+  Step 'Installing backend packages'
   Push-Location $backend; npm install; $code = $LASTEXITCODE; Pop-Location
   if ($code -ne 0) { Fail 'npm install failed' }
 }

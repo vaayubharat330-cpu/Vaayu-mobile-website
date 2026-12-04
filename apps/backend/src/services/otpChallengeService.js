@@ -7,6 +7,10 @@
 // - MSG91: the code is sent by SMS through MSG91's OTP API (POST /api/v5/otp) with the DLT-approved OTP
 //   template. VAAYU generates and verifies the code itself; MSG91 only delivers it. Never shown anywhere.
 // - WEBHOOK: the code is sent to the SMS provider over a signed HTTPS request. Never shown anywhere.
+// - EMAIL (testing): SMTP_USER + SMTP_PASS set and no SMS provider. The code is emailed to the address
+//   on the account for this phone number; a number with no address on file gives one when asking for
+//   the code, and it is saved to the account once the code is verified. Production needs
+//   VAAYU_OTP_EMAIL=true too, because whoever gives an address for such a number receives its code.
 // - CONSOLE: no SMS provider is connected. The code is kept encrypted (AES-256-GCM) until it is
 //   used or expires, and only admins can read it on /otp-console.html. Production requires
 //   VAAYU_OTP_CONSOLE=true to enable this, because it lets an admin sign in as the user.
@@ -14,6 +18,7 @@
 const crypto = require('crypto');
 const https = require('https');
 const db = require('../db/database');
+const mailer = require('./mailer');
 
 const CODE_LENGTH = 6;
 const TTL_MS = 5 * 60 * 1000;
@@ -76,6 +81,7 @@ function maskPhone(phone) {
 function deliveryMode() {
   if (require('./msg91Client').otpConfigured()) return 'MSG91';
   if (process.env.OTP_DELIVERY_WEBHOOK_URL) return 'WEBHOOK';
+  if (mailer.configured() && (process.env.NODE_ENV === 'production' ? process.env.VAAYU_OTP_EMAIL === 'true' : process.env.VAAYU_OTP_EMAIL !== 'false')) return 'EMAIL';
   if (process.env.NODE_ENV !== 'production' || process.env.VAAYU_OTP_CONSOLE === 'true') return 'CONSOLE';
   return 'NONE';
 }
@@ -148,6 +154,28 @@ function deliverViaWebhook(phone, code, appType, challengeId) {
   });
 }
 
+// The address already on any account for this number wins over one typed in, so nobody can redirect
+// an existing account's codes by typing their own address.
+function emailOnFile(phone) {
+  const users = db.getDb().users || [];
+  const match = users.find((u) => String(u.phone || '').replace(/\D/g, '').slice(-10) === phone && mailer.isValidEmail(u.email));
+  return match ? mailer.normalizeEmail(match.email) : null;
+}
+
+function deliverViaEmail(email, code, app) {
+  const minutes = Math.ceil(TTL_MS / 60000);
+  const who = app === 'DRIVER' || app === 'FLEET_OWNER' ? 'VAAYU Partner' : 'VAAYU';
+  return mailer.sendMail({
+    to: email,
+    category: 'OTP',
+    subject: `${code} is your ${who} sign-in code`,
+    text: `Your ${who} sign-in code is ${code}.\n\nIt expires in ${minutes} minutes. Do not share it with anyone; VAAYU staff will never ask for it.\n\nIf you did not try to sign in, ignore this email.`,
+    html: `<p>Your ${who} sign-in code is</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${code}</p><p>It expires in ${minutes} minutes. Do not share it with anyone; VAAYU staff will never ask for it.</p><p style="color:#666">If you did not try to sign in, ignore this email.</p>`,
+  })
+    .then((result) => ({ providerStatus: `EMAIL:${result.messageId || 'sent'}` }))
+    .catch((error) => { throw new OtpError('OTP_DELIVERY_FAILED', error.message || 'Email could not be sent.', 502); });
+}
+
 function store() {
   const data = db.getDb();
   if (!Array.isArray(data.otp_challenges)) data.otp_challenges = [];
@@ -160,12 +188,21 @@ class OtpChallengeService {
   }
 
   // Creates a challenge and delivers the code. Returns metadata only, never the code.
-  async send({ phone, appType = 'CUSTOMER', purpose = 'LOGIN', ip = '' }) {
+  async send({ phone, appType = 'CUSTOMER', purpose = 'LOGIN', ip = '', email = null }) {
     const cleanPhone = normalizePhone(phone);
     if (cleanPhone.length !== 10) throw new OtpError('INVALID_PHONE', 'Please enter a valid 10-digit mobile number.', 400);
     const app = normalizeApp(appType);
     const mode = deliveryMode();
     if (mode === 'NONE') throw new OtpError('OTP_NOT_CONFIGURED', 'OTP delivery is not configured on this server.', 503);
+    let toEmail = null;
+    if (mode === 'EMAIL') {
+      toEmail = emailOnFile(cleanPhone);
+      if (!toEmail) {
+        if (email && !mailer.isValidEmail(email)) throw new OtpError('INVALID_EMAIL', 'Please enter a valid email address.', 400);
+        if (!email) throw new OtpError('EMAIL_REQUIRED', 'Enter your email address. We will send the sign-in code there.', 400);
+        toEmail = mailer.normalizeEmail(email);
+      }
+    }
 
     const now = Date.now();
     const data = store();
@@ -192,6 +229,7 @@ class OtpChallengeService {
       app,
       purpose: String(purpose || 'LOGIN').toUpperCase(),
       channel: mode,
+      ...(toEmail ? { email: toEmail } : {}),
       codeHash: hashCode(id, cleanPhone, app, code),
       ...(mode === 'CONSOLE' ? { revealed: sealCode(code) } : {}),
       attempts: 0,
@@ -210,7 +248,9 @@ class OtpChallengeService {
         ? await deliverViaMsg91(cleanPhone, code)
         : mode === 'WEBHOOK'
           ? await deliverViaWebhook(cleanPhone, code, app, id)
-          : { providerStatus: null };
+          : mode === 'EMAIL'
+            ? await deliverViaEmail(toEmail, code, app)
+            : { providerStatus: null };
       this.setDelivery(id, mode === 'CONSOLE' ? 'CONSOLE' : 'SENT', result.providerStatus);
     } catch (error) {
       this.setDelivery(id, 'FAILED', null, error.message);
@@ -222,6 +262,8 @@ class OtpChallengeService {
     return {
       challengeId: id,
       maskedPhone: maskPhone(cleanPhone),
+      channel: mode,
+      ...(toEmail ? { maskedEmail: mailer.maskEmail(toEmail) } : {}),
       app,
       expiresAt: challenge.expiresAt,
       resendAfterSeconds: RESEND_COOLDOWN_MS / 1000,
@@ -292,6 +334,12 @@ class OtpChallengeService {
     challenge.status = 'VERIFIED';
     challenge.verifiedAt = new Date(now).toISOString();
     delete challenge.revealed;
+    // The person proved they read this inbox, so accounts on this number with no address get it.
+    if (challenge.email) {
+      for (const user of data.users || []) {
+        if (String(user.phone || '').replace(/\D/g, '').slice(-10) === cleanPhone && !user.email) user.email = challenge.email;
+      }
+    }
     db.saveDb(data);
     return { challengeId: challenge.id, phone: cleanPhone, app: challenge.app, appType: challenge.app, purpose: challenge.purpose };
   }
@@ -333,6 +381,7 @@ class OtpChallengeService {
           purpose: c.purpose,
           channel: c.channel,
           maskedPhone: maskPhone(c.phone),
+          maskedEmail: c.email ? mailer.maskEmail(c.email) : null,
           status: effective,
           attempts: c.attempts,
           maxAttempts: MAX_ATTEMPTS,

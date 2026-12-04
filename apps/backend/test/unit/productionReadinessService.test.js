@@ -117,6 +117,9 @@ test('production readiness requires a way to deliver sign-in OTPs', () => {
   assert.equal(evaluateProductionReadiness({ ...env, MSG91_AUTH_KEY: 'k' }).ready, false, 'the template id is needed too');
   result = evaluateProductionReadiness({ ...env, OTP_DELIVERY_WEBHOOK_URL: 'https://sms.example/otp' });
   assert.equal(result.checks.find(c => c.name === 'otpDelivery').channel, 'WEBHOOK');
+  assert.equal(evaluateProductionReadiness({ ...env, SMTP_USER: 'a@gmail.com', SMTP_PASS: 'p' }).ready, false, 'email needs VAAYU_OTP_EMAIL=true in production');
+  result = evaluateProductionReadiness({ ...env, SMTP_USER: 'a@gmail.com', SMTP_PASS: 'p', VAAYU_OTP_EMAIL: 'true' });
+  assert.equal(result.checks.find(c => c.name === 'otpDelivery').channel, 'EMAIL');
   result = evaluateProductionReadiness({ ...env, VAAYU_OTP_CONSOLE: 'true' });
   assert.equal(result.checks.find(c => c.name === 'otpDelivery').channel, 'CONSOLE');
   assert.equal(evaluateProductionReadiness(baseProductionEnv()).checks.find(c => c.name === 'otpDelivery').channel, 'MSG91');

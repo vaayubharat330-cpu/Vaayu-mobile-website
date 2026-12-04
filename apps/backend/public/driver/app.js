@@ -23,6 +23,50 @@ let fleetOwnerProfile = null;
 let fleetDrivers = [];
 let demoDriverOtp = null;
 const nativeDriverFetch = window.fetch.bind(window);
+
+// Sign-in codes go by email while SMS is not set up. A number with no email on file gets an email
+// field placed just before the button that asked for the code; the next tap sends the code there.
+function otpEmailFieldBefore(button) {
+  if (!button) return null;
+  const previous = button.previousElementSibling;
+  if (previous && previous.hasAttribute('data-otp-email-wrap')) return previous;
+  const wrap = document.createElement('div');
+  wrap.setAttribute('data-otp-email-wrap', '');
+  wrap.className = 'space-y-1 mb-3';
+  const input = document.createElement('input');
+  input.type = 'email';
+  input.autocomplete = 'email';
+  input.placeholder = 'Email for your sign-in code';
+  input.setAttribute('data-otp-email', '');
+  input.className = 'w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-emerald-500';
+  const hint = document.createElement('p');
+  hint.className = 'text-[11px] text-slate-400';
+  hint.textContent = 'We send your sign-in code to this email and save it to your account.';
+  wrap.append(input, hint);
+  button.insertAdjacentElement('beforebegin', wrap);
+  return wrap;
+}
+
+async function requestDriverOtp(payload, button) {
+  const existing = button && button.previousElementSibling && button.previousElementSibling.hasAttribute('data-otp-email-wrap')
+    ? button.previousElementSibling.querySelector('[data-otp-email]')
+    : null;
+  const email = existing ? existing.value.trim() : '';
+  const res = await nativeDriverFetch('/api/auth/send-otp', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(email ? { ...payload, email } : payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.success) {
+    if (data.code === 'EMAIL_REQUIRED' || data.code === 'INVALID_EMAIL') {
+      const wrap = otpEmailFieldBefore(button);
+      if (wrap) wrap.querySelector('[data-otp-email]').focus();
+    }
+    const message = typeof data.error === 'string' ? data.error : (data.error && data.error.message);
+    throw new Error(message || 'Could not send the verification code.');
+  }
+  return data;
+}
 window.fetch = (input, init = {}) => {
   const requestUrl = typeof input === 'string' ? input : input.url;
   const requestPath = new URL(requestUrl, window.location.href).pathname;
@@ -353,20 +397,17 @@ async function proceedToOtpStep() {
   state.phone = formattedPhone;
   saveState();
 
+  let sentTo = formattedPhone;
   try {
-    const sendRes = await nativeDriverFetch('/api/auth/send-otp', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: cleanPhone, appType: 'DRIVER' })
-    });
-    const sendData = await sendRes.json();
-    if (!sendRes.ok || !sendData.success) throw new Error(sendData.error || 'Could not send verification code.');
+    const sendData = await requestDriverOtp({ phone: cleanPhone, appType: 'DRIVER' }, document.getElementById('btnProceedToOtp'));
+    if (sendData.maskedEmail) sentTo = sendData.maskedEmail;
   } catch (error) {
     showToast('Could not send OTP', error.message || 'Connect to the VAAYU server and try again.', '⚠️');
     return;
   }
 
   const displayOtpPhone = document.getElementById('displayOtpPhone');
-  if (displayOtpPhone) displayOtpPhone.innerText = formattedPhone;
+  if (displayOtpPhone) displayOtpPhone.innerText = sentTo;
 
   const phoneStep = document.getElementById('loginStepPhone');
   const otpStep = document.getElementById('loginStepOtp');
@@ -487,14 +528,8 @@ function initDriverRegistration() {
     } catch (_) {}
   }
 
-  async function sendCode(phone) {
-    const res = await nativeDriverFetch('/api/auth/send-otp', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone, appType: 'DRIVER' }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.success) throw new Error(data.error || 'Could not send the code.');
-    return data;
+  async function sendCode(phone, button) {
+    return requestDriverOtp({ phone, appType: 'DRIVER' }, button || document.getElementById('btnRegProceedToVerify'));
   }
 
   // Open Driver Registration Wizard
@@ -679,8 +714,8 @@ function initDriverRegistration() {
     error.textContent = '';
     btnRegProceedToVerify.disabled = true;
     try {
-      await sendCode(registration.phone);
-      setText('regOtpPhone', `+91 ${registration.phone}`);
+      const sent = await sendCode(registration.phone, btnRegProceedToVerify);
+      setText('regOtpPhone', sent.maskedEmail || `+91 ${registration.phone}`);
       showStep('VERIFY');
       field('regOtpCode').value = '';
       field('regOtpCode').focus();
@@ -758,9 +793,8 @@ function initDriverRegistration() {
     btnSubmitFleet.disabled = true;
     try {
       if (!fleetRegChallengePhone || fleetRegChallengePhone !== phone) {
-        const response = await nativeDriverFetch('/api/auth/send-otp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone, appType: 'FLEET_OWNER', isSignUp: true, name: contact }) });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok || !result.success) throw new Error(result.error?.message || result.error || 'Could not send OTP.');
+        const sent = await requestDriverOtp({ phone, appType: 'FLEET_OWNER', isSignUp: true, name: contact }, btnSubmitFleet);
+        if (sent.maskedEmail) err.textContent = `Code sent to ${sent.maskedEmail}.`;
         fleetRegChallengePhone = phone;
         if (otpRow) otpRow.classList.remove('hidden');
         if (label) label.textContent = 'VERIFY & REGISTER FLEET';
