@@ -130,7 +130,7 @@ function createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, pa
             id: `usr_cust_${Date.now()}`,
             phone: `+91 ${cleanPhone}`,
             name: name ? name.trim() : 'Customer',
-            email: email || `${cleanPhone}@vaayu.in`,
+            email: email || null,
             city: city || 'Hyderabad',
             role: 'CUSTOMER',
             createdAt: new Date().toISOString()

@@ -59,6 +59,21 @@
       return nativeCustomerFetch(input, init);
     };
 
+    // Scheduling uses Hyderabad time (IST), whatever the device clock's time zone is. Same rules as the server:
+    // a slot must start at least 45 minutes ahead and at most 7 days ahead.
+    const SCHEDULE_SLOTS = ['09:00 AM - 10:00 AM', '10:00 AM - 11:00 AM', '11:00 AM - 12:00 PM', '12:00 PM - 01:00 PM', '01:00 PM - 02:00 PM', '02:00 PM - 03:00 PM', '03:00 PM - 04:00 PM', '04:00 PM - 05:00 PM', '05:00 PM - 06:00 PM', '06:00 PM - 07:00 PM', '07:00 PM - 08:00 PM', '08:00 PM - 09:00 PM'];
+    function istDateString(daysAhead) { return new Date(Date.now() + 330 * 60000 + daysAhead * 86400000).toISOString().slice(0, 10); }
+    function slotStartMs(dateStr, slot) {
+      const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr || ''); const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)/i.exec(slot || '');
+      if (!d || !m) return NaN;
+      let h = Number(m[1]) % 12; if (m[3].toUpperCase() === 'PM') h += 12;
+      return Date.UTC(Number(d[1]), Number(d[2]) - 1, Number(d[3]), h, Number(m[2])) - 330 * 60000;
+    }
+    function isSlotBookable(dateStr, slot) {
+      const start = slotStartMs(dateStr, slot);
+      return Number.isFinite(start) && start >= Date.now() + 45 * 60000 && start <= Date.now() + 7 * 86400000;
+    }
+
     function CustomerApp() {
       // User Auth State (Starts at Signup/Login screen when not logged in)
       const [currentUser, setCurrentUser] = useState(null);
@@ -171,8 +186,8 @@
 
       // Scheduled Booking & Goods Classification States
       const [dispatchMode, setDispatchMode] = useState('NOW'); // 'NOW' | 'SCHEDULED'
-      const [scheduledDate, setScheduledDate] = useState(new Date().toISOString().split('T')[0]);
-      const [scheduledTimeSlot, setScheduledTimeSlot] = useState('09:00 AM - 10:00 AM');
+      const [scheduledDate, setScheduledDate] = useState(() => istDateString(SCHEDULE_SLOTS.some(slot => isSlotBookable(istDateString(0), slot)) ? 0 : 1));
+      const [scheduledTimeSlot, setScheduledTimeSlot] = useState(() => { const d = istDateString(SCHEDULE_SLOTS.some(slot => isSlotBookable(istDateString(0), slot)) ? 0 : 1); return SCHEDULE_SLOTS.find(slot => isSlotBookable(d, slot)) || SCHEDULE_SLOTS[0]; });
       const [goodsCategory, setGoodsCategory] = useState('House Furniture & Appliances');
       const [isFragile, setIsFragile] = useState(false);
       const [goodsNotes, setGoodsNotes] = useState('');
@@ -202,13 +217,25 @@
       const [incomingError, setIncomingError] = useState('');
 
       // Saved Addresses State
-      const [savedAddresses, setSavedAddresses] = useState([
-        { id: 1, label: 'Home (KPHB)', address: 'KPHB Colony (Phase 1-9), Kukatpally, Hyderabad', lat: 17.4850, lng: 78.4041 },
-        { id: 2, label: 'Office (Hitec City)', address: 'Hitec City (Cyber Towers, Mindspace), Hyderabad', lat: 17.4401, lng: 78.3489 },
-        { id: 3, label: 'Warehouse (Sanathnagar)', address: 'Sanathnagar Industrial Estate, Hyderabad', lat: 17.4580, lng: 78.4420 }
-      ]);
+      // Saved addresses are stored on the customer's account (no example entries).
+      const [savedAddresses, setSavedAddresses] = useState([]);
       const [newAddrLabel, setNewAddrLabel] = useState('');
       const [newAddrText, setNewAddrText] = useState('');
+      const [newAddrResults, setNewAddrResults] = useState([]);
+      const [newAddrPick, setNewAddrPick] = useState(null); // { address, lat, lng } chosen from search
+      const [addrMsg, setAddrMsg] = useState('');
+
+      // Support tickets the customer has raised
+      const [myTickets, setMyTickets] = useState([]);
+      const [ticketsLoading, setTicketsLoading] = useState(false);
+      const [ticketForm, setTicketForm] = useState({ category: 'Delivery issue', subject: '', tripId: '' });
+      const [ticketMsg, setTicketMsg] = useState('');
+
+      // Profile editing
+      const [isEditingProfile, setIsEditingProfile] = useState(false);
+      const [profileForm, setProfileForm] = useState({ name: '', email: '', city: '' });
+      const [profileMsg, setProfileMsg] = useState('');
+      const [settingsMsg, setSettingsMsg] = useState('');
 
       // Notification Toggles
       const [notifSms, setNotifSms] = useState(true);
@@ -286,8 +313,84 @@
         }
       }
 
-      function handleDeleteSavedAddress(id) {
-        setSavedAddresses(savedAddresses.filter(a => a.id !== id));
+      async function fetchMyTickets() {
+        setTicketsLoading(true);
+        try {
+          const res = await fetch('/api/support/tickets');
+          const data = await res.json();
+          if (res.ok && data.success) setMyTickets(data.tickets || []);
+        } catch (e) {} finally { setTicketsLoading(false); }
+      }
+
+      async function handleRaiseTicket(e) {
+        e.preventDefault();
+        setTicketMsg('');
+        const subject = ticketForm.subject.trim();
+        if (subject.length < 5) { setTicketMsg('Describe the problem in a few words.'); return; }
+        try {
+          const res = await fetch('/api/support/tickets/create', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ category: ticketForm.category, subject: subject.slice(0, 200), tripId: ticketForm.tripId || null })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(typeof data.error === 'string' ? data.error : (data.error?.message || data.message || 'Could not raise the ticket.'));
+          setTicketForm({ category: ticketForm.category, subject: '', tripId: '' });
+          setTicketMsg(`Ticket raised. Our team will reply here.`);
+          fetchMyTickets();
+        } catch (err) { setTicketMsg(err.message); }
+      }
+
+      async function fetchSavedAddresses() {
+        try {
+          const res = await fetch('/api/customer/addresses');
+          const data = await res.json();
+          if (res.ok && data.success) setSavedAddresses(data.addresses || []);
+        } catch (e) {}
+      }
+
+      async function handleDeleteSavedAddress(id) {
+        setAddrMsg('');
+        try {
+          const res = await fetch('/api/customer/addresses/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(typeof data.error === 'string' ? data.error : 'Could not delete the address.');
+          setSavedAddresses(data.addresses || []);
+        } catch (e) { setAddrMsg(e.message); }
+      }
+
+      function applyPreferences(profile) {
+        const prefs = (profile && profile.preferences) || {};
+        if (prefs.language) setSelectedLanguage(prefs.language);
+        if (typeof prefs.notifySms === 'boolean') setNotifSms(prefs.notifySms);
+        if (typeof prefs.notifyWhatsapp === 'boolean') setNotifWhatsapp(prefs.notifyWhatsapp);
+      }
+
+      // Saves one settings change to the account; on failure the previous value is put back.
+      async function savePreference(key, value, revert) {
+        setSettingsMsg('');
+        try {
+          const res = await fetch('/api/customer/profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ preferences: { [key]: value } }) });
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(typeof data.error === 'string' ? data.error : 'Could not save the setting.');
+          setCurrentUser(prev => ({ ...prev, preferences: data.profile.preferences }));
+          setSettingsMsg('Saved.');
+        } catch (e) { revert(); setSettingsMsg(e.message || 'Could not save the setting.'); }
+      }
+
+      async function handleSaveProfile(e) {
+        e.preventDefault();
+        setProfileMsg('');
+        const body = { name: profileForm.name.trim(), city: profileForm.city.trim(), email: profileForm.email.trim() };
+        if (!body.name) { setProfileMsg('Enter your name.'); return; }
+        try {
+          const res = await fetch('/api/customer/profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(typeof data.error === 'string' ? data.error : 'Could not save your profile.');
+          setCurrentUser(prev => ({ ...prev, ...data.profile, walletBalance: prev.walletBalance }));
+          setSenderName(data.profile.name);
+          setIsEditingProfile(false);
+          setProfileMsg('Profile saved.');
+        } catch (e2) { setProfileMsg(e2.message); }
       }
 
       // Fetch Chat Messages Handler
@@ -464,6 +567,13 @@
         });
         return () => { cancelled = true; };
       }, []);
+
+      // Account data that follows the customer: saved addresses and settings.
+      useEffect(() => {
+        if (!currentUser || !currentUser.id || !vaayuCustomerToken) return;
+        fetchSavedAddresses();
+        fetch('/api/customer/profile').then(r => r.json()).then(d => { if (d && d.success && d.profile) { applyPreferences(d.profile); setCurrentUser(prev => prev ? { ...prev, email: d.profile.email, city: d.profile.city, preferences: d.profile.preferences } : prev); } }).catch(() => {});
+      }, [currentUser && currentUser.id]);
 
       useEffect(() => {
         if (!currentUser || !vaayuCustomerToken) return;
@@ -728,6 +838,10 @@
           alert('Choose a pickup address from the suggestions or use device GPS before continuing. The map starting point is only a search anchor.');
           return;
         }
+        if (dispatchMode === 'SCHEDULED' && !isSlotBookable(scheduledDate, scheduledTimeSlot)) {
+          alert('That time slot is no longer available. Choose a slot at least 45 minutes from now (up to 7 days ahead), or book now.');
+          return;
+        }
         const selectedEst = estimates.find(e => e.vehicleId === selectedVehicle) || estimates[0];
         const totalPayable = (selectedEst ? selectedEst.totalFare : 0) + driverTip;
 
@@ -766,8 +880,7 @@
               isFragile,
               goodsNotes,
               dispatchMode,
-              scheduledDate,
-              scheduledTimeSlot,
+              ...(dispatchMode === 'SCHEDULED' ? { scheduledDate, scheduledTimeSlot } : {}),
               idempotencyKey: bookingKeyRef.current
             })
           });
@@ -787,6 +900,74 @@
         } finally {
           setIsDispatching(false);
         }
+      }
+
+      // A customer may cancel until the driver has started heading to pickup (the server enforces the same rule).
+      const CUSTOMER_CANCELLABLE = ['CREATED', 'SEARCHING_DRIVER', 'DRIVER_ASSIGNED', 'DRIVER_ACCEPTED'];
+      const STATUS_LABELS = {
+        CREATED: 'Booked', SEARCHING_DRIVER: 'Finding driver', DRIVER_ASSIGNED: 'Driver found', DRIVER_ACCEPTED: 'Driver accepted',
+        DRIVER_ARRIVING: 'Driver on the way', DRIVER_AT_PICKUP: 'Driver at pickup', PICKUP_CONFIRMED: 'Picked up', IN_TRANSIT: 'On the way',
+        DRIVER_AT_DROPOFF: 'At drop', DELIVERED: 'Delivered', CANCELLED: 'Cancelled', FAILED: 'Not delivered'
+      };
+      function isScheduledHold(t) { return Boolean(t && t.dispatchMode === 'SCHEDULED' && t.status === 'CREATED'); }
+      function statusLabel(t) { return isScheduledHold(t) ? 'Scheduled' : (STATUS_LABELS[t.status] || t.status); }
+      function statusClasses(t) {
+        if (isScheduledHold(t)) return 'bg-amber-500/20 text-amber-400 border-amber-500/30';
+        if (t.status === 'DELIVERED') return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30';
+        if (t.status === 'CANCELLED' || t.status === 'FAILED') return 'bg-rose-500/20 text-rose-400 border-rose-500/30';
+        return 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30';
+      }
+      function formatSlotTime(iso) {
+        if (!iso) return '';
+        try { return new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (_) { return iso; }
+      }
+
+      const [cancellingId, setCancellingId] = useState(null);
+      async function handleCancelTrip(trip) {
+        if (!trip || !CUSTOMER_CANCELLABLE.includes(trip.status) || cancellingId) return;
+        const reason = window.prompt(`Cancel booking ${trip.id}?\n\nReason (optional):`, '');
+        if (reason === null) return; // dismissed
+        setCancellingId(trip.id);
+        try {
+          const res = await fetch('/api/orders/transition', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderId: trip.id, nextState: 'CANCELLED', reason: reason.trim() || 'Cancelled by customer', idempotencyKey: `web_cancel_${trip.id}` })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(typeof data.error === 'string' ? data.error : (data.error?.message || 'This booking could not be cancelled.'));
+          const fresh = await fetch(`/api/trips/${encodeURIComponent(trip.id)}`).then(r => r.json()).catch(() => null);
+          const updated = fresh && fresh.success && fresh.trip ? fresh.trip : { ...trip, status: 'CANCELLED' };
+          setTripHistory(items => items.map(item => item.id === updated.id ? updated : item));
+          setActiveTrip(current => current && current.id === updated.id ? updated : current);
+          const paidByWallet = String(trip.paymentInfo?.paymentMethod || trip.paymentMethod || '').toUpperCase() === 'WALLET' || trip.paymentInfo?.provider === 'VAAYU_WALLET';
+          if (paidByWallet) { fetchWallet(); alert(`Booking cancelled. ₹${trip.totalFare} has been returned to your VAAYU wallet.`); }
+          else alert('Booking cancelled.');
+        } catch (e) {
+          alert(e.message || 'This booking could not be cancelled.');
+        } finally {
+          setCancellingId(null);
+        }
+      }
+
+      // Starts a new booking with the same places, vehicle, receiver and goods as an earlier one.
+      function handleBookAgain(t) {
+        setActiveTrip(null);
+        setPickupAddress(t.pickupAddress || '');
+        setPickupCoords({ lat: Number(t.pickupLat), lng: Number(t.pickupLng) });
+        setPickupCoordinatesConfirmed(Number.isFinite(Number(t.pickupLat)) && Number.isFinite(Number(t.pickupLng)));
+        setDropAddress(t.dropAddress || '');
+        setDropCoords({ lat: Number(t.dropLat), lng: Number(t.dropLng) });
+        setIntermediateStops((t.intermediateStops || []).map((s, i) => ({ id: Date.now() + i, address: s.address || '', lat: Number(s.lat), lng: Number(s.lng), searchResults: [] })));
+        if (t.vehicleId) setSelectedVehicle(t.vehicleId);
+        setReceiverName(t.receiverName || '');
+        setReceiverPhone(t.receiverPhone || '');
+        if (t.goodsCategory) setGoodsCategory(t.goodsCategory);
+        setIsFragile(Boolean(t.isFragile));
+        setGoodsNotes(t.goodsNotes || '');
+        setDispatchMode('NOW');
+        bookingKeyRef.current = null;
+        setCurrentView('BOOKING');
+        setBookingStep('LOCATION');
       }
 
       // Shows only the last 4 digits of a phone number.
@@ -875,22 +1056,50 @@
         if (!currentUser) return;
         if (currentView === 'WALLET') fetchWallet();
         if (currentView === 'INCOMING') fetchIncomingDeliveries();
+        if (currentView === 'SUPPORT') { fetchMyTickets(); if (tripHistory.length === 0) fetchHistory(); }
       }, [currentView, currentUser]);
 
       // Add Saved Address
-      function handleAddSavedAddress(e) {
+      function searchNewAddress(query) {
+        setNewAddrText(query);
+        setNewAddrPick(null);
+        if (!query || query.trim().length < 2) { setNewAddrResults([]); return; }
+        fetch(`/api/geocoding/search?q=${encodeURIComponent(query.trim())}&refLat=${pickupCoords.lat}&refLng=${pickupCoords.lng}`)
+          .then(res => res.json())
+          .then(data => { if (data.success) setNewAddrResults(data.results || []); })
+          .catch(() => {});
+      }
+
+      async function saveAddress(label, address, lat, lng) {
+        const res = await fetch('/api/customer/addresses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ label, address, lat, lng }) });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(typeof data.error === 'string' ? data.error : 'Could not save the address.');
+        setSavedAddresses(data.addresses || []);
+        return data.address;
+      }
+
+      async function handleAddSavedAddress(e) {
         e.preventDefault();
-        if (!newAddrLabel || !newAddrText) return;
-        const newAddr = {
-          id: Date.now(),
-          label: newAddrLabel,
-          address: newAddrText,
-          lat: pickupCoords.lat,
-          lng: pickupCoords.lng
-        };
-        setSavedAddresses([...savedAddresses, newAddr]);
-        setNewAddrLabel('');
-        setNewAddrText('');
+        setAddrMsg('');
+        if (!newAddrLabel.trim()) { setAddrMsg('Give the address a name, e.g. Home or Shop.'); return; }
+        if (!newAddrPick) { setAddrMsg('Search for the address and choose it from the list so its map location is known.'); return; }
+        try {
+          await saveAddress(newAddrLabel.trim(), newAddrPick.address, newAddrPick.lat, newAddrPick.lng);
+          setNewAddrLabel(''); setNewAddrText(''); setNewAddrPick(null); setNewAddrResults([]);
+          setAddrMsg('Address saved.');
+        } catch (err) { setAddrMsg(err.message); }
+      }
+
+      // Saves the pickup or drop currently chosen on the booking screen.
+      async function handleSaveCurrentPlace(which) {
+        const isPickup = which === 'PICKUP';
+        const address = isPickup ? pickupAddress : dropAddress;
+        const coords = isPickup ? pickupCoords : dropCoords;
+        if (!address || (isPickup && !pickupCoordinatesConfirmed)) { alert(`Choose the ${isPickup ? 'pickup' : 'drop'} address first.`); return; }
+        const label = window.prompt(`Name for this ${isPickup ? 'pickup' : 'drop'} address (e.g. Home, Shop):`, '');
+        if (!label || !label.trim()) return;
+        try { await saveAddress(label.trim().slice(0, 40), address, coords.lat, coords.lng); alert(`Saved as "${label.trim()}".`); }
+        catch (err) { alert(err.message); }
       }
 
       // Leaflet Map Init & Multi-Stop Markers
@@ -1247,7 +1456,7 @@
             </div>
 
             {/* SIDEBAR HAMBURGER MENU BUTTON ON RIGHT */}
-            <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="w-10 h-10 bg-slate-800 hover:bg-slate-700 text-cyan-400 rounded-xl flex items-center justify-center text-lg border border-slate-700 transition">
+            <button data-testid="menu-button" onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="w-10 h-10 bg-slate-800 hover:bg-slate-700 text-cyan-400 rounded-xl flex items-center justify-center text-lg border border-slate-700 transition">
               <i className="fa-solid fa-bars"></i>
             </button>
           </header>
@@ -1282,19 +1491,19 @@
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">VAAYU Wallet Balance</p>
                 <p className="text-lg font-black text-emerald-400 font-mono">₹{walletBalance.toLocaleString()}</p>
               </div>
-              <button onClick={() => { setCurrentView('WALLET'); setIsSidebarOpen(false); }} className="px-3 py-1.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs rounded-xl transition shadow">
+              <button data-testid="nav-WALLET" onClick={() => { setCurrentView('WALLET'); setIsSidebarOpen(false); }} className="px-3 py-1.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs rounded-xl transition shadow">
                 + Add Cash
               </button>
             </div>
 
             {/* NAVIGATION MENU LINKS */}
             <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto">
-              <button onClick={() => { setCurrentView('BOOKING'); setBookingStep('HOME'); setIsSidebarOpen(false); }} className={`w-full p-3 rounded-xl text-left font-bold text-xs flex items-center space-x-3 transition ${currentView === 'BOOKING' && bookingStep === 'HOME' ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800'}`}>
+              <button data-testid="nav-BOOKING" onClick={() => { setCurrentView('BOOKING'); setBookingStep('HOME'); setIsSidebarOpen(false); }} className={`w-full p-3 rounded-xl text-left font-bold text-xs flex items-center space-x-3 transition ${currentView === 'BOOKING' && bookingStep === 'HOME' ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800'}`}>
                 <i className="fa-solid fa-house text-base w-6"></i>
                 <span>Home Dashboard</span>
               </button>
 
-              <button onClick={() => { setCurrentView('ORDERS_HISTORY'); setIsSidebarOpen(false); fetchHistory(); }} className={`w-full p-3 rounded-xl text-left font-bold text-xs flex items-center justify-between transition ${currentView === 'ORDERS_HISTORY' ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800'}`}>
+              <button data-testid="nav-ORDERS_HISTORY" onClick={() => { setCurrentView('ORDERS_HISTORY'); setIsSidebarOpen(false); fetchHistory(); }} className={`w-full p-3 rounded-xl text-left font-bold text-xs flex items-center justify-between transition ${currentView === 'ORDERS_HISTORY' ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800'}`}>
                 <div className="flex items-center space-x-3">
                   <i className="fa-solid fa-clock-rotate-left text-base w-6"></i>
                   <span>My Orders & History</span>
@@ -1304,27 +1513,27 @@
                 )}
               </button>
 
-              <button onClick={() => { setCurrentView('INCOMING'); setIsSidebarOpen(false); }} className={`w-full p-3 rounded-xl text-left font-bold text-xs flex items-center space-x-3 transition ${currentView === 'INCOMING' ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800'}`}>
+              <button data-testid="nav-INCOMING" onClick={() => { setCurrentView('INCOMING'); setIsSidebarOpen(false); }} className={`w-full p-3 rounded-xl text-left font-bold text-xs flex items-center space-x-3 transition ${currentView === 'INCOMING' ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800'}`}>
                 <i className="fa-solid fa-box-open text-base w-6"></i>
                 <span>Parcels for me</span>
               </button>
 
-              <button onClick={() => { setCurrentView('ACCOUNT'); setIsSidebarOpen(false); }} className={`w-full p-3 rounded-xl text-left font-bold text-xs flex items-center space-x-3 transition ${currentView === 'ACCOUNT' ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800'}`}>
+              <button data-testid="nav-ACCOUNT" onClick={() => { setCurrentView('ACCOUNT'); setIsSidebarOpen(false); }} className={`w-full p-3 rounded-xl text-left font-bold text-xs flex items-center space-x-3 transition ${currentView === 'ACCOUNT' ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800'}`}>
                 <i className="fa-solid fa-user-gear text-base w-6"></i>
                 <span>Account & Saved Addresses</span>
               </button>
 
-              <button onClick={() => { setCurrentView('WALLET'); setIsSidebarOpen(false); }} className={`w-full p-3 rounded-xl text-left font-bold text-xs flex items-center space-x-3 transition ${currentView === 'WALLET' ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800'}`}>
+              <button data-testid="nav-WALLET" onClick={() => { setCurrentView('WALLET'); setIsSidebarOpen(false); }} className={`w-full p-3 rounded-xl text-left font-bold text-xs flex items-center space-x-3 transition ${currentView === 'WALLET' ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800'}`}>
                 <i className="fa-solid fa-wallet text-base w-6"></i>
                 <span>VAAYU Wallet & UPI</span>
               </button>
 
-              <button onClick={() => { setCurrentView('SETTINGS'); setIsSidebarOpen(false); }} className={`w-full p-3 rounded-xl text-left font-bold text-xs flex items-center space-x-3 transition ${currentView === 'SETTINGS' ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800'}`}>
+              <button data-testid="nav-SETTINGS" onClick={() => { setCurrentView('SETTINGS'); setIsSidebarOpen(false); }} className={`w-full p-3 rounded-xl text-left font-bold text-xs flex items-center space-x-3 transition ${currentView === 'SETTINGS' ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800'}`}>
                 <i className="fa-solid fa-sliders text-base w-6"></i>
                 <span>Settings & Language</span>
               </button>
 
-              <button onClick={() => { setCurrentView('SUPPORT'); setIsSidebarOpen(false); }} className={`w-full p-3 rounded-xl text-left font-bold text-xs flex items-center space-x-3 transition ${currentView === 'SUPPORT' ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800'}`}>
+              <button data-testid="nav-SUPPORT" onClick={() => { setCurrentView('SUPPORT'); setIsSidebarOpen(false); }} className={`w-full p-3 rounded-xl text-left font-bold text-xs flex items-center space-x-3 transition ${currentView === 'SUPPORT' ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800'}`}>
                 <i className="fa-solid fa-headset text-base w-6"></i>
                 <span>24/7 Help & Customer Care</span>
               </button>
@@ -1362,15 +1571,35 @@
                       <div className="bg-slate-900 p-5 rounded-2xl border border-cyan-500/50 shadow-2xl space-y-4">
                         <div className="flex justify-between items-center border-b border-slate-800 pb-3">
                           <div>
-                            <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 uppercase">
-                              {activeTrip.status}
+                            <span data-testid="active-trip-status" className={`text-xs font-bold px-3 py-1 rounded-full border uppercase ${statusClasses(activeTrip)}`}>
+                              {statusLabel(activeTrip)}
                             </span>
                             <span className="text-xs font-mono text-slate-400 ml-2">{activeTrip.id}</span>
                           </div>
-                          <button onClick={() => { setActiveTrip(null); setBookingStep('HOME'); }} className="text-xs font-bold text-cyan-400 hover:underline">
-                            + New Booking
-                          </button>
+                          <div className="flex items-center gap-3">
+                            {CUSTOMER_CANCELLABLE.includes(activeTrip.status) && (
+                              <button data-testid="cancel-active-trip" disabled={cancellingId === activeTrip.id} onClick={() => handleCancelTrip(activeTrip)} className="text-xs font-bold text-rose-400 hover:underline disabled:opacity-50">
+                                {cancellingId === activeTrip.id ? 'Cancelling…' : 'Cancel booking'}
+                              </button>
+                            )}
+                            <button onClick={() => { setActiveTrip(null); setBookingStep('HOME'); }} className="text-xs font-bold text-cyan-400 hover:underline">
+                              + New Booking
+                            </button>
+                          </div>
                         </div>
+
+                        {isScheduledHold(activeTrip) && (
+                          <div data-testid="scheduled-notice" className="p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-300">
+                            <i className="fa-solid fa-calendar-check mr-1.5"></i>
+                            Scheduled for <strong>{activeTrip.scheduledDate} · {activeTrip.scheduledTimeSlot}</strong>. We start finding a driver at {formatSlotTime(activeTrip.dispatchAt)}.
+                          </div>
+                        )}
+                        {['CANCELLED', 'FAILED'].includes(activeTrip.status) && (
+                          <div className="p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs text-rose-300 flex justify-between items-center gap-3">
+                            <span>{activeTrip.status === 'CANCELLED' ? `Cancelled${activeTrip.cancelReason ? `: ${activeTrip.cancelReason}` : ''}.` : 'This delivery was not completed.'}</span>
+                            <button onClick={() => handleBookAgain(activeTrip)} className="px-3 py-1.5 bg-slate-950 text-cyan-400 border border-slate-800 rounded-lg font-bold">Book again</button>
+                          </div>
+                        )}
 
                         {/* DRIVER CONTACT CARD */}
                         <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 flex justify-between items-center">
@@ -1389,8 +1618,8 @@
                                 </>
                               ) : (
                                 <>
-                                  <p className="text-sm font-bold text-white">Finding a driver…</p>
-                                  <p className="text-xs text-slate-400">{activeTrip.vehicleName}: we'll show the driver here once one accepts.</p>
+                                  <p className="text-sm font-bold text-white">{isScheduledHold(activeTrip) ? 'Driver not assigned yet' : (['CANCELLED', 'FAILED'].includes(activeTrip.status) ? 'No driver' : 'Finding a driver…')}</p>
+                                  <p className="text-xs text-slate-400">{activeTrip.vehicleName}: {isScheduledHold(activeTrip) ? 'a driver is assigned shortly before your slot.' : "we'll show the driver here once one accepts."}</p>
                                 </>
                               )}
                             </div>
@@ -1960,9 +2189,16 @@
                                 <div className="flex items-center justify-between mb-1">
                                   <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">PICKUP POINT</span>
                                   {pickupAddress && (
-                                    <button type="button" onClick={() => { setPickupAddress(''); setPickupCoordinatesConfirmed(false); setGpsAccuracy(null); setPickupSearchResults([]); }} className="text-[10px] text-slate-500 hover:text-slate-300 font-bold">
-                                      Clear
-                                    </button>
+                                    <span className="flex items-center gap-3">
+                                      {pickupCoordinatesConfirmed && (
+                                        <button type="button" data-testid="save-pickup-place" onClick={() => handleSaveCurrentPlace('PICKUP')} title="Save this pickup to your addresses" className="text-[10px] text-cyan-400 hover:text-cyan-300 font-bold">
+                                          <i className="fa-solid fa-bookmark mr-1"></i>Save
+                                        </button>
+                                      )}
+                                      <button type="button" onClick={() => { setPickupAddress(''); setPickupCoordinatesConfirmed(false); setGpsAccuracy(null); setPickupSearchResults([]); }} className="text-[10px] text-slate-500 hover:text-slate-300 font-bold">
+                                        Clear
+                                      </button>
+                                    </span>
                                   )}
                                 </div>
                                 <div className="relative">
@@ -2073,9 +2309,14 @@
                                 <div className="flex items-center justify-between mb-1">
                                   <span className="text-[10px] font-bold text-rose-400 uppercase tracking-wider">DESTINATION DROP</span>
                                   {dropAddress && (
-                                    <button type="button" onClick={() => { setDropAddress(''); setDropSearchResults([]); }} className="text-[10px] text-slate-500 hover:text-slate-300 font-bold">
-                                      Clear
-                                    </button>
+                                    <span className="flex items-center gap-3">
+                                      <button type="button" data-testid="save-drop-place" onClick={() => handleSaveCurrentPlace('DROP')} title="Save this drop to your addresses" className="text-[10px] text-cyan-400 hover:text-cyan-300 font-bold">
+                                        <i className="fa-solid fa-bookmark mr-1"></i>Save
+                                      </button>
+                                      <button type="button" onClick={() => { setDropAddress(''); setDropSearchResults([]); }} className="text-[10px] text-slate-500 hover:text-slate-300 font-bold">
+                                        Clear
+                                      </button>
+                                    </span>
                                   )}
                                 </div>
                                 <div className="relative">
@@ -2202,32 +2443,29 @@
                                   <label className="text-[10px] font-bold text-amber-400 uppercase block mb-1">SELECT BOOKING DATE</label>
                                   <input
                                     type="date"
-                                    min={new Date().toISOString().split('T')[0]}
+                                    data-testid="schedule-date"
+                                    min={istDateString(0)}
+                                    max={istDateString(7)}
                                     value={scheduledDate}
-                                    onChange={(e) => setScheduledDate(e.target.value)}
+                                    onChange={(e) => { const d = e.target.value; setScheduledDate(d); if (!isSlotBookable(d, scheduledTimeSlot)) { const next = SCHEDULE_SLOTS.find(slot => isSlotBookable(d, slot)); if (next) setScheduledTimeSlot(next); } }}
                                     className="w-full bg-slate-900 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none font-mono"
                                   />
                                 </div>
                                 <div>
                                   <label className="text-[10px] font-bold text-amber-400 uppercase block mb-1">SELECT TIME SLOT</label>
                                   <select
+                                    data-testid="schedule-slot"
                                     value={scheduledTimeSlot}
                                     onChange={(e) => setScheduledTimeSlot(e.target.value)}
                                     className="w-full bg-slate-900 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
                                   >
-                                    <option value="09:00 AM - 10:00 AM">09:00 AM - 10:00 AM</option>
-                                    <option value="10:00 AM - 11:00 AM">10:00 AM - 11:00 AM</option>
-                                    <option value="11:00 AM - 12:00 PM">11:00 AM - 12:00 PM</option>
-                                    <option value="12:00 PM - 01:00 PM">12:00 PM - 01:00 PM</option>
-                                    <option value="01:00 PM - 02:00 PM">01:00 PM - 02:00 PM</option>
-                                    <option value="02:00 PM - 03:00 PM">02:00 PM - 03:00 PM</option>
-                                    <option value="03:00 PM - 04:00 PM">03:00 PM - 04:00 PM</option>
-                                    <option value="04:00 PM - 05:00 PM">04:00 PM - 05:00 PM</option>
-                                    <option value="05:00 PM - 06:00 PM">05:00 PM - 06:00 PM</option>
-                                    <option value="06:00 PM - 07:00 PM">06:00 PM - 07:00 PM</option>
-                                    <option value="07:00 PM - 08:00 PM">07:00 PM - 08:00 PM</option>
-                                    <option value="08:00 PM - 09:00 PM">08:00 PM - 09:00 PM</option>
+                                    {SCHEDULE_SLOTS.map(slot => (
+                                      <option key={slot} value={slot} disabled={!isSlotBookable(scheduledDate, slot)}>
+                                        {slot}{isSlotBookable(scheduledDate, slot) ? '' : ' (too soon)'}
+                                      </option>
+                                    ))}
                                   </select>
+                                  <p className="text-[10px] text-slate-400 mt-1">We start finding a driver 30 minutes before your slot. Book at least 45 minutes ahead, up to 7 days.</p>
                                 </div>
                               </div>
                             )}
@@ -2749,8 +2987,8 @@
                       <div key={idx} className="bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-xl space-y-3">
                         <div className="flex justify-between items-center border-b border-slate-800 pb-3">
                           <div className="flex items-center space-x-2 flex-wrap gap-y-1">
-                            <span className={`text-xs font-bold px-3 py-1 rounded-full border uppercase ${t.status === 'SCHEDULED' ? 'bg-amber-500/20 text-amber-400 border-amber-500/30' : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'}`}>
-                              {t.status}
+                            <span data-testid="history-status" className={`text-xs font-bold px-3 py-1 rounded-full border uppercase ${statusClasses(t)}`}>
+                              {statusLabel(t)}
                             </span>
                             <span className="text-xs font-mono text-cyan-400 font-bold">{t.id}</span>
                             {t.isOutstation && (
@@ -2781,10 +3019,22 @@
                           </div>
                         </div>
 
-                        <div className="pt-2 border-t border-slate-800 flex justify-end space-x-2">
-                          <button onClick={() => setInvoiceTrip(t)} className="px-3.5 py-2 bg-slate-950 hover:bg-slate-800 text-emerald-400 text-xs font-bold rounded-xl border border-slate-800 transition flex items-center">
-                            <i className="fa-solid fa-file-invoice mr-1.5"></i> GST Tax Invoice
-                          </button>
+                        <div className="pt-2 border-t border-slate-800 flex justify-end flex-wrap gap-2">
+                          {CUSTOMER_CANCELLABLE.includes(t.status) && (
+                            <button data-testid="history-cancel" disabled={cancellingId === t.id} onClick={() => handleCancelTrip(t)} className="px-3.5 py-2 bg-slate-950 hover:bg-rose-500/10 text-rose-400 text-xs font-bold rounded-xl border border-slate-800 transition disabled:opacity-50">
+                              {cancellingId === t.id ? 'Cancelling…' : 'Cancel'}
+                            </button>
+                          )}
+                          {['DELIVERED', 'CANCELLED', 'FAILED'].includes(t.status) && (
+                            <button data-testid="history-book-again" onClick={() => handleBookAgain(t)} className="px-3.5 py-2 bg-slate-950 hover:bg-slate-800 text-cyan-400 text-xs font-bold rounded-xl border border-slate-800 transition flex items-center">
+                              <i className="fa-solid fa-rotate-right mr-1.5"></i> Book again
+                            </button>
+                          )}
+                          {t.status === 'DELIVERED' && (
+                            <button onClick={() => setInvoiceTrip(t)} className="px-3.5 py-2 bg-slate-950 hover:bg-slate-800 text-emerald-400 text-xs font-bold rounded-xl border border-slate-800 transition flex items-center">
+                              <i className="fa-solid fa-file-invoice mr-1.5"></i> GST Tax Invoice
+                            </button>
+                          )}
                           <button onClick={() => { setActiveTrip(t); setCurrentView('BOOKING'); }} className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-cyan-400 text-xs font-bold rounded-xl border border-slate-700 transition">
                             Track / Details
                           </button>
@@ -2802,65 +3052,123 @@
                 
                 {/* ACCOUNT PROFILE CARD */}
                 <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl space-y-4">
-                  <h2 className="text-xl font-bold text-white flex items-center">
-                    <i className="fa-solid fa-user-gear text-cyan-400 mr-2.5"></i> Profile & Customer Details
-                  </h2>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-2">
-                    <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800">
-                      <span className="text-slate-400 block font-medium">FULL NAME</span>
-                      <strong className="text-white text-sm block mt-0.5">{currentUser.name}</strong>
-                    </div>
-                    <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800">
-                      <span className="text-slate-400 block font-medium">MOBILE NUMBER</span>
-                      <strong className="text-emerald-400 font-mono text-sm block mt-0.5">{currentUser.phone}</strong>
-                    </div>
-                    <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800">
-                      <span className="text-slate-400 block font-medium">REGISTERED EMAIL</span>
-                      <strong className="text-white text-sm block mt-0.5">{currentUser.email || 'Not Provided'}</strong>
-                    </div>
-                    <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800">
-                      <span className="text-slate-400 block font-medium">DEFAULT OPERATING CITY</span>
-                      <strong className="text-cyan-400 text-sm block mt-0.5">{currentUser.city || 'Hyderabad, Telangana'}</strong>
-                    </div>
+                  <div className="flex justify-between items-center">
+                    <h2 className="text-xl font-bold text-white flex items-center">
+                      <i className="fa-solid fa-user-gear text-cyan-400 mr-2.5"></i> Profile & Customer Details
+                    </h2>
+                    {!isEditingProfile && (
+                      <button data-testid="edit-profile" onClick={() => { setProfileForm({ name: currentUser.name || '', email: currentUser.email || '', city: currentUser.city || 'Hyderabad' }); setProfileMsg(''); setIsEditingProfile(true); }} className="px-3 py-1.5 bg-slate-950 hover:bg-slate-800 text-cyan-400 border border-slate-800 rounded-xl text-xs font-bold">
+                        <i className="fa-solid fa-pen mr-1.5"></i>Edit
+                      </button>
+                    )}
                   </div>
+
+                  {isEditingProfile ? (
+                    <form onSubmit={handleSaveProfile} className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-2">
+                      <label className="block">
+                        <span className="text-slate-400 block font-medium mb-1">FULL NAME</span>
+                        <input data-testid="profile-name" value={profileForm.name} onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })} maxLength={80} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500" />
+                      </label>
+                      <label className="block">
+                        <span className="text-slate-400 block font-medium mb-1">MOBILE NUMBER (sign-in, cannot be changed)</span>
+                        <input value={currentUser.phone || ''} disabled className="w-full bg-slate-950/50 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-500 font-mono" />
+                      </label>
+                      <label className="block">
+                        <span className="text-slate-400 block font-medium mb-1">EMAIL (optional)</span>
+                        <input data-testid="profile-email" type="email" value={profileForm.email} onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })} maxLength={120} placeholder="you@example.com" className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500" />
+                      </label>
+                      <label className="block">
+                        <span className="text-slate-400 block font-medium mb-1">CITY</span>
+                        <input value={profileForm.city} onChange={(e) => setProfileForm({ ...profileForm, city: e.target.value })} maxLength={60} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500" />
+                      </label>
+                      <div className="md:col-span-2 flex items-center gap-3">
+                        <button data-testid="save-profile" type="submit" className="px-4 py-2 bg-cyan-500 text-slate-950 font-bold text-xs rounded-xl shadow">Save profile</button>
+                        <button type="button" onClick={() => { setIsEditingProfile(false); setProfileMsg(''); }} className="px-4 py-2 bg-slate-950 text-slate-300 border border-slate-800 font-bold text-xs rounded-xl">Cancel</button>
+                        {profileMsg && <span className="text-xs text-rose-400">{profileMsg}</span>}
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-2">
+                      <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800">
+                        <span className="text-slate-400 block font-medium">FULL NAME</span>
+                        <strong data-testid="profile-name-view" className="text-white text-sm block mt-0.5">{currentUser.name}</strong>
+                      </div>
+                      <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800">
+                        <span className="text-slate-400 block font-medium">MOBILE NUMBER</span>
+                        <strong className="text-emerald-400 font-mono text-sm block mt-0.5">{currentUser.phone}</strong>
+                      </div>
+                      <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800">
+                        <span className="text-slate-400 block font-medium">EMAIL</span>
+                        <strong data-testid="profile-email-view" className="text-white text-sm block mt-0.5">{currentUser.email || 'Not added'}</strong>
+                      </div>
+                      <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800">
+                        <span className="text-slate-400 block font-medium">CITY</span>
+                        <strong className="text-cyan-400 text-sm block mt-0.5">{currentUser.city || 'Hyderabad'}</strong>
+                      </div>
+                      {profileMsg && <p className="md:col-span-2 text-xs text-emerald-400">{profileMsg}</p>}
+                    </div>
+                  )}
                 </div>
 
-                {/* SAVED ADDRESSES MANAGER */}
+                {/* SAVED ADDRESSES MANAGER (stored on the account) */}
                 <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl space-y-4">
                   <h3 className="text-lg font-bold text-white flex items-center">
-                    <i className="fa-solid fa-bookmark text-cyan-400 mr-2.5"></i> Saved Addresses (Quick Pickup / Drop)
+                    <i className="fa-solid fa-bookmark text-cyan-400 mr-2.5"></i> Saved Addresses
                   </h3>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {savedAddresses.map(addr => (
-                      <div key={addr.id} className="p-4 bg-slate-950 border border-slate-800 rounded-2xl space-y-2 relative group hover:border-cyan-500 transition">
-                        <div className="flex justify-between items-center">
-                          <span className="text-xs font-bold text-cyan-400 flex items-center">
-                            <i className="fa-solid fa-location-dot mr-1.5"></i> {addr.label}
-                          </span>
-                          <button onClick={() => handleDeleteSavedAddress(addr.id)} title="Delete Address" className="text-slate-500 hover:text-rose-400 font-bold text-xs p-0.5">
-                            ✕
-                          </button>
+                  {savedAddresses.length === 0 ? (
+                    <p data-testid="no-saved-addresses" className="text-xs text-slate-400">No saved addresses yet. Add one below, or use the bookmark button next to a pickup or drop while booking.</p>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {savedAddresses.map(addr => (
+                        <div key={addr.id} data-testid="saved-address" className="p-4 bg-slate-950 border border-slate-800 rounded-2xl space-y-2 relative group hover:border-cyan-500 transition">
+                          <div className="flex justify-between items-center">
+                            <span className="text-xs font-bold text-cyan-400 flex items-center">
+                              <i className="fa-solid fa-location-dot mr-1.5"></i> {addr.label}
+                            </span>
+                            <button data-testid="delete-address" onClick={() => { if (window.confirm(`Delete "${addr.label}"?`)) handleDeleteSavedAddress(addr.id); }} title="Delete address" className="text-slate-500 hover:text-rose-400 font-bold text-xs p-0.5">
+                              ✕
+                            </button>
+                          </div>
+                          <p className="text-xs text-slate-300 line-clamp-2">{addr.address}</p>
+                          <div className="grid grid-cols-2 gap-2">
+                            <button onClick={() => { setPickupAddress(addr.address); setPickupCoords({ lat: addr.lat, lng: addr.lng }); setPickupCoordinatesConfirmed(true); setGpsError(''); setCurrentView('BOOKING'); setBookingStep('LOCATION'); }} className="py-1.5 bg-slate-900 hover:bg-cyan-500 hover:text-slate-950 text-slate-300 text-[11px] font-bold rounded-xl transition border border-slate-800">
+                              Use as Pickup
+                            </button>
+                            <button onClick={() => { setDropAddress(addr.address); setDropCoords({ lat: addr.lat, lng: addr.lng }); setCurrentView('BOOKING'); setBookingStep('LOCATION'); }} className="py-1.5 bg-slate-900 hover:bg-cyan-500 hover:text-slate-950 text-slate-300 text-[11px] font-bold rounded-xl transition border border-slate-800">
+                              Use as Drop
+                            </button>
+                          </div>
                         </div>
-                        <p className="text-xs text-slate-300 line-clamp-2">{addr.address}</p>
-                        <button onClick={() => { setPickupAddress(addr.address); setPickupCoords({ lat: addr.lat, lng: addr.lng }); setPickupCoordinatesConfirmed(true); setGpsError(''); setCurrentView('BOOKING'); setBookingStep('LOCATION'); }} className="w-full py-1.5 bg-slate-900 hover:bg-cyan-500 hover:text-slate-950 text-slate-300 text-[11px] font-bold rounded-xl transition border border-slate-800">
-                          Use as Pickup
-                        </button>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  )}
 
-                  {/* ADD NEW ADDRESS FORM */}
+                  {/* ADD NEW ADDRESS FORM: the address must be chosen from search so its map location is real */}
                   <form onSubmit={handleAddSavedAddress} className="pt-4 border-t border-slate-800 space-y-3">
                     <h4 className="text-xs font-bold text-slate-300">Add New Address</h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <input type="text" value={newAddrLabel} onChange={(e) => setNewAddrLabel(e.target.value)} placeholder="Address Label (e.g. Warehouse 2)" className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" />
-                      <input type="text" value={newAddrText} onChange={(e) => setNewAddrText(e.target.value)} placeholder="Full Address with Landmark..." className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" />
+                      <input data-testid="new-address-label" type="text" value={newAddrLabel} onChange={(e) => setNewAddrLabel(e.target.value)} maxLength={40} placeholder="Name (e.g. Home, Shop, Warehouse 2)" className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" />
+                      <div className="relative">
+                        <input data-testid="new-address-search" type="text" value={newAddrText} onChange={(e) => searchNewAddress(e.target.value)} placeholder="Search the address..." className={`w-full bg-slate-950 border rounded-xl px-3 py-2 text-xs text-white ${newAddrPick ? 'border-emerald-500' : 'border-slate-800'}`} />
+                        {newAddrResults.length > 0 && (
+                          <div className="absolute z-20 left-0 right-0 mt-1 bg-slate-950 border border-slate-800 rounded-xl max-h-56 overflow-y-auto shadow-2xl">
+                            {newAddrResults.map((item, i) => (
+                              <button type="button" key={`${item.name}-${i}`} data-testid="new-address-result" onClick={() => { setNewAddrPick({ address: item.name, lat: item.lat, lng: item.lng }); setNewAddrText(item.name); setNewAddrResults([]); }} className="w-full text-left px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 border-b border-slate-900">
+                                <span className="block font-bold text-white">{item.title || item.name}</span>
+                                {item.subtitle && <span className="block text-[11px] text-slate-400">{item.subtitle}</span>}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <button type="submit" className="px-4 py-2 bg-cyan-500 text-slate-950 font-bold text-xs rounded-xl shadow">
-                      + Save Address
-                    </button>
+                    <div className="flex items-center gap-3">
+                      <button data-testid="save-address" type="submit" className="px-4 py-2 bg-cyan-500 text-slate-950 font-bold text-xs rounded-xl shadow">
+                        + Save Address
+                      </button>
+                      {addrMsg && <span data-testid="address-msg" className="text-xs text-slate-300">{addrMsg}</span>}
+                    </div>
                   </form>
                 </div>
 
@@ -3002,15 +3310,16 @@
 
                   {/* LANGUAGE SELECTION */}
                   <div className="space-y-3 border-b border-slate-800 pb-5">
-                    <label className="text-xs font-bold text-slate-300 block">APP DISPLAY LANGUAGE</label>
+                    <label className="text-xs font-bold text-slate-300 block">PREFERRED LANGUAGE</label>
+                    <p className="text-[11px] text-slate-400 -mt-1">Saved to your account for messages we send you. The app screens are in English for now.</p>
                     <div className="grid grid-cols-3 gap-3">
-                      <button onClick={() => setSelectedLanguage('en')} className={`py-3 rounded-xl border font-bold text-xs transition ${selectedLanguage === 'en' ? 'border-cyan-500 bg-cyan-500/10 text-cyan-400' : 'border-slate-800 bg-slate-950 text-slate-400'}`}>
+                      <button data-testid="lang-en" onClick={() => { const prev = selectedLanguage; setSelectedLanguage('en'); savePreference('language', 'en', () => setSelectedLanguage(prev)); }} className={`py-3 rounded-xl border font-bold text-xs transition ${selectedLanguage === 'en' ? 'border-cyan-500 bg-cyan-500/10 text-cyan-400' : 'border-slate-800 bg-slate-950 text-slate-400'}`}>
                         🇬🇧 English
                       </button>
-                      <button onClick={() => setSelectedLanguage('te')} className={`py-3 rounded-xl border font-bold text-xs transition ${selectedLanguage === 'te' ? 'border-cyan-500 bg-cyan-500/10 text-cyan-400' : 'border-slate-800 bg-slate-950 text-slate-400'}`}>
+                      <button data-testid="lang-te" onClick={() => { const prev = selectedLanguage; setSelectedLanguage('te'); savePreference('language', 'te', () => setSelectedLanguage(prev)); }} className={`py-3 rounded-xl border font-bold text-xs transition ${selectedLanguage === 'te' ? 'border-cyan-500 bg-cyan-500/10 text-cyan-400' : 'border-slate-800 bg-slate-950 text-slate-400'}`}>
                         🇮🇳 Telugu (తెలుగు)
                       </button>
-                      <button onClick={() => setSelectedLanguage('hi')} className={`py-3 rounded-xl border font-bold text-xs transition ${selectedLanguage === 'hi' ? 'border-cyan-500 bg-cyan-500/10 text-cyan-400' : 'border-slate-800 bg-slate-950 text-slate-400'}`}>
+                      <button data-testid="lang-hi" onClick={() => { const prev = selectedLanguage; setSelectedLanguage('hi'); savePreference('language', 'hi', () => setSelectedLanguage(prev)); }} className={`py-3 rounded-xl border font-bold text-xs transition ${selectedLanguage === 'hi' ? 'border-cyan-500 bg-cyan-500/10 text-cyan-400' : 'border-slate-800 bg-slate-950 text-slate-400'}`}>
                         🇮🇳 Hindi (हिंदी)
                       </button>
                     </div>
@@ -3025,7 +3334,7 @@
                         <p className="text-xs font-bold text-white">SMS Alerts & Delivery OTPs</p>
                         <p className="text-[11px] text-slate-400">Receive SMS notifications for trip confirmation and OTPs</p>
                       </div>
-                      <input type="checkbox" checked={notifSms} onChange={(e) => setNotifSms(e.target.checked)} className="w-5 h-5 accent-cyan-500" />
+                      <input data-testid="notif-sms" type="checkbox" checked={notifSms} onChange={(e) => { const v = e.target.checked; setNotifSms(v); savePreference('notifySms', v, () => setNotifSms(!v)); }} className="w-5 h-5 accent-cyan-500" />
                     </div>
 
                     <div className="flex justify-between items-center p-3.5 bg-slate-950 rounded-xl border border-slate-800">
@@ -3033,10 +3342,11 @@
                         <p className="text-xs font-bold text-white">WhatsApp Live Tracking Updates</p>
                         <p className="text-[11px] text-slate-400">Receive real-time driver tracking links on WhatsApp</p>
                       </div>
-                      <input type="checkbox" checked={notifWhatsapp} onChange={(e) => setNotifWhatsapp(e.target.checked)} className="w-5 h-5 accent-cyan-500" />
+                      <input data-testid="notif-whatsapp" type="checkbox" checked={notifWhatsapp} onChange={(e) => { const v = e.target.checked; setNotifWhatsapp(v); savePreference('notifyWhatsapp', v, () => setNotifWhatsapp(!v)); }} className="w-5 h-5 accent-cyan-500" />
                     </div>
                   </div>
 
+                  {settingsMsg && <p data-testid="settings-msg" className="text-xs text-slate-300">{settingsMsg}</p>}
                 </div>
               </div>
             )}
@@ -3056,6 +3366,50 @@
                     <a href="tel:18008229800" className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow-lg flex items-center">
                       <i className="fa-solid fa-phone mr-1.5"></i> Call 1800-822-9800
                     </a>
+                  </div>
+
+                  {/* RAISE A TICKET */}
+                  <form onSubmit={handleRaiseTicket} className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-3">
+                    <h3 className="text-sm font-bold text-slate-200">Raise a support ticket</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <select data-testid="ticket-category" value={ticketForm.category} onChange={(e) => setTicketForm({ ...ticketForm, category: e.target.value })} className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                        {['Delivery issue', 'Driver behaviour', 'Damaged or missing goods', 'Payment or refund', 'Wallet', 'Account', 'Other'].map(c => <option key={c} value={c}>{c}</option>)}
+                      </select>
+                      <select data-testid="ticket-trip" value={ticketForm.tripId} onChange={(e) => setTicketForm({ ...ticketForm, tripId: e.target.value })} className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                        <option value="">Not about a specific booking</option>
+                        {tripHistory.slice(0, 20).map(t => <option key={t.id} value={t.id}>{t.id} · {statusLabel(t)} · {(t.dropAddress || '').slice(0, 30)}</option>)}
+                      </select>
+                    </div>
+                    <textarea data-testid="ticket-subject" value={ticketForm.subject} onChange={(e) => setTicketForm({ ...ticketForm, subject: e.target.value })} maxLength={200} rows={2} placeholder="What went wrong? (up to 200 characters)" className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" />
+                    <div className="flex items-center gap-3">
+                      <button data-testid="raise-ticket" type="submit" className="px-4 py-2 bg-cyan-500 text-slate-950 font-bold text-xs rounded-xl">Raise ticket</button>
+                      {ticketMsg && <span data-testid="ticket-msg" className="text-xs text-slate-300">{ticketMsg}</span>}
+                    </div>
+                  </form>
+
+                  {/* MY TICKETS */}
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-bold text-slate-300">My tickets</h3>
+                    {ticketsLoading && myTickets.length === 0 ? (
+                      <p className="text-xs text-slate-500">Loading…</p>
+                    ) : myTickets.length === 0 ? (
+                      <p data-testid="no-tickets" className="text-xs text-slate-500">You have not raised any tickets.</p>
+                    ) : myTickets.map(t => (
+                      <div key={t.id} data-testid="my-ticket" className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-2">
+                        <div className="flex justify-between items-center gap-2">
+                          <span className="text-xs font-bold text-white">{t.subject}</span>
+                          <span data-testid="my-ticket-status" className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${t.status === 'RESOLVED' ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : t.status === 'IN_PROGRESS' ? 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30' : 'bg-amber-500/20 text-amber-400 border-amber-500/30'}`}>
+                            {t.status === 'RESOLVED' ? 'Resolved' : t.status === 'IN_PROGRESS' ? 'In progress' : 'Open'}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-500">{t.category}{t.tripId ? ` · ${t.tripId}` : ''} · {new Date(t.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>
+                        {(t.replies || []).map((r, i) => (
+                          <div key={i} className="p-2.5 bg-slate-900 rounded-lg border border-slate-800 text-xs text-slate-300">
+                            <span className="font-bold text-cyan-400">VAAYU support: </span>{r.reply}
+                          </div>
+                        ))}
+                      </div>
+                    ))}
                   </div>
 
                   {/* FAQ ACCORDION */}

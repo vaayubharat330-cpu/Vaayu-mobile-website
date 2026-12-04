@@ -45,6 +45,7 @@ const { deliveryStateMachine, DELIVERY_STATES } = require('./services/deliverySt
 const { dispatchService } = require('./services/dispatchService');
 const { authService } = require('./services/authService');
 const { redisRateLimiter } = require('./services/redisRateLimiter');
+const { dueScheduledTrips } = require('./services/customerScheduleService');
 const { idempotencyService } = require('./services/idempotencyService');
 const { metricsService } = require('./services/metricsService');
 const { logger } = require('./services/logger');
@@ -816,6 +817,28 @@ async function processDueMerchantSchedules() {
   }
 }
 
+// Customer bookings for a later slot are held in CREATED; send each one to drivers once its dispatch time arrives.
+let customerScheduleRunInProgress = false;
+async function processDueCustomerSchedules() {
+  if (customerScheduleRunInProgress) return;
+  customerScheduleRunInProgress = true;
+  try {
+    const due = dueScheduledTrips(db.getTrips ? db.getTrips() : [], new Date());
+    for (const trip of due) {
+      try {
+        const dispatch = await dispatchService.findAndOfferDriver(trip.id);
+        logger.info('customer_schedule_dispatched', `Scheduled booking ${trip.id} sent to drivers`, { orderId: trip.id, scheduledFor: trip.scheduledFor, matched: Boolean(dispatch && dispatch.success) });
+      } catch (error) {
+        logger.error('customer_schedule_dispatch_failed', `Scheduled booking ${trip.id} could not be dispatched: ${error.message}`, { orderId: trip.id });
+      }
+    }
+  } catch (error) {
+    logger.error('customer_schedule_poll_failed', error.message || 'Could not poll scheduled bookings.');
+  } finally {
+    customerScheduleRunInProgress = false;
+  }
+}
+
 const ENABLE_CLUSTER = process.env.ENABLE_CLUSTER === 'true';
 if (ENABLE_CLUSTER) {
   // Each worker keeps its own in-memory state, so workers would diverge. Refuse until state is shared.
@@ -911,9 +934,10 @@ wss.on('connection', (ws, req, user, token) => {
 
 Promise.all([db.initPersistence(), redisReady]).then(() => server.listen(PORT, HOST, () => {
     console.log(`VAAYU server ${process.pid} running on http://localhost:${PORT} (Hyderabad and custom locations)`);
-    const scheduleTimer = setInterval(processDueMerchantSchedules, 30_000);
+    const runSchedules = () => { processDueMerchantSchedules(); processDueCustomerSchedules(); };
+    const scheduleTimer = setInterval(runSchedules, 30_000);
     scheduleTimer.unref();
-    const initialSchedulePoll = setTimeout(processDueMerchantSchedules, 5_000);
+    const initialSchedulePoll = setTimeout(runSchedules, 5_000);
     initialSchedulePoll.unref();
   })).catch((error) => {
     // pg reports connection failures as AggregateError, whose own message is empty.

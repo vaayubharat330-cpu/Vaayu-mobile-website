@@ -3,6 +3,19 @@
 
 function createSupportRoutes({ db, enforceSecurityChecks, parseJsonBody, validateFields }) {
   return async function handleSupportRoute(req, res, { pathname }) {
+    // A customer, merchant or driver sees their own tickets with status and support's replies.
+    if (pathname === '/api/support/tickets' && req.method === 'GET') {
+      if (!await enforceSecurityChecks(req, res, { routeName: 'support:my-tickets', requiredRoles: ['CUSTOMER', 'MERCHANT', 'DRIVER'] })) return true;
+      const tickets = (db.getSupportTickets ? db.getSupportTickets() : [])
+        .filter(t => t.customerId === req.user.id)
+        .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+        .map(t => ({ id: t.id, subject: t.subject, category: t.issueCategory, tripId: t.tripId, status: t.status, createdAt: t.createdAt,
+          replies: (t.replies || []).map(r => ({ reply: r.reply, timestamp: r.timestamp })) }));
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: true, tickets }));
+      return true;
+    }
+
     if (pathname === '/api/support/tickets/create' && req.method === 'POST') {
       if (!await enforceSecurityChecks(req, res, { routeName: 'support:create-ticket', requiredRoles: ['CUSTOMER', 'MERCHANT', 'DRIVER'] })) return true;
       let body = '';

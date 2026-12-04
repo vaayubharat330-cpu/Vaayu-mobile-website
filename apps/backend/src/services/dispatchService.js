@@ -8,6 +8,7 @@ const { redisLockManager } = require('./redisLockManager');
 const { metricsService } = require('./metricsService');
 const { logger } = require('./logger');
 const { splitFareRupees } = require('./pricing/basicFareSplit');
+const { isHeldForSchedule } = require('./customerScheduleService');
 
 /**
  * VAAYU deterministic dispatch engine.
@@ -197,6 +198,10 @@ class DispatchService {
     if (!trip) return { success: false, error: 'Trip not found' };
     if (trip.status !== DELIVERY_STATES.SEARCHING_DRIVER && trip.status !== DELIVERY_STATES.CREATED) {
       return { success: false, error: `Order is in status ${trip.status}, not eligible for dispatch` };
+    }
+    // A booking for a later slot stays with us until its dispatch time; no path may send it out early.
+    if (isHeldForSchedule(trip)) {
+      return { success: false, orderId, status: 'SCHEDULED', error: `Scheduled booking; drivers are contacted from ${trip.dispatchAt}` };
     }
 
     if (trip.status === DELIVERY_STATES.CREATED) {

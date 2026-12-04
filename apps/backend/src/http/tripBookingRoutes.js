@@ -4,6 +4,7 @@
 // is refused with 401 rather than assigned a fixed customer ID.
 
 const { paymentIntegrationService: defaultPaymentIntegrationService } = require('../services/ledger/paymentIntegrationService');
+const customerScheduleService = require('../services/customerScheduleService');
 
 function createTripBookingRoutes({
   db, fareQuoteProvider, isAdminFeatureEnabled, idempotencyService, paymentProvider, otpService,
@@ -58,7 +59,10 @@ function createTripBookingRoutes({
           if(!validateFields(res,[[receiverPhoneDigits===null||/^[6-9]\d{9}$/.test(receiverPhoneDigits),'receiverPhone must be a valid 10-digit Indian mobile number']]))return;
           const receiverPhone=receiverPhoneDigits;
           const vehicleId=data.vehicleId||'v_ace',helperCount=parseInt(data.helperCount||0,10),extraDropsCount=parseInt(data.extraDropsCount||0,10),waitingTimeMinutes=isAdminFeatureEnabled('enableWaitingTimeBilling')?parseInt(data.waitingTimeMinutes||0,10):0,driverTip=Math.max(0,parseInt(data.driverTip||0,10)),isOutstation=Boolean(data.isOutstation),intermediateStops=Array.isArray(data.intermediateStops)?data.intermediateStops:[];
-          const goodsCategory=data.goodsCategory||'House Furniture & Appliances',isFragile=Boolean(data.isFragile),goodsNotes=data.goodsNotes||'',dispatchMode=data.dispatchMode||'NOW',scheduledDate=data.scheduledDate||new Date().toISOString().split('T')[0],scheduledTimeSlot=data.scheduledTimeSlot||'09:00 AM - 10:00 AM';
+          const goodsCategory=data.goodsCategory||'House Furniture & Appliances',isFragile=Boolean(data.isFragile),goodsNotes=data.goodsNotes||'',dispatchMode=String(data.dispatchMode||'NOW').toUpperCase()==='SCHEDULED'?'SCHEDULED':'NOW';
+          // A scheduled booking is held until shortly before its slot; a NOW booking carries no slot at all.
+          let scheduledDate=null,scheduledTimeSlot=null,scheduledFor=null,dispatchAt=null;
+          if(dispatchMode==='SCHEDULED'){const sched=customerScheduleService.validateSchedule(data.scheduledDate,data.scheduledTimeSlot);if(!validateFields(res,[[sched.ok,sched.error]]))return;scheduledDate=String(data.scheduledDate);scheduledTimeSlot=String(data.scheduledTimeSlot).trim();scheduledFor=sched.scheduledFor;dispatchAt=sched.dispatchAt;}
           const quoteRes=await fareQuoteProvider.getFareQuote(pLat,pLng,dLat,dLng,{vehicleId,helperCount,extraDropsCount,isOutstation,intermediateStops,waitingTimeMinutes});
           if(!quoteRes.success){res.writeHead(403,{'Content-Type':'application/json'});return res.end(JSON.stringify(quoteRes));}
           const vehicleEstimate=quoteRes.selectedEstimate,pickupOtp=crypto.randomInt(1000,10000).toString(),deliveryOtp=crypto.randomInt(1000,10000).toString();
@@ -82,14 +86,14 @@ function createTripBookingRoutes({
             walletEscrowCreated=true;
             paymentInfo={success:true,provider:'VAAYU_WALLET',status:'PAID',requiresPayment:false,isPaid:true,deferred:false,orderId:tempOrderId,amount:finalTotalFare,paymentMethod,timestamp:new Date().toISOString(),escrow:escrowResult};
           } else paymentInfo=await paymentProvider.processPayment(tempOrderId,finalTotalFare,paymentMethod);
-          const newTrip={id:tempOrderId,tripId:tempOrderId,customerId,receiverName,receiverPhone,customerName:data.senderName||(req.user?req.user.name:null),customerPhone:data.senderPhone||(req.user?req.user.phone:null),vehicleId,vehicleName:vehicleEstimate.vehicleName,isOutstation,goodsCategory,isFragile,goodsNotes,dispatchMode,scheduledDate,scheduledTimeSlot,pickupAddress:data.pickupAddress||'Custom Pickup Location',pickupLat:pLat,pickupLng:pLng,dropAddress:data.dropAddress||'Custom Drop Location',dropLat:dLat,dropLng:dLng,intermediateStops,distanceKm:quoteRes.distanceKm,durationMin:quoteRes.durationMin,fareBreakdown:finalFareBreakdown,totalFare:finalTotalFare,fareProvider:quoteRes.provider,paymentInfo,pickupOtp,deliveryOtp,trackingToken:crypto.randomBytes(32).toString('base64url'),version:1,status:DELIVERY_STATES.CREATED,driver:null,createdAt:new Date().toISOString()};
+          const newTrip={id:tempOrderId,tripId:tempOrderId,customerId,receiverName,receiverPhone,customerName:data.senderName||(req.user?req.user.name:null),customerPhone:data.senderPhone||(req.user?req.user.phone:null),vehicleId,vehicleName:vehicleEstimate.vehicleName,isOutstation,goodsCategory,isFragile,goodsNotes,dispatchMode,scheduledDate,scheduledTimeSlot,scheduledFor,dispatchAt,pickupAddress:data.pickupAddress||'Custom Pickup Location',pickupLat:pLat,pickupLng:pLng,dropAddress:data.dropAddress||'Custom Drop Location',dropLat:dLat,dropLng:dLng,intermediateStops,distanceKm:quoteRes.distanceKm,durationMin:quoteRes.durationMin,fareBreakdown:finalFareBreakdown,totalFare:finalTotalFare,fareProvider:quoteRes.provider,paymentInfo,pickupOtp,deliveryOtp,trackingToken:crypto.randomBytes(32).toString('base64url'),version:1,status:DELIVERY_STATES.CREATED,driver:null,createdAt:new Date().toISOString()};
           orderIdService.attachInternalValues(newTrip,portalContext);
           db.createTrip(newTrip);
           await db.waitForCommit();
           tripPersisted=true;
           try{const otpRecipientPhone=newTrip.receiverPhone||req.user?.phone||newTrip.customerPhone||null;otpService.recordDeliveryOtp(otpRecipientPhone,deliveryOtp,newTrip.id,'TRIP_DELIVERY');}catch(_){ }
           metricsService.increment('orders_created_total');logger.info('order_created',`New trip order created ${newTrip.id}`,{orderId:newTrip.id,customerId:newTrip.customerId});
-          const dispatchRes=await dispatchService.findAndOfferDriver(newTrip.id);const createdTrip=db.getTripById(newTrip.id);
+          const dispatchRes=customerScheduleService.isHeldForSchedule(newTrip)?{success:true,status:'SCHEDULED',scheduledFor,dispatchAt,message:`Scheduled for ${scheduledDate} ${scheduledTimeSlot}. Drivers are contacted ${customerScheduleService.DISPATCH_LEAD_MIN} minutes before the slot.`}:await dispatchService.findAndOfferDriver(newTrip.id);const createdTrip=db.getTripById(newTrip.id);
           const responseTrip={...(createdTrip||newTrip)}; // OTP visibility is enforced per viewer by tripSecretRedaction
           const responsePayload={success:true,trip:responseTrip,dispatch:dispatchRes};
           if(effKey){await idempotencyService.saveResponse(effKey,newTrip.id,200,responsePayload,{fingerprint:bookingFingerprint});idempotencyFinalized=true;}

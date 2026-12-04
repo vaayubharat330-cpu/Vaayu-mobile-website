@@ -500,7 +500,7 @@ module.exports = {
       id: userId,
       phone: `+91 ${phone}`,
       name: profile.name,
-      email: profile.email || `${phone}@vaayu.in`,
+      email: profile.email || null,
       city: profile.city || 'Hyderabad',
       role: 'DRIVER',
       createdAt: now

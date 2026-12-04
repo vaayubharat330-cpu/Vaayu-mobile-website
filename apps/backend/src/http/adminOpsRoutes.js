@@ -2,6 +2,8 @@
 // alerts. Branch logic is moved from server_production.js. Each matched route answers and returns true at once, so the
 // router stops here, including when a guard has refused the request. The /api/admin/ prefix is also gated upstream.
 
+const { isHeldForSchedule } = require('../services/customerScheduleService');
+
 function createAdminOpsRoutes({ db, driverLocationService, redisLockManager, mapEngine, deliveryStateMachine, enforceSecurityChecks }) {
   return async function handleAdminOpsRoute(req, res, { pathname, parsedUrl }) {
     if (pathname === '/api/admin/fleet/live' && req.method === 'GET') {
@@ -237,8 +239,9 @@ function createAdminOpsRoutes({ db, driverLocationService, redisLockManager, map
 
       // Alert 1: unassigned dispatch delays (over 30 s in SEARCHING_DRIVER or CREATED).
       for (const trip of allTrips) {
-        if (trip.status === 'SEARCHING_DRIVER' || trip.status === 'CREATED') {
-          const ageSec = trip.createdAt ? Math.round((now - new Date(trip.createdAt).getTime()) / 1000) : 0;
+        if ((trip.status === 'SEARCHING_DRIVER' || trip.status === 'CREATED') && !isHeldForSchedule(trip)) {
+          const waitingSince = (trip.dispatchMode === 'SCHEDULED' && trip.dispatchAt) ? trip.dispatchAt : trip.createdAt;
+          const ageSec = waitingSince ? Math.round((now - new Date(waitingSince).getTime()) / 1000) : 0;
           if (ageSec > 30) {
             alerts.push({
               id: `ALT_DISPATCH_DELAY_${trip.id}`,

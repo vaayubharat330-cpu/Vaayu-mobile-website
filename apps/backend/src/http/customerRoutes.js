@@ -8,7 +8,59 @@ function createCustomerRoutes({
 }) {
   const sendJson = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
   const walletErrorBody = (error) => ({ success: false, error: { code: error.code || 'WALLET_ERROR', message: error.message } });
+  const PREFERENCE_LANGUAGES = ['en', 'te', 'hi'];
+  const MAX_SAVED_ADDRESSES = 20;
+  const preferencesOf = (user) => ({ language: 'en', notifySms: true, notifyWhatsapp: true, ...(user && user.preferences ? user.preferences : {}) });
+  // The email is shown only when the customer has given one; no made-up placeholder.
+  // Accounts created before this rule carry a placeholder "<phone>@vaayu.in"; that is not the customer's email.
+  const realEmail = (user) => {
+    const email = user && typeof user.email === 'string' ? user.email.trim() : '';
+    const digits = String(user && user.phone || '').replace(/\D/g, '').slice(-10);
+    return email && !(digits && email.toLowerCase() === `${digits}@vaayu.in`) ? email : null;
+  };
+  const profileView = (user, walletBalance) => ({
+    id: user.id, name: user.name, phone: user.phone, email: realEmail(user), city: user.city || 'Hyderabad',
+    walletBalance, role: user.role || 'CUSTOMER', createdAt: user.createdAt, preferences: preferencesOf(user)
+  });
+  const readBody = (req) => new Promise((resolve) => { let b = ''; req.on('data', c => { b += c; }); req.on('end', () => resolve(b)); });
+
   return async function handleCustomerRoute(req, res, { pathname, parsedUrl }) {
+    // Saved addresses belong to the customer's account, so they follow the customer across devices.
+    if (pathname === '/api/customer/addresses' || pathname === '/api/customer/addresses/delete') {
+      if (!await enforceSecurityChecks(req, res, { routeName: 'customer:addresses', requiredRoles: ['CUSTOMER'] })) return true;
+      let store = db.getDb();
+      let userRec = (store.users || []).find(u => u.id === req.user.id);
+      if (!userRec) { sendJson(res, 404, { success: false, error: 'Profile not found.' }); return true; }
+      const list = () => (Array.isArray(userRec.savedAddresses) ? userRec.savedAddresses : []);
+      if (pathname === '/api/customer/addresses' && req.method === 'GET') { sendJson(res, 200, { success: true, addresses: list() }); return true; }
+      if (req.method !== 'POST') return false;
+      const data = parseJsonBody(res, await readBody(req));
+      if (!data) return true;
+      // Re-read after the body arrives so a change made meanwhile (another tab) is not overwritten.
+      store = db.getDb();
+      userRec = (store.users || []).find(u => u.id === req.user.id);
+      if (!userRec) { sendJson(res, 404, { success: false, error: 'Profile not found.' }); return true; }
+      if (pathname === '/api/customer/addresses/delete') {
+        if (typeof data.id !== 'string' || !list().some(a => a.id === data.id)) { sendJson(res, 404, { success: false, error: 'Saved address not found.' }); return true; }
+        userRec.savedAddresses = list().filter(a => a.id !== data.id);
+        db.saveDb(store);
+        sendJson(res, 200, { success: true, addresses: userRec.savedAddresses });
+        return true;
+      }
+      const lat = Number(data.lat), lng = Number(data.lng);
+      const problems = [];
+      if (typeof data.label !== 'string' || !data.label.trim() || data.label.trim().length > 40) problems.push('label must be 1 to 40 characters');
+      if (typeof data.address !== 'string' || !data.address.trim() || data.address.trim().length > 300) problems.push('address must be 1 to 300 characters');
+      if (!(Number.isFinite(lat) && lat >= -90 && lat <= 90 && Number.isFinite(lng) && lng >= -180 && lng <= 180)) problems.push('choose the address from the search so its map location is known');
+      if (problems.length) { sendJson(res, 400, { success: false, error: problems.join('; ') }); return true; }
+      if (list().length >= MAX_SAVED_ADDRESSES) { sendJson(res, 400, { success: false, error: `You can keep up to ${MAX_SAVED_ADDRESSES} saved addresses. Delete one first.` }); return true; }
+      const entry = { id: `addr_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, label: data.label.trim(), address: data.address.trim(), lat, lng, createdAt: new Date().toISOString() };
+      userRec.savedAddresses = [...list(), entry];
+      db.saveDb(store);
+      sendJson(res, 201, { success: true, address: entry, addresses: userRec.savedAddresses });
+      return true;
+    }
+
     if (pathname === '/api/customer/profile') {
       const secPassed = await enforceSecurityChecks(req, res, { requiredRoles: ['CUSTOMER', 'ADMIN'] });
       if (!secPassed) return true;
@@ -24,20 +76,7 @@ function createCustomerRoutes({
           res.end(JSON.stringify({ success: false, error: 'Profile not found.' }));
           return true;
         }
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({
-          success: true,
-          profile: {
-            id: user.id,
-            name: user.name,
-            phone: user.phone,
-            email: user.email || `${user.phone}@vaayu.in`,
-            city: user.city || 'Hyderabad',
-            walletBalance: ledgerWalletBalance,
-            role: user.role || 'CUSTOMER',
-            createdAt: user.createdAt
-          }
-        }));
+        sendJson(res, 200, { success: true, profile: profileView(user, ledgerWalletBalance) });
         return true;
       }
 
@@ -48,20 +87,34 @@ function createCustomerRoutes({
           const data = parseJsonBody(res, body);
           if (!data) return;
 
-          const store = db.getDb();
-          const userRec = store.users.find(u => u.id === req.user.id);
-          if (userRec) {
-            if (data.name) userRec.name = data.name.trim();
-            if (data.email) userRec.email = data.email.trim();
-            if (data.city) userRec.city = data.city.trim();
-            db.saveDb(store);
+          const text = (v, max) => v === undefined || (typeof v === 'string' && v.trim().length >= 1 && v.trim().length <= max);
+          const prefs = data.preferences;
+          const problems = [];
+          if (!text(data.name, 80)) problems.push('name must be 1 to 80 characters');
+          if (!(data.email === undefined || data.email === '' || (typeof data.email === 'string' && data.email.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())))) problems.push('email must be a valid email address');
+          if (!text(data.city, 60)) problems.push('city must be 1 to 60 characters');
+          if (prefs !== undefined) {
+            if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs)) problems.push('preferences must be an object');
+            else {
+              if (prefs.language !== undefined && !PREFERENCE_LANGUAGES.includes(prefs.language)) problems.push(`preferences.language must be one of ${PREFERENCE_LANGUAGES.join(', ')}`);
+              for (const k of ['notifySms', 'notifyWhatsapp']) if (prefs[k] !== undefined && typeof prefs[k] !== 'boolean') problems.push(`preferences.${k} must be true or false`);
+            }
           }
+          if (problems.length) return sendJson(res, 400, { success: false, error: problems.join('; ') });
 
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({
-            success: true,
-            profile: userRec || req.user
-          }));
+          const store = db.getDb();
+          const userRec = (store.users || []).find(u => u.id === req.user.id);
+          if (!userRec) return sendJson(res, 404, { success: false, error: 'Profile not found.' });
+          if (data.name !== undefined) userRec.name = data.name.trim();
+          if (data.email !== undefined) userRec.email = data.email.trim() || null;
+          if (data.city !== undefined) userRec.city = data.city.trim();
+          if (prefs !== undefined) {
+            userRec.preferences = { ...preferencesOf(userRec) };
+            for (const k of ['language', 'notifySms', 'notifyWhatsapp']) if (prefs[k] !== undefined) userRec.preferences[k] = prefs[k];
+          }
+          userRec.updatedAt = new Date().toISOString();
+          db.saveDb(store);
+          sendJson(res, 200, { success: true, profile: profileView(userRec, null) });
         });
         return true;
       }
