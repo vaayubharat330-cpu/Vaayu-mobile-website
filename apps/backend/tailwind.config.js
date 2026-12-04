@@ -6,6 +6,7 @@ module.exports = {
     './public/driver/*.html',
     './public/built/*.js',
     './public/driver/app.js',
+    './public/delivery-proof.js',
   ],
   darkMode: 'class',
   theme: {

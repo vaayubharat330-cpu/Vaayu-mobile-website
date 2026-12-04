@@ -10,6 +10,7 @@
   <!-- React 18 & Babel CDN -->
   <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous" crossorigin></script>
+  <script src="/delivery-proof.js"></script>
   <script src="https://unpkg.com/@babel/standalone@8.0.7/babel.min.js" integrity="sha384-oO1UkcqdSTjrtWIjKpx1K6eE5I0WAXPWoezFn46CIHNoN6+CGVMK+GNSaDdkJ+u5" crossorigin="anonymous"></script>
   <!-- Leaflet CSS & JS CDN (Standalone Maps) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"/>
@@ -1719,15 +1720,7 @@
                             {(order.poReference || order.businessOrderId) && <div className="text-[10px] font-mono text-cyan-400">PO Ref: {order.poReference || '—'} • Business Order ID: {order.businessOrderId || '—'}</div>}
                           </div>
 
-                          <div className="bg-slate-950 p-3 rounded-2xl border border-slate-800 flex justify-between items-center">
-                            <div className="space-y-0.5">
-                              <span className="text-[9px] text-slate-500 font-bold uppercase block">E-Signature</span>
-                              <span className="font-serif italic text-amber-400 text-sm">{order.pod.receiverSignature ? 'Signature recorded' : 'No signature'}</span>
-                            </div>
-                            <button type="button" onClick={async () => { try { const response = await fetch(`/api/merchant/pod/${encodeURIComponent(order.id)}`); if (!response.ok) throw new Error('POD download is unavailable.'); const objectUrl = URL.createObjectURL(await response.blob()); const link = document.createElement('a'); link.href = objectUrl; link.download = `vaayu-pod-${order.id}.pdf`; link.click(); setTimeout(() => URL.revokeObjectURL(objectUrl), 1000); } catch (error) { window.alert(error.message || 'Could not download POD.'); } }} className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-[10px]">
-                              📥 Download POD (.PDF)
-                            </button>
-                          </div>
+                          {window.VaayuDeliveryProof && React.createElement(window.VaayuDeliveryProof, { trip: { ...order, status: 'DELIVERED', proofOfDelivery: order.pod } })}
                         </div>
                       ))}
                     </div>
@@ -2258,15 +2251,12 @@
                 {/* Proof of delivery is shown only when the backend has stored evidence. */}
                 <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-3 text-xs">
                   <div className="flex justify-between items-center border-b border-slate-900 pb-2">
-                    <h4 className="font-bold text-amber-400 uppercase text-[10px] tracking-wider">Proof of Delivery & E-Signature</h4>
+                    <h4 className="font-bold text-amber-400 uppercase text-[10px] tracking-wider">Proof of Delivery</h4>
                     <span className="text-[10px] text-slate-400">{trackingModalOrder.pod ? 'Evidence recorded' : 'No evidence recorded'}</span>
                   </div>
-                  {trackingModalOrder.pod ? <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {trackingModalOrder.pod.receiverName && <div><span className="text-slate-400 block">Receiver</span><span className="text-white">{trackingModalOrder.pod.receiverName}</span></div>}
-                    {trackingModalOrder.pod.createdAt && <div><span className="text-slate-400 block">Recorded</span><span className="text-white">{new Date(trackingModalOrder.pod.createdAt).toLocaleString()}</span></div>}
-                    {trackingModalOrder.pod.receiverSignature && <div><span className="text-slate-400 block">Receiver signature</span><img src={trackingModalOrder.pod.receiverSignature} alt="Receiver signature" className="max-h-24 max-w-full object-contain" /></div>}
-                    {trackingModalOrder.pod.podPhotoUrl && <div><span className="text-slate-400 block">Delivery photo</span><img src={trackingModalOrder.pod.podPhotoUrl} alt="Proof of delivery" className="max-h-40 rounded-lg" /></div>}
-                  </div> : <p className="text-slate-400">The driver has not submitted proof of delivery for this trip.</p>}
+                  {trackingModalOrder.pod && window.VaayuDeliveryProof
+                    ? React.createElement(window.VaayuDeliveryProof, { trip: { ...trackingModalOrder, status: 'DELIVERED', proofOfDelivery: trackingModalOrder.pod } })
+                    : <p className="text-slate-400">The driver has not submitted proof of delivery for this trip.</p>}
                 </div>
 
                 <button onClick={() => setTrackingModalOrder(null)} className="w-full py-3 bg-slate-800 text-white font-bold rounded-2xl text-xs">Close Tracking Screen</button>

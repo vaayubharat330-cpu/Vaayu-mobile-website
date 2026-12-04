@@ -15,6 +15,7 @@
   <!-- React 18 & ReactDOM CDN -->
   <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous" crossorigin></script>
+  <script src="/delivery-proof.js"></script>
 
   <!-- Babel Compiler CDN for JSX -->
   <script src="https://unpkg.com/@babel/standalone@8.0.7/babel.min.js" integrity="sha384-oO1UkcqdSTjrtWIjKpx1K6eE5I0WAXPWoezFn46CIHNoN6+CGVMK+GNSaDdkJ+u5" crossorigin="anonymous"></script>
@@ -1698,9 +1699,7 @@
                                   <p>{activeTrip.receiverName || 'The receiver'}{receiverMasked ? ` (${receiverMasked})` : ''} sees it by signing in to VAAYU with their phone number and opening "Parcels for me". The driver hands over the parcel only after they read it out.</p>
                                 </div>
                               )}
-                              {delivered && (
-                                <p className="text-[11px] text-emerald-300 font-semibold"><i className="fa-solid fa-circle-check mr-1"></i> Delivered and confirmed with the delivery code.</p>
-                              )}
+                              {delivered && window.VaayuDeliveryProof && React.createElement(window.VaayuDeliveryProof, { trip: activeTrip })}
                               {!delivered && (
                                 <button onClick={handleShareWhatsApp} className="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition">
                                   <i className="fa-brands fa-whatsapp mr-1"></i> Send tracking link to receiver
@@ -3034,6 +3033,7 @@
                             <p className="text-slate-400"><strong className="text-slate-200">Total Fare:</strong> <span className="font-mono text-emerald-400 font-bold text-sm">₹{t.totalFare}</span></p>
                           </div>
                         </div>
+                        {t.status === 'DELIVERED' && window.VaayuDeliveryProof && React.createElement(window.VaayuDeliveryProof, { trip: t })}
 
                         <div className="pt-2 border-t border-slate-800 flex justify-end flex-wrap gap-2">
                           {CUSTOMER_CANCELLABLE.includes(t.status) && (

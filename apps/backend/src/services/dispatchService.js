@@ -81,7 +81,10 @@ class DispatchService {
     if (!trip || String(assignedDriverId) !== String(driverId)) {
       return { success: false, error: 'This offer is not assigned to the driver.', code: 'DISPATCH_OFFER_STALE' };
     }
-    if (!this._offerStillOwned(orderId, driverId, offer)) {
+    // Called once the trip has moved to DRIVER_ACCEPTED, so the offer is judged by its owner, not by the
+    // DRIVER_ASSIGNED status the other offer checks need. Without this the reservation lock was never
+    // released and the driver could not be offered another job until it expired.
+    if (!offer || String(offer.driverId) !== String(driverId) || ![DELIVERY_STATES.DRIVER_ASSIGNED, DELIVERY_STATES.DRIVER_ACCEPTED].includes(trip.status)) {
       return { success: false, error: 'This dispatch offer is no longer active.', code: 'DISPATCH_OFFER_STALE' };
     }
 

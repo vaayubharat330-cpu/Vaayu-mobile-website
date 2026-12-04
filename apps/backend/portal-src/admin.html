@@ -10,6 +10,7 @@
   <!-- React 18 & ReactDOM CDN -->
   <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous" crossorigin></script>
+  <script src="/delivery-proof.js"></script>
 
 
   <!-- Leaflet + MapLibre GL JS Vector Engine -->
@@ -44,7 +45,7 @@
     window.fetch = (input, init = {}) => {
       const requestUrl = typeof input === 'string' ? input : input.url;
       const reqPath = new URL(requestUrl, window.location.href).pathname;
-      if (activeAdminToken && (reqPath.startsWith('/api/admin/') || reqPath.startsWith('/api/system/') || reqPath.startsWith('/api/payments/') || reqPath.startsWith('/api/safety/') || reqPath === '/api/metrics')) {
+      if (activeAdminToken && (reqPath.startsWith('/api/admin/') || reqPath.startsWith('/api/system/') || reqPath.startsWith('/api/payments/') || reqPath.startsWith('/api/safety/') || reqPath === '/api/trip/proof-photo' || reqPath === '/api/metrics')) {
         const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
         headers.set('Authorization', `Bearer ${activeAdminToken}`);
         init = { ...init, headers };
@@ -2380,6 +2381,7 @@
                   <p className="text-slate-300"><strong>Customer:</strong> {selectedTripModal.senderName || selectedTripModal.customerName || 'Not recorded'}</p>
                   <p className="text-slate-300"><strong>Vehicle:</strong> {selectedTripModal.vehicleName || 'Not assigned'}</p>
                   <p className="text-slate-300"><strong>Fare:</strong> ₹{selectedTripModal.totalFare ?? 'Not recorded'}</p>
+                  {window.VaayuDeliveryProof && React.createElement(window.VaayuDeliveryProof, { trip: selectedTripModal })}
                 </div>
                 <div className="space-y-2">
                   <p className="font-bold text-slate-300">End this trip</p>

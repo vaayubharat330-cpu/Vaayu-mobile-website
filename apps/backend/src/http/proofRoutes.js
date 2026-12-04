@@ -163,7 +163,17 @@ function createProofRoutes({ db, enforceDriverAccess, enforceSecurityChecks }) {
     if (pathname === '/api/trip/proof-photo' && req.method === 'GET') {
       const ref = String(parsedUrl.query.ref || ''); const match = ref.match(/^\/private-proof-photos\/(pod_[a-f0-9]{32}\.(jpg|png|webp))$/); if (!match) { res.writeHead(404); res.end('Not found'); return true; }
       const trip = (db.getTrips ? db.getTrips() : []).find(t => t.proofOfDelivery && t.proofOfDelivery.podPhotoUrl === ref); if (!trip) { res.writeHead(404); res.end('Not found'); return true; }
-      if (!await enforceSecurityChecks(req, res, { requiredRoles: ['CUSTOMER', 'DRIVER', 'ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN', 'DISPATCH_OPERATOR', 'SUPPORT_AGENT'], targetOrderId: trip.id })) return true;
+      // Who may see a delivery photo: the customer and driver on the trip, the business that booked it, and VAAYU staff.
+      const MERCHANT_ROLES = ['MERCHANT', 'MERCHANT_ADMIN', 'MERCHANT_DISPATCHER', 'MERCHANT_AUDITOR'];
+      const STAFF_ROLES = ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN', 'DISPATCH_OPERATOR', 'SUPPORT_AGENT'];
+      if (!await enforceSecurityChecks(req, res, { requiredRoles: ['CUSTOMER', 'DRIVER', ...MERCHANT_ROLES, ...STAFF_ROLES] })) return true;
+      const role = req.user && req.user.role;
+      if (MERCHANT_ROLES.includes(role)) {
+        const tenant = String(req.user.tenantId || req.user.merchantId || req.user.id);
+        if (String(trip.merchantId || trip.merchant_id || '') !== tenant) { res.writeHead(403, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Not your delivery.' })); return true; }
+      } else if (!STAFF_ROLES.includes(role)) {
+        if (!await enforceSecurityChecks(req, res, { requiredRoles: ['CUSTOMER', 'DRIVER'], targetOrderId: trip.id })) return true;
+      }
       const filePath = path.resolve(PRIVATE_PROOF_PHOTOS, match[1]); if (!filePath.startsWith(PRIVATE_PROOF_PHOTOS + path.sep)) { res.writeHead(404); res.end('Not found'); return true; }
       fs.readFile(filePath, (error, file) => { if (error) { res.writeHead(404); res.end('Not found'); return; } const types = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }; res.writeHead(200, { 'Content-Type': types[match[2]], 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(file); }); return true;
     }
