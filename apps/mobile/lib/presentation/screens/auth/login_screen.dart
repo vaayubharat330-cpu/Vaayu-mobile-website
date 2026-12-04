@@ -25,6 +25,9 @@ class LoginScreen extends StatefulWidget {
   final bool showDevelopmentHint;
   /// Signs in only this role and hides the role choice.
   final SignInRole? fixedRole;
+  /// Driver app only: opens the new-driver application. Drivers join by application, not by sign-up.
+  /// Returns the phone number used, if an application was sent.
+  final Future<String?> Function(BuildContext context, String phone)? onApplyToDrive;
 
   const LoginScreen({
     super.key,
@@ -32,6 +35,7 @@ class LoginScreen extends StatefulWidget {
     required this.onSignedIn,
     this.showDevelopmentHint = false,
     this.fixedRole,
+    this.onApplyToDrive,
   });
 
   @override
@@ -283,20 +287,31 @@ class _LoginScreenState extends State<LoginScreen> {
           onPressed: _busy ? null : _sendCode,
         ),
         const SizedBox(height: VaayuSpacing.sm),
-        TextButton(
-          onPressed: _busy
-              ? null
-              : () => setState(() {
-                    _isSignUp = !_isSignUp;
-                    _error = null;
-                  }),
-          child: Text(_isSignUp ? 'Already have an account? Sign in' : 'New to VAAYU? Create an account'),
-        ),
-        if (_role == SignInRole.driver && _isSignUp)
-          Text(
-            'New drivers apply with their driving licence, vehicle RC and photos, and can sign in once VAAYU approves the application.',
-            textAlign: TextAlign.center,
-            style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
+        if (_role == SignInRole.driver && widget.onApplyToDrive != null)
+          TextButton(
+            key: const Key('login_apply_to_drive'),
+            onPressed: _busy
+                ? null
+                : () async {
+                    final phone = await widget.onApplyToDrive!(context, _phoneController.text);
+                    if (phone != null && mounted) {
+                      setState(() {
+                        _phoneController.text = phone;
+                        _error = null;
+                      });
+                    }
+                  },
+            child: const Text('New driver? Apply to drive with VAAYU'),
+          )
+        else
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () => setState(() {
+                      _isSignUp = !_isSignUp;
+                      _error = null;
+                    }),
+            child: Text(_isSignUp ? 'Already have an account? Sign in' : 'New to VAAYU? Create an account'),
           ),
       ],
     );

@@ -23,6 +23,7 @@ import 'domain/customer/customer_models.dart';
 import 'domain/customer/customer_trip_service.dart';
 import 'domain/driver/driver_partner_service.dart';
 import 'domain/telemetry/telemetry_publisher.dart';
+import 'presentation/screens/driver/driver_application_screen.dart';
 import 'presentation/navigation/app_router.dart';
 import 'presentation/state/customer_trip_controller.dart';
 import 'presentation/state/driver_partner_controller.dart';
@@ -1138,6 +1139,9 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
         onSignedIn: _onSignedIn,
         showDevelopmentHint: container.config.isDevelopment,
         fixedRole: widget.appRole,
+        onApplyToDrive: (ctx, phone) => Navigator.of(ctx).push<String>(MaterialPageRoute(
+          builder: (_) => DriverApplicationScreen(apiClient: container.apiClient, initialPhone: phone),
+        )),
       );
     }
     final appRole = widget.appRole;
