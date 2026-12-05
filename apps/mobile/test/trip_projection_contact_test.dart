@@ -10,6 +10,7 @@ void main() {
       'customerPhone': '+91 9876500001',
       'vehicleName': 'VAAYU Ace (Tata Ace 7ft)',
       'goodsWeightKg': 100,
+      'driverEarnings': 231.09,
       'driver': {'id': 'd1', 'name': 'Ravi', 'vehicleNumber': 'TS09EA4589'},
       'pickupLat': 17.436, 'pickupLng': 78.384, 'dropLat': 17.45, 'dropLng': 78.381,
     });
@@ -21,5 +22,6 @@ void main() {
     expect(back.customerPhone, '+91 9876500001');
     expect(back.goodsWeightKg, 100);
     expect(back.vehicleName, contains('Ace'));
+    expect(back.driverEarnings, 231.09);
   });
 }

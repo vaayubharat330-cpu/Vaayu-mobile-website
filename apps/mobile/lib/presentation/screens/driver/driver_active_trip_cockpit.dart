@@ -414,9 +414,11 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Earned Amount', style: TextStyle(color: colors.textSecondary)),
+                          // Net pay when the server has it; otherwise say plainly it is the order fare.
+                          Text(projection.driverEarnings != null ? 'You earned' : 'Order fare', style: TextStyle(color: colors.textSecondary)),
                           Text(
-                            '₹${projection.totalFare.toStringAsFixed(2)}',
+                            '₹${(projection.driverEarnings ?? projection.totalFare).toStringAsFixed(2)}',
+                            key: const Key('driver_completion_amount'),
                             style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w900,
