@@ -150,7 +150,7 @@ const key = (s) => `e2e-${s}-${stamp}-${rnd()}`;
   if (payment === 'WALLET') check('wallet: return charge is added to the next booking', prevFee === plan.returnCharge, { prevFee, plan, http: next.status });
   else check('cash: driver collects fare + return charge, nothing added to the next booking', prevFee === 0 && plan.collectFromSender === Math.round(view.data.trip.totalFare) + plan.returnCharge, { prevFee, plan });
   const nextId = next.data.orderId || nextTrip.id;
-  if (nextId) await call('POST', '/api/orders/cancel', customer, { orderId: nextId, idempotencyKey: key('cancelnext') });
+  if (nextId) await call('POST', '/api/orders/cancel', admin, { orderId: nextId, reason: 'Test cleanup', idempotencyKey: key('cancelnext') });
   console.log(failures ? `\n${failures} step(s) failed` : '\nAll steps passed');
   process.exit(failures ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
