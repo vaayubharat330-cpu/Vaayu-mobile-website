@@ -50,6 +50,9 @@ class LocalTripProjection {
   final String? cancelReason;
   /// Fee charged to the customer for cancelling (added to their next booking); 0 when free.
   final double? cancellationFeeRupees;
+  /// Set when the receiver was not there and the parcel is going (or went) back to the
+  /// sender: reasonLabel, returnCharge, collectFromSender, addedToNextBooking, message, returnedAt.
+  final Map<String, dynamic>? returnToSender;
   final DateTime updatedAt;
   final bool isOptimistic;
 
@@ -89,9 +92,17 @@ class LocalTripProjection {
     this.podPhotoUrl,
     this.cancelReason,
     this.cancellationFeeRupees,
+    this.returnToSender,
     required this.updatedAt,
     this.isOptimistic = false,
   });
+
+  bool get isReturning => status.toUpperCase() == 'RETURNING_TO_SENDER';
+  bool get wasReturned => status.toUpperCase() == 'FAILED' && (returnToSender?['returnedAt'] ?? '').toString().isNotEmpty;
+  double get returnCollectFromSender => (returnToSender?['collectFromSender'] as num?)?.toDouble() ?? 0;
+  double get returnCharge => (returnToSender?['returnCharge'] as num?)?.toDouble() ?? 0;
+  String? get returnMessage => returnToSender?['message'] as String?;
+  String? get returnReason => returnToSender?['reasonLabel'] as String?;
 
   /// Monotonic Update Invariant:
   /// incomingVersion > currentVersion -> Apply
@@ -158,6 +169,7 @@ class LocalTripProjection {
       podPhotoUrl: podPhotoUrl,
       cancelReason: cancelReason,
       cancellationFeeRupees: cancellationFeeRupees,
+      returnToSender: returnToSender,
       updatedAt: updatedAt ?? this.updatedAt,
       isOptimistic: isOptimistic ?? this.isOptimistic,
     );
@@ -199,6 +211,7 @@ class LocalTripProjection {
         'podPhotoUrl': podPhotoUrl,
         'cancelReason': cancelReason,
         'cancellationFeeRupees': cancellationFeeRupees,
+        'returnToSender': returnToSender,
         'updatedAt': updatedAt.toIso8601String(),
         'isOptimistic': isOptimistic,
       };
@@ -245,6 +258,7 @@ class LocalTripProjection {
       podPhotoUrl: json['podPhotoUrl'] as String?,
       cancelReason: json['cancelReason'] as String?,
       cancellationFeeRupees: (json['cancellationFeeRupees'] as num?)?.toDouble(),
+      returnToSender: json['returnToSender'] is Map ? Map<String, dynamic>.from(json['returnToSender'] as Map) : null,
       updatedAt: DateTime.parse(json['updatedAt'] as String),
       isOptimistic: json['isOptimistic'] as bool? ?? false,
     );
@@ -307,6 +321,7 @@ class LocalTripProjection {
       podPhotoUrl: str(proof?['podPhotoUrl']) ?? str(json['podPhotoUrl']),
       cancelReason: str(json['cancellationReason']) ?? str(json['cancelReason']) ?? fallback?.cancelReason,
       cancellationFeeRupees: (json['cancellation'] is Map ? dbl((json['cancellation'] as Map)['feeRupees']) : null) ?? fallback?.cancellationFeeRupees,
+      returnToSender: json['returnToSender'] is Map ? Map<String, dynamic>.from(json['returnToSender'] as Map) : fallback?.returnToSender,
       updatedAt: (updated != null ? DateTime.tryParse(updated) : null) ?? DateTime.now(),
     );
   }

@@ -100,6 +100,21 @@ function createOrderRoutes({
                 result.paymentSettlement = { success: false, error: { code: 'SETTLEMENT_EXCEPTION', message: error.message || 'Settlement could not be completed.' } };
               }
             }
+          } else if (result.success && nextState === DELIVERY_STATES.FAILED) {
+            // Returned to sender: the driver did the trip and the return, so a wallet fare is paid out as
+            // usual; the return charge is added to the customer's next booking (cash was collected in person).
+            const returnedTrip = db.getTripById ? db.getTripById(orderId) : null;
+            const rts = returnedTrip && returnedTrip.returnToSender;
+            if (rts && rts.returnedAt) {
+              const assignedDriverId = returnedTrip.driver?.id || returnedTrip.driver?.userId;
+              if (assignedDriverId && hasLedgerPayment(returnedTrip)) {
+                try {
+                  result.paymentSettlement = await paymentService.settleTrip({ tripId: orderId, driverId: assignedDriverId, amountPaise: Math.round(Number(returnedTrip.totalFare || 0) * 100), idempotencyKey: `VAAYU:${orderId}:SETTLEMENT` });
+                } catch (error) {
+                  result.paymentSettlement = { success: false, error: { code: 'SETTLEMENT_EXCEPTION', message: error.message || 'Settlement could not be completed.' } };
+                }
+              }
+            }
           } else if (result.success && nextState === DELIVERY_STATES.CANCELLED) {
             if (dispatchService && dispatchService.clearExistingOffer) { try { await dispatchService.clearExistingOffer(orderId); } catch (_) {} }
             const cancelledTrip = db.getTripById ? db.getTripById(orderId) : null;
@@ -132,7 +147,7 @@ function createOrderRoutes({
     const driverProfileFor = (user) => (db.getDrivers?.() || []).find(d => d.userId === user.id || d.id === user.id) || null;
 
     if (pathname === '/api/orders/policy' && req.method === 'GET') {
-      return sendJson(200, { success: true, prohibitedItems: goodsPolicy.publicList(), prohibitedDeclarationText: goodsPolicy.DECLARATION_TEXT, customerCancelReasons: orderPolicy.CUSTOMER_CANCEL_REASONS.map(({ code, label }) => ({ code, label })), customerCancelRules: orderPolicy.CUSTOMER_CANCEL_RULES, driverCancelReasons: orderPolicy.DRIVER_CANCEL_REASONS.map(({ code, label, valid }) => ({ code, label, valid })), waiting: orderPolicy.WAITING_RULES, cancelFeeCapRupees: orderPolicy.CANCEL_FEE_CAP, freeCancelMinutesAfterAccept: orderPolicy.FREE_CANCEL_AFTER_ACCEPT_MS / 60000 });
+      return sendJson(200, { success: true, returnReasons: orderPolicy.RETURN_REASONS, returnMinWaitSec: Math.round(orderPolicy.RETURN_MIN_WAIT_MS / 1000), prohibitedItems: goodsPolicy.publicList(), prohibitedDeclarationText: goodsPolicy.DECLARATION_TEXT, customerCancelReasons: orderPolicy.CUSTOMER_CANCEL_REASONS.map(({ code, label }) => ({ code, label })), customerCancelRules: orderPolicy.CUSTOMER_CANCEL_RULES, driverCancelReasons: orderPolicy.DRIVER_CANCEL_REASONS.map(({ code, label, valid }) => ({ code, label, valid })), waiting: orderPolicy.WAITING_RULES, cancelFeeCapRupees: orderPolicy.CANCEL_FEE_CAP, freeCancelMinutesAfterAccept: orderPolicy.FREE_CANCEL_AFTER_ACCEPT_MS / 60000 });
     }
 
     if (pathname === '/api/orders/cancel-quote' && req.method === 'GET') {
@@ -248,6 +263,9 @@ function createOrderRoutes({
           else if (action === 'start-transit') targetState = DELIVERY_STATES.IN_TRANSIT;
           else if (action === 'arrived-dropoff') targetState = DELIVERY_STATES.DRIVER_AT_DROPOFF;
           else if (action === 'complete') targetState = DELIVERY_STATES.DELIVERED;
+          // Receiver not there: take the parcel back; the sender's pickup code closes it as returned.
+          else if (action === 'return-to-sender') targetState = DELIVERY_STATES.RETURNING_TO_SENDER;
+          else if (action === 'returned') targetState = DELIVERY_STATES.FAILED;
           else if (action === 'cancel') targetState = DELIVERY_STATES.CANCELLED;
           if (!targetState) {
             res.writeHead(404, { 'Content-Type': 'application/json' });
@@ -264,7 +282,7 @@ function createOrderRoutes({
             }
           }
           const reasonLabel = data.reasonCode ? (orderPolicy.CUSTOMER_CANCEL_REASONS.find(r => r.code === data.reasonCode) || {}).label : null;
-          const result = await deliveryStateMachine.transition(orderId, targetState, defaultActor, { idempotencyKey: effKey, reason: reason || reasonLabel || undefined, otp, expectedVersion, metadata, proof });
+          const result = await deliveryStateMachine.transition(orderId, targetState, defaultActor, { idempotencyKey: effKey, reason: action === 'return-to-sender' ? (data.reasonCode || reason) : (reason || reasonLabel || undefined), otp, expectedVersion, metadata, proof });
           if (result.success && (action === 'confirm-pickup' || action === 'complete') && tripBefore) {
             // Loading / unloading time beyond the free allowance for this vehicle.
             const saved = db.getTripById(orderId);
@@ -311,9 +329,11 @@ function createOrderRoutes({
             if (profile) await dispatchService.handleDriverAccept(orderId, profile.id);
           }
 
-          if (result.success && action === 'complete') {
+          if (result.success && (action === 'complete' || action === 'returned')) {
             const completedTrip = db.getTripById ? db.getTripById(orderId) : null;
             const assignedDriverId = completedTrip?.driver?.id || completedTrip?.driver?.userId;
+            const rts = action === 'returned' ? (completedTrip?.returnToSender || null) : null;
+            let returnShare = 0;
             if (assignedDriverId && hasLedgerPayment(completedTrip)) {
               try {
                 const fare = completedTrip?.totalFare ?? completedTrip?.fareBreakdown?.total ?? 0;
@@ -329,13 +349,27 @@ function createOrderRoutes({
                 // (fare minus platform commission and GST on it) so both are reported alike.
                 const settled = result.paymentSettlement && result.paymentSettlement.success ? result.paymentSettlement : null;
                 const farePaiseForSplit = Math.round(Number(completedTrip.totalFare ?? completedTrip.fareBreakdown?.total ?? 0) * 100);
-                const netPaise = settled && Number.isFinite(Number(settled.driverEarningsPaise)) ? Number(settled.driverEarningsPaise) : splitFarePaise(farePaiseForSplit).driverNetPaise;
+                let netPaise = settled && Number.isFinite(Number(settled.driverEarningsPaise)) ? Number(settled.driverEarningsPaise) : splitFarePaise(farePaiseForSplit).driverNetPaise;
+                if (rts) {
+                  // Returned to sender. Cash: the driver collected fare + return charge from the sender.
+                  // Wallet: the fare was settled above; the return charge is billed on the customer's next
+                  // booking and the driver's share of it is credited now.
+                  const chargePaise = Math.round(Number(rts.returnCharge || 0) * 100);
+                  if (rts.paymentMethod === 'CASH') netPaise = splitFarePaise(farePaiseForSplit + chargePaise).driverNetPaise;
+                  else {
+                    // Credited as an adjustment (which adds to today's earnings itself), so it is shown with
+                    // this trip's earnings below but not recorded twice.
+                    returnShare = Math.round(Number(rts.returnCharge || 0) * orderPolicy.DRIVER_SHARE_OF_FEE);
+                    if (returnShare > 0) db.addDriverAdjustment?.(profile.id, { orderId, rupees: returnShare, kind: 'RETURN_TRIP' });
+                  }
+                  // The return charge itself is recorded with the status change (deliveryStateMachine).
+                }
                 const earnings = Math.max(0, netPaise) / 100;
                 db.recordDriverTripCompletion(profile.id, orderId, earnings);
                 // Kept on the order so the driver's completion screen shows the same net figure the offer promised.
-                try { completedTrip.driverEarnings = earnings; db.saveTrip?.(completedTrip); } catch (_) { /* display only */ }
-                result.driverEarnings = earnings;
-                for (const k of ['trip', 'order']) { if (result[k] && typeof result[k] === 'object') result[k].driverEarnings = earnings; }
+                try { completedTrip.driverEarnings = earnings + returnShare; db.saveTrip?.(completedTrip); } catch (_) { /* display only */ }
+                result.driverEarnings = earnings + returnShare;
+                for (const k of ['trip', 'order']) { if (result[k] && typeof result[k] === 'object') result[k].driverEarnings = earnings + returnShare; }
                 if (db.updateDriverProfile) db.updateDriverProfile(profile.id, { status: 'ONLINE' });
                 if (driverLocationService.setDriverAvailability) await driverLocationService.setDriverAvailability(profile.id, true);
               }

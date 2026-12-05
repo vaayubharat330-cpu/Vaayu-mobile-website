@@ -136,7 +136,7 @@ function createAdminOpsRoutes({ db, driverLocationService, redisLockManager, map
       if (!secPassed) return true;
 
       const allTrips = db.getTrips ? db.getTrips() : [];
-      const ACTIVE_STATES = ['CREATED', 'SEARCHING_DRIVER', 'DRIVER_ASSIGNED', 'DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF'];
+      const ACTIVE_STATES = ['CREATED', 'SEARCHING_DRIVER', 'DRIVER_ASSIGNED', 'DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF', 'RETURNING_TO_SENDER'];
       const activeTrips = allTrips.filter(t => ACTIVE_STATES.includes(t.status));
 
       const enrichedTrips = [];

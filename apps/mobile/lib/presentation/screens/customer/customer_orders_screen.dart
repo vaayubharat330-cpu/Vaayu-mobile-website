@@ -137,7 +137,8 @@ class _OrderCard extends StatelessWidget {
         'DRIVER_AT_DROPOFF' => ('At drop-off', StatusBadgeType.online),
         'DELIVERED' || 'COMPLETED' => ('Delivered', StatusBadgeType.online),
         'CANCELLED' => ('Cancelled', StatusBadgeType.neutral),
-        'FAILED' => ('Failed', StatusBadgeType.danger),
+        'RETURNING_TO_SENDER' => ('Returning to you', StatusBadgeType.warning),
+        'FAILED' => ('Not delivered', StatusBadgeType.danger),
         _ => (status, StatusBadgeType.neutral),
       };
 

@@ -189,8 +189,72 @@ function clampSurge(multiplier) {
   return Math.min(MAX_SURGE_MULTIPLIER, Math.max(1, Number.isFinite(m) ? m : 1));
 }
 
+// ---- Failed delivery: return to sender ----
+// The driver waits at the drop point; if the receiver does not come (or refuses the
+// parcel) the driver may start a return after RETURN_MIN_WAIT_MS. The parcel goes back
+// to the pickup, the sender gives the pickup code to close the order, and the customer
+// pays a return charge equal to the trip's own base + distance fare.
+const RETURN_MIN_WAIT_MS = Number(process.env.VAAYU_RETURN_MIN_WAIT_SEC || 300) * 1000;
+const RETURN_REASONS = [
+  { code: 'RECEIVER_NOT_AVAILABLE', label: 'Receiver not available' },
+  { code: 'RECEIVER_REFUSED', label: 'Receiver refused the parcel' },
+  { code: 'WRONG_ADDRESS', label: 'Address is wrong or cannot be reached' },
+];
+
+function tripOwnFare(trip) {
+  const fb = (trip && trip.fareBreakdown) || {};
+  const total = Number(trip && trip.totalFare) || 0;
+  return Math.max(0, Math.round(total - (Number(fb.driverTip) || 0) - (Number(fb.previousCancellationFee) || 0)));
+}
+
+function returnCharge(trip) {
+  const fb = (trip && trip.fareBreakdown) || {};
+  const own = tripOwnFare(trip);
+  const byParts = Math.round((Number(fb.baseFare) || 0) + (Number(fb.distanceFare) || 0));
+  return byParts > 0 ? Math.min(byParts, own) : own;
+}
+
+function isCashTrip(trip) {
+  const m = String((trip && (trip.paymentInfo?.paymentMethod || trip.paymentMethod)) || 'CASH_ON_DELIVERY').toUpperCase();
+  return m !== 'WALLET';
+}
+
+// Can the driver start a return now? Returns { ok, waitedSec, waitLeftSec, error }.
+function returnStartCheck(trip, { now = Date.now(), reasonCode } = {}) {
+  if (!trip || trip.status !== 'DRIVER_AT_DROPOFF') return { ok: false, error: 'A return can only start at the drop point.' };
+  if (!RETURN_REASONS.some(r => r.code === reasonCode)) return { ok: false, error: 'Choose why the parcel could not be delivered.' };
+  const arrived = Date.parse((trip.milestones || {}).DRIVER_AT_DROPOFF || '') || now;
+  const waitedMs = Math.max(0, now - arrived);
+  const leftMs = Math.max(0, RETURN_MIN_WAIT_MS - waitedMs);
+  if (leftMs > 0) return { ok: false, waitedSec: Math.floor(waitedMs / 1000), waitLeftSec: Math.ceil(leftMs / 1000), error: `Please wait ${Math.ceil(leftMs / 60000)} more min for the receiver and try calling them before returning the parcel.` };
+  return { ok: true, waitedSec: Math.floor(waitedMs / 1000), waitLeftSec: 0 };
+}
+
+// The return plan stored on the trip when the return starts.
+function returnPlan(trip, reasonCode, now = new Date()) {
+  const charge = returnCharge(trip);
+  const cash = isCashTrip(trip);
+  const fare = Math.round(Number(trip.totalFare) || 0);
+  const reason = RETURN_REASONS.find(r => r.code === reasonCode);
+  return {
+    reasonCode,
+    reasonLabel: reason ? reason.label : reasonCode,
+    startedAt: now.toISOString(),
+    returnCharge: charge,
+    paymentMethod: cash ? 'CASH' : 'WALLET',
+    // Cash: nothing was collected at the drop, so the sender pays the fare and the return charge.
+    // Wallet: the fare is already paid; the return charge is added to the customer's next booking.
+    collectFromSender: cash ? fare + charge : 0,
+    addedToNextBooking: cash ? 0 : charge,
+    message: cash
+      ? `The parcel is coming back to you. Pay the driver ₹${fare + charge} (₹${fare} fare + ₹${charge} return charge) when you get it.`
+      : `The parcel is coming back to you. A return charge of ₹${charge} will be added to your next booking.`,
+  };
+}
+
 module.exports = {
   CANCEL_FEE_CAP, CANCEL_FEE_RATE, FREE_CANCEL_AFTER_ACCEPT_MS, MAX_SURGE_MULTIPLIER, DRIVER_SHARE_OF_FEE,
   WAITING_RULES, CUSTOMER_CANCEL_REASONS, DRIVER_CANCEL_REASONS,
   CUSTOMER_CANCEL_RULES, haversineKm, cancellationFee, customerCancellationFee, customerCancelRule, driverIsLate, customerCancellationQuote, waitingCharge, driverCancellationOutcome, clampSurge, waitingRule,
+  RETURN_MIN_WAIT_MS, RETURN_REASONS, returnCharge, returnStartCheck, returnPlan, isCashTrip,
 };

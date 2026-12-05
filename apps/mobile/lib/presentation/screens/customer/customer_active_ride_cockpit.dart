@@ -155,7 +155,57 @@ class CustomerActiveRideCockpit extends StatelessWidget {
 
               // 3. Hand-over codes. The server decides which ones this user may see:
               //    pickup code -> sender; delivery code -> receiver (or sender if same person).
-              if (!isCompleted && !isCancelled) ...[
+              // 3a. Receiver was not there: the parcel is coming back; the sender's pickup code closes it.
+              if (projection.isReturning) ...[
+                VaayuCard(
+                  key: const ValueKey('customer_returning_card'),
+                  borderColor: colors.warning,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Parcel coming back to you', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+                      const SizedBox(height: 4),
+                      Text('${projection.returnReason ?? 'It could not be delivered'}.', style: TextStyle(fontSize: 13, color: colors.textSecondary)),
+                      if (projection.returnMessage != null) ...[
+                        const SizedBox(height: VaayuSpacing.sm),
+                        Text(projection.returnMessage!, key: const ValueKey('customer_return_message'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.textPrimary)),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: VaayuSpacing.md),
+                if (projection.pickupOtp != null)
+                  _HandoverCodeBanner(
+                    key: const ValueKey('return_code_banner'),
+                    label: 'RETURN CODE',
+                    hint: 'Give this to the driver when they hand the parcel back to you',
+                    code: projection.pickupOtp!,
+                    emphasised: true,
+                  ),
+              ],
+              if (projection.wasReturned) ...[
+                VaayuCard(
+                  key: const ValueKey('customer_returned_card'),
+                  child: Column(
+                    children: [
+                      Icon(Icons.assignment_return_outlined, color: colors.warning, size: 44),
+                      const SizedBox(height: VaayuSpacing.sm),
+                      Text('Parcel returned to you', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+                      const SizedBox(height: 4),
+                      Text(
+                        projection.returnCollectFromSender > 0
+                            ? 'You paid the driver ₹${projection.returnCollectFromSender.toStringAsFixed(0)} (fare + ₹${projection.returnCharge.toStringAsFixed(0)} return charge).'
+                            : 'A return charge of ₹${projection.returnCharge.toStringAsFixed(0)} will be added to your next booking.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 13, color: colors.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: VaayuSpacing.md),
+              ],
+
+              if (!isCompleted && !isCancelled && !projection.isReturning && !projection.wasReturned) ...[
                 if (projection.pickupOtp != null && !projection.isPickupDone)
                   _HandoverCodeBanner(
                     key: const ValueKey('pickup_code_banner'),
@@ -564,6 +614,8 @@ class CustomerActiveRideCockpit extends StatelessWidget {
       'DRIVER_AT_DROPOFF' => 'Arrived at Destination',
       'DELIVERED' || 'COMPLETED' => 'Completed',
       'CANCELLED' => 'Cancelled',
+      'RETURNING_TO_SENDER' => 'Returning to You',
+      'FAILED' => 'Returned',
       _ => status,
     };
   }
@@ -576,6 +628,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
       'PICKUP_CONFIRMED' || 'IN_TRANSIT' || 'PICKED_UP' || 'DRIVER_AT_DROPOFF' => StatusBadgeType.online,
       'DELIVERED' || 'COMPLETED' => StatusBadgeType.online,
       'CANCELLED' => StatusBadgeType.danger,
+      'RETURNING_TO_SENDER' => StatusBadgeType.warning,
       _ => StatusBadgeType.neutral,
     };
   }

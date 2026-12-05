@@ -149,7 +149,8 @@ class _IncomingDeliveryCard extends StatelessWidget {
         'DRIVER_AT_DROPOFF' => 'Driver has arrived',
         'DELIVERED' => 'Delivered',
         'CANCELLED' => 'Cancelled by sender',
-        'FAILED' => 'Delivery failed',
+        'RETURNING_TO_SENDER' => 'Going back to the sender',
+        'FAILED' => 'Not delivered',
         _ => status,
       };
 

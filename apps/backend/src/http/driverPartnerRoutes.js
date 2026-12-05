@@ -79,7 +79,7 @@ function createDriverPartnerRoutes({
         if (data.shift_seconds !== undefined || data.shiftSeconds !== undefined) changes.shiftSeconds = Number(data.shift_seconds ?? data.shiftSeconds ?? 0);
         if (data.duty_start_time !== undefined || data.dutyStartTime !== undefined) changes.dutyStartTime = data.duty_start_time ?? data.dutyStartTime;
         if (changes.status === 'OFFLINE') {
-          const activeStatuses = new Set(['DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF']);
+          const activeStatuses = new Set(['DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF', 'RETURNING_TO_SENDER']);
           const activeTrip = (db.getTrips() || []).find(trip => activeStatuses.has(trip.status) && String(trip.driver?.id || trip.driver?.userId) === String(req.authorizedDriverId));
           if (activeTrip) { res.writeHead(409, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: { code: 'DRIVER_HAS_ACTIVE_TRIP', message: 'Complete or resolve the active delivery before going offline.' } })); }
         }
@@ -272,7 +272,7 @@ function createDriverPartnerRoutes({
         const assignedTrip = db.getTripById ? db.getTripById(String(data.order_id)) : null; const assignedDriverId = assignedTrip?.driver?.id || assignedTrip?.driverId || assignedTrip?.driver_id || null;
         // Before accepting, a rejection returns the trip to dispatch at once. After accepting, it becomes a cancel request:
         // the trip stays with this driver until VAAYU staff approve (trip cancelled) or decline (driver continues).
-        const ACTIVE_STATES = ['DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF'];
+        const ACTIVE_STATES = ['DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF', 'RETURNING_TO_SENDER'];
         const isCancelRequest = Boolean(assignedTrip && ACTIVE_STATES.includes(assignedTrip.status));
         if (!assignedTrip || (assignedTrip.status !== 'DRIVER_ASSIGNED' && !isCancelRequest) || assignedDriverId !== data.driver_id) { res.writeHead(409, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: 'Only the driver on this trip can reject or ask to cancel it, and only while it is in progress.' })); }
         if (isCancelRequest && (db.getOrderRejections ? db.getOrderRejections() : []).some(r => r.orderId === String(data.order_id) && r.kind === 'CANCEL_REQUEST' && r.status === 'PENDING_REVIEW')) { res.writeHead(409, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: 'A cancel request for this trip is already waiting for review.' })); }

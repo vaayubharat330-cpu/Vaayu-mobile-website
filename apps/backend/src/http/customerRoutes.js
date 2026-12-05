@@ -170,7 +170,7 @@ function createCustomerRoutes({
       const allTrips = db.getTrips ? db.getTrips() : [];
       let userTrips = targetCustomerId ? allTrips.filter(t => t.customerId === targetCustomerId) : allTrips;
 
-      const ACTIVE_STATES = ['CREATED', 'SEARCHING_DRIVER', 'DRIVER_ASSIGNED', 'DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF'];
+      const ACTIVE_STATES = ['CREATED', 'SEARCHING_DRIVER', 'DRIVER_ASSIGNED', 'DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF', 'RETURNING_TO_SENDER'];
       const activeTrips = userTrips.filter(t => ACTIVE_STATES.includes(t.status));
       const completedTrips = userTrips.filter(t => t.status === 'DELIVERED' || t.status === 'COMPLETED');
       const cancelledTrips = userTrips.filter(t => t.status === 'CANCELLED' || t.status === 'FAILED');
@@ -201,7 +201,7 @@ function createCustomerRoutes({
     if (pathname === '/api/customer/incoming-deliveries' && req.method === 'GET') {
       if (!await enforceSecurityChecks(req, res, { requiredRoles: ['CUSTOMER'] })) return true;
       const myPhone = normalizePhone(req.user.phone);
-      const ACTIVE_STATES = ['CREATED', 'SEARCHING_DRIVER', 'DRIVER_ASSIGNED', 'DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF'];
+      const ACTIVE_STATES = ['CREATED', 'SEARCHING_DRIVER', 'DRIVER_ASSIGNED', 'DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF', 'RETURNING_TO_SENDER'];
       const statusFilter = String(parsedUrl.query.status || 'ACTIVE').toUpperCase();
       const incoming = !myPhone ? [] : (db.getTrips ? db.getTrips() : [])
         .filter(t => t && normalizePhone(t.receiverPhone) === myPhone && t.customerId !== req.user.id)

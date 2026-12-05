@@ -68,9 +68,9 @@ class DriverPartnerService {
     return false;
   }
 
-  Future<Map<String, dynamic>> submitTransition({required String orderId, required String action, String? otp, Map<String, dynamic>? proof, Map<String, dynamic>? metadata, String? idempotencyKey}) async {
+  Future<Map<String, dynamic>> submitTransition({required String orderId, required String action, String? otp, Map<String, dynamic>? proof, Map<String, dynamic>? metadata, String? reasonCode, String? idempotencyKey}) async {
     final effKey = idempotencyKey ?? _idempotencyManager.getOrCreateKey(intentId: 'driver_${action}_$orderId');
-    final payload = <String, dynamic>{'orderId': orderId, 'idempotencyKey': effKey, if (otp != null) 'otp': otp, if (proof != null) 'proof': proof, if (metadata != null) 'metadata': metadata};
+    final payload = <String, dynamic>{'orderId': orderId, 'idempotencyKey': effKey, if (otp != null) 'otp': otp, if (proof != null) 'proof': proof, if (metadata != null) 'metadata': metadata, if (reasonCode != null) 'reasonCode': reasonCode};
     final pendingMutation = PendingMutation(intentId: effKey, idempotencyKey: effKey, tripId: orderId, operation: action, payload: payload, createdAt: DateTime.now());
     await _persistenceService.savePendingMutation(pendingMutation);
     try {

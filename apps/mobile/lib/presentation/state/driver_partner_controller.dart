@@ -41,7 +41,7 @@ class DriverPartnerController {
   Stream<ViewState<LocalTripProjection>> get activeDeliveryStream => _activeDeliveryStreamController.stream;
 
   /// States in which the order belongs to this driver: accepted and not yet finished.
-  static const Set<String> _driverOwnedStates = {'DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED', 'PICKED_UP', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF'};
+  static const Set<String> _driverOwnedStates = {'DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED', 'PICKED_UP', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF', 'RETURNING_TO_SENDER'};
 
   void _onProjectionUpdated(LocalTripProjection projection) {
     // A trip becomes "my trip" only once accepted; an offer that timed out or a cancelled
@@ -182,11 +182,11 @@ class DriverPartnerController {
     }
   }
 
-  Future<bool> advanceState({required String action, String? otp, Map<String, dynamic>? proof, Map<String, dynamic>? metadata}) async {
+  Future<bool> advanceState({required String action, String? otp, Map<String, dynamic>? proof, Map<String, dynamic>? metadata, String? reasonCode}) async {
     if (_currentActiveOrderId == null) return false;
     _activeDeliveryState = ViewState.loading(_activeDeliveryState.data); _activeDeliveryStreamController.add(_activeDeliveryState);
     try {
-      await _driverService.submitTransition(orderId: _currentActiveOrderId!, action: action, otp: otp, proof: proof, metadata: metadata);
+      await _driverService.submitTransition(orderId: _currentActiveOrderId!, action: action, otp: otp, proof: proof, metadata: metadata, reasonCode: reasonCode);
       final proj = _projectionStore.getProjection(_currentActiveOrderId!);
       if (proj != null) { _activeDeliveryState = ViewState.success(proj); _activeDeliveryStreamController.add(_activeDeliveryState); }
       return true;

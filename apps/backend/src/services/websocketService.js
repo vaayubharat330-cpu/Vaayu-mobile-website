@@ -289,7 +289,7 @@ class WebSocketService {
   // The trip a driver is currently executing, decided by the server from trip state, never by the
   // client: a driver could otherwise publish their location into any trip room by sending its id.
   findActiveTripIdForDriver(driverId) {
-    const ACTIVE = new Set(['DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF']);
+    const ACTIVE = new Set(['DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF', 'RETURNING_TO_SENDER']);
     if (!db || typeof db.getTrips !== 'function') return null;
     const ids = new Set([String(driverId)]);
     if (typeof db.getDrivers === 'function') {

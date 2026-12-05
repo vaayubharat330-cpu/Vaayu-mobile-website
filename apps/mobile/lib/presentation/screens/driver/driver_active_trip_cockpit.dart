@@ -106,6 +106,73 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
     );
   }
 
+  /// Receiver not at the drop point: after the wait, the parcel goes back to the sender.
+  static const List<(String, String)> returnReasons = [
+    ('RECEIVER_NOT_AVAILABLE', 'Receiver not available'),
+    ('RECEIVER_REFUSED', 'Receiver refused the parcel'),
+    ('WRONG_ADDRESS', 'Address is wrong or cannot be reached'),
+  ];
+
+  Future<void> _openReturnSheet() async {
+    final code = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          key: const Key('return_reason_sheet'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
+              child: Text('Why can\'t you deliver?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text('Call the receiver first. The parcel goes back to the sender, who pays a return charge.', style: TextStyle(fontSize: 12)),
+            ),
+            for (final r in returnReasons)
+              ListTile(
+                key: Key('return_reason_${r.$1}'),
+                title: Text(r.$2),
+                onTap: () => Navigator.of(ctx).pop(r.$1),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (code == null || !mounted) return;
+    setState(() => _isActionInProgress = true);
+    try {
+      final ok = await widget.controller.advanceState(action: 'return-to-sender', reasonCode: code);
+      if (!mounted) return;
+      if (!ok) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(widget.controller.activeDeliveryState.errorMessage ?? 'Could not start the return.'),
+          backgroundColor: Colors.red,
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _isActionInProgress = false);
+    }
+  }
+
+  /// Back at the pickup: the sender reads their pickup code to close the order as returned.
+  void _handleReturnedFlow() {
+    DriverOtpVerificationDialog.show(
+      context,
+      title: "Sender's code",
+      subtitle: 'Give the parcel back and ask the sender for their 4-digit pickup code.',
+      actionLabel: 'Confirm return',
+      onVerify: (otp) async {
+        final done = await widget.controller.advanceState(action: 'returned', otp: otp);
+        if (!done) {
+          throw Exception(widget.controller.activeDeliveryState.errorMessage ?? 'Wrong code.');
+        }
+        return true;
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = VaayuTheme.colorsOf(context);
@@ -132,7 +199,9 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
         final isInTransit = status == 'PICKUP_CONFIRMED' || status == 'IN_TRANSIT' || status == 'PICKED_UP';
         final isAtDropoff = status == 'DRIVER_AT_DROPOFF';
         final isCompleted = status == 'DELIVERED' || status == 'COMPLETED';
-        final isCancelled = status == 'CANCELLED' || status == 'FAILED';
+        final isReturning = projection.isReturning;
+        final wasReturned = projection.wasReturned;
+        final isCancelled = (status == 'CANCELLED' || status == 'FAILED') && !wasReturned;
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(VaayuSpacing.md),
@@ -440,6 +509,57 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                   ),
                 ),
 
+              // 6a. Receiver was not there: the parcel goes back to the sender.
+              if (isReturning)
+                VaayuCard(
+                  key: const Key('driver_returning_card'),
+                  borderColor: colors.warning,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Take the parcel back to the sender', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${projection.returnReason ?? 'Not delivered'}. Return it to: ${_place(projection.pickupAddress, projection.pickupLat, projection.pickupLng, 'the pickup point')}',
+                        style: TextStyle(fontSize: 13, color: colors.textSecondary),
+                      ),
+                      const SizedBox(height: VaayuSpacing.sm),
+                      Text(
+                        projection.returnCollectFromSender > 0
+                            ? 'Collect ₹${projection.returnCollectFromSender.toStringAsFixed(0)} cash from the sender (fare + ₹${projection.returnCharge.toStringAsFixed(0)} return charge).'
+                            : 'Paid by wallet. Do not collect cash.',
+                        key: const Key('driver_return_collect'),
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: colors.textPrimary),
+                      ),
+                      const SizedBox(height: 4),
+                      Text('The sender reads you their pickup code to close the order.', style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                    ],
+                  ),
+                ),
+              if (wasReturned)
+                VaayuCard(
+                  key: const Key('driver_returned_card'),
+                  borderColor: colors.success,
+                  child: Column(
+                    children: [
+                      Icon(Icons.assignment_return_outlined, color: colors.success, size: 44),
+                      const SizedBox(height: VaayuSpacing.sm),
+                      Text('Parcel returned to the sender', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+                      if (projection.driverEarnings != null) ...[
+                        const SizedBox(height: 4),
+                        Text('You earned ₹${projection.driverEarnings!.toStringAsFixed(2)} for this trip and the return.',
+                            key: const Key('driver_return_earned'), textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: colors.textSecondary)),
+                      ],
+                      const SizedBox(height: VaayuSpacing.lg),
+                      VaayuButton(
+                        key: const Key('btn_dismiss_returned'),
+                        label: 'Back to duty',
+                        onPressed: () => widget.controller.finishActiveDelivery(),
+                      ),
+                    ],
+                  ),
+                ),
+
               // 6b. Cancelled: tell the driver why and send them back to duty.
               if (isCancelled)
                 VaayuCard(
@@ -479,6 +599,17 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                 WaitingTimer(arrivedAt: projection.arrivedDropAt!, vehicleId: projection.vehicleId, activity: 'unloading'),
                 const SizedBox(height: VaayuSpacing.md),
               ],
+              if (isAtDropoff) ...[
+                VaayuButton(
+                  key: const Key('btn_receiver_not_available'),
+                  label: 'Receiver not available',
+                  variant: VaayuButtonVariant.outlined,
+                  leadingIcon: Icons.assignment_return_outlined,
+                  isLoading: _isActionInProgress,
+                  onPressed: _openReturnSheet,
+                ),
+                const SizedBox(height: VaayuSpacing.md),
+              ],
 
               // 7. Cancel with a reason (only before pickup).
               if (isEnRoutePickup || isAtPickup) ...[
@@ -493,7 +624,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
               ],
 
               // 8. SOS Emergency Control
-              if (!isCompleted && !isCancelled)
+              if (!isCompleted && !isCancelled && !wasReturned)
                 VaayuButton(
                   label: 'SOS Emergency Alert',
                   variant: VaayuButtonVariant.danger,
@@ -578,6 +709,13 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
           variant: VaayuButtonVariant.primary,
           onPressed: _handleCompleteTripFlow,
         ),
+      'RETURNING_TO_SENDER' => VaayuButton(
+          key: const Key('btn_action_returned'),
+          label: "ENTER SENDER'S CODE",
+          leadingIcon: Icons.assignment_return,
+          variant: VaayuButtonVariant.primary,
+          onPressed: _handleReturnedFlow,
+        ),
       _ => const SizedBox.shrink(key: Key('btn_action_none')),
     };
   }
@@ -591,6 +729,8 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
       'IN_TRANSIT' || 'PICKED_UP' => 'Trip in Transit',
       'DRIVER_AT_DROPOFF' => 'At Destination',
       'DELIVERED' || 'COMPLETED' => 'Completed & Settled',
+      'RETURNING_TO_SENDER' => 'Returning to sender',
+      'FAILED' => 'Returned',
       _ => status,
     };
   }
@@ -602,6 +742,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
       'PICKUP_CONFIRMED' || 'IN_TRANSIT' || 'PICKED_UP' => StatusBadgeType.online,
       'DRIVER_AT_DROPOFF' => StatusBadgeType.warning,
       'DELIVERED' || 'COMPLETED' => StatusBadgeType.online,
+      'RETURNING_TO_SENDER' => StatusBadgeType.warning,
       _ => StatusBadgeType.neutral,
     };
   }

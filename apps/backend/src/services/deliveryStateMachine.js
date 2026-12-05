@@ -6,8 +6,9 @@ const { redisLockManager } = require('./redisLockManager');
 const { metricsService } = require('./metricsService');
 const { logger } = require('./logger');
 const { DELIVERY_STATES } = require('./deliveryStates');
+const orderPolicy = require('./orderPolicy');
 
-const DRIVER_BUSY_STATES = new Set([DELIVERY_STATES.DRIVER_ACCEPTED, DELIVERY_STATES.DRIVER_ARRIVING, DELIVERY_STATES.DRIVER_AT_PICKUP, DELIVERY_STATES.PICKUP_CONFIRMED, DELIVERY_STATES.IN_TRANSIT, DELIVERY_STATES.DRIVER_AT_DROPOFF]);
+const DRIVER_BUSY_STATES = new Set([DELIVERY_STATES.DRIVER_ACCEPTED, DELIVERY_STATES.DRIVER_ARRIVING, DELIVERY_STATES.DRIVER_AT_PICKUP, DELIVERY_STATES.PICKUP_CONFIRMED, DELIVERY_STATES.IN_TRANSIT, DELIVERY_STATES.DRIVER_AT_DROPOFF, DELIVERY_STATES.RETURNING_TO_SENDER]);
 const TRIP_FINISHED_STATES = new Set([DELIVERY_STATES.DELIVERED, DELIVERY_STATES.CANCELLED, DELIVERY_STATES.FAILED]);
 
 /** The server, not the phone, decides whether a driver is on a trip: accepted -> ON_TRIP, finished -> ONLINE. */
@@ -48,7 +49,9 @@ const TRANSITION_MATRIX = {
   [DELIVERY_STATES.DRIVER_AT_PICKUP]: [DELIVERY_STATES.PICKUP_CONFIRMED, DELIVERY_STATES.SEARCHING_DRIVER, DELIVERY_STATES.CANCELLED],
   [DELIVERY_STATES.PICKUP_CONFIRMED]: [DELIVERY_STATES.IN_TRANSIT, DELIVERY_STATES.CANCELLED],
   [DELIVERY_STATES.IN_TRANSIT]: [DELIVERY_STATES.DRIVER_AT_DROPOFF, DELIVERY_STATES.CANCELLED],
-  [DELIVERY_STATES.DRIVER_AT_DROPOFF]: [DELIVERY_STATES.DELIVERED, DELIVERY_STATES.FAILED, DELIVERY_STATES.CANCELLED],
+  [DELIVERY_STATES.DRIVER_AT_DROPOFF]: [DELIVERY_STATES.DELIVERED, DELIVERY_STATES.RETURNING_TO_SENDER, DELIVERY_STATES.FAILED, DELIVERY_STATES.CANCELLED],
+  // Receiver not there: the parcel goes back; the sender's pickup code closes the order as FAILED (returned).
+  [DELIVERY_STATES.RETURNING_TO_SENDER]: [DELIVERY_STATES.FAILED],
   [DELIVERY_STATES.DELIVERED]: [], [DELIVERY_STATES.CANCELLED]: [], [DELIVERY_STATES.FAILED]: []
 };
 const ACTOR_PERMISSIONS = {
@@ -64,6 +67,7 @@ const ACTOR_PERMISSIONS = {
     { from: DELIVERY_STATES.DRIVER_AT_PICKUP, to: DELIVERY_STATES.PICKUP_CONFIRMED }, { from: DELIVERY_STATES.PICKUP_CONFIRMED, to: DELIVERY_STATES.IN_TRANSIT },
     { from: DELIVERY_STATES.IN_TRANSIT, to: DELIVERY_STATES.DRIVER_AT_DROPOFF }, { from: DELIVERY_STATES.DRIVER_AT_DROPOFF, to: DELIVERY_STATES.DELIVERED },
     { from: DELIVERY_STATES.DRIVER_AT_DROPOFF, to: DELIVERY_STATES.FAILED },
+    { from: DELIVERY_STATES.DRIVER_AT_DROPOFF, to: DELIVERY_STATES.RETURNING_TO_SENDER }, { from: DELIVERY_STATES.RETURNING_TO_SENDER, to: DELIVERY_STATES.FAILED },
     // A driver who cannot do an accepted order hands it back (re-dispatched), or ends it when the sender is at fault.
     { from: DELIVERY_STATES.DRIVER_ACCEPTED, to: DELIVERY_STATES.SEARCHING_DRIVER }, { from: DELIVERY_STATES.DRIVER_ARRIVING, to: DELIVERY_STATES.SEARCHING_DRIVER },
     { from: DELIVERY_STATES.DRIVER_AT_PICKUP, to: DELIVERY_STATES.SEARCHING_DRIVER }, { from: DELIVERY_STATES.DRIVER_AT_PICKUP, to: DELIVERY_STATES.CANCELLED }
@@ -78,7 +82,7 @@ const ACTOR_PERMISSIONS = {
     { from: DELIVERY_STATES.DRIVER_ASSIGNED, to: DELIVERY_STATES.CANCELLED }, { from: DELIVERY_STATES.DRIVER_ACCEPTED, to: DELIVERY_STATES.CANCELLED },
     { from: DELIVERY_STATES.DRIVER_ARRIVING, to: DELIVERY_STATES.CANCELLED }, { from: DELIVERY_STATES.DRIVER_AT_PICKUP, to: DELIVERY_STATES.CANCELLED },
     { from: DELIVERY_STATES.PICKUP_CONFIRMED, to: DELIVERY_STATES.CANCELLED }, { from: DELIVERY_STATES.IN_TRANSIT, to: DELIVERY_STATES.CANCELLED },
-    { from: DELIVERY_STATES.DRIVER_AT_DROPOFF, to: DELIVERY_STATES.CANCELLED }, { from: DELIVERY_STATES.DRIVER_AT_DROPOFF, to: DELIVERY_STATES.FAILED }
+    { from: DELIVERY_STATES.DRIVER_AT_DROPOFF, to: DELIVERY_STATES.CANCELLED }, { from: DELIVERY_STATES.DRIVER_AT_DROPOFF, to: DELIVERY_STATES.FAILED }, { from: DELIVERY_STATES.RETURNING_TO_SENDER, to: DELIVERY_STATES.FAILED }
   ]}
 };
 
@@ -128,6 +132,11 @@ class DeliveryStateMachine {
       if (nextState === DELIVERY_STATES.DRIVER_AT_PICKUP && actorType === 'DRIVER') { const gf = await this.verifyGeofence(trip.driver?.id || actorId, trip.pickupLat, trip.pickupLng, this.PICKUP_GEOFENCE_RADIUS_METERS); if (!gf.verified) return { success: false, error: { code: 'GEOFENCE_VALIDATION_FAILED', message: gf.reason } }; }
       if (nextState === DELIVERY_STATES.PICKUP_CONFIRMED && (!otp || !trip.pickupOtp || String(otp).trim() !== String(trip.pickupOtp).trim())) return { success: false, error: { code: 'OTP_VERIFICATION_FAILED', message: 'Invalid Goods Pickup Verification OTP' } };
       if (nextState === DELIVERY_STATES.DRIVER_AT_DROPOFF && actorType === 'DRIVER') { const gf = await this.verifyGeofence(trip.driver?.id || actorId, trip.dropLat, trip.dropLng, this.DROPOFF_GEOFENCE_RADIUS_METERS); if (!gf.verified) return { success: false, error: { code: 'GEOFENCE_VALIDATION_FAILED', message: gf.reason } }; }
+      if (nextState === DELIVERY_STATES.RETURNING_TO_SENDER) { const chk = orderPolicy.returnStartCheck(trip, { reasonCode: reason }); if (!chk.ok) return { success: false, error: { code: chk.waitLeftSec ? 'RETURN_WAIT_REQUIRED' : 'RETURN_NOT_ALLOWED', message: chk.error, waitLeftSec: chk.waitLeftSec || 0 } }; }
+      if (currentState === DELIVERY_STATES.RETURNING_TO_SENDER && nextState === DELIVERY_STATES.FAILED && actorType === 'DRIVER') {
+        if (!otp || !trip.pickupOtp || String(otp).trim() !== String(trip.pickupOtp).trim()) return { success: false, error: { code: 'OTP_VERIFICATION_FAILED', message: 'Wrong code. Ask the sender for their pickup code.' } };
+        const gf = await this.verifyGeofence(trip.driver?.id || actorId, trip.pickupLat, trip.pickupLng, this.PICKUP_GEOFENCE_RADIUS_METERS); if (!gf.verified) return { success: false, error: { code: 'GEOFENCE_VALIDATION_FAILED', message: gf.reason } };
+      }
       if (nextState === DELIVERY_STATES.DELIVERED && (!otp || !trip.deliveryOtp || String(otp).trim() !== String(trip.deliveryOtp).trim())) return { success: false, error: { code: 'OTP_VERIFICATION_FAILED', message: 'Invalid Delivery OTP' } };
       const newVersion = currentVersion + 1; const updatedAt = new Date().toISOString(); trip.status = nextState; trip.version = newVersion; trip.updatedAt = updatedAt;
       // When each step happened: cancellation windows, lateness and waiting charges are measured from these.
@@ -143,10 +152,17 @@ class DeliveryStateMachine {
         if (trip.driver) trip.previousDriverIds = [...new Set([...(trip.previousDriverIds || []), trip.driver.id || trip.driver.userId].filter(Boolean))];
         trip.driver = null; trip.driverReservationId = null; trip.offerExpiresAt = null;
       }
-      if (nextState === DELIVERY_STATES.FAILED) { trip.failedAt = updatedAt; trip.failureReason = reason || null; }
+      if (nextState === DELIVERY_STATES.RETURNING_TO_SENDER) { trip.returnToSender = orderPolicy.returnPlan(trip, reason, new Date(updatedAt)); }
+      if (nextState === DELIVERY_STATES.FAILED) { trip.failedAt = updatedAt; if (currentState === DELIVERY_STATES.RETURNING_TO_SENDER && trip.returnToSender) { trip.returnToSender = { ...trip.returnToSender, returnedAt: updatedAt }; trip.failureReason = `Returned to sender: ${trip.returnToSender.reasonLabel}`; } else trip.failureReason = reason || null; }
       if (nextState === DELIVERY_STATES.DELIVERED) { trip.completedAt = updatedAt; trip.proofOfDelivery = { otpVerified: true, podPhotoUrl: (proof && proof.podPhotoUrl) || null, receiverName: proof && typeof proof.receiverName === 'string' ? proof.receiverName.trim().slice(0, 120) || null : null, capturedAt: updatedAt, capturedBy: actorId }; }
       else if (nextState === DELIVERY_STATES.CANCELLED) { trip.cancelledAt = updatedAt; trip.cancelReason = reason || 'User requested cancellation'; }
       const databaseStore = db.getDb(); const dbTrip = databaseStore.trips.find(t => t.id === tripId); if (!dbTrip) return { success: false, error: { code: 'TRIP_NOT_FOUND', message: 'Trip disappeared during transition' } }; Object.assign(dbTrip, trip);
+      // Returned to sender on a wallet order: the return charge is owed on the customer's next booking.
+      // Written in the same save as the status, so both are stored together or not at all.
+      if (nextState === DELIVERY_STATES.FAILED && currentState === DELIVERY_STATES.RETURNING_TO_SENDER && trip.returnToSender && trip.returnToSender.addedToNextBooking > 0 && trip.customerId) {
+        if (!databaseStore.customer_dues) databaseStore.customer_dues = [];
+        if (!databaseStore.customer_dues.some(d => d.orderId === tripId && d.customerId === trip.customerId)) databaseStore.customer_dues.push({ id: `DUE_${require('crypto').randomUUID()}`, customerId: trip.customerId, orderId: tripId, rupees: Math.round(trip.returnToSender.addedToNextBooking), reason: 'Return charge (parcel returned to sender)', createdAt: updatedAt, collectedOnOrderId: null });
+      }
       const auditLogRecord = { id: `AUDIT_${Date.now()}_${Math.floor(Math.random() * 1000)}`, orderId: tripId, fromState: currentState, toState: nextState, actorType, actorId, version: newVersion, idempotencyKey, reason: reason || null, timestamp: Date.now(), isoTime: updatedAt, metadata };
       if (!databaseStore.delivery_audit_logs) databaseStore.delivery_audit_logs = []; databaseStore.delivery_audit_logs.push(auditLogRecord); db.saveDb(databaseStore);
       try { await db.waitForCommit(); } catch (error) { logger.error('delivery_transition_persistence_failed', `Order ${tripId} transition was not durably committed`, { orderId: tripId, fromState: currentState, toState: nextState, version: newVersion, error: error.message }); return { success: false, error: { code: 'PERSISTENCE_COMMIT_FAILED', message: 'Delivery state transition could not be durably committed. Retry the same command.' } }; }
