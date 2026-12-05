@@ -11,6 +11,7 @@ import '../../core/projection/projection_store.dart';
 import '../../core/persistence/local_persistence_service.dart';
 import '../../core/persistence/pending_mutation.dart';
 import 'customer_models.dart';
+import '../maps/map_service.dart';
 
 class CustomerTripService {
   final ApiClient _apiClient;
@@ -246,6 +247,15 @@ class CustomerTripService {
     }
     throw ApiException.fromResponse(response.statusCode, response.data, 'Could not load your orders.');
   }
+
+  late final MapService maps = MapService(apiClient: _apiClient);
+
+  /// The road route between two points, or null if none could be worked out.
+  Future<RouteLine?> routeBetween(double fromLat, double fromLng, double toLat, double toLng, {String? vehicleId}) =>
+      maps.route(fromLat, fromLng, toLat, toLng, vehicleId: vehicleId);
+
+  /// The address at a point the customer pinned on the map.
+  Future<PlaceResult?> addressAt(double lat, double lng) => maps.addressAt(lat, lng);
 
   /// Address search on the server. Returns an empty list for queries under 2 characters.
   Future<List<PlaceResult>> searchPlaces(String query, {double? nearLat, double? nearLng}) async {

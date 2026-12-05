@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../common/widgets/sos_confirm.dart';
+import '../../common/widgets/live_trip_map.dart';
 import '../../../core/projection/driver_location_projection.dart';
 import '../../../core/projection/driver_location_store.dart';
 import '../../../core/projection/local_trip_projection.dart';
@@ -363,6 +364,14 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                               else
                                 const StatusBadge(label: 'Connecting', type: StatusBadgeType.connecting),
                             ],
+                          ),
+                          const SizedBox(height: VaayuSpacing.sm),
+                          LiveTripMap(
+                            tripId: projection.tripId,
+                            pickup: (projection.pickupLat, projection.pickupLng),
+                            drop: (projection.dropLat, projection.dropLng),
+                            driver: lat != null && lng != null ? (lat, lng) : null,
+                            loadRoute: (a, b, c, d) => controller.routeBetween(a, b, c, d),
                           ),
                           const SizedBox(height: VaayuSpacing.sm),
                           Text(

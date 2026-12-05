@@ -9,6 +9,8 @@ import '../../state/customer_trip_controller.dart';
 import '../../state/view_state.dart';
 import 'vehicle_tier_selector.dart';
 import 'address_search_sheet.dart';
+import '../../common/widgets/vaayu_map.dart';
+import '../../../domain/maps/map_service.dart';
 import 'fare_breakdown_sheet.dart';
 
 /// Parcel booking: pickup and drop are searched on the server, vehicles come from the server,
@@ -149,10 +151,14 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
 
   Future<void> _pickAddress({required bool pickup}) async {
     final near = pickup ? _dropoff : _pickup;
+    final current = pickup ? _pickup : _dropoff;
+    final start = current ?? near;
     final place = await AddressSearchSheet.show(
       context,
       title: pickup ? 'Pickup address' : 'Drop address',
       search: (q) => widget.controller.searchPlaces(q, nearLat: near?.lat, nearLng: near?.lng),
+      addressAt: widget.controller.addressAt,
+      mapStart: start == null ? null : (start.lat, start.lng),
     );
     if (place == null || !mounted) return;
     setState(() {
@@ -161,8 +167,22 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       } else {
         _dropoff = place;
       }
+      _route = null;
     });
     _fetchEstimate();
+    _loadRoute();
+  }
+
+  /// Road route between the chosen addresses, drawn on the preview map.
+  RouteLine? _route;
+  int _routeReq = 0;
+  Future<void> _loadRoute() async {
+    final p = _pickup, d = _dropoff;
+    if (p == null || d == null) return;
+    final id = ++_routeReq;
+    final route = await widget.controller.routeBetween(p.lat, p.lng, d.lat, d.lng, vehicleId: _selectedVehicleId);
+    if (!mounted || id != _routeReq) return;
+    setState(() => _route = route);
   }
 
   Future<void> _handleBookRide() async {
@@ -357,6 +377,25 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 ),
               ),
 
+              if (_pickup != null || _dropoff != null) ...[
+                const SizedBox(height: VaayuSpacing.md),
+                VaayuTripMap(
+                  key: const ValueKey('booking_route_map'),
+                  pickup: _pickup == null ? null : (_pickup!.lat, _pickup!.lng),
+                  drop: _dropoff == null ? null : (_dropoff!.lat, _dropoff!.lng),
+                  route: _route?.points ?? const [],
+                  height: 190,
+                ),
+                if (_route != null) ...[
+                  const SizedBox(height: VaayuSpacing.xs),
+                  Text(
+                    '${_route!.distanceKm.toStringAsFixed(1)} km by road · about ${_route!.durationMin.round()} min'
+                    '${_route!.estimated ? ' (estimate)' : ''}',
+                    key: const ValueKey('booking_route_summary'),
+                    style: TextStyle(fontSize: 12, color: colors.textSecondary),
+                  ),
+                ],
+              ],
               const SizedBox(height: VaayuSpacing.md),
 
               // 3. Parcel weight: decides which vehicles can take it.

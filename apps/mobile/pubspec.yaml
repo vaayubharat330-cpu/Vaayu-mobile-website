@@ -31,6 +31,10 @@ dependencies:
   # Driver GPS position while on duty (dispatch needs a fresh location)
   geolocator: ^12.0.0
 
+  # Maps: OpenStreetMap-based map tiles, pins and route lines
+  flutter_map: ^8.1.1
+  latlong2: ^0.9.1
+
   # On-device OCR for document/vehicle field extraction. Version 0.15.x
   # keeps compatibility with the project's existing Dart SDK constraint.
   google_mlkit_text_recognition: ^0.15.1

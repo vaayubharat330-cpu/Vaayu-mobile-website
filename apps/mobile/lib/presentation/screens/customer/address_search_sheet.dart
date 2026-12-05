@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';
 import '../../../domain/customer/customer_models.dart';
+import 'map_pin_picker_screen.dart';
 
 typedef PlaceSearch = Future<List<PlaceResult>> Function(String query);
 
@@ -11,15 +12,24 @@ class AddressSearchSheet extends StatefulWidget {
   final String title;
   final PlaceSearch search;
 
-  const AddressSearchSheet({super.key, required this.title, required this.search});
+  /// Looks up the address at a map point. When given, the sheet offers "Use my current location"
+  /// and "Pick on the map".
+  final AddressAt? addressAt;
+
+  /// Where the map opens (the address already chosen, or the other end of the trip).
+  final (double, double)? mapStart;
+  final MyPosition? myPosition;
+
+  const AddressSearchSheet({super.key, required this.title, required this.search, this.addressAt, this.mapStart, this.myPosition});
 
   /// Opens the sheet and returns the chosen place, or null if it was closed.
-  static Future<PlaceResult?> show(BuildContext context, {required String title, required PlaceSearch search}) {
+  static Future<PlaceResult?> show(BuildContext context,
+      {required String title, required PlaceSearch search, AddressAt? addressAt, (double, double)? mapStart, MyPosition? myPosition}) {
     return showModalBottomSheet<PlaceResult>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => AddressSearchSheet(title: title, search: search),
+      builder: (_) => AddressSearchSheet(title: title, search: search, addressAt: addressAt, mapStart: mapStart, myPosition: myPosition),
     );
   }
 
@@ -77,6 +87,18 @@ class _AddressSearchSheetState extends State<AddressSearchSheet> {
     }
   }
 
+  Future<void> _openMap({required bool atMe}) async {
+    final place = await MapPinPickerScreen.open(
+      context,
+      title: widget.title,
+      addressAt: widget.addressAt!,
+      start: atMe ? null : widget.mapStart,
+      startAtMyLocation: atMe,
+      myPosition: widget.myPosition,
+    );
+    if (place != null && mounted) Navigator.of(context).pop(place);
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = VaayuTheme.colorsOf(context);
@@ -110,6 +132,23 @@ class _AddressSearchSheetState extends State<AddressSearchSheet> {
               ),
             ),
             const SizedBox(height: VaayuSpacing.sm),
+            if (widget.addressAt != null && !typed) ...[
+              ListTile(
+                key: const ValueKey('address_use_my_location'),
+                leading: Icon(Icons.my_location, color: colors.primary),
+                title: Text('Use my current location', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600)),
+                subtitle: Text('Then fine-tune the pin on the map', style: TextStyle(color: colors.textSecondary)),
+                onTap: () => _openMap(atMe: true),
+              ),
+              ListTile(
+                key: const ValueKey('address_pick_on_map'),
+                leading: Icon(Icons.map_outlined, color: colors.primary),
+                title: Text('Pick on the map', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600)),
+                subtitle: Text('Drop a pin on the exact building or gate', style: TextStyle(color: colors.textSecondary)),
+                onTap: () => _openMap(atMe: false),
+              ),
+              Divider(height: 1, color: colors.border),
+            ],
             if (_loading) const LinearProgressIndicator(minHeight: 2),
             Expanded(
               child: _error != null

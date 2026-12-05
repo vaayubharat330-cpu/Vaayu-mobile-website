@@ -11,6 +11,7 @@ import '../../domain/driver/driver_models.dart';
 import '../../domain/driver/driver_partner_service.dart';
 import '../../domain/telemetry/driver_location_sender.dart';
 import 'view_state.dart';
+import '../../domain/maps/map_service.dart';
 
 class DriverPartnerController {
   final DriverPartnerService _driverService;
@@ -31,6 +32,15 @@ class DriverPartnerController {
   }
 
   ApiClient get apiClient => _driverService.apiClient;
+
+  /// Road route for the trip map. Null when it can't be worked out; the map then shows just the pins.
+  Future<RouteLine?> routeBetween(double fromLat, double fromLng, double toLat, double toLng) async {
+    try {
+      return await MapService(apiClient: _driverService.apiClient).route(fromLat, fromLng, toLat, toLng);
+    } catch (_) {
+      return null;
+    }
+  }
   ViewState<DriverProfile> get profileState => _profileState;
   ViewState<List<DriverOffer>> get offersState => _offersState;
   ViewState<LocalTripProjection> get activeDeliveryState => _activeDeliveryState;

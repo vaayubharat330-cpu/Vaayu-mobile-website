@@ -7,6 +7,7 @@ import 'dart:async';
 import '../../core/projection/local_trip_projection.dart';
 import '../../core/projection/projection_store.dart';
 import '../../domain/customer/customer_models.dart';
+import '../../domain/maps/map_service.dart';
 import '../../domain/customer/customer_trip_service.dart';
 import 'view_state.dart';
 import '../common/widgets/cancel_order_sheet.dart';
@@ -73,6 +74,18 @@ class CustomerTripController {
   /// Address search for the pickup and drop fields.
   Future<List<PlaceResult>> searchPlaces(String query, {double? nearLat, double? nearLng}) =>
       _tripService.searchPlaces(query, nearLat: nearLat, nearLng: nearLng);
+
+  /// Road route for the map. Null when it can't be worked out; the map then shows just the pins.
+  Future<RouteLine?> routeBetween(double fromLat, double fromLng, double toLat, double toLng, {String? vehicleId}) async {
+    try {
+      return await _tripService.routeBetween(fromLat, fromLng, toLat, toLng, vehicleId: vehicleId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The address under a pin on the map.
+  Future<PlaceResult?> addressAt(double lat, double lng) => _tripService.addressAt(lat, lng);
 
   /// Vehicle types the server offers.
   Future<List<VehicleOption>> loadVehicles() => _tripService.fetchVehicles();

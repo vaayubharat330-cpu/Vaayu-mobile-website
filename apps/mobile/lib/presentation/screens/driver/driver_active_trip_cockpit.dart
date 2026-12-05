@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../common/widgets/sos_confirm.dart';
+import '../../common/widgets/live_trip_map.dart';
 import '../../../core/projection/local_trip_projection.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';
@@ -241,6 +242,21 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
               ),
 
               const SizedBox(height: VaayuSpacing.md),
+
+              // Map: pickup, drop, the road route and where the driver is now.
+              if (!isCompleted && !isCancelled && !wasReturned) ...[
+                LiveTripMap(
+                  tripId: projection.tripId,
+                  pickup: (projection.pickupLat, projection.pickupLng),
+                  drop: (projection.dropLat, projection.dropLng),
+                  driver: widget.controller.locationSender?.latest == null
+                      ? null
+                      : (widget.controller.locationSender!.latest!.lat, widget.controller.locationSender!.latest!.lng),
+                  loadRoute: widget.controller.routeBetween,
+                  height: 230,
+                ),
+                const SizedBox(height: VaayuSpacing.md),
+              ],
 
               // 2. Waypoint Route Progression
               VaayuCard(
