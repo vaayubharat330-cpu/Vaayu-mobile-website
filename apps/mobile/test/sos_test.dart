@@ -34,7 +34,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(calls, 1);
     expect(find.byKey(const Key('sos_sent')), findsOneWidget);
-    expect(find.textContaining('VAAYU operations team'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('sos_sent')), matching: find.textContaining('VAAYU operations team')), findsOneWidget);
   });
 
   testWidgets('a failed send says it was not sent and points to 112 and 108', (tester) async {
@@ -45,7 +45,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byKey(const Key('sos_failed')), findsOneWidget);
-    expect(find.textContaining('SOS not sent'), findsOneWidget);
-    expect(find.textContaining('108'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('sos_failed')), matching: find.textContaining('SOS not sent')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('sos_failed')), matching: find.textContaining('108')), findsOneWidget);
   });
 }
