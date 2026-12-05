@@ -93,13 +93,16 @@ function createDispatchRoutes({
         return true;
       }
 
-      const candidates = await dispatchService.getCandidateDrivers(trip);
+      // Every driver left out, with the reason, so an operator can see why an order is still waiting.
+      const skipped = [];
+      const candidates = await dispatchService.getCandidateDrivers(trip, { explain: skipped });
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({
         success: true,
         orderId,
         count: candidates.length,
-        candidates
+        candidates,
+        skipped
       }));
       return true;
     }

@@ -176,7 +176,9 @@ class DispatchService {
     };
   }
 
-  async getCandidateDrivers(order) {
+  async getCandidateDrivers(order, { explain = null } = {}) {
+    // explain: an array that receives { driverId, name, reason } for every driver left out, for operators.
+    const skip = (dProf, reason) => { if (explain) explain.push({ driverId: dProf.id || dProf.userId, name: dProf.name || null, vehicleId: dProf.vehicleId || null, reason }); };
     const pickupLat = parseFloat(order.pickupLat);
     const pickupLng = parseFloat(order.pickupLng);
     const requiredVehicleId = order.vehicleId;
@@ -197,27 +199,28 @@ class DispatchService {
     for (const dProf of dbDrivers) {
       const driverId = dProf.id || dProf.userId;
       // Staff decisions come first: a suspended or blocked driver, or one whose documents were rejected, gets no work.
-      if (BLOCKED_DRIVER_STATUSES.has(String(dProf.status || '').toUpperCase()) || BLOCKED_DRIVER_STATUSES.has(String(dProf.accountStatus || '').toUpperCase())) continue;
-      if (String(dProf.kycStatus || '').toUpperCase() === 'REJECTED') continue;
-      if (declinedSet.has(driverId)) continue;
-      if (busyDriverIds.has(driverId)) continue;
+      if (BLOCKED_DRIVER_STATUSES.has(String(dProf.status || '').toUpperCase()) || BLOCKED_DRIVER_STATUSES.has(String(dProf.accountStatus || '').toUpperCase())) { skip(dProf, 'account blocked or suspended'); continue; }
+      if (String(dProf.kycStatus || '').toUpperCase() === 'REJECTED') { skip(dProf, 'documents rejected'); continue; }
+      if (declinedSet.has(driverId)) { skip(dProf, localDeclined.has(driverId) || redisDeclined.has(driverId) ? 'declined this order' : 'missed this offer recently (cooldown)'); continue; }
+      if (busyDriverIds.has(driverId)) { skip(dProf, 'on another order'); continue; }
 
       const existingLock = await redisLockManager.getDriverLock(driverId);
-      if (existingLock && existingLock.orderId !== order.id) continue;
+      if (existingLock && existingLock.orderId !== order.id) { skip(dProf, `holding an offer for ${existingLock.orderId}`); continue; }
 
       // Dispatch must use fresh server-observed telemetry. A profile's last-known
       // coordinates are identity metadata, not proof that an ONLINE driver is
       // currently reachable. Falling back to them can select stale/offline drivers.
       const telemetry = await driverLocationService.getDriverState(driverId);
-      if (!telemetry) continue;
+      if (!telemetry) { skip(dProf, 'no live location'); continue; }
       const lat = telemetry.lat;
       const lng = telemetry.lng;
       const liveness = telemetry.livenessState;
       const status = telemetry.status;
-      if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) continue;
-      if (liveness !== 'HEALTHY' && liveness !== 'DEGRADED') continue;
-      if (status === 'OFFLINE' || telemetry.currentTripId) continue;
-      if (requiredVehicleId && dProf.vehicleId !== requiredVehicleId) continue;
+      if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) { skip(dProf, 'no live location'); continue; }
+      if (liveness !== 'HEALTHY' && liveness !== 'DEGRADED') { skip(dProf, `location is stale (${liveness || 'unknown'})`); continue; }
+      if (status === 'OFFLINE') { skip(dProf, 'offline'); continue; }
+      if (telemetry.currentTripId) { skip(dProf, `location still tied to order ${telemetry.currentTripId}`); continue; }
+      if (requiredVehicleId && dProf.vehicleId !== requiredVehicleId) { skip(dProf, 'different vehicle type'); continue; }
 
       const fullDriverObj = {
         driverId,
@@ -237,6 +240,7 @@ class DispatchService {
 
     // Intra-city: a driver too far from the pickup is not asked, however well they score otherwise.
     const pickupCapKm = maxPickupKm(order && order.vehicleId, this.MAX_PICKUP_KM); // a bike is not sent 12 km to a pickup
+    if (explain) for (const c of candidates) if (Number.isFinite(c.distKm) && c.distKm > pickupCapKm) explain.push({ driverId: c.driverId, name: c.driverName || null, vehicleId: c.vehicleId, reason: `too far from the pickup (${c.distKm} km, limit ${pickupCapKm} km)` });
     return candidates.filter((c) => !Number.isFinite(c.distKm) || c.distKm <= pickupCapKm).sort((a, b) => (b.totalScore - a.totalScore) || (b.locationAt - a.locationAt)); // equal scores: freshest location first
   }
 
