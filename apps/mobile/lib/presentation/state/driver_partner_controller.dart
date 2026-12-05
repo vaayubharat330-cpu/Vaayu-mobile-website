@@ -97,7 +97,7 @@ class DriverPartnerController {
     if (profile == null || profile.id.isEmpty) return;
     final onDuty = profile.status == 'ONLINE' || profile.status == 'ON_TRIP' || profile.status == 'BUSY';
     if (onDuty) {
-      _offerPoll ??= Timer.periodic(offerPollInterval, (_) => loadOffers(quiet: true));
+      _offerPoll ??= Timer.periodic(offerPollInterval, (_) { loadOffers(quiet: true); refreshActiveDelivery(); });
     } else {
       _offerPoll?.cancel();
       _offerPoll = null;
@@ -122,6 +122,26 @@ class DriverPartnerController {
       _offersState = ViewState.failure(e.toString(), _offersState.data);
     }
     _offersStreamController.add(_offersState);
+  }
+
+  /// Re-reads the active order from the server. Catches a change whose live push was missed (for
+  /// example the customer cancelling while the connection was down), so a cancelled order does
+  /// not stay on the driver's screen.
+  Future<void> refreshActiveDelivery() async {
+    final orderId = _currentActiveOrderId;
+    if (orderId == null) return;
+    try {
+      final trip = await _driverService.getTrip(orderId);
+      if (trip == null || _currentActiveOrderId != orderId) return;
+      final snapshot = LocalTripProjection.fromServerTrip(trip, fallback: _projectionStore.getProjection(orderId));
+      _projectionStore.applyAuthoritativeSnapshot(snapshot);
+      if ((_activeDeliveryState.data?.status ?? '') != snapshot.status) {
+        _activeDeliveryState = ViewState.success(_projectionStore.getProjection(orderId)?.status == snapshot.status ? _projectionStore.getProjection(orderId)! : snapshot);
+        _activeDeliveryStreamController.add(_activeDeliveryState);
+      }
+    } catch (e) {
+      debugPrint('VAAYU active order check failed: $e');
+    }
   }
 
   final Set<String> _declined = {};

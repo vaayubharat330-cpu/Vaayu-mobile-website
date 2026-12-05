@@ -39,7 +39,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && widget.controller.isOnline) widget.controller.loadOffers(quiet: true);
   }
-  void _loadInitialData() { widget.controller.loadProfile(); widget.controller.loadOffers(); }
+  void _loadInitialData() { widget.controller.loadProfile(); widget.controller.loadOffers(); widget.controller.refreshActiveDelivery(); }
 
   Future<void> _handleDutyToggle(bool targetOnline) async {
     setState(() => _isTogglingDuty = true);

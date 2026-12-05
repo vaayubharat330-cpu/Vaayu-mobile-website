@@ -97,6 +97,14 @@ class DriverPartnerService {
     }
   }
 
+  /// The server's current copy of an order this driver is on, or null when it can't be read.
+  Future<Map<String, dynamic>?> getTrip(String orderId) async {
+    final response = await _apiClient.get('/api/trips/${Uri.encodeComponent(orderId)}');
+    final data = response.data;
+    if (response.statusCode == 200 && data is Map && data['trip'] is Map) return Map<String, dynamic>.from(data['trip'] as Map);
+    return null;
+  }
+
   /// Driver cancels an accepted order with a reason. Valid reasons pass the order to another
   /// driver without penalty; the server decides any penalty or fee.
   Future<Map<String, dynamic>> driverCancel(String orderId, String reasonCode) async {

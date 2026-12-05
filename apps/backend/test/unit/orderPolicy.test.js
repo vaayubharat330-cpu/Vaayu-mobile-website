@@ -76,3 +76,10 @@ test('surge stays within 2x of the base fare', () => {
   assert.equal(P.clampSurge(0.5), 1);
   assert.equal(P.clampSurge('x'), 1);
 });
+
+test('cancel quote explains an order that is already cancelled or delivered', () => {
+  const { customerCancellationQuote } = require('../../src/services/orderPolicy');
+  assert.equal(customerCancellationQuote({ status: 'CANCELLED' }).why, 'This order is already cancelled.');
+  assert.equal(customerCancellationQuote({ status: 'COMPLETED' }).why, 'This order has already been delivered.');
+  assert.match(customerCancellationQuote({ status: 'IN_TRANSIT' }).why, /already with the driver/);
+});
