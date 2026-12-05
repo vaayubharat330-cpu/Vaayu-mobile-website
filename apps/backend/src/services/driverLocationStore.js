@@ -123,6 +123,7 @@ class InMemoryDriverLocationStore extends DriverLocationStore {
       };
     } else {
       driver.status = isOnline ? 'ONLINE' : 'OFFLINE';
+      if (isOnline) driver.currentTripId = null; // freed from his order: he can take the next one
       driver.updatedAt = new Date().toISOString();
     }
     this.activeDrivers.set(driverId, driver);
@@ -278,6 +279,7 @@ class RedisDriverLocationStore extends DriverLocationStore {
       };
     } else {
       loc.status = isOnline ? 'ONLINE' : 'OFFLINE';
+      if (isOnline) loc.currentTripId = null; // freed from his order: he can take the next one
       loc.updatedAt = new Date().toISOString();
     }
     await this.saveDriverLocation(driverId, loc);

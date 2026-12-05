@@ -189,7 +189,8 @@ const waitSec = Number(process.env.VAAYU_RETURN_MIN_WAIT_SEC || 300);
     check('admin can mark the parcel returned', okRes(st), st.data);
     v = (await call('GET', `/api/trips/${o2.orderId}`, customer)).data.trip;
     check('customer sees it returned', v.status === 'FAILED' && v.returnToSender && v.returnToSender.returnedAt, { status: v.status, rts: v.returnToSender });
-    check('driver is paid for the return when staff close it', Number(v.driverEarnings) > 0, v.driverEarnings);
+    const drvView = (await call('GET', `/api/trips/${o2.orderId}`, A.tok)).data.trip || {};
+    check('driver is paid for the return when staff close it', Number(st.data.driverEarnings) > 0 && Number(drvView.driverEarnings) > 0, { fromClose: st.data.driverEarnings, driverSees: drvView.driverEarnings, settled: st.data.paymentSettlement });
     check('driver A is free after the staff close', ['ONLINE', 'AVAILABLE'].includes(String((await A.profile()).status)), (await A.profile()).status);
   }
 

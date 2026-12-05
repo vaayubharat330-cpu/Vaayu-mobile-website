@@ -113,9 +113,17 @@ class DriverLocationService {
     // request to unbind the driver's active trip. Previously a null value fell
     // back to the previous currentTripId, making trip clearing impossible and
     // allowing stale trip bindings to suppress spatial candidates.
-    const currentTripId = tripBindingProvided
+    let currentTripId = tripBindingProvided
       ? (requestedTripId || null)
       : (existing ? existing.currentTripId : null);
+    // A ping that names no order keeps the driver's order only while that order is still running.
+    // Otherwise a driver whose order has ended looks busy and gets no new offers.
+    if (currentTripId && !tripBindingProvided) {
+      try {
+        const bound = (db.getTrips() || []).find((t) => t.id === currentTripId);
+        if (!bound || ['DELIVERED', 'CANCELLED', 'FAILED'].includes(String(bound.status))) currentTripId = null;
+      } catch (_) { /* keep the binding if the order list cannot be read */ }
+    }
 
     const parsedBattery = Number(telemetryData.batteryLevel);
     const batteryLevel = Number.isFinite(parsedBattery) && parsedBattery >= 0 && parsedBattery <= 100
