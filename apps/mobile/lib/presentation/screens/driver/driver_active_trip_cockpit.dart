@@ -129,6 +129,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
         final isInTransit = status == 'PICKUP_CONFIRMED' || status == 'IN_TRANSIT' || status == 'PICKED_UP';
         final isAtDropoff = status == 'DRIVER_AT_DROPOFF';
         final isCompleted = status == 'DELIVERED' || status == 'COMPLETED';
+        final isCancelled = status == 'CANCELLED' || status == 'FAILED';
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(VaayuSpacing.md),
@@ -426,10 +427,38 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                   ),
                 ),
 
+              // 6b. Cancelled: tell the driver why and send them back to duty.
+              if (isCancelled)
+                VaayuCard(
+                  key: const Key('driver_trip_cancelled'),
+                  borderColor: colors.error,
+                  backgroundColor: colors.error.withValues(alpha: 0.08),
+                  child: Column(
+                    children: [
+                      Icon(Icons.cancel_outlined, color: colors.error, size: 44),
+                      const SizedBox(height: VaayuSpacing.sm),
+                      Text('This order was cancelled', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+                      const SizedBox(height: 4),
+                      Text(
+                        (projection.cancelReason ?? '').trim().isEmpty ? 'You do not need to continue this trip.' : projection.cancelReason!,
+                        key: const Key('driver_trip_cancel_reason'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 13, color: colors.textSecondary),
+                      ),
+                      const SizedBox(height: VaayuSpacing.lg),
+                      VaayuButton(
+                        key: const Key('btn_dismiss_cancelled'),
+                        label: 'Back to duty',
+                        onPressed: () => widget.controller.clearActiveDelivery(),
+                      ),
+                    ],
+                  ),
+                ),
+
               const SizedBox(height: VaayuSpacing.lg),
 
               // 7. SOS Emergency Control
-              if (!isCompleted)
+              if (!isCompleted && !isCancelled)
                 VaayuButton(
                   label: 'SOS Emergency Alert',
                   variant: VaayuButtonVariant.danger,

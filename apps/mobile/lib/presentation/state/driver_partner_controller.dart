@@ -38,8 +38,14 @@ class DriverPartnerController {
   Stream<ViewState<List<DriverOffer>>> get offersStream => _offersStreamController.stream;
   Stream<ViewState<LocalTripProjection>> get activeDeliveryStream => _activeDeliveryStreamController.stream;
 
+  /// States in which the order belongs to this driver: accepted and not yet finished.
+  static const Set<String> _driverOwnedStates = {'DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED', 'PICKED_UP', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF'};
+
   void _onProjectionUpdated(LocalTripProjection projection) {
-    if (_currentActiveOrderId == null || projection.tripId == _currentActiveOrderId) {
+    // A trip becomes "my trip" only once accepted; an offer that timed out or a cancelled
+    // order must not take over the dashboard and hide new offers.
+    final adopt = _currentActiveOrderId == null && _driverOwnedStates.contains(projection.status.toUpperCase());
+    if (adopt || projection.tripId == _currentActiveOrderId) {
       _currentActiveOrderId = projection.tripId;
       _activeDeliveryState = ViewState.success(projection);
       _activeDeliveryStreamController.add(_activeDeliveryState);
