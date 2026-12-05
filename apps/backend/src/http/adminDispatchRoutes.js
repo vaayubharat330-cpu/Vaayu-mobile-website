@@ -2,6 +2,8 @@
 // cancellation. Branch logic is moved from server_production.js. Each matched route answers and returns true at once, so
 // the router stops here, including when a guard has refused the request. The /api/admin/ prefix is also gated upstream.
 
+const { logger } = require('../services/logger');
+
 function createAdminDispatchRoutes({ db, redisLockManager, dispatchService, websocketService, deliveryStateMachine, enforceSecurityChecks, parseJsonBody, tripCancellationService = null }) {
   const cancellations = tripCancellationService || require('../services/tripCancellationService').createTripCancellationService({ db, deliveryStateMachine, redisLockManager, websocketService });
   return async function handleAdminDispatchRoute(req, res, { pathname }) {
@@ -176,9 +178,17 @@ function createAdminDispatchRoutes({ db, redisLockManager, dispatchService, webs
 
         db.saveTrip(trip);
 
-        // Trigger the dispatch cycle.
-        if (dispatchService && dispatchService.triggerDispatchCycle) {
-          dispatchService.triggerDispatchCycle(orderId);
+        // Offer the order again right away. Any offer still open is dropped first, and when declines are
+        // cleared the drivers who let an offer run out may be offered it again without waiting out their cooldown.
+        let redispatch = null;
+        if (dispatchService) {
+          if (dispatchService.clearExistingOffer) await dispatchService.clearExistingOffer(orderId);
+          if (clearDeclines && dispatchService.missedOffers) dispatchService.missedOffers.delete(orderId);
+          if (dispatchService.findAndOfferDriver) {
+            try { redispatch = await dispatchService.findAndOfferDriver(orderId); } catch (error) {
+              logger.error('admin_redispatch_offer_failed', `Re-dispatch of ${orderId} could not offer a driver: ${error.message}`, { orderId });
+            }
+          }
         }
 
         // WebSocket and pub/sub broadcast.
@@ -190,7 +200,8 @@ function createAdminDispatchRoutes({ db, redisLockManager, dispatchService, webs
           success: true,
           message: `Re-dispatch initiated for trip ${orderId}. Decline history cleared: ${!!clearDeclines}.`,
           clearDeclines: !!clearDeclines,
-          trip
+          offered: !!(redispatch && redispatch.success),
+          trip: db.getTripById(orderId) || trip
         }));
       });
       return true;

@@ -691,7 +691,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
     return switch (status) {
       'DRIVER_ACCEPTED' => VaayuButton(
           key: const Key('btn_action_start_arriving'),
-          label: 'NAVIGATE TO PICKUP',
+          label: 'START TRIP TO PICKUP',
           leadingIcon: Icons.navigation_rounded,
           isLoading: _isActionInProgress,
           onPressed: () => _advanceAction('start-arriving'),

@@ -1732,7 +1732,7 @@ void phaseCTests() {
       expect(find.text('₹185.00'), findsOneWidget);
       expect(find.text('Customer'), findsWidgets);
       expect(find.text('Driver GPS Telemetry active (#887)'), findsOneWidget);
-      expect(find.text('NAVIGATE TO PICKUP'), findsOneWidget);
+      expect(find.text('START TRIP TO PICKUP'), findsOneWidget);
 
       // Advance to DRIVER_ARRIVING
       tripStore.applyUpdate(initialProj.copyWith(status: 'DRIVER_ARRIVING', version: 3));
