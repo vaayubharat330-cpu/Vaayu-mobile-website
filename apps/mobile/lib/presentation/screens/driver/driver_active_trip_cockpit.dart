@@ -303,9 +303,12 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                               key: const Key('driver_customer_phone'),
                               style: TextStyle(fontSize: 12, color: colors.textSecondary),
                             ),
-                          if (projection.goodsWeightKg != null)
+                          if (projection.goodsWeightKg != null || projection.goodsCategory != null)
                             Text(
-                              'Parcel: up to ${projection.goodsWeightKg!.toStringAsFixed(0)} kg',
+                              'Parcel: ${[
+                                if (projection.goodsCategory != null) projection.goodsCategory!,
+                                if (projection.goodsWeightKg != null) 'up to ${projection.goodsWeightKg!.toStringAsFixed(0)} kg',
+                              ].join(', ')}',
                               key: const Key('driver_parcel_weight'),
                               style: TextStyle(fontSize: 12, color: colors.textSecondary),
                             ),
@@ -536,7 +539,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
       'DRIVER_ACCEPTED' => VaayuButton(
           key: const Key('btn_action_start_arriving'),
           label: 'NAVIGATE TO PICKUP',
-          leadingIcon: Icons.directions_bike,
+          leadingIcon: Icons.navigation_rounded,
           isLoading: _isActionInProgress,
           onPressed: () => _advanceAction('start-arriving'),
         ),

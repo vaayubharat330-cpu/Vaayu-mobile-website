@@ -43,6 +43,19 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
     ('Up to 5 tonnes', 5000),
   ];
 
+  /// What is being sent: tells the driver how to handle it. Required before booking.
+  String? _goodsType;
+  static const List<String> _goodsTypes = [
+    'Documents',
+    'Food',
+    'Electronics',
+    'Clothes & textiles',
+    'Household items',
+    'Furniture & appliances',
+    'Construction material',
+    'Other',
+  ];
+
   /// Vehicles that can't carry the picked weight, with the reason shown on their card.
   Map<String, String> get _weightBlocked {
     final w = _weightKg;
@@ -98,6 +111,13 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
         _vehiclesError = e.toString();
       });
     }
+  }
+
+  String? get _selectedVehicleName {
+    for (final v in _vehicles) {
+      if (v.id == _selectedVehicleId) return v.name;
+    }
+    return null;
   }
 
   bool get _readyToPrice => _pickup != null && _dropoff != null && _selectedVehicleId != null;
@@ -179,6 +199,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       dropAddress: _dropoff!.address,
       vehicleId: _selectedVehicleId!,
       goodsWeightKg: _weightKg,
+      goodsCategory: _goodsType,
       receiverName: receiverName,
       receiverPhone: receiverPhone,
     );
@@ -358,6 +379,14 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                                 ),
                               ],
                             ),
+                            // Names the vehicle the price is for, so it can't be mistaken for another row.
+                            if (_selectedVehicleName != null)
+                              Text(
+                                'for $_selectedVehicleName',
+                                key: const Key('booking_price_vehicle'),
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: colors.textPrimary),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             const SizedBox(height: 2),
                             Row(
                               children: [
@@ -437,6 +466,24 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
 
               const SizedBox(height: VaayuSpacing.lg),
 
+              // 4b. What is in the parcel.
+              Text('What are you sending?', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textPrimary)),
+              const SizedBox(height: VaayuSpacing.sm),
+              Wrap(
+                spacing: VaayuSpacing.sm,
+                runSpacing: VaayuSpacing.sm,
+                children: [
+                  for (final g in _goodsTypes)
+                    ChoiceChip(
+                      key: ValueKey('goods_$g'),
+                      label: Text(g),
+                      selected: _goodsType == g,
+                      onSelected: (_) => setState(() => _goodsType = g),
+                    ),
+                ],
+              ),
+              const SizedBox(height: VaayuSpacing.lg),
+
               // 5. Receiver
               VaayuCard(
                 child: Column(
@@ -508,6 +555,10 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 Text('Choose how heavy the parcel is to book.', key: const Key('booking_weight_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
+              if (_goodsType == null) ...[
+                Text('Choose what you are sending to book.', key: const Key('booking_goods_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
+                const SizedBox(height: VaayuSpacing.sm),
+              ],
               if (selectedBlockedReason != null) ...[
                 Text(selectedBlockedReason, key: const Key('booking_vehicle_blocked'), style: TextStyle(color: colors.danger, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
@@ -516,7 +567,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 label: 'Book delivery',
                 leadingIcon: Icons.local_shipping_outlined,
                 isLoading: _isBooking,
-                onPressed: selectedBlockedReason == null && _weightKg != null ? _handleBookRide : null,
+                onPressed: selectedBlockedReason == null && _weightKg != null && _goodsType != null ? _handleBookRide : null,
               ),
             ],
           ),

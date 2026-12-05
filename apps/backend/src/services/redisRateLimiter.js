@@ -21,6 +21,9 @@ local ttl = redis.call('TTL', KEYS[1])
 return { count, ttl }
 `;
 
+const STAFF_ROLES = new Set(['ADMIN', 'SUPER_ADMIN', 'OPS_ADMIN', 'FINANCE_ADMIN', 'SUPPORT_ADMIN', 'FLEET_ADMIN']);
+const STAFF_DEFAULT_PER_MIN = 300;
+
 class RedisRateLimiter {
   constructor(redisClient = null) {
     this.redis = redisClient || new RedisClient();
@@ -110,7 +113,11 @@ class RedisRateLimiter {
 
   async checkRateLimit(req, res, routeName = 'default', customMax = null, customWindow = null) {
     const config = this.ROUTE_CONFIGS[routeName] || this.ROUTE_CONFIGS.default;
-    const maxRequests = customMax ?? config.maxRequests;
+    // The control tower refreshes ~21 panels every 15 s (~84 req/min) for one signed-in staff
+    // account; the 60/min customer quota made its panels go stale. Staff get a larger general quota;
+    // sensitive routes (logins, OTP, bookings, transitions) keep their own limits.
+    const staffDefault = routeName === 'default' && req && req.user && STAFF_ROLES.has(req.user.role) ? Math.max(config.maxRequests, STAFF_DEFAULT_PER_MIN) : null;
+    const maxRequests = customMax ?? staffDefault ?? config.maxRequests;
     const windowSec = customWindow ?? config.windowSec;
     const identifier = this.getIdentifier(req);
     const key = `${this.KEY_PREFIX}${routeName}:${identifier}`;

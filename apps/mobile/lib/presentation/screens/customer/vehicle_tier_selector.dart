@@ -1,3 +1,4 @@
+import '../../common/vehicle_icons.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';
@@ -24,10 +25,7 @@ class VehicleTierSelector extends StatelessWidget {
   });
 
   static IconData iconFor(VehicleOption v) {
-    final id = v.id.toLowerCase();
-    if (id.contains('2w')) return Icons.two_wheeler;
-    if (id.contains('3w')) return Icons.electric_rickshaw;
-    return Icons.local_shipping_outlined;
+    return vehicleIconFor(v.id);
   }
 
   @override

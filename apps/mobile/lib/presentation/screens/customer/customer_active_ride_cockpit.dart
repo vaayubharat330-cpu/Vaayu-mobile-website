@@ -299,8 +299,10 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                                   ),
                                 ],
                               ),
-                              if (seq != null && !kDebugMode)
-                                const StatusBadge(label: 'Live', type: StatusBadgeType.online)
+                              // Positions reach the app either as live pushes (with a sequence number) or with the
+                              // trip refresh; either way a known position means tracking works.
+                              if ((seq != null || (lat != null && lng != null)) && !kDebugMode)
+                                const StatusBadge(key: Key('driver_location_live'), label: 'Live', type: StatusBadgeType.online)
                               else if (seq != null)
                                 MetricChip(
                                   label: 'GPS Seq',

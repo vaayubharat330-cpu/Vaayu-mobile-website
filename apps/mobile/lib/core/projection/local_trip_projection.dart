@@ -19,6 +19,7 @@ class LocalTripProjection {
   final String? vehicleName;
   /// Heaviest the parcel can be, as the customer chose it.
   final double? goodsWeightKg;
+  final String? goodsCategory;
   /// Driver's net pay for a delivered order (fare minus commission and GST), from the server.
   final double? driverEarnings;
   final String? vehicleId;
@@ -59,6 +60,7 @@ class LocalTripProjection {
     this.customerPhone,
     this.vehicleName,
     this.goodsWeightKg,
+    this.goodsCategory,
     this.driverEarnings,
     this.vehicleId,
     this.arrivedPickupAt,
@@ -126,6 +128,7 @@ class LocalTripProjection {
       customerPhone: customerPhone,
       vehicleName: vehicleName,
       goodsWeightKg: goodsWeightKg,
+      goodsCategory: goodsCategory,
       driverEarnings: driverEarnings,
       vehicleId: vehicleId,
       arrivedPickupAt: arrivedPickupAt,
@@ -165,6 +168,7 @@ class LocalTripProjection {
         'customerPhone': customerPhone,
         'vehicleName': vehicleName,
         'goodsWeightKg': goodsWeightKg,
+        'goodsCategory': goodsCategory,
         'driverEarnings': driverEarnings,
         'vehicleId': vehicleId,
         'arrivedPickupAt': arrivedPickupAt?.toIso8601String(),
@@ -209,6 +213,7 @@ class LocalTripProjection {
       customerPhone: json['customerPhone'] as String?,
       vehicleName: json['vehicleName'] as String?,
       goodsWeightKg: (json['goodsWeightKg'] as num?)?.toDouble(),
+      goodsCategory: json['goodsCategory'] as String?,
       driverEarnings: (json['driverEarnings'] as num?)?.toDouble(),
       vehicleId: json['vehicleId'] as String?,
       arrivedPickupAt: DateTime.tryParse((json['arrivedPickupAt'] ?? '').toString()),
@@ -269,6 +274,7 @@ class LocalTripProjection {
       customerPhone: str(json['customerPhone']) ?? str(json['senderPhone']) ?? fallback?.customerPhone,
       vehicleName: str(json['vehicleName']) ?? fallback?.vehicleName,
       goodsWeightKg: dbl(json['goodsWeightKg']) ?? fallback?.goodsWeightKg,
+      goodsCategory: str(json['goodsCategory']) ?? fallback?.goodsCategory,
       driverEarnings: dbl(json['driverEarnings']) ?? fallback?.driverEarnings,
       vehicleId: str(json['vehicleId']) ?? fallback?.vehicleId,
       arrivedPickupAt: DateTime.tryParse(str(milestones?['DRIVER_AT_PICKUP']) ?? '') ?? fallback?.arrivedPickupAt,

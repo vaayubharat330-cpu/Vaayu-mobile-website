@@ -1,3 +1,4 @@
+import '../../common/vehicle_icons.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';
@@ -67,7 +68,8 @@ class DriverDutyToggleCard extends StatelessWidget {
                 ),
                 child: Center(
                   child: Icon(
-                    Icons.two_wheeler,
+                    vehicleIconFor(profile?.vehicleId),
+                    key: const Key('driver_vehicle_icon'),
                     color: isOnline ? colors.primary : colors.textSecondary,
                     size: 28,
                   ),

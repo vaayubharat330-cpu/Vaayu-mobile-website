@@ -81,7 +81,7 @@ function createTripBookingRoutes({
           const openDues=(req.user&&db.getCustomerDues)?db.getCustomerDues(req.user.id):[],previousCancellationFee=openDues.reduce((t,d)=>t+Number(d.rupees||0),0);const finalFareBreakdown={...vehicleEstimate.fareBreakdown,driverTip,...(previousCancellationFee>0?{previousCancellationFee}:{})},finalTotalFare=vehicleEstimate.totalFare+driverTip+previousCancellationFee;
           const customerId=req.user&&req.user.id;if(!customerId){res.writeHead(401,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,error:'Sign in to book a trip.'}));}
           const portalContext=req.portalContext||portalContextService.extractPortalContext(req);
-          const tempOrderId=orderIdService.generateOrderId({portal:portalContext.portalId,category:data.isRecurring?'RECURRING':(data.isEmergency?'EMERGENCY':'EXPRESS'),region:'HYD'}); tempOrderIdForRollback=tempOrderId;
+          const tempOrderId=orderIdService.generateOrderId({portal:portalContext.portalId,category:data.isRecurring?'RECURRING':(data.isEmergency?'EMERGENCY':(dispatchMode==='SCHEDULED'?'SCHEDULED':'EXPRESS')),region:'HYD'}); tempOrderIdForRollback=tempOrderId;
           const paymentMethod=String(data.paymentMethod||'CASH_ON_DELIVERY').toUpperCase();
           const isCashPayment=['CASH','COD','CASH_ON_DELIVERY'].includes(paymentMethod);
           if(paymentMethod!=='WALLET'&&!isCashPayment){

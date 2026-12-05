@@ -146,6 +146,22 @@ void main() {
     expect(Map<String, dynamic>.from(last.data as Map)['vehicleId'], 'v_ace');
   });
 
+  testWidgets('the price names its vehicle and booking waits for the goods type', (tester) async {
+    await tester.pumpWidget(host(controllerAgainst()));
+    await tester.pumpAndSettle();
+    await pick(tester, const ValueKey('pickup_address_row'), 'charminar');
+    await pick(tester, const ValueKey('drop_address_row'), 'kukatpally');
+    await tester.ensureVisible(find.byKey(const ValueKey('weight_15')));
+    await tester.tap(find.byKey(const ValueKey('weight_15')));
+    await tester.pumpAndSettle();
+    expect(find.text('for VAAYU Express (2W)'), findsOneWidget);
+    expect(find.byKey(const Key('booking_goods_needed')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('goods_Electronics')));
+    await tester.tap(find.byKey(const ValueKey('goods_Electronics')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('booking_goods_needed')), findsNothing);
+  });
+
   testWidgets('a new booking does not show the price left from the previous one', (tester) async {
     final c = controllerAgainst();
     await tester.pumpWidget(host(c));
