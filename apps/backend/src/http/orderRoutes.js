@@ -1,4 +1,5 @@
 const { splitFarePaise } = require('../services/pricing/basicFareSplit');
+const orderPolicy = require('../services/orderPolicy');
 // Order lifecycle: the controlled transition route, the per-action helper routes, and the audit log. Branch logic
 // is moved from server_production.js. Each matched route answers and returns true at once, so the router stops
 // here, including when a guard has refused the request. Per-role permission is enforced by the delivery state
@@ -96,6 +97,83 @@ function createOrderRoutes({
       return true;
     }
 
+
+    // ---- Order rules: what cancelling costs, valid reasons, waiting time (services/orderPolicy.js) ----
+    const sendJson = (status, payload) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(payload)); return true; };
+    const driverProfileFor = (user) => (db.getDrivers?.() || []).find(d => d.userId === user.id || d.id === user.id) || null;
+
+    if (pathname === '/api/orders/policy' && req.method === 'GET') {
+      return sendJson(200, { success: true, customerCancelReasons: orderPolicy.CUSTOMER_CANCEL_REASONS.map(({ code, label }) => ({ code, label })), driverCancelReasons: orderPolicy.DRIVER_CANCEL_REASONS.map(({ code, label, valid }) => ({ code, label, valid })), waiting: orderPolicy.WAITING_RULES, cancelFeeCapRupees: orderPolicy.CANCEL_FEE_CAP, freeCancelMinutesAfterAccept: orderPolicy.FREE_CANCEL_AFTER_ACCEPT_MS / 60000 });
+    }
+
+    if (pathname === '/api/orders/cancel-quote' && req.method === 'GET') {
+      const orderId = parsedUrl.query.orderId;
+      if (!orderId) return sendJson(400, { success: false, error: { code: 'INVALID_REQUEST', message: 'orderId is required' } });
+      const secPassed = await enforceSecurityChecks(req, res, { requiredRoles: ['CUSTOMER', 'ADMIN', 'SUPER_ADMIN'], targetOrderId: orderId });
+      if (!secPassed) return true;
+      const trip = db.getTripById(orderId);
+      if (!trip) return sendJson(404, { success: false, error: { code: 'NOT_FOUND', message: 'Order not found' } });
+      const quote = orderPolicy.customerCancellationQuote(trip, { reasonCode: parsedUrl.query.reasonCode || null });
+      return sendJson(200, { success: true, orderId, ...quote, reasons: orderPolicy.CUSTOMER_CANCEL_REASONS.map(({ code, label }) => ({ code, label })) });
+    }
+
+    if (pathname === '/api/orders/driver-cancel' && req.method === 'POST') {
+      let body = '';
+      req.on('data', chunk => { body += chunk; });
+      req.on('end', async () => {
+        try {
+          const data = parseJsonBody(res, body);
+          if (!data) return;
+          const { orderId, reasonCode } = data;
+          if (!orderId || !reasonCode) return sendJson(400, { success: false, error: { code: 'INVALID_REQUEST', message: 'orderId and reasonCode are required' } });
+          const secPassed = await enforceSecurityChecks(req, res, { routeName: 'orders:driver-cancel', requiredRoles: ['DRIVER'], targetOrderId: orderId });
+          if (!secPassed) return;
+          const trip = db.getTripById(orderId);
+          const profile = driverProfileFor(req.user);
+          const tripDriverId = trip?.driver?.id || trip?.driver?.userId;
+          if (!trip || !profile || ![profile.id, profile.userId].includes(tripDriverId)) return sendJson(403, { success: false, error: { code: 'NOT_YOUR_ORDER', message: 'This order is not assigned to you.' } });
+          const outcome = orderPolicy.driverCancellationOutcome(trip, reasonCode);
+          if (!outcome.allowed) return sendJson(400, { success: false, error: { code: 'DRIVER_CANCEL_NOT_ALLOWED', message: outcome.why } });
+          const reasonText = (orderPolicy.DRIVER_CANCEL_REASONS.find(r => r.code === outcome.reasonCode) || {}).label || 'Driver cancelled';
+          const actor = { type: 'DRIVER', id: req.user.id };
+          const result = outcome.redispatch
+            ? await deliveryStateMachine.transition(orderId, DELIVERY_STATES.SEARCHING_DRIVER, actor, { reason: `Driver handed back the order: ${reasonText}` })
+            : await deliveryStateMachine.transition(orderId, DELIVERY_STATES.CANCELLED, actor, { reason: `Cancelled by driver: ${reasonText}` });
+          if (!result.success) return sendJson(400, result);
+
+          // Free the driver for new work.
+          const lockInfo = await redisLockManager.getDriverLock(profile.id);
+          if (lockInfo && lockInfo.orderId === orderId) await redisLockManager.releaseDriverLock(profile.id, lockInfo.reservationId);
+          if (db.updateDriverProfile) db.updateDriverProfile(profile.id, { status: 'ONLINE' });
+          if (driverLocationService.setDriverAvailability) await driverLocationService.setDriverAvailability(profile.id, true);
+
+          const saved = db.getTripById(orderId);
+          const record = { by: 'DRIVER', driverId: profile.id, reasonCode: outcome.reasonCode, reason: reasonText, valid: outcome.valid, driverPenaltyRupees: outcome.driverPenaltyRupees, customerFeeRupees: outcome.customerFeeRupees, at: new Date().toISOString() };
+          if (saved) { saved.driverCancellations = [...(saved.driverCancellations || []), record]; if (!outcome.redispatch) saved.cancellation = record; db.saveTrip?.(saved); }
+
+          if (outcome.driverPenaltyRupees > 0) {
+            db.addDriverAdjustment?.(profile.id, { orderId, rupees: -outcome.driverPenaltyRupees, kind: 'CANCELLATION_PENALTY' });
+            try { await paymentService.creditCustomerGoodwill({ customerId: trip.customerId, amountPaise: outcome.driverPenaltyRupees * 100, reason: `Your driver cancelled order ${orderId}`, adminId: 'SYSTEM', idempotencyKey: `VAAYU:${orderId}:DRIVER_CANCEL_CREDIT:${profile.id}` }); } catch (_) {}
+          }
+          if (outcome.customerFeeRupees > 0) {
+            db.addCustomerDue?.(trip.customerId, { orderId, rupees: outcome.customerFeeRupees, reason: reasonText });
+            db.addDriverAdjustment?.(profile.id, { orderId, rupees: Math.round(outcome.customerFeeRupees * orderPolicy.DRIVER_SHARE_OF_FEE), kind: 'CANCELLATION_COMPENSATION' });
+          }
+          if (!outcome.redispatch && hasLedgerPayment(trip)) {
+            try { result.paymentRefund = await paymentService.refundTrip({ tripId: orderId, reason: reasonText, idempotencyKey: `VAAYU:${orderId}:REFUND` }); } catch (_) {}
+          }
+          if (outcome.redispatch && dispatchService) {
+            if (dispatchService.declinedDrivers) { if (!dispatchService.declinedDrivers.has(orderId)) dispatchService.declinedDrivers.set(orderId, new Set()); dispatchService.declinedDrivers.get(orderId).add(profile.id); }
+            try { result.redispatch = await dispatchService.findAndOfferDriver(orderId); } catch (_) {}
+          }
+          return sendJson(200, { ...result, outcome });
+        } catch (error) {
+          return sendJson(500, { success: false, error: { code: 'DRIVER_CANCEL_FAILED', message: error.message } });
+        }
+      });
+      return true;
+    }
+
     if (pathname.startsWith('/api/orders/') && req.method === 'POST') {
       const action = pathname.replace('/api/orders/', '');
       let body = '';
@@ -147,12 +225,50 @@ function createOrderRoutes({
             return res.end(JSON.stringify({ success: false, error: { code: 'UNKNOWN_ACTION', message: `Unknown order lifecycle action: ${action}` } }));
           }
 
-          const result = await deliveryStateMachine.transition(orderId, targetState, defaultActor, { idempotencyKey: effKey, reason, otp, expectedVersion, metadata, proof });
+          let cancelQuote = null;
+          const tripBefore = (action === 'cancel' || action === 'confirm-pickup' || action === 'complete') ? db.getTripById(orderId) : null;
+          if (action === 'cancel' && authenticatedActor.type === 'CUSTOMER' && tripBefore) {
+            cancelQuote = orderPolicy.customerCancellationQuote(tripBefore, { reasonCode: data.reasonCode || null });
+            if (!cancelQuote.allowed) {
+              if (effKey && idempotencyService.abortResponse) { try { await idempotencyService.abortResponse(effKey); } catch (_) {} }
+              return sendJson(400, { success: false, error: { code: 'CANCEL_NOT_ALLOWED', message: cancelQuote.why } });
+            }
+          }
+          const reasonLabel = data.reasonCode ? (orderPolicy.CUSTOMER_CANCEL_REASONS.find(r => r.code === data.reasonCode) || {}).label : null;
+          const result = await deliveryStateMachine.transition(orderId, targetState, defaultActor, { idempotencyKey: effKey, reason: reason || reasonLabel || undefined, otp, expectedVersion, metadata, proof });
+          if (result.success && (action === 'confirm-pickup' || action === 'complete') && tripBefore) {
+            // Loading / unloading time beyond the free allowance for this vehicle.
+            const saved = db.getTripById(orderId);
+            const arrivedState = action === 'complete' ? 'DRIVER_AT_DROPOFF' : 'DRIVER_AT_PICKUP';
+            const arrivedAt = Date.parse(saved?.milestones?.[arrivedState] || '');
+            const w = orderPolicy.waitingCharge(saved?.vehicleId, Number.isFinite(arrivedAt) ? arrivedAt : null, Date.now());
+            if (saved) {
+              saved.waitingCharges = { ...(saved.waitingCharges || {}), [action === 'complete' ? 'drop' : 'pickup']: w };
+              saved.waitingCharges.totalRupees = Number(saved.waitingCharges.pickup?.rupees || 0) + Number(saved.waitingCharges.drop?.rupees || 0);
+              db.saveTrip?.(saved);
+              result.waitingCharges = saved.waitingCharges;
+            }
+          }
+          if (result.success && action === 'cancel' && cancelQuote) {
+            const saved = db.getTripById(orderId);
+            const record = { by: 'CUSTOMER', reasonCode: data.reasonCode || null, reason: reason || reasonLabel || null, feeRupees: cancelQuote.feeRupees, free: cancelQuote.free, why: cancelQuote.why, at: new Date().toISOString() };
+            if (saved) { saved.cancellation = record; db.saveTrip?.(saved); }
+            result.cancellation = record;
+            const tripDriverId = tripBefore.driver?.id || tripBefore.driver?.userId;
+            if (cancelQuote.feeRupees > 0) {
+              db.addCustomerDue?.(tripBefore.customerId || req.user.id, { orderId, rupees: cancelQuote.feeRupees, reason: 'Cancellation fee' });
+              if (tripDriverId) db.addDriverAdjustment?.(tripDriverId, { orderId, rupees: Math.round(cancelQuote.feeRupees * orderPolicy.DRIVER_SHARE_OF_FEE), kind: 'CANCELLATION_COMPENSATION' });
+            }
+            if (tripDriverId && !['CREATED', 'SEARCHING_DRIVER', 'DRIVER_ASSIGNED'].includes(tripBefore.status)) {
+              if (db.updateDriverProfile) db.updateDriverProfile(tripDriverId, { status: 'ONLINE' });
+              if (driverLocationService.setDriverAvailability) { try { await driverLocationService.setDriverAvailability(tripDriverId, true); } catch (_) {} }
+            }
+          }
           if (result.success && (action === 'complete' || action === 'confirm-pickup') && otp) {
             try { otpService.markTripOtpVerified(orderId, otp); } catch (_) {}
           }
           if (result.success && action === 'accept' && req.user.role === 'DRIVER' && dispatchService.handleDriverAccept) {
-            const profile = (db.getDrivers() || []).find(driver => driver.userId === req.user.id || driver.id === req.user.id);
+            const profile = (db.getDrivers?.() || []).find(driver => driver.userId === req.user.id || driver.id === req.user.id);
             if (profile) await dispatchService.handleDriverAccept(orderId, profile.id);
           }
 
@@ -168,7 +284,7 @@ function createOrderRoutes({
               }
             }
             if (req.user.role === 'DRIVER' && db.recordDriverTripCompletion) {
-              const profile = (db.getDrivers() || []).find(driver => driver.id === assignedDriverId || driver.userId === assignedDriverId);
+              const profile = (db.getDrivers?.() || []).find(driver => driver.id === assignedDriverId || driver.userId === assignedDriverId);
               if (profile) {
                 // Net earnings: what the ledger paid for wallet trips; for cash trips the same split
                 // (fare minus platform commission and GST on it) so both are reported alike.

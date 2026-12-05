@@ -1,0 +1,152 @@
+'use strict';
+// VAAYU order rules: what a cancellation costs, how long a driver waits for free, and which reasons
+// excuse a cancellation. Pure functions over a trip, so the same rule is used by the server, shown in
+// the apps before the customer confirms, and tested on its own.
+//
+// Grounded in the Motor Vehicle Aggregator Guidelines 2025 (MoRTH): a cancellation without a valid
+// reason costs at most 10% of the fare, capped at Rs 100, for the customer and the driver alike; valid
+// reasons are listed in the app; dynamic pricing stays within 2x the base fare.
+
+const CANCEL_FEE_RATE = 0.10;
+const CANCEL_FEE_CAP = 100;
+const CANCEL_FEE_MIN = 20;
+/** After a driver accepts, the customer may still change their mind for free for this long. */
+const FREE_CANCEL_AFTER_ACCEPT_MS = Number(process.env.VAAYU_FREE_CANCEL_AFTER_ACCEPT_SEC || 180) * 1000;
+/** A driver this late against the pickup time promised at acceptance makes cancelling free. */
+const DRIVER_LATE_GRACE_MS = 10 * 60 * 1000;
+/** The highest dynamic-pricing multiplier on the base fare (MoRTH 2025). */
+const MAX_SURGE_MULTIPLIER = 2;
+/** Share of a cancellation or no-show fee that goes to the driver who spent the time. */
+const DRIVER_SHARE_OF_FEE = 0.8;
+
+/** Free loading/unloading time (minutes) and the charge per minute after it, per vehicle. */
+const WAITING_RULES = {
+  v_2w: { freeMin: 5, perMin: 1.5, capRupees: 60 },
+  v_mini_3w: { freeMin: 15, perMin: 2, capRupees: 150 },
+  v_3w: { freeMin: 15, perMin: 2, capRupees: 150 },
+  v_ace: { freeMin: 20, perMin: 2.5, capRupees: 250 },
+  v_pickup_8ft: { freeMin: 25, perMin: 3, capRupees: 300 },
+  v_pickup_9ft: { freeMin: 25, perMin: 3, capRupees: 300 },
+  v_14ft: { freeMin: 40, perMin: 4, capRupees: 500 },
+  v_17ft: { freeMin: 45, perMin: 4, capRupees: 600 },
+};
+const DEFAULT_WAITING = { freeMin: 20, perMin: 2.5, capRupees: 250 };
+
+/** Reasons a customer can give. `waived` ones cost nothing (checked against what the trip shows). */
+const CUSTOMER_CANCEL_REASONS = [
+  { code: 'CHANGE_OF_PLANS', label: 'My plans changed' },
+  { code: 'BOOKED_BY_MISTAKE', label: 'Booked by mistake / wrong details' },
+  { code: 'FOUND_OTHER_VEHICLE', label: 'Found another vehicle' },
+  { code: 'DRIVER_LATE', label: 'Driver is late or not moving', waivedWhen: 'DRIVER_VERIFIED_LATE' },
+  { code: 'DRIVER_ASKED_TO_CANCEL', label: 'Driver asked me to cancel', waived: true, review: true },
+  { code: 'OTHER', label: 'Other reason' },
+];
+
+/** Reasons a driver can give after accepting. Valid ones carry no penalty. */
+const DRIVER_CANCEL_REASONS = [
+  { code: 'VEHICLE_BREAKDOWN', label: 'Vehicle breakdown', valid: true },
+  { code: 'ACCIDENT_OR_EMERGENCY', label: 'Accident or personal emergency', valid: true },
+  { code: 'SENDER_NOT_AVAILABLE', label: 'Sender not available at pickup', valid: true, needsFullWait: true, customerAtFault: true },
+  { code: 'PROHIBITED_OR_OVERSIZED_GOODS', label: 'Goods prohibited, unsafe or too big for the vehicle', valid: true, customerAtFault: true },
+  { code: 'UNSAFE_LOCATION', label: 'Pickup location unsafe or unreachable', valid: true },
+  { code: 'OTHER', label: 'Other reason', valid: false },
+];
+
+const CUSTOMER_CANCELLABLE = new Set(['CREATED', 'SEARCHING_DRIVER', 'DRIVER_ASSIGNED', 'DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP']);
+const BEFORE_ACCEPT = new Set(['CREATED', 'SEARCHING_DRIVER', 'DRIVER_ASSIGNED']);
+
+const ms = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? t : null; };
+const fareOf = (trip) => Number(trip?.totalFare ?? trip?.fareBreakdown?.total ?? trip?.fare ?? 0) || 0;
+const milestone = (trip, state) => ms(trip?.milestones?.[state]);
+const waitingRule = (vehicleId) => WAITING_RULES[vehicleId] || DEFAULT_WAITING;
+
+/** 10% of the fare, at least Rs 20, at most Rs 100, never more than the fare itself. */
+function cancellationFee(trip) {
+  const fare = fareOf(trip);
+  if (fare <= 0) return 0;
+  return Math.min(fare, Math.min(CANCEL_FEE_CAP, Math.max(CANCEL_FEE_MIN, Math.round(fare * CANCEL_FEE_RATE))));
+}
+
+/** True when the driver has blown the pickup time promised when they accepted (and is not at pickup yet). */
+function driverIsLate(trip, now = Date.now()) {
+  if (!['DRIVER_ACCEPTED', 'DRIVER_ARRIVING'].includes(trip?.status)) return false;
+  const acceptedAt = milestone(trip, 'DRIVER_ACCEPTED');
+  if (!acceptedAt) return false;
+  const promisedMin = Number(trip?.promisedPickupEtaMin);
+  const promisedMs = (Number.isFinite(promisedMin) && promisedMin > 0 ? promisedMin : 15) * 60 * 1000;
+  return now > acceptedAt + promisedMs + DRIVER_LATE_GRACE_MS;
+}
+
+/**
+ * What it costs the customer to cancel right now, and why. Shown before they confirm.
+ * { allowed, feeRupees, free, why, waitingRupees }
+ */
+function customerCancellationQuote(trip, { reasonCode = null, now = Date.now() } = {}) {
+  const status = String(trip?.status || '');
+  if (!CUSTOMER_CANCELLABLE.has(status)) {
+    return { allowed: false, feeRupees: 0, free: false, why: 'Your parcel is already with the driver. Contact VAAYU support to stop or return it.' };
+  }
+  const free = (why) => ({ allowed: true, feeRupees: 0, free: true, why });
+  if (BEFORE_ACCEPT.has(status)) return free('No driver has accepted yet, so cancelling is free.');
+  const acceptedAt = milestone(trip, 'DRIVER_ACCEPTED');
+  if (acceptedAt && now - acceptedAt <= FREE_CANCEL_AFTER_ACCEPT_MS) return free('Free within 3 minutes of a driver accepting.');
+  if (driverIsLate(trip, now)) return free('Free because your driver is running late.');
+  const reason = CUSTOMER_CANCEL_REASONS.find((r) => r.code === reasonCode);
+  if (reason && reason.waived) return free('No charge when the driver asked you to cancel. We check this with the driver.');
+  let waitingRupees = 0;
+  if (status === 'DRIVER_AT_PICKUP') waitingRupees = waitingCharge(trip.vehicleId, milestone(trip, 'DRIVER_AT_PICKUP'), now).rupees;
+  const feeRupees = cancellationFee(trip) + waitingRupees;
+  return { allowed: true, feeRupees, free: false, waitingRupees, why: `A driver is already on the way. Cancelling now costs Rs ${feeRupees} (10% of the fare, at most Rs ${CANCEL_FEE_CAP}${waitingRupees ? `, plus Rs ${waitingRupees} waiting` : ''}).` };
+}
+
+/** Waiting charge for the time between [startMs] and [endMs] beyond the vehicle's free time. */
+function waitingCharge(vehicleId, startMs, endMs = Date.now()) {
+  const rule = waitingRule(vehicleId);
+  if (!startMs || !endMs || endMs <= startMs) return { minutes: 0, chargeableMinutes: 0, rupees: 0, freeMin: rule.freeMin, perMin: rule.perMin };
+  const minutes = Math.floor((endMs - startMs) / 60000);
+  const chargeableMinutes = Math.max(0, minutes - rule.freeMin);
+  const rupees = Math.min(rule.capRupees, Math.round(chargeableMinutes * rule.perMin));
+  return { minutes, chargeableMinutes, rupees, freeMin: rule.freeMin, perMin: rule.perMin };
+}
+
+/**
+ * What happens when the driver cancels an accepted order with [reasonCode].
+ * { allowed, valid, driverPenaltyRupees, customerFeeRupees, redispatch, why }
+ */
+function driverCancellationOutcome(trip, reasonCode, { now = Date.now() } = {}) {
+  const status = String(trip?.status || '');
+  if (!['DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP'].includes(status)) {
+    return { allowed: false, why: status === 'DRIVER_ASSIGNED' ? 'Decline the offer instead.' : 'This order can no longer be cancelled from the app. Call VAAYU support.' };
+  }
+  const reason = DRIVER_CANCEL_REASONS.find((r) => r.code === reasonCode) || DRIVER_CANCEL_REASONS.find((r) => r.code === 'OTHER');
+  if (reason.needsFullWait) {
+    if (status !== 'DRIVER_AT_PICKUP') return { allowed: false, why: 'Mark yourself arrived at the pickup first.' };
+    const wait = waitingCharge(trip.vehicleId, milestone(trip, 'DRIVER_AT_PICKUP'), now);
+    if (wait.minutes < wait.freeMin) {
+      return { allowed: false, why: `Please wait ${wait.freeMin - wait.minutes} more minute(s) and try calling the sender before cancelling.` };
+    }
+  }
+  const fee = cancellationFee(trip);
+  return {
+    allowed: true,
+    valid: reason.valid,
+    reasonCode: reason.code,
+    driverPenaltyRupees: reason.valid ? 0 : fee,
+    customerFeeRupees: reason.customerAtFault ? fee : 0,
+    // The customer still needs their parcel moved unless they caused the cancellation.
+    redispatch: !reason.customerAtFault,
+    why: reason.valid ? (reason.customerAtFault ? 'The customer is charged the cancellation fee; part of it is paid to you.' : 'No penalty. We will find the customer another driver.') : `Cancelling without a listed reason costs Rs ${fee}, credited to the customer.`,
+  };
+}
+
+/** Clamp a surge multiplier to the legal range. */
+function clampSurge(multiplier) {
+  const m = Number(multiplier);
+  return Math.min(MAX_SURGE_MULTIPLIER, Math.max(1, Number.isFinite(m) ? m : 1));
+}
+
+module.exports = {
+  CANCEL_FEE_CAP, CANCEL_FEE_RATE, FREE_CANCEL_AFTER_ACCEPT_MS, MAX_SURGE_MULTIPLIER, DRIVER_SHARE_OF_FEE,
+  WAITING_RULES, CUSTOMER_CANCEL_REASONS, DRIVER_CANCEL_REASONS,
+  cancellationFee, driverIsLate, customerCancellationQuote, waitingCharge, driverCancellationOutcome, clampSurge, waitingRule,
+};

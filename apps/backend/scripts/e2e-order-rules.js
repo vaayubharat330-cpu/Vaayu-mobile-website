@@ -1,0 +1,161 @@
+#!/usr/bin/env node
+/* VAAYU order rules (cancellation fee, free windows, driver cancel reasons, no-show) against a running test server.
+ * The server must run with VAAYU_FREE_CANCEL_AFTER_ACCEPT_SEC=2 so the free window can pass quickly.
+ * Usage: VAAYU_TEST_BASE=http://127.0.0.1:4000 node scripts/e2e-order-rules.js
+ */
+const fs = require('fs');
+const path = require('path');
+const jwt = require('jsonwebtoken');
+const dotenv = require('dotenv');
+
+const base = process.env.VAAYU_TEST_BASE || 'http://127.0.0.1:4000';
+const env = dotenv.parse(fs.readFileSync(path.join(__dirname, '..', '.env')));
+const token = (u) => jwt.sign({ city: 'Hyderabad', ...u }, env.JWT_SECRET, { algorithm: 'HS256', expiresIn: 1800 });
+const rnd = () => String(Math.floor(10000 + Math.random() * 89999));
+const stamp = Date.now();
+const PICKUP = { lat: 17.4474, lng: 78.3762 };
+const DROP = { lat: 17.4935, lng: 78.3996 };
+const VEHICLE = 'v_pickup_9ft';
+
+let failures = 0;
+function check(label, ok, detail) {
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${!ok && detail !== undefined ? `  -> ${JSON.stringify(detail).slice(0, 400)}` : ''}`);
+  if (!ok) failures += 1;
+  return ok;
+}
+async function call(method, url, auth, body) {
+  const opts = { method, headers: { Authorization: `Bearer ${auth}` } };
+  if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+  const res = await fetch(base + url, opts);
+  const text = await res.text();
+  let data; try { data = JSON.parse(text); } catch { data = text; }
+  return { status: res.status, data };
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const key = (s) => `rules-${s}-${stamp}-${rnd()}`;
+const admin = token({ id: 'adm_rules', name: 'Edge Admin', phone: '9999900002', role: 'ADMIN' });
+
+async function makeDriver(label) {
+  const c = await call('POST', '/api/admin/drivers/create', admin, { name: `Edge ${label}`, phone: '94' + rnd() + rnd().slice(0, 3), vehicleId: VEHICLE, vehicleNumber: 'TS10EB' + rnd().slice(0, 4), city: 'Hyderabad' });
+  const d = c.data.driver;
+  const t = token({ id: d.userId, name: d.name, phone: d.phone, role: 'DRIVER' });
+  const drv = { label, d, t, lat: 17.4450, lng: 78.3765 };
+  drv.ping = () => call('POST', '/api/telemetry/ping', t, { driver_id: d.userId, lat: drv.lat, lng: drv.lng, speed: 0, heading: 0, accuracy: 5, status: 'ONLINE', timestamp: Date.now() });
+  drv.online = async (on = true) => { await call('POST', '/api/driver/update', t, { status: on ? 'ONLINE' : 'OFFLINE' }); if (on) await drv.ping(); };
+  drv.offers = async () => ((await call('GET', '/api/driver/offers', t)).data.offers || []);
+  drv.profile = async () => { const r = await call('GET', '/api/driver/profile', t); return r.data.profile || r.data; };
+  return drv;
+}
+async function book(customer, payment = 'CASH_ON_DELIVERY') {
+  const r = await call('POST', '/api/trips/create', customer, { pickupLat: PICKUP.lat, pickupLng: PICKUP.lng, dropLat: DROP.lat, dropLng: DROP.lng, pickupAddress: 'Hitec City', dropAddress: 'KPHB', vehicleId: VEHICLE, paymentMethod: payment, idempotencyKey: key('book') });
+  return r.data.orderId || (r.data.trip && r.data.trip.id);
+}
+/** Waits until one of the drivers holds an offer for the order; keeps their location fresh meanwhile. */
+async function whoGetsOffer(orderId, drivers, seconds = 25) {
+  for (let i = 0; i < seconds; i++) {
+    for (const drv of drivers) {
+      if ((await drv.offers()).some((o) => (o.orderId || o.id) === orderId)) return drv;
+    }
+    for (const drv of drivers) await drv.ping();
+    await sleep(1000);
+  }
+  return null;
+}
+const trip = async (auth, id) => (await call('GET', `/api/trips/${id}`, auth)).data.trip || {};
+
+
+const act = (drv, action, orderId, extra = {}) => call('POST', `/api/orders/${action}`, drv.t, { orderId, idempotencyKey: key(action), ...extra });
+async function acceptedOrder(customer, drivers) {
+  const order = await book(customer);
+  const drv = await whoGetsOffer(order, drivers);
+  const acc = await act(drv, 'accept', order);
+  return { order, drv, ok: acc.status === 200 };
+}
+
+(async () => {
+  const A = await makeDriver('A');
+  const B = await makeDriver('B');
+  await A.online(); await B.online();
+  const customer = token({ id: `cust_rules_${stamp}`, name: 'Rules Customer', phone: '96' + rnd() + rnd().slice(0, 3), role: 'CUSTOMER' });
+
+  console.log('\n-- rules are published for the apps');
+  const pol = await call('GET', '/api/orders/policy', customer);
+  check('policy lists customer and driver reasons', pol.status === 200 && pol.data.customerCancelReasons.length >= 4 && pol.data.driverCancelReasons.length >= 4, pol.data);
+
+  console.log('\n-- free cancel before acceptance');
+  let order = await book(customer);
+  let q = await call('GET', `/api/orders/cancel-quote?orderId=${order}`, customer);
+  check('quote: free while searching', q.data.free === true && q.data.feeRupees === 0, q.data);
+  let c = await call('POST', '/api/orders/cancel', customer, { orderId: order, reasonCode: 'CHANGE_OF_PLANS', idempotencyKey: key('c1') });
+  check('cancel succeeds, no fee', c.status === 200 && c.data.cancellation?.feeRupees === 0, c.data);
+
+  console.log('\n-- paid cancel after the free window, fee lands on the next booking');
+  let r = await acceptedOrder(customer, [A, B]);
+  check('driver accepted', r.ok);
+  await sleep(2500);
+  q = await call('GET', `/api/orders/cancel-quote?orderId=${r.order}`, customer);
+  check('quote: a fee is due now', q.data.free === false && q.data.feeRupees > 0 && q.data.feeRupees <= 100, q.data);
+  const fee = q.data.feeRupees;
+  const before = await r.drv.profile();
+  c = await call('POST', '/api/orders/cancel', customer, { orderId: r.order, reasonCode: 'CHANGE_OF_PLANS', idempotencyKey: key('c2') });
+  check('cancel succeeds with the quoted fee', c.status === 200 && c.data.cancellation?.feeRupees === fee, c.data);
+  const after = await r.drv.profile();
+  check('driver is back online', ['ONLINE', 'AVAILABLE'].includes(String(after.status).toUpperCase()), after.status);
+  check('driver is paid 80% of the fee', Math.round(Number(after.pocketBalance || 0) - Number(before.pocketBalance || 0)) === Math.round(fee * 0.8), { before: before.pocketBalance, after: after.pocketBalance });
+  order = await book(customer);
+  let t = await trip(customer, order);
+  check('next booking carries the fee as its own line', Number(t.fareBreakdown?.previousCancellationFee) === fee, t.fareBreakdown);
+  await call('POST', '/api/orders/cancel', customer, { orderId: order, idempotencyKey: key('c3') });
+  order = await book(customer);
+  t = await trip(customer, order);
+  check('the fee is charged only once', !t.fareBreakdown?.previousCancellationFee, t.fareBreakdown);
+  await call('POST', '/api/orders/cancel', customer, { orderId: order, idempotencyKey: key('c4') });
+
+  console.log('\n-- "driver asked me to cancel" is free');
+  r = await acceptedOrder(customer, [A, B]);
+  await sleep(2500);
+  q = await call('GET', `/api/orders/cancel-quote?orderId=${r.order}&reasonCode=DRIVER_ASKED_TO_CANCEL`, customer);
+  check('quote: free with that reason', q.data.free === true, q.data);
+  c = await call('POST', '/api/orders/cancel', customer, { orderId: r.order, reasonCode: 'DRIVER_ASKED_TO_CANCEL', idempotencyKey: key('c5') });
+  check('cancel is free', c.status === 200 && c.data.cancellation?.feeRupees === 0, c.data);
+
+  console.log('\n-- driver breakdown: no penalty, order goes to the other driver');
+  r = await acceptedOrder(customer, [A, B]);
+  const otherDrv = r.drv === A ? B : A;
+  const dc = await call('POST', '/api/orders/driver-cancel', r.drv.t, { orderId: r.order, reasonCode: 'VEHICLE_BREAKDOWN' });
+  check('driver cancel accepted, no penalty', dc.status === 200 && dc.data.outcome?.driverPenaltyRupees === 0, dc.data);
+  t = await trip(customer, r.order);
+  check('order is searching or offered again, not cancelled', ['SEARCHING_DRIVER', 'DRIVER_ASSIGNED'].includes(t.status), t.status);
+  const next = await whoGetsOffer(r.order, [A, B]);
+  check('the other driver gets the offer', next === otherDrv, next && next.label);
+  await call('POST', '/api/orders/cancel', customer, { orderId: r.order, idempotencyKey: key('c6') });
+
+  console.log('\n-- driver cancels without a reason: penalty');
+  r = await acceptedOrder(customer, [A, B]);
+  const p0 = await r.drv.profile();
+  const dc2 = await call('POST', '/api/orders/driver-cancel', r.drv.t, { orderId: r.order, reasonCode: 'OTHER' });
+  check('penalty applied', dc2.status === 200 && dc2.data.outcome?.driverPenaltyRupees > 0, dc2.data);
+  const p1 = await r.drv.profile();
+  check('penalty taken from the driver', Number(p1.pocketBalance || 0) < Number(p0.pocketBalance || 0), { before: p0.pocketBalance, after: p1.pocketBalance });
+  await call('POST', '/api/orders/cancel', customer, { orderId: r.order, idempotencyKey: key('c7') });
+
+  console.log('\n-- sender no-show needs the driver at pickup for the full free wait');
+  r = await acceptedOrder(customer, [A, B]);
+  const ns = await call('POST', '/api/orders/driver-cancel', r.drv.t, { orderId: r.order, reasonCode: 'SENDER_NOT_AVAILABLE' });
+  check('refused before arriving at pickup', ns.status === 400, ns.data);
+  await call('POST', '/api/orders/cancel', customer, { orderId: r.order, idempotencyKey: key('c8') });
+
+  console.log('\n-- after pickup the customer cannot cancel from the app');
+  r = await acceptedOrder(customer, [A, B]);
+  t = await trip(customer, r.order);
+  for (const a of ['start-arriving', 'arrived-pickup']) await act(r.drv, a, r.order);
+  const pu = await act(r.drv, 'confirm-pickup', r.order, { otp: t.pickupOtp });
+  check('pickup confirmed, waiting recorded', pu.status === 200 && pu.data.waitingCharges?.pickup !== undefined, pu.data);
+  q = await call('GET', `/api/orders/cancel-quote?orderId=${r.order}`, customer);
+  check('quote says not allowed', q.data.allowed === false, q.data);
+  c = await call('POST', '/api/orders/cancel', customer, { orderId: r.order, idempotencyKey: key('c9') });
+  check('cancel refused', c.status === 400, c.data);
+
+  console.log(failures ? `\n${failures} check(s) failed` : '\nAll order-rule checks passed');
+  process.exit(failures ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

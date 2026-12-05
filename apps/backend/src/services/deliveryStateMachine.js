@@ -43,9 +43,9 @@ const TRANSITION_MATRIX = {
   [DELIVERY_STATES.CREATED]: [DELIVERY_STATES.SEARCHING_DRIVER, DELIVERY_STATES.CANCELLED],
   [DELIVERY_STATES.SEARCHING_DRIVER]: [DELIVERY_STATES.DRIVER_ASSIGNED, DELIVERY_STATES.CANCELLED],
   [DELIVERY_STATES.DRIVER_ASSIGNED]: [DELIVERY_STATES.DRIVER_ACCEPTED, DELIVERY_STATES.SEARCHING_DRIVER, DELIVERY_STATES.CANCELLED],
-  [DELIVERY_STATES.DRIVER_ACCEPTED]: [DELIVERY_STATES.DRIVER_ARRIVING, DELIVERY_STATES.CANCELLED],
-  [DELIVERY_STATES.DRIVER_ARRIVING]: [DELIVERY_STATES.DRIVER_AT_PICKUP, DELIVERY_STATES.CANCELLED],
-  [DELIVERY_STATES.DRIVER_AT_PICKUP]: [DELIVERY_STATES.PICKUP_CONFIRMED, DELIVERY_STATES.CANCELLED],
+  [DELIVERY_STATES.DRIVER_ACCEPTED]: [DELIVERY_STATES.DRIVER_ARRIVING, DELIVERY_STATES.SEARCHING_DRIVER, DELIVERY_STATES.CANCELLED],
+  [DELIVERY_STATES.DRIVER_ARRIVING]: [DELIVERY_STATES.DRIVER_AT_PICKUP, DELIVERY_STATES.SEARCHING_DRIVER, DELIVERY_STATES.CANCELLED],
+  [DELIVERY_STATES.DRIVER_AT_PICKUP]: [DELIVERY_STATES.PICKUP_CONFIRMED, DELIVERY_STATES.SEARCHING_DRIVER, DELIVERY_STATES.CANCELLED],
   [DELIVERY_STATES.PICKUP_CONFIRMED]: [DELIVERY_STATES.IN_TRANSIT, DELIVERY_STATES.CANCELLED],
   [DELIVERY_STATES.IN_TRANSIT]: [DELIVERY_STATES.DRIVER_AT_DROPOFF, DELIVERY_STATES.CANCELLED],
   [DELIVERY_STATES.DRIVER_AT_DROPOFF]: [DELIVERY_STATES.DELIVERED, DELIVERY_STATES.FAILED, DELIVERY_STATES.CANCELLED],
@@ -54,14 +54,19 @@ const TRANSITION_MATRIX = {
 const ACTOR_PERMISSIONS = {
   CUSTOMER: { allowedTransitions: [
     { from: DELIVERY_STATES.CREATED, to: DELIVERY_STATES.CANCELLED }, { from: DELIVERY_STATES.SEARCHING_DRIVER, to: DELIVERY_STATES.CANCELLED },
-    { from: DELIVERY_STATES.DRIVER_ASSIGNED, to: DELIVERY_STATES.CANCELLED }, { from: DELIVERY_STATES.DRIVER_ACCEPTED, to: DELIVERY_STATES.CANCELLED }
+    { from: DELIVERY_STATES.DRIVER_ASSIGNED, to: DELIVERY_STATES.CANCELLED }, { from: DELIVERY_STATES.DRIVER_ACCEPTED, to: DELIVERY_STATES.CANCELLED },
+    // Up to the moment the parcel is handed over; the cancellation fee rules (orderPolicy) decide the cost.
+    { from: DELIVERY_STATES.DRIVER_ARRIVING, to: DELIVERY_STATES.CANCELLED }, { from: DELIVERY_STATES.DRIVER_AT_PICKUP, to: DELIVERY_STATES.CANCELLED }
   ]},
   DRIVER: { allowedTransitions: [
     { from: DELIVERY_STATES.DRIVER_ASSIGNED, to: DELIVERY_STATES.DRIVER_ACCEPTED }, { from: DELIVERY_STATES.DRIVER_ASSIGNED, to: DELIVERY_STATES.SEARCHING_DRIVER },
     { from: DELIVERY_STATES.DRIVER_ACCEPTED, to: DELIVERY_STATES.DRIVER_ARRIVING }, { from: DELIVERY_STATES.DRIVER_ARRIVING, to: DELIVERY_STATES.DRIVER_AT_PICKUP },
     { from: DELIVERY_STATES.DRIVER_AT_PICKUP, to: DELIVERY_STATES.PICKUP_CONFIRMED }, { from: DELIVERY_STATES.PICKUP_CONFIRMED, to: DELIVERY_STATES.IN_TRANSIT },
     { from: DELIVERY_STATES.IN_TRANSIT, to: DELIVERY_STATES.DRIVER_AT_DROPOFF }, { from: DELIVERY_STATES.DRIVER_AT_DROPOFF, to: DELIVERY_STATES.DELIVERED },
-    { from: DELIVERY_STATES.DRIVER_AT_DROPOFF, to: DELIVERY_STATES.FAILED }
+    { from: DELIVERY_STATES.DRIVER_AT_DROPOFF, to: DELIVERY_STATES.FAILED },
+    // A driver who cannot do an accepted order hands it back (re-dispatched), or ends it when the sender is at fault.
+    { from: DELIVERY_STATES.DRIVER_ACCEPTED, to: DELIVERY_STATES.SEARCHING_DRIVER }, { from: DELIVERY_STATES.DRIVER_ARRIVING, to: DELIVERY_STATES.SEARCHING_DRIVER },
+    { from: DELIVERY_STATES.DRIVER_AT_PICKUP, to: DELIVERY_STATES.SEARCHING_DRIVER }, { from: DELIVERY_STATES.DRIVER_AT_PICKUP, to: DELIVERY_STATES.CANCELLED }
   ]},
   SYSTEM: { allowedTransitions: [
     { from: DELIVERY_STATES.CREATED, to: DELIVERY_STATES.SEARCHING_DRIVER }, { from: DELIVERY_STATES.SEARCHING_DRIVER, to: DELIVERY_STATES.DRIVER_ASSIGNED },
@@ -125,11 +130,15 @@ class DeliveryStateMachine {
       if (nextState === DELIVERY_STATES.DRIVER_AT_DROPOFF && actorType === 'DRIVER') { const gf = await this.verifyGeofence(trip.driver?.id || actorId, trip.dropLat, trip.dropLng, this.DROPOFF_GEOFENCE_RADIUS_METERS); if (!gf.verified) return { success: false, error: { code: 'GEOFENCE_VALIDATION_FAILED', message: gf.reason } }; }
       if (nextState === DELIVERY_STATES.DELIVERED && (!otp || !trip.deliveryOtp || String(otp).trim() !== String(trip.deliveryOtp).trim())) return { success: false, error: { code: 'OTP_VERIFICATION_FAILED', message: 'Invalid Delivery OTP' } };
       const newVersion = currentVersion + 1; const updatedAt = new Date().toISOString(); trip.status = nextState; trip.version = newVersion; trip.updatedAt = updatedAt;
+      // When each step happened: cancellation windows, lateness and waiting charges are measured from these.
+      trip.milestones = { ...(trip.milestones || {}), [nextState]: updatedAt };
       if (nextState === DELIVERY_STATES.DRIVER_ASSIGNED && metadata.assignedDriver) {
         const d = metadata.assignedDriver; trip.driver = { id: d.driverId || d.id || d.userId, userId: d.userId || null, name: d.driverName || d.name || null, phone: d.phone || null, vehicleNumber: d.vehicleNumber || null, rating: (d.rating === null || d.rating === undefined || d.rating === '') ? null : Number(d.rating), currentLat: d.lat ?? null, currentLng: d.lng ?? null };
         trip.driverReservationId = metadata.reservationId || null; trip.offerExpiresAt = metadata.offerExpiresAt || null;
+        // The pickup time promised to the customer; a driver far past it makes cancelling free.
+        if (Number.isFinite(Number(d.etaMin)) && Number(d.etaMin) > 0) trip.promisedPickupEtaMin = Math.ceil(Number(d.etaMin));
       }
-      if (nextState === DELIVERY_STATES.SEARCHING_DRIVER && currentState === DELIVERY_STATES.DRIVER_ASSIGNED) {
+      if (nextState === DELIVERY_STATES.SEARCHING_DRIVER && currentState !== DELIVERY_STATES.CREATED) {
         // The offer ended (declined, timed out, rejected): the order has no driver until the next match.
         if (trip.driver) trip.previousDriverIds = [...new Set([...(trip.previousDriverIds || []), trip.driver.id || trip.driver.userId].filter(Boolean))];
         trip.driver = null; trip.driverReservationId = null; trip.offerExpiresAt = null;

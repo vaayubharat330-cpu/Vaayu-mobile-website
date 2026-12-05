@@ -600,6 +600,39 @@ module.exports = {
     return driver;
   },
 
+  /** A fee the customer owes from a cancelled order; added to their next booking. */
+  addCustomerDue: (customerId, { orderId, rupees, reason }) => {
+    const amount = Math.round(Number(rupees) || 0);
+    if (!customerId || amount <= 0) return { success: false };
+    const db = readDb();
+    if (!db.customer_dues) db.customer_dues = [];
+    if (db.customer_dues.some(d => d.orderId === orderId && d.customerId === customerId)) return { success: true, duplicate: true };
+    const due = { id: `DUE_${crypto.randomUUID()}`, customerId, orderId, rupees: amount, reason: reason || 'Cancellation fee', createdAt: new Date().toISOString(), collectedOnOrderId: null };
+    db.customer_dues.push(due); writeDb(db);
+    return { success: true, due };
+  },
+  getCustomerDues: (customerId) => (readDb().customer_dues || []).filter(d => d.customerId === customerId && !d.collectedOnOrderId),
+  markCustomerDuesCollected: (customerId, onOrderId) => {
+    const db = readDb(); let n = 0;
+    for (const d of db.customer_dues || []) if (d.customerId === customerId && !d.collectedOnOrderId) { d.collectedOnOrderId = onOrderId; n += 1; }
+    if (n) writeDb(db);
+    return n;
+  },
+  /** Money a driver earns or pays outside a completed trip (cancellation compensation, penalty). */
+  addDriverAdjustment: (driverId, { orderId, rupees, kind }) => {
+    const db = readDb();
+    const driver = (db.driver_profiles || []).find(d => d.id === driverId || d.userId === driverId);
+    if (!driver) return { success: false, error: 'Driver profile not found.' };
+    if (!db.driver_adjustments) db.driver_adjustments = [];
+    if (db.driver_adjustments.some(a => a.orderId === orderId && a.driverId === driver.id && a.kind === kind)) return { success: true, duplicate: true };
+    const amount = Math.round(Number(rupees) || 0);
+    const entry = { id: `ADJ_${crypto.randomUUID()}`, driverId: driver.id, orderId, rupees: amount, kind, createdAt: new Date().toISOString() };
+    db.driver_adjustments.push(entry);
+    driver.pocketBalance = Number(driver.pocketBalance || 0) + amount;
+    if (amount > 0) driver.todayEarnings = Number(driver.todayEarnings || 0) + amount;
+    writeDb(db);
+    return { success: true, entry };
+  },
   recordDriverTripCompletion: (driverId, tripId, earnings) => {
     const db = readDb();
     if (!db.driver_earning_entries) db.driver_earning_entries = [];

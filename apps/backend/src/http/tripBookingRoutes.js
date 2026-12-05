@@ -66,7 +66,7 @@ function createTripBookingRoutes({
           const quoteRes=await fareQuoteProvider.getFareQuote(pLat,pLng,dLat,dLng,{vehicleId,helperCount,extraDropsCount,isOutstation,intermediateStops,waitingTimeMinutes});
           if(!quoteRes.success){res.writeHead(403,{'Content-Type':'application/json'});return res.end(JSON.stringify(quoteRes));}
           const vehicleEstimate=quoteRes.selectedEstimate,pickupOtp=crypto.randomInt(1000,10000).toString(),deliveryOtp=crypto.randomInt(1000,10000).toString();
-          const finalFareBreakdown={...vehicleEstimate.fareBreakdown,driverTip},finalTotalFare=vehicleEstimate.totalFare+driverTip;
+          const openDues=(req.user&&db.getCustomerDues)?db.getCustomerDues(req.user.id):[],previousCancellationFee=openDues.reduce((t,d)=>t+Number(d.rupees||0),0);const finalFareBreakdown={...vehicleEstimate.fareBreakdown,driverTip,...(previousCancellationFee>0?{previousCancellationFee}:{})},finalTotalFare=vehicleEstimate.totalFare+driverTip+previousCancellationFee;
           const customerId=req.user&&req.user.id;if(!customerId){res.writeHead(401,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,error:'Sign in to book a trip.'}));}
           const portalContext=req.portalContext||portalContextService.extractPortalContext(req);
           const tempOrderId=orderIdService.generateOrderId({portal:portalContext.portalId,category:data.isRecurring?'RECURRING':(data.isEmergency?'EMERGENCY':'EXPRESS'),region:'HYD'}); tempOrderIdForRollback=tempOrderId;
@@ -91,6 +91,7 @@ function createTripBookingRoutes({
           db.createTrip(newTrip);
           await db.waitForCommit();
           tripPersisted=true;
+          if(previousCancellationFee>0&&db.markCustomerDuesCollected)db.markCustomerDuesCollected(customerId,newTrip.id);
           try{const otpRecipientPhone=newTrip.receiverPhone||req.user?.phone||newTrip.customerPhone||null;otpService.recordDeliveryOtp(otpRecipientPhone,deliveryOtp,newTrip.id,'TRIP_DELIVERY');}catch(_){ }
           metricsService.increment('orders_created_total');logger.info('order_created',`New trip order created ${newTrip.id}`,{orderId:newTrip.id,customerId:newTrip.customerId});
           const dispatchRes=customerScheduleService.isHeldForSchedule(newTrip)?{success:true,status:'SCHEDULED',scheduledFor,dispatchAt,message:`Scheduled for ${scheduledDate} ${scheduledTimeSlot}. Drivers are contacted ${customerScheduleService.DISPATCH_LEAD_MIN} minutes before the slot.`}:await dispatchService.findAndOfferDriver(newTrip.id);const createdTrip=db.getTripById(newTrip.id);

@@ -6,8 +6,10 @@ const { zoneService } = require('./zoneService');
 async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, helperCount = 0, extraDropsCount = 0, isOutstation = false, intermediateStops = [], waitingTimeMinutes = 0, pickupZone = undefined) {
   const settings = db.getSystemSettings ? db.getSystemSettings() : {};
   const zone = pickupZone === undefined ? zoneService.findPickupZone(Number(pickupLat), Number(pickupLng)) : pickupZone;
-  const globalSurgeMultiplier = Math.min(3, Math.max(1, Number(settings.surgeMultiplier) || 1));
-  const surgeMultiplier = Math.min(3, globalSurgeMultiplier * (zone ? Math.max(1, zone.surgeMultiplier) : 1));
+  // Dynamic pricing stays within 2x of the base fare (Motor Vehicle Aggregator Guidelines 2025).
+  const { clampSurge } = require('./orderPolicy');
+  const globalSurgeMultiplier = clampSurge(settings.surgeMultiplier);
+  const surgeMultiplier = clampSurge(globalSurgeMultiplier * (zone ? Math.max(1, zone.surgeMultiplier) : 1));
   const cacheKey = `fare_${pickupLat}_${pickupLng}_${dropLat}_${dropLng}_${helperCount}_${extraDropsCount}_${isOutstation}_${waitingTimeMinutes}_${surgeMultiplier}_${zone?.id || 'no-zone'}`;
   const cached = fareCache.get(cacheKey);
   if (cached) {
