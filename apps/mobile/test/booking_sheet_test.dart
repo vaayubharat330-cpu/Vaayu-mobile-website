@@ -130,6 +130,23 @@ void main() {
     expect(find.byKey(const Key('booking_vehicle_blocked')), findsNothing);
   });
 
+  testWidgets('a parcel heavier than a bike can carry moves the choice to a vehicle that can', (tester) async {
+    await tester.pumpWidget(host(controllerAgainst()));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('booking_weight_needed')), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('weight_100')));
+    await tester.tap(find.byKey(const ValueKey('weight_100')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('booking_weight_needed')), findsNothing);
+    expect(find.textContaining('carries up to 20 kg'), findsOneWidget, reason: 'the bike card says why it is greyed out');
+
+    await pick(tester, const ValueKey('pickup_address_row'), 'charminar');
+    await pick(tester, const ValueKey('drop_address_row'), 'kukatpally');
+    final last = requests.lastWhere((r) => r.path.endsWith('/api/trips/estimate'));
+    expect(Map<String, dynamic>.from(last.data as Map)['vehicleId'], 'v_ace');
+  });
+
   testWidgets('a new booking does not show the price left from the previous one', (tester) async {
     final c = controllerAgainst();
     await tester.pumpWidget(host(c));

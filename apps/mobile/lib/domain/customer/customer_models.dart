@@ -128,6 +128,10 @@ class CreateBookingRequest {
   final int extraDropsCount;
   final bool isOutstation;
 
+  /// Heaviest the parcel can be, from the weight the customer picked. The server
+  /// refuses a vehicle that can't carry it (a bike carries 15 kg at most).
+  final double? goodsWeightKg;
+
   /// Person receiving the parcel. When [receiverPhone] is set and differs from the
   /// sender's phone, the delivery OTP goes to that number and only that person can
   /// see it; the sender then holds only the pickup OTP.
@@ -147,6 +151,7 @@ class CreateBookingRequest {
     this.helperCount = 0,
     this.extraDropsCount = 0,
     this.isOutstation = false,
+    this.goodsWeightKg,
     this.receiverName,
     this.receiverPhone,
   });
@@ -164,6 +169,7 @@ class CreateBookingRequest {
     int? helperCount,
     int? extraDropsCount,
     bool? isOutstation,
+    double? goodsWeightKg,
     String? receiverName,
     String? receiverPhone,
   }) {
@@ -180,6 +186,7 @@ class CreateBookingRequest {
       helperCount: helperCount ?? this.helperCount,
       extraDropsCount: extraDropsCount ?? this.extraDropsCount,
       isOutstation: isOutstation ?? this.isOutstation,
+      goodsWeightKg: goodsWeightKg ?? this.goodsWeightKg,
       receiverName: receiverName ?? this.receiverName,
       receiverPhone: receiverPhone ?? this.receiverPhone,
     );
@@ -199,6 +206,7 @@ class CreateBookingRequest {
       'helperCount': helperCount,
       'extraDropsCount': extraDropsCount,
       'isOutstation': isOutstation,
+      if (goodsWeightKg != null) 'goodsWeightKg': goodsWeightKg,
       if (receiverName != null && receiverName!.trim().isNotEmpty) 'receiverName': receiverName!.trim(),
       if (receiverPhone != null && receiverPhone!.trim().isNotEmpty) 'receiverPhone': receiverPhone!.trim(),
     };

@@ -32,6 +32,27 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   String? _vehiclesError;
   bool _loadingVehicles = true;
   String? _selectedVehicleId;
+
+  /// Weight band the customer picked (its upper limit in kg). Required before booking.
+  double? _weightKg;
+  static const List<(String, double)> _weightBands = [
+    ('Up to 15 kg', 15),
+    ('Up to 100 kg', 100),
+    ('Up to 750 kg', 750),
+    ('Up to 1.5 tonnes', 1500),
+    ('Up to 5 tonnes', 5000),
+  ];
+
+  /// Vehicles that can't carry the picked weight, with the reason shown on their card.
+  Map<String, String> get _weightBlocked {
+    final w = _weightKg;
+    if (w == null) return const {};
+    return {
+      for (final v in _vehicles)
+        if (v.capacityKg > 0 && v.capacityKg < w)
+          v.id: '${v.name} carries up to ${v.capacityKg.toStringAsFixed(0)} kg. Choose a bigger vehicle.',
+    };
+  }
   bool _isBooking = false;
 
   // Receiver. When someone else receives the parcel, the delivery code goes to their
@@ -157,6 +178,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       dropLng: _dropoff!.lng,
       dropAddress: _dropoff!.address,
       vehicleId: _selectedVehicleId!,
+      goodsWeightKg: _weightKg,
       receiverName: receiverName,
       receiverPhone: receiverPhone,
     );
@@ -189,12 +211,16 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
         final estimateState = snapshot.data ?? widget.controller.estimateState;
         final estimate = estimateState.data;
         // The chosen vehicle cannot do this route (for example a bike for an 80 km trip).
-        final String? selectedBlockedReason = (_readyToPrice && _selectedVehicleId != null) ? estimate?.unavailable[_selectedVehicleId] : null;
+        final Map<String, String> blocked = {
+          if (_readyToPrice) ...?estimate?.unavailable,
+          ..._weightBlocked,
+        };
+        final String? selectedBlockedReason = _selectedVehicleId == null ? null : blocked[_selectedVehicleId];
         final isLoadingEstimate = estimateState.isLoading;
         // The default (or last) vehicle can't do this trip: move to the first one that can,
         // so the price shown is always for a vehicle the customer can actually book.
-        if (selectedBlockedReason != null && !isLoadingEstimate) {
-          final firstOk = _vehicles.where((v) => !(estimate?.unavailable.containsKey(v.id) ?? false)).map((v) => v.id).firstOrNull;
+        if (selectedBlockedReason != null && (!isLoadingEstimate || _weightBlocked.containsKey(_selectedVehicleId))) {
+          final firstOk = _vehicles.where((v) => !blocked.containsKey(v.id)).map((v) => v.id).firstOrNull;
           if (firstOk != null && firstOk != _selectedVehicleId) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted && _selectedVehicleId != firstOk) _onVehicleSelected(firstOk);
@@ -253,6 +279,24 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
 
               const SizedBox(height: VaayuSpacing.md),
 
+              // 3. Parcel weight: decides which vehicles can take it.
+              Text('How heavy is it?', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textPrimary)),
+              const SizedBox(height: VaayuSpacing.sm),
+              Wrap(
+                spacing: VaayuSpacing.sm,
+                runSpacing: VaayuSpacing.sm,
+                children: [
+                  for (final (label, kg) in _weightBands)
+                    ChoiceChip(
+                      key: ValueKey('weight_${kg.toStringAsFixed(0)}'),
+                      label: Text(label),
+                      selected: _weightKg == kg,
+                      onSelected: (_) => setState(() => _weightKg = kg),
+                    ),
+                ],
+              ),
+              const SizedBox(height: VaayuSpacing.md),
+
               // 3. Vehicle Tier Selection
               if (_loadingVehicles)
                 const Padding(
@@ -274,7 +318,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 vehicles: _vehicles,
                 selectedVehicleId: _selectedVehicleId,
                 onTierSelected: _onVehicleSelected,
-                unavailable: _readyToPrice ? (estimate?.unavailable ?? const {}) : const {},
+                unavailable: blocked,
                 // Prices only for the addresses on screen: no pickup or drop means no price.
                 estimatedFares: !_readyToPrice
                     ? null
@@ -460,6 +504,10 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                     key: const Key('booking_previous_fee_note'), style: TextStyle(color: colors.warning, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
+              if (_weightKg == null) ...[
+                Text('Choose how heavy the parcel is to book.', key: const Key('booking_weight_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
+                const SizedBox(height: VaayuSpacing.sm),
+              ],
               if (selectedBlockedReason != null) ...[
                 Text(selectedBlockedReason, key: const Key('booking_vehicle_blocked'), style: TextStyle(color: colors.danger, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
@@ -468,7 +516,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 label: 'Book delivery',
                 leadingIcon: Icons.local_shipping_outlined,
                 isLoading: _isBooking,
-                onPressed: selectedBlockedReason == null ? _handleBookRide : null,
+                onPressed: selectedBlockedReason == null && _weightKg != null ? _handleBookRide : null,
               ),
             ],
           ),
