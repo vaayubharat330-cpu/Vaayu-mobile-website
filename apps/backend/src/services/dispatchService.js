@@ -1,3 +1,4 @@
+const { maxPickupKm } = require('./vehicleLimits');
 const db = require('../db/database');
 const { driverLocationService } = require('./driverLocationService');
 const { deliveryStateMachine, DELIVERY_STATES } = require('./deliveryStateMachine');
@@ -230,7 +231,8 @@ class DispatchService {
     }
 
     // Intra-city: a driver too far from the pickup is not asked, however well they score otherwise.
-    return candidates.filter((c) => !Number.isFinite(c.distKm) || c.distKm <= this.MAX_PICKUP_KM).sort((a, b) => (b.totalScore - a.totalScore) || (b.locationAt - a.locationAt)); // equal scores: freshest location first
+    const pickupCapKm = maxPickupKm(order && order.vehicleId, this.MAX_PICKUP_KM); // a bike is not sent 12 km to a pickup
+    return candidates.filter((c) => !Number.isFinite(c.distKm) || c.distKm <= pickupCapKm).sort((a, b) => (b.totalScore - a.totalScore) || (b.locationAt - a.locationAt)); // equal scores: freshest location first
   }
 
   /**

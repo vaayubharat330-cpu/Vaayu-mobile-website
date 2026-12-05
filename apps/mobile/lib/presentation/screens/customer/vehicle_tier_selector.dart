@@ -11,6 +11,8 @@ class VehicleTierSelector extends StatelessWidget {
   final String? selectedVehicleId;
   final ValueChanged<String> onTierSelected;
   final Map<String, double>? estimatedFares;
+  /// Vehicle id -> why it cannot take this trip (for example the route is too long for a bike).
+  final Map<String, String> unavailable;
 
   const VehicleTierSelector({
     super.key,
@@ -18,6 +20,7 @@ class VehicleTierSelector extends StatelessWidget {
     required this.selectedVehicleId,
     required this.onTierSelected,
     this.estimatedFares,
+    this.unavailable = const {},
   });
 
   static IconData iconFor(VehicleOption v) {
@@ -45,13 +48,16 @@ class VehicleTierSelector extends StatelessWidget {
         const SizedBox(height: VaayuSpacing.sm),
         ...vehicles.map((tier) {
           final isSelected = tier.id == selectedVehicleId;
-          final fare = estimatedFares?[tier.id];
+          final blockedReason = unavailable[tier.id];
+          final fare = blockedReason == null ? estimatedFares?[tier.id] : null;
 
           return Padding(
             padding: const EdgeInsets.only(bottom: VaayuSpacing.sm),
+            child: Opacity(
+            opacity: blockedReason == null ? 1 : 0.5,
             child: VaayuCard(
               key: ValueKey('vehicle_${tier.id}'),
-              onTap: () => onTierSelected(tier.id),
+              onTap: blockedReason == null ? () => onTierSelected(tier.id) : null,
               borderColor: isSelected ? colors.primary : colors.border,
               backgroundColor: isSelected ? colors.primary.withValues(alpha: 0.08) : colors.surfaceElevated,
               padding: const EdgeInsets.symmetric(horizontal: VaayuSpacing.md, vertical: VaayuSpacing.sm * 1.5),
@@ -85,12 +91,13 @@ class VehicleTierSelector extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          [tier.capacityLabel, tier.description].where((t) => t.isNotEmpty).join(' • '),
-                          maxLines: 2,
+                          blockedReason ?? [tier.capacityLabel, tier.description].where((t) => t.isNotEmpty).join(' • '),
+                          key: blockedReason == null ? null : ValueKey('vehicle_blocked_${tier.id}'),
+                          maxLines: blockedReason == null ? 2 : 3,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12,
-                            color: colors.textSecondary,
+                            color: blockedReason == null ? colors.textSecondary : colors.danger,
                           ),
                         ),
                       ],
@@ -109,6 +116,7 @@ class VehicleTierSelector extends StatelessWidget {
                     ),
                 ],
               ),
+            ),
             ),
           );
         }),

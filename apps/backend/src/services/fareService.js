@@ -2,6 +2,7 @@ const db = require('../db/database');
 const { calculateRoute } = require('./routingService');
 const { fareCache } = require('./lruCacheService');
 const { zoneService } = require('./zoneService');
+const { checkTripDistance } = require('./vehicleLimits');
 
 async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, helperCount = 0, extraDropsCount = 0, isOutstation = false, intermediateStops = [], waitingTimeMinutes = 0, pickupZone = undefined) {
   const settings = db.getSystemSettings ? db.getSystemSettings() : {};
@@ -59,9 +60,14 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
     const tollFee = zone?.tollFee || 0;
     const totalFare = surgeFare + tollFee;
 
+    const distanceCheck = checkTripDistance(v.id, route.distanceKm, { isOutstation, vehicleName: v.name });
     return {
       vehicleId: v.id,
       vehicleName: v.name,
+      // Whether this vehicle type may do this route at all (see vehicleLimits).
+      serviceable: distanceCheck.allowed,
+      maxTripKm: distanceCheck.maxKm,
+      unavailableReason: distanceCheck.reason,
       code: v.code,
       capacityKg: v.capacityKg,
       dimensions: v.dimensions,

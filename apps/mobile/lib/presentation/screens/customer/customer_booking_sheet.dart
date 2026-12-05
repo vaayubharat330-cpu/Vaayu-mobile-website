@@ -188,6 +188,8 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       builder: (context, snapshot) {
         final estimateState = snapshot.data ?? widget.controller.estimateState;
         final estimate = estimateState.data;
+        // The chosen vehicle cannot do this route (for example a bike for an 80 km trip).
+        final String? selectedBlockedReason = (_readyToPrice && _selectedVehicleId != null) ? estimate?.unavailable[_selectedVehicleId] : null;
         final isLoadingEstimate = estimateState.isLoading;
 
         return SingleChildScrollView(
@@ -262,6 +264,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 vehicles: _vehicles,
                 selectedVehicleId: _selectedVehicleId,
                 onTierSelected: _onVehicleSelected,
+                unavailable: _readyToPrice ? (estimate?.unavailable ?? const {}) : const {},
                 // Prices only for the addresses on screen: no pickup or drop means no price.
                 estimatedFares: !_readyToPrice
                     ? null
@@ -437,11 +440,15 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
               const SizedBox(height: VaayuSpacing.lg),
 
               // 6. Booking Action Button
+              if (selectedBlockedReason != null) ...[
+                Text(selectedBlockedReason, key: const Key('booking_vehicle_blocked'), style: TextStyle(color: colors.danger, fontSize: 13)),
+                const SizedBox(height: VaayuSpacing.sm),
+              ],
               VaayuButton(
                 label: 'Book delivery',
                 leadingIcon: Icons.local_shipping_outlined,
                 isLoading: _isBooking,
-                onPressed: _handleBookRide,
+                onPressed: selectedBlockedReason == null ? _handleBookRide : null,
               ),
             ],
           ),

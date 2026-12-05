@@ -47,6 +47,8 @@ class FareEstimateResult {
   final String? vehicleId;
   final Map<String, dynamic>? fareBreakdown;
   final Map<String, double>? tierFares;
+  /// Vehicles that cannot do this route (too long for the vehicle type), with the reason to show.
+  final Map<String, String> unavailable;
   final String? error;
 
   const FareEstimateResult({
@@ -57,6 +59,7 @@ class FareEstimateResult {
     this.vehicleId,
     this.fareBreakdown,
     this.tierFares,
+    this.unavailable = const {},
     this.error,
   });
 
@@ -66,11 +69,15 @@ class FareEstimateResult {
         : null;
     final rawEstimates = json['estimates'] is List ? json['estimates'] as List : null;
     Map<String, double>? parsedTiers;
+    final unavailable = <String, String>{};
     if (rawEstimates != null) {
       final map = <String, double>{};
       for (final item in rawEstimates) {
         if (item is Map) {
           final id = item['vehicleId']?.toString();
+          if (id != null && item['serviceable'] == false) {
+            unavailable[id] = item['unavailableReason']?.toString() ?? 'Not available for this trip.';
+          }
           final fare = (item['totalFare'] as num?)?.toDouble() ??
               (item['estimatedFare'] as num?)?.toDouble();
           if (id != null && fare != null) {
@@ -93,6 +100,7 @@ class FareEstimateResult {
       vehicleId: (json['vehicleId'] ?? selected?['vehicleId']) as String?,
       fareBreakdown: rawBreakdown is Map<String, dynamic> ? rawBreakdown : null,
       tierFares: parsedTiers,
+      unavailable: unavailable,
       error: json['error'] as String?,
     );
   }

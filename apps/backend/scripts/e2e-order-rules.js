@@ -156,6 +156,48 @@ async function acceptedOrder(customer, drivers) {
   c = await call('POST', '/api/orders/cancel', customer, { orderId: r.order, idempotencyKey: key('c9') });
   check('cancel refused', c.status === 400, c.data);
 
+  console.log('\n-- vehicle limits at booking');
+  const bookWith = (extra) => call('POST', '/api/trips/create', customer, { pickupLat: PICKUP.lat, pickupLng: PICKUP.lng, dropLat: DROP.lat, dropLng: DROP.lng, pickupAddress: 'Hitec City', dropAddress: 'KPHB', vehicleId: VEHICLE, paymentMethod: 'CASH_ON_DELIVERY', idempotencyKey: key('lim'), ...extra });
+  let lim = await bookWith({ vehicleId: 'v_2w', dropLat: 17.6140, dropLng: 78.0816, dropAddress: 'Sangareddy' });
+  check('bike refused for a long trip', lim.status === 400 && lim.data.code === 'VEHICLE_DISTANCE_LIMIT' && /35 km/.test(lim.data.error), lim.data);
+  lim = await bookWith({ vehicleId: 'v_14ft', dropLat: 17.6140, dropLng: 78.0816, dropAddress: 'Sangareddy' });
+  check('14 ft truck accepted for the same trip', lim.status === 200, lim.data);
+  if (lim.data.orderId || lim.data.trip) await call('POST', '/api/orders/cancel', customer, { orderId: lim.data.orderId || lim.data.trip.id, idempotencyKey: key('cl1') });
+  lim = await bookWith({ vehicleId: 'v_rocket' });
+  check('unknown vehicle refused', lim.status === 400 && lim.data.code === 'INVALID_VEHICLE', lim.data);
+  lim = await bookWith({ vehicleId: 'v_2w', goodsWeightKg: 45 });
+  check('45 kg refused on a bike (20 kg)', lim.status === 400 && lim.data.code === 'OVER_CAPACITY', lim.data);
+  lim = await bookWith({ dropLat: PICKUP.lat, dropLng: PICKUP.lng });
+  check('pickup equal to drop refused', lim.status === 400 && lim.data.code === 'PICKUP_EQUALS_DROP', lim.data);
+  const est = await call('POST', '/api/trips/estimate', customer, { pickupLat: PICKUP.lat, pickupLng: PICKUP.lng, dropLat: 17.6140, dropLng: 78.0816 });
+  const ests = est.data.estimates || [];
+  if (ests.length) check('estimate marks the bike unavailable with a reason', ests.some((e) => e.vehicleId === 'v_2w' && e.serviceable === false && e.unavailableReason), ests.map((e) => [e.vehicleId, e.serviceable]));
+
+  console.log('\n-- a bike driver 7 km from the pickup is not offered the order (bike radius 5 km)');
+  const bikeC = await call('POST', '/api/admin/drivers/create', admin, { name: 'Rules Bike', phone: '93' + rnd() + rnd().slice(0, 3), vehicleId: 'v_2w', vehicleNumber: 'TS10BK' + rnd().slice(0, 4), city: 'Hyderabad' });
+  const bd = bikeC.data.driver;
+  const bt = token({ id: bd.userId, name: bd.name, phone: bd.phone, role: 'DRIVER' });
+  const bping = () => call('POST', '/api/telemetry/ping', bt, { driver_id: bd.userId, lat: 17.5100, lng: 78.3762, speed: 0, heading: 0, accuracy: 5, status: 'ONLINE', timestamp: Date.now() });
+  await call('POST', '/api/driver/update', bt, { status: 'ONLINE' }); await bping();
+  await A.online(false); await B.online(false);
+  lim = await bookWith({ vehicleId: 'v_2w', dropLat: 17.4600, dropLng: 78.3700, dropAddress: 'Kondapur' });
+  const bikeOrder = lim.data.orderId || (lim.data.trip && lim.data.trip.id);
+  let bikeOffered = false;
+  for (let i = 0; i < 8 && bikeOrder; i++) { await bping(); const o = await call('GET', '/api/driver/offers', bt); if ((o.data.offers || []).some((x) => (x.orderId || x.id) === bikeOrder)) { bikeOffered = true; break; } await sleep(1000); }
+  check('far bike driver not offered', bikeOrder && !bikeOffered, { bikeOrder, bikeOffered });
+  // A second bike driver 1 km from the pickup must get it (positive control for the radius).
+  const nearC = await call('POST', '/api/admin/drivers/create', admin, { name: 'Rules Bike Near', phone: '93' + rnd() + rnd().slice(0, 3), vehicleId: 'v_2w', vehicleNumber: 'TS10BN' + rnd().slice(0, 4), city: 'Hyderabad' });
+  const nd = nearC.data.driver;
+  const nt = token({ id: nd.userId, name: nd.name, phone: nd.phone, role: 'DRIVER' });
+  const nping = () => call('POST', '/api/telemetry/ping', nt, { driver_id: nd.userId, lat: 17.4560, lng: 78.3762, speed: 0, heading: 0, accuracy: 5, status: 'ONLINE', timestamp: Date.now() });
+  await call('POST', '/api/driver/update', nt, { status: 'ONLINE' }); await nping();
+  let near = false;
+  for (let i = 0; i < 25 && bikeOrder; i++) { await nping(); await bping(); const o = await call('GET', '/api/driver/offers', nt); if ((o.data.offers || []).some((x) => (x.orderId || x.id) === bikeOrder)) { near = true; break; } await sleep(1000); }
+  check('a bike driver 1 km away is offered it', near, { bikeOrder });
+  await call('POST', '/api/driver/update', nt, { status: 'OFFLINE' });
+  if (bikeOrder) await call('POST', '/api/orders/cancel', customer, { orderId: bikeOrder, idempotencyKey: key('cl2') });
+  await call('POST', '/api/driver/update', bt, { status: 'OFFLINE' });
+
   console.log(failures ? `\n${failures} check(s) failed` : '\nAll order-rule checks passed');
   process.exit(failures ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -56,6 +56,10 @@ class FareQuoteProvider {
     let selectedVehicleEstimate = null;
     if (vehicleId) {
       selectedVehicleEstimate = rawEstimates.estimates.find(e => e.vehicleId === vehicleId) || null;
+      // An unknown vehicle must not silently get another vehicle's price.
+      if (!selectedVehicleEstimate) {
+        return { success: false, error: 'Unknown vehicle type. Please choose a vehicle from the list.', code: 'INVALID_VEHICLE' };
+      }
     }
 
     return {
