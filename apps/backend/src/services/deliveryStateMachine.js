@@ -7,6 +7,29 @@ const { metricsService } = require('./metricsService');
 const { logger } = require('./logger');
 const { DELIVERY_STATES } = require('./deliveryStates');
 
+const DRIVER_BUSY_STATES = new Set([DELIVERY_STATES.DRIVER_ACCEPTED, DELIVERY_STATES.DRIVER_ARRIVING, DELIVERY_STATES.DRIVER_AT_PICKUP, DELIVERY_STATES.PICKUP_CONFIRMED, DELIVERY_STATES.IN_TRANSIT, DELIVERY_STATES.DRIVER_AT_DROPOFF]);
+const TRIP_FINISHED_STATES = new Set([DELIVERY_STATES.DELIVERED, DELIVERY_STATES.CANCELLED, DELIVERY_STATES.FAILED]);
+
+/** The server, not the phone, decides whether a driver is on a trip: accepted -> ON_TRIP, finished -> ONLINE. */
+function syncDriverDuty(trip, nextState) {
+  try {
+    const driverId = trip && trip.driver && (trip.driver.id || trip.driver.userId);
+    if (!driverId || !db.updateDriverProfile) return;
+    const profile = (db.getDrivers() || []).find((d) => d.id === driverId || d.userId === driverId);
+    if (!profile) return;
+    if (DRIVER_BUSY_STATES.has(nextState)) {
+      if (profile.status !== 'ON_TRIP') db.updateDriverProfile(profile.id, { status: 'ON_TRIP' });
+      return;
+    }
+    if (TRIP_FINISHED_STATES.has(nextState) && profile.status === 'ON_TRIP') {
+      const stillBusy = (db.getTrips() || []).some((t) => t.id !== trip.id && DRIVER_BUSY_STATES.has(t.status) && t.driver && [profile.id, profile.userId].includes(t.driver.id || t.driver.userId));
+      if (!stillBusy) db.updateDriverProfile(profile.id, { status: 'ONLINE' });
+    }
+  } catch (error) {
+    logger.warn('driver_duty_sync_failed', error.message, { orderId: trip && trip.id });
+  }
+}
+
 const TRANSITION_MATRIX = {
   [DELIVERY_STATES.CREATED]: [DELIVERY_STATES.SEARCHING_DRIVER, DELIVERY_STATES.CANCELLED],
   [DELIVERY_STATES.SEARCHING_DRIVER]: [DELIVERY_STATES.DRIVER_ASSIGNED, DELIVERY_STATES.CANCELLED],
@@ -96,6 +119,7 @@ class DeliveryStateMachine {
       const auditLogRecord = { id: `AUDIT_${Date.now()}_${Math.floor(Math.random() * 1000)}`, orderId: tripId, fromState: currentState, toState: nextState, actorType, actorId, version: newVersion, idempotencyKey, reason: reason || null, timestamp: Date.now(), isoTime: updatedAt, metadata };
       if (!databaseStore.delivery_audit_logs) databaseStore.delivery_audit_logs = []; databaseStore.delivery_audit_logs.push(auditLogRecord); db.saveDb(databaseStore);
       try { await db.waitForCommit(); } catch (error) { logger.error('delivery_transition_persistence_failed', `Order ${tripId} transition was not durably committed`, { orderId: tripId, fromState: currentState, toState: nextState, version: newVersion, error: error.message }); return { success: false, error: { code: 'PERSISTENCE_COMMIT_FAILED', message: 'Delivery state transition could not be durably committed. Retry the same command.' } }; }
+      syncDriverDuty(dbTrip, nextState);
       const statePayload = { orderId: tripId, fromState: currentState, toState: nextState, actorType, version: newVersion, driverId: trip.driver ? trip.driver.id : null, timestamp: Date.now() };
       await websocketService.broadcastToRoom(`trip:${tripId}`, 'delivery:state_changed', statePayload);
       const city = (trip.city || 'hyderabad').toLowerCase(); await websocketService.broadcastToRoom(`fleet:${city}`, 'delivery:state_changed', statePayload);

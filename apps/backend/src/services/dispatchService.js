@@ -171,11 +171,8 @@ class DispatchService {
 
     const dbDrivers = db.getDrivers() || [];
     const now = Date.now();
-    const activeTrips = (db.getTrips() || []).filter(t => {
-      if (t.status === 'DELIVERED' || t.status === 'CANCELLED' || t.status === 'FAILED' || t.status === 'CREATED' || t.status === 'SEARCHING_DRIVER') return false;
-      const tripAgeMs = t.createdAt ? (now - new Date(t.createdAt).getTime()) : 0;
-      return tripAgeMs < 1800000;
-    });
+    // A driver with any order in progress is busy, however long that delivery takes (truck moves run for hours).
+    const activeTrips = (db.getTrips() || []).filter(t => !['DELIVERED', 'CANCELLED', 'FAILED', 'CREATED', 'SEARCHING_DRIVER'].includes(t.status));
     const busyDriverIds = new Set(activeTrips.filter(t => t.id !== order.id && t.driver).map(t => (t.driver.id || t.driver.userId)));
     const candidates = [];
 

@@ -73,7 +73,8 @@ function createDriverPartnerRoutes({
         const data = parseJsonBody(res, body); if (!data) return;
         const driverId = data.driver_id || null; if (!await enforceDriverAccess(req, res, driverId, 'driver:update')) return;
         const changes = {};
-        if (['ONLINE', 'OFFLINE', 'ON_TRIP'].includes(data.status)) changes.status = data.status;
+        // ON_TRIP is set by accepting an order and cleared when it finishes; the app only switches duty on or off.
+        if (['ONLINE', 'OFFLINE'].includes(data.status)) changes.status = data.status;
         if (data.shift_seconds !== undefined || data.shiftSeconds !== undefined) changes.shiftSeconds = Number(data.shift_seconds ?? data.shiftSeconds ?? 0);
         if (data.duty_start_time !== undefined || data.dutyStartTime !== undefined) changes.dutyStartTime = data.duty_start_time ?? data.dutyStartTime;
         if (changes.status === 'OFFLINE') {
@@ -312,14 +313,16 @@ function createDriverPartnerRoutes({
           networkType: data.networkType ?? data.network_type,
           timestamp: data.timestamp,
           status: data.status,
-          tripId: data.trip_id || data.tripId
+          tripId: data.trip_id || data.tripId,
+          // Honoured only on a non-production server with test endpoints on (see driverLocationService).
+          bypassSpeedFilter: data.bypassSpeedFilter === true
         };
         const telemetryResult = websocketService && typeof websocketService.handleDriverLocationPing === 'function'
           ? await websocketService.handleDriverLocationPing(data.driver_id, telemetryPayload)
           : await driverLocationService.updateDriverLocation(data.driver_id, telemetryPayload);
         if (!telemetryResult.success) { res.writeHead(422, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: telemetryResult.reason || 'Telemetry rejected' })); }
         const resData = db.logTelemetry ? db.logTelemetry(data.driver_id, data.lat, data.lng, data.speed, data.heading ?? data.bearing, data.status) : { success: false, error: { code: 'FEATURE_UNAVAILABLE', message: 'This feature is not available on this server.' } };
-        if (db.updateDriverProfile) { const current = (db.getDrivers() || []).find(driver => driver.id === data.driver_id); const nextStatus = ['ONLINE', 'OFFLINE', 'ON_TRIP'].includes(data.status) ? data.status : current?.status; db.updateDriverProfile(data.driver_id, { currentLat: Number(data.lat), currentLng: Number(data.lng), ...(nextStatus ? { status: nextStatus } : {}) }); }
+        if (db.updateDriverProfile) { const current = (db.getDrivers() || []).find(driver => driver.id === data.driver_id); /* A location ping never changes ON_TRIP: the trip itself sets and clears it. */ const nextStatus = current?.status === 'ON_TRIP' ? 'ON_TRIP' : (['ONLINE', 'OFFLINE'].includes(data.status) ? data.status : current?.status); db.updateDriverProfile(data.driver_id, { currentLat: Number(data.lat), currentLng: Number(data.lng), ...(nextStatus ? { status: nextStatus } : {}) }); }
         res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(resData));
       }); return true;
     }
