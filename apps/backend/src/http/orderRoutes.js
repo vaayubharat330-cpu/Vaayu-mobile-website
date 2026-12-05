@@ -1,5 +1,6 @@
 const { splitFarePaise } = require('../services/pricing/basicFareSplit');
 const orderPolicy = require('../services/orderPolicy');
+const goodsPolicy = require('../services/goodsPolicy');
 // Order lifecycle: the controlled transition route, the per-action helper routes, and the audit log. Branch logic
 // is moved from server_production.js. Each matched route answers and returns true at once, so the router stops
 // here, including when a guard has refused the request. Per-role permission is enforced by the delivery state
@@ -131,7 +132,7 @@ function createOrderRoutes({
     const driverProfileFor = (user) => (db.getDrivers?.() || []).find(d => d.userId === user.id || d.id === user.id) || null;
 
     if (pathname === '/api/orders/policy' && req.method === 'GET') {
-      return sendJson(200, { success: true, customerCancelReasons: orderPolicy.CUSTOMER_CANCEL_REASONS.map(({ code, label }) => ({ code, label })), customerCancelRules: orderPolicy.CUSTOMER_CANCEL_RULES, driverCancelReasons: orderPolicy.DRIVER_CANCEL_REASONS.map(({ code, label, valid }) => ({ code, label, valid })), waiting: orderPolicy.WAITING_RULES, cancelFeeCapRupees: orderPolicy.CANCEL_FEE_CAP, freeCancelMinutesAfterAccept: orderPolicy.FREE_CANCEL_AFTER_ACCEPT_MS / 60000 });
+      return sendJson(200, { success: true, prohibitedItems: goodsPolicy.publicList(), prohibitedDeclarationText: goodsPolicy.DECLARATION_TEXT, customerCancelReasons: orderPolicy.CUSTOMER_CANCEL_REASONS.map(({ code, label }) => ({ code, label })), customerCancelRules: orderPolicy.CUSTOMER_CANCEL_RULES, driverCancelReasons: orderPolicy.DRIVER_CANCEL_REASONS.map(({ code, label, valid }) => ({ code, label, valid })), waiting: orderPolicy.WAITING_RULES, cancelFeeCapRupees: orderPolicy.CANCEL_FEE_CAP, freeCancelMinutesAfterAccept: orderPolicy.FREE_CANCEL_AFTER_ACCEPT_MS / 60000 });
     }
 
     if (pathname === '/api/orders/cancel-quote' && req.method === 'GET') {

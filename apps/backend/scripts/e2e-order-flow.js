@@ -60,7 +60,13 @@ const key = (s) => `e2e-${s}-${stamp}-${rnd()}`;
   const est = await call('POST', '/api/trips/estimate', customer, { pickupLat: PICKUP.lat, pickupLng: PICKUP.lng, dropLat: DROP.lat, dropLng: DROP.lng, vehicleId: 'v_ace' });
   check('price estimate for the Ace', est.status < 300 && (est.data.estimates || []).some((e) => e.vehicleId === 'v_ace' && Number(e.totalFare || e.fare || e.estimatedFare) > 0), est.data);
 
-  const booking = await call('POST', '/api/trips/create', customer, { pickupLat: PICKUP.lat, pickupLng: PICKUP.lng, dropLat: DROP.lat, dropLng: DROP.lng, pickupAddress: PICKUP.address, dropAddress: DROP.address, vehicleId: 'v_ace', paymentMethod: payment, idempotencyKey: key('book') });
+  // Prohibited goods: an unticked declaration and a banned item in the description are refused.
+  const tripBase = { pickupLat: PICKUP.lat, pickupLng: PICKUP.lng, dropLat: DROP.lat, dropLng: DROP.lng, pickupAddress: PICKUP.address, dropAddress: DROP.address, vehicleId: 'v_ace', paymentMethod: payment };
+  const noTick = await call('POST', '/api/trips/create', customer, { ...tripBase, idempotencyKey: key('notick'), prohibitedItemsDeclared: false });
+  check('booking without the no-prohibited-items tick is refused', noTick.status === 400 && noTick.data.code === 'PROHIBITED_DECLARATION_REQUIRED', noTick.data);
+  const banned = await call('POST', '/api/trips/create', customer, { ...tripBase, idempotencyKey: key('banned'), prohibitedItemsDeclared: true, goodsCategory: 'Household items', goodsNotes: '2 LPG cylinders' });
+  check('booking that names a gas cylinder is refused', banned.status === 400 && banned.data.code === 'PROHIBITED_GOODS', banned.data);
+  const booking = await call('POST', '/api/trips/create', customer, { prohibitedItemsDeclared: true, pickupLat: PICKUP.lat, pickupLng: PICKUP.lng, dropLat: DROP.lat, dropLng: DROP.lng, pickupAddress: PICKUP.address, dropAddress: DROP.address, vehicleId: 'v_ace', paymentMethod: payment, idempotencyKey: key('book') });
   if (!check('customer books', booking.status < 300, booking.data)) process.exit(1);
   const orderId = booking.data.orderId || (booking.data.trip && (booking.data.trip.id || booking.data.trip.orderId));
   console.log('      order', orderId, 'payment', payment);
@@ -73,6 +79,7 @@ const key = (s) => `e2e-${s}-${stamp}-${rnd()}`;
     if (!offer) { await ping(); await sleep(1000); }
   }
   check('driver receives the offer', Boolean(offer));
+  if (offer) check('offer says the customer declared no prohibited items', offer.goodsDeclared === true, offer);
   if (offer) check('offer shows fare and addresses', Number(offer.estimatedFare || offer.fare || offer.driverEarning || 0) > 0 && (offer.pickupAddress || offer.pickup), offer);
 
   // Customer view before acceptance carries both codes.

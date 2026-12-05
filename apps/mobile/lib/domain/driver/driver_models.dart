@@ -16,6 +16,8 @@ class DriverOffer {
   final String? goodsCategory;
   final double? goodsWeightKg;
   final bool isFragile;
+  /// The customer declared at booking that the parcel has no prohibited items.
+  final bool goodsDeclared;
 
   const DriverOffer({
     required this.orderId,
@@ -31,6 +33,7 @@ class DriverOffer {
     this.goodsCategory,
     this.goodsWeightKg,
     this.isFragile = false,
+    this.goodsDeclared = false,
   });
 
   /// "Electronics, up to 100 kg, fragile", or null when nothing is known.
@@ -62,6 +65,7 @@ class DriverOffer {
       goodsCategory: json['goodsCategory']?.toString(),
       goodsWeightKg: _num(json['goodsWeightKg']),
       isFragile: json['isFragile'] == true,
+      goodsDeclared: json['goodsDeclared'] == true,
     );
   }
 

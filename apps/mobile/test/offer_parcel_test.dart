@@ -15,4 +15,9 @@ void main() {
     final offer = DriverOffer.fromJson({'orderId': 'ORD-2', 'offerExpiresInMs': 30000});
     expect(offer.parcelSummary, isNull);
   });
+
+  test('the offer says when the customer declared no prohibited items', () {
+    expect(DriverOffer.fromJson({'orderId': 'ORD-3', 'offerExpiresInMs': 30000, 'goodsDeclared': true}).goodsDeclared, isTrue);
+    expect(DriverOffer.fromJson({'orderId': 'ORD-4', 'offerExpiresInMs': 30000}).goodsDeclared, isFalse);
+  });
 }

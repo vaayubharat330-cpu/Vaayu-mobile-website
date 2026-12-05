@@ -162,6 +162,31 @@ void main() {
     expect(find.byKey(const Key('booking_goods_needed')), findsNothing);
   });
 
+  testWidgets('booking waits for the no-prohibited-items tick, and the banned list opens', (tester) async {
+    await tester.pumpWidget(host(controllerAgainst()));
+    await tester.pumpAndSettle();
+    await pick(tester, const ValueKey('pickup_address_row'), 'charminar');
+    await pick(tester, const ValueKey('drop_address_row'), 'kukatpally');
+    await tester.ensureVisible(find.byKey(const ValueKey('weight_15')));
+    await tester.tap(find.byKey(const ValueKey('weight_15')));
+    await tester.ensureVisible(find.byKey(const ValueKey('goods_Documents')));
+    await tester.tap(find.byKey(const ValueKey('goods_Documents')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('booking_declaration_needed')), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('prohibited_list_button')));
+    await tester.tap(find.byKey(const ValueKey('prohibited_list_button')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Gas cylinders'), findsOneWidget);
+    Navigator.of(tester.element(find.byKey(const ValueKey('prohibited_list_sheet')))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const ValueKey('prohibited_declaration')));
+    await tester.tap(find.byKey(const ValueKey('prohibited_declaration')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('booking_declaration_needed')), findsNothing);
+  });
+
   testWidgets('a new booking does not show the price left from the previous one', (tester) async {
     final c = controllerAgainst();
     await tester.pumpWidget(host(c));

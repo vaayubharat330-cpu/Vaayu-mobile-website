@@ -68,6 +68,12 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   }
   bool _isBooking = false;
 
+  /// Optional description of the parcel; the server refuses one that names a banned item.
+  final TextEditingController _goodsNotesController = TextEditingController();
+
+  /// The customer confirmed the parcel has no prohibited items. Required before booking.
+  bool _declaredNoProhibited = false;
+
   // Receiver. When someone else receives the parcel, the delivery code goes to their
   // phone and only they can give it to the driver; the sender keeps the pickup code.
   bool _iAmReceiver = true;
@@ -79,6 +85,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   void dispose() {
     _receiverNameController.dispose();
     _receiverPhoneController.dispose();
+    _goodsNotesController.dispose();
     super.dispose();
   }
 
@@ -200,6 +207,8 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       vehicleId: _selectedVehicleId!,
       goodsWeightKg: _weightKg,
       goodsCategory: _goodsType,
+      goodsNotes: _goodsNotesController.text,
+      prohibitedItemsDeclared: _declaredNoProhibited,
       receiverName: receiverName,
       receiverPhone: receiverPhone,
     );
@@ -219,6 +228,55 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
         );
       }
     }
+  }
+
+  /// Goods VAAYU does not carry. Same list as the server's (services/goodsPolicy.js),
+  /// which is what actually enforces it.
+  static const List<String> prohibitedItems = [
+    'Explosives, fireworks and crackers',
+    'Gas cylinders, petrol, diesel, kerosene and other flammables',
+    'Weapons and ammunition',
+    'Drugs, narcotics and medicines without a prescription',
+    'Alcohol and tobacco in bulk',
+    'Cash, gold, jewellery and other valuables',
+    'Live animals and birds',
+    'Acids, poisons and other hazardous chemicals',
+    'Stolen, counterfeit or illegal goods',
+  ];
+
+  void _showProhibitedList(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          key: const ValueKey('prohibited_list_sheet'),
+          padding: const EdgeInsets.all(VaayuSpacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('VAAYU can\'t carry', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              const SizedBox(height: VaayuSpacing.sm),
+              for (final item in prohibitedItems)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.block, size: 16, color: Colors.redAccent),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(item, style: const TextStyle(fontSize: 13))),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: VaayuSpacing.sm),
+              const Text('A driver can refuse a parcel that holds any of these. The order is then cancelled and a cancellation fee applies.',
+                  style: TextStyle(fontSize: 12)),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -482,6 +540,48 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                     ),
                 ],
               ),
+              const SizedBox(height: VaayuSpacing.sm),
+              TextField(
+                key: const ValueKey('goods_notes_field'),
+                controller: _goodsNotesController,
+                maxLength: 120,
+                decoration: const InputDecoration(
+                  labelText: 'Describe the items (optional)',
+                  hintText: 'For example: 1 TV, 2 boxes of books',
+                  counterText: '',
+                ),
+              ),
+              const SizedBox(height: VaayuSpacing.sm),
+              VaayuCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    CheckboxListTile(
+                      key: const ValueKey('prohibited_declaration'),
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: _declaredNoProhibited,
+                      onChanged: (v) => setState(() => _declaredNoProhibited = v ?? false),
+                      title: Text(
+                        'This parcel has no prohibited items',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.textPrimary),
+                      ),
+                      subtitle: Text(
+                        'I confirm the details I gave are true.',
+                        style: TextStyle(fontSize: 11, color: colors.textSecondary),
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        key: const ValueKey('prohibited_list_button'),
+                        onPressed: () => _showProhibitedList(context),
+                        child: const Text('See what VAAYU can\'t carry'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: VaayuSpacing.lg),
 
               // 5. Receiver
@@ -559,6 +659,10 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 Text('Choose what you are sending to book.', key: const Key('booking_goods_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
+              if (!_declaredNoProhibited) ...[
+                Text('Confirm the parcel has no prohibited items to book.', key: const Key('booking_declaration_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
+                const SizedBox(height: VaayuSpacing.sm),
+              ],
               if (selectedBlockedReason != null) ...[
                 Text(selectedBlockedReason, key: const Key('booking_vehicle_blocked'), style: TextStyle(color: colors.danger, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
@@ -567,7 +671,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 label: 'Book delivery',
                 leadingIcon: Icons.local_shipping_outlined,
                 isLoading: _isBooking,
-                onPressed: selectedBlockedReason == null && _weightKg != null && _goodsType != null ? _handleBookRide : null,
+                onPressed: selectedBlockedReason == null && _weightKg != null && _goodsType != null && _declaredNoProhibited ? _handleBookRide : null,
               ),
             ],
           ),

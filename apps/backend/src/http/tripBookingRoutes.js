@@ -6,6 +6,7 @@ const { effectiveCapacityKg } = require('../services/vehicleLimits');
 
 const { paymentIntegrationService: defaultPaymentIntegrationService } = require('../services/ledger/paymentIntegrationService');
 const customerScheduleService = require('../services/customerScheduleService');
+const goodsPolicy = require('../services/goodsPolicy');
 
 function createTripBookingRoutes({
   db, fareQuoteProvider, isAdminFeatureEnabled, idempotencyService, paymentProvider, otpService,
@@ -62,6 +63,11 @@ function createTripBookingRoutes({
           const receiverPhone=receiverPhoneDigits;
           const vehicleId=data.vehicleId||'v_ace',helperCount=parseInt(data.helperCount||0,10),extraDropsCount=parseInt(data.extraDropsCount||0,10),waitingTimeMinutes=isAdminFeatureEnabled('enableWaitingTimeBilling')?parseInt(data.waitingTimeMinutes||0,10):0,driverTip=Math.max(0,parseInt(data.driverTip||0,10)),intermediateStops=Array.isArray(data.intermediateStops)?data.intermediateStops:[];
           const goodsCategory=data.goodsCategory?String(data.goodsCategory).slice(0,80):null,isFragile=Boolean(data.isFragile),goodsNotes=data.goodsNotes||'',dispatchMode=String(data.dispatchMode||'NOW').toUpperCase()==='SCHEDULED'?'SCHEDULED':'NOW';
+          // Prohibited goods: the customer's declaration, and the goods description itself.
+          const declaredRaw=data.prohibitedItemsDeclared;const declared=declaredRaw===true||declaredRaw==='true'?true:(declaredRaw===false||declaredRaw==='false'?false:undefined);
+          const goodsCheck=goodsPolicy.checkGoods({declared,goodsCategory,goodsNotes});
+          if(!goodsCheck.ok){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,code:goodsCheck.code,error:goodsCheck.error,item:goodsCheck.item||null}));}
+          const goodsDeclaration=goodsPolicy.declarationRecord(declared);
           // A scheduled booking is held until shortly before its slot; a NOW booking carries no slot at all.
           let scheduledDate=null,scheduledTimeSlot=null,scheduledFor=null,dispatchAt=null;
           if(dispatchMode==='SCHEDULED'){const sched=customerScheduleService.validateSchedule(data.scheduledDate,data.scheduledTimeSlot);if(!validateFields(res,[[sched.ok,sched.error]]))return;scheduledDate=String(data.scheduledDate);scheduledTimeSlot=String(data.scheduledTimeSlot).trim();scheduledFor=sched.scheduledFor;dispatchAt=sched.dispatchAt;}
@@ -98,7 +104,7 @@ function createTripBookingRoutes({
             walletEscrowCreated=true;
             paymentInfo={success:true,provider:'VAAYU_WALLET',status:'PAID',requiresPayment:false,isPaid:true,deferred:false,orderId:tempOrderId,amount:finalTotalFare,paymentMethod,timestamp:new Date().toISOString(),escrow:escrowResult};
           } else paymentInfo=await paymentProvider.processPayment(tempOrderId,finalTotalFare,paymentMethod);
-          const newTrip={id:tempOrderId,tripId:tempOrderId,customerId,receiverName,receiverPhone,customerName:data.senderName||(req.user?req.user.name:null),customerPhone:data.senderPhone||(req.user?req.user.phone:null),vehicleId,vehicleName:vehicleEstimate.vehicleName,isOutstation,leavesCity,goodsCategory,goodsWeightKg,isFragile,goodsNotes,dispatchMode,scheduledDate,scheduledTimeSlot,scheduledFor,dispatchAt,pickupAddress:data.pickupAddress||'Custom Pickup Location',pickupLat:pLat,pickupLng:pLng,dropAddress:data.dropAddress||'Custom Drop Location',dropLat:dLat,dropLng:dLng,intermediateStops,distanceKm:quoteRes.distanceKm,durationMin:quoteRes.durationMin,fareBreakdown:finalFareBreakdown,totalFare:finalTotalFare,fareProvider:quoteRes.provider,paymentInfo,pickupOtp,deliveryOtp,trackingToken:crypto.randomBytes(32).toString('base64url'),version:1,status:DELIVERY_STATES.CREATED,driver:null,createdAt:new Date().toISOString()};
+          const newTrip={id:tempOrderId,tripId:tempOrderId,customerId,receiverName,receiverPhone,customerName:data.senderName||(req.user?req.user.name:null),customerPhone:data.senderPhone||(req.user?req.user.phone:null),vehicleId,vehicleName:vehicleEstimate.vehicleName,isOutstation,leavesCity,goodsCategory,goodsWeightKg,isFragile,goodsNotes,goodsDeclaration,dispatchMode,scheduledDate,scheduledTimeSlot,scheduledFor,dispatchAt,pickupAddress:data.pickupAddress||'Custom Pickup Location',pickupLat:pLat,pickupLng:pLng,dropAddress:data.dropAddress||'Custom Drop Location',dropLat:dLat,dropLng:dLng,intermediateStops,distanceKm:quoteRes.distanceKm,durationMin:quoteRes.durationMin,fareBreakdown:finalFareBreakdown,totalFare:finalTotalFare,fareProvider:quoteRes.provider,paymentInfo,pickupOtp,deliveryOtp,trackingToken:crypto.randomBytes(32).toString('base64url'),version:1,status:DELIVERY_STATES.CREATED,driver:null,createdAt:new Date().toISOString()};
           orderIdService.attachInternalValues(newTrip,portalContext);
           db.createTrip(newTrip);
           await db.waitForCommit();

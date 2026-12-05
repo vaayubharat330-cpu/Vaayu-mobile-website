@@ -306,6 +306,22 @@ class _DriverIncomingOfferSheetState extends State<DriverIncomingOfferSheet> {
               ],
             ),
           ],
+          if (widget.offer.goodsDeclared) ...[
+            const SizedBox(height: VaayuSpacing.xs),
+            Row(
+              children: [
+                Icon(Icons.verified_user_outlined, size: 18, color: colors.textSecondary),
+                const SizedBox(width: VaayuSpacing.sm),
+                Expanded(
+                  child: Text(
+                    'Customer declared: no prohibited items',
+                    key: const Key('offer_goods_declared'),
+                    style: TextStyle(fontSize: 12, color: colors.textSecondary),
+                  ),
+                ),
+              ],
+            ),
+          ],
 
           const SizedBox(height: VaayuSpacing.lg),
 

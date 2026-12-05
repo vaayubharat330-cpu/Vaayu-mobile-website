@@ -86,6 +86,7 @@ class DispatchService {
         vehicleName: trip.vehicleName,
         distanceKm: trip.distanceKm,
         goodsCategory: trip.goodsCategory || null,
+        goodsDeclared: Boolean(trip.goodsDeclaration && trip.goodsDeclaration.declared),
         goodsWeightKg: trip.goodsWeightKg ?? null,
         isFragile: Boolean(trip.isFragile),
         // What the driver keeps (fare minus commission and GST), and the fare the customer pays.
@@ -364,6 +365,7 @@ class DispatchService {
       dropLng: trip.dropLng,
       distanceKm: trip.distanceKm,
       goodsCategory: trip.goodsCategory || null,
+        goodsDeclared: Boolean(trip.goodsDeclaration && trip.goodsDeclaration.declared),
       goodsWeightKg: trip.goodsWeightKg ?? null,
       isFragile: Boolean(trip.isFragile),
       distKm: topCandidate.distKm,

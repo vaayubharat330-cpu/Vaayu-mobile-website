@@ -133,6 +133,13 @@ class CreateBookingRequest {
   final double? goodsWeightKg;
   final String? goodsCategory;
 
+  /// What is in the parcel, in the customer's words. The server refuses a
+  /// description that names a prohibited item.
+  final String? goodsNotes;
+
+  /// The customer ticked "no prohibited items". The server refuses `false`.
+  final bool prohibitedItemsDeclared;
+
   /// Person receiving the parcel. When [receiverPhone] is set and differs from the
   /// sender's phone, the delivery OTP goes to that number and only that person can
   /// see it; the sender then holds only the pickup OTP.
@@ -154,6 +161,8 @@ class CreateBookingRequest {
     this.isOutstation = false,
     this.goodsWeightKg,
     this.goodsCategory,
+    this.goodsNotes,
+    this.prohibitedItemsDeclared = false,
     this.receiverName,
     this.receiverPhone,
   });
@@ -173,6 +182,8 @@ class CreateBookingRequest {
     bool? isOutstation,
     double? goodsWeightKg,
     String? goodsCategory,
+    String? goodsNotes,
+    bool? prohibitedItemsDeclared,
     String? receiverName,
     String? receiverPhone,
   }) {
@@ -191,6 +202,8 @@ class CreateBookingRequest {
       isOutstation: isOutstation ?? this.isOutstation,
       goodsWeightKg: goodsWeightKg ?? this.goodsWeightKg,
       goodsCategory: goodsCategory ?? this.goodsCategory,
+      goodsNotes: goodsNotes ?? this.goodsNotes,
+      prohibitedItemsDeclared: prohibitedItemsDeclared ?? this.prohibitedItemsDeclared,
       receiverName: receiverName ?? this.receiverName,
       receiverPhone: receiverPhone ?? this.receiverPhone,
     );
@@ -212,6 +225,8 @@ class CreateBookingRequest {
       'isOutstation': isOutstation,
       if (goodsWeightKg != null) 'goodsWeightKg': goodsWeightKg,
       if (goodsCategory != null) 'goodsCategory': goodsCategory,
+      if (goodsNotes != null && goodsNotes!.trim().isNotEmpty) 'goodsNotes': goodsNotes!.trim(),
+      'prohibitedItemsDeclared': prohibitedItemsDeclared,
       if (receiverName != null && receiverName!.trim().isNotEmpty) 'receiverName': receiverName!.trim(),
       if (receiverPhone != null && receiverPhone!.trim().isNotEmpty) 'receiverPhone': receiverPhone!.trim(),
     };
