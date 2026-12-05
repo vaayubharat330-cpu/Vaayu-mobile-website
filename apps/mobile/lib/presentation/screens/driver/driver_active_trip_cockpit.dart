@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../common/widgets/sos_confirm.dart';
 import '../../common/widgets/live_trip_map.dart';
+import '../../common/widgets/navigate_button.dart';
 import '../../../core/projection/local_trip_projection.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';
@@ -255,6 +256,16 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                   loadRoute: widget.controller.routeBetween,
                   height: 230,
                 ),
+                const SizedBox(height: VaayuSpacing.sm),
+                // Before pickup, and while taking a parcel back, the driver heads to the pickup point.
+                if (isEnRoutePickup || isReturning)
+                  NavigateButton(
+                    label: isReturning ? 'Navigate back to pickup' : 'Navigate to pickup',
+                    lat: projection.pickupLat,
+                    lng: projection.pickupLng,
+                  )
+                else if (isInTransit)
+                  NavigateButton(label: 'Navigate to drop', lat: projection.dropLat, lng: projection.dropLng),
                 const SizedBox(height: VaayuSpacing.md),
               ],
 

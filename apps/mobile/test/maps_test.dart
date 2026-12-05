@@ -3,6 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vaayu_mobile/domain/customer/customer_models.dart';
 import 'package:vaayu_mobile/domain/maps/map_service.dart';
 import 'package:vaayu_mobile/presentation/common/widgets/live_trip_map.dart';
+import 'package:vaayu_mobile/presentation/common/widgets/navigate_button.dart';
+import 'package:vaayu_mobile/core/theme/vaayu_theme.dart';
+import 'package:vaayu_mobile/domain/driver/driver_models.dart';
+import 'package:vaayu_mobile/presentation/screens/driver/driver_incoming_offer_sheet.dart';
 import 'package:vaayu_mobile/presentation/screens/customer/address_search_sheet.dart';
 import 'package:vaayu_mobile/presentation/screens/customer/map_pin_picker_screen.dart';
 
@@ -118,5 +122,46 @@ void main() {
     await tester.pumpWidget(at((17.42, 78.41))); // driver moved
     await tester.pumpAndSettle();
     expect(routeCalls, 1);
+  });
+
+  test('directions link points Google Maps at the exact spot, by road', () {
+    final u = directionsUri(17.447412, 78.376234);
+    expect(u.host, 'www.google.com');
+    expect(u.queryParameters['destination'], '17.447412,78.376234');
+    expect(u.queryParameters['travelmode'], 'driving');
+  });
+
+  testWidgets('Navigate opens directions; if Maps cannot open, the driver is told', (tester) async {
+    final opened = <Uri>[];
+    Future<void> host(UrlOpener open) => tester.pumpWidget(MaterialApp(theme: VaayuTheme.dark(), home: Scaffold(body: NavigateButton(label: 'Navigate to pickup', lat: 17.4, lng: 78.4, open: open))));
+    await host((u) async { opened.add(u); return true; });
+    await tester.tap(find.byKey(const Key('btn_navigate')));
+    await tester.pump();
+    expect(opened.single.queryParameters['destination'], '17.400000,78.400000');
+    expect(find.byKey(const Key('navigate_failed')), findsNothing);
+
+    await host((u) async => false);
+    await tester.tap(find.byKey(const Key('btn_navigate')));
+    await tester.pump();
+    expect(find.byKey(const Key('navigate_failed')), findsOneWidget);
+  });
+
+  testWidgets('order offer shows the route map and how far the pickup is', (tester) async {
+    liveTripMapLoadsRoutesInTests = true;
+    addTearDown(() => liveTripMapLoadsRoutesInTests = false);
+    final offer = DriverOffer(
+      orderId: 'ORD-9', pickupLat: 17.40, pickupLng: 78.40, pickupAddress: 'Inorbit Mall',
+      dropLat: 17.44, dropLng: 78.37, dropAddress: 'Cyber Towers', estimatedFare: 228, distanceKm: 5.6,
+      expiresAt: DateTime.now().add(const Duration(minutes: 1)),
+    );
+    await tester.pumpWidget(MaterialApp(theme: VaayuTheme.dark(), home: Scaffold(body: SingleChildScrollView(child: DriverIncomingOfferSheet(
+      offer: offer, enableTimer: false, onAccept: () {}, onDecline: () {},
+      driverAt: (17.41, 78.40),
+      loadRoute: (a, b, c, d) async => const RouteLine(points: [(17.40, 78.40), (17.44, 78.37)], distanceKm: 5.6, durationMin: 14),
+    )))));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('live_trip_map')), findsOneWidget);
+    expect(find.byKey(const Key('map_pin_driver')), findsOneWidget);
+    expect(find.textContaining('Pickup is 1.1 km from you'), findsOneWidget);
   });
 }

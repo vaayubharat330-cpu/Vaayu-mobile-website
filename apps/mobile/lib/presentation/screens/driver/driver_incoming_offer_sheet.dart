@@ -6,6 +6,8 @@ import '../../../domain/driver/driver_models.dart';
 import '../../common/widgets/metric_chip.dart';
 import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
+import 'dart:math' as math;
+import '../../common/widgets/live_trip_map.dart';
 
 /// Incoming Dispatch Offer Sheet.
 ///
@@ -14,6 +16,14 @@ import '../../common/widgets/vaayu_card.dart';
 /// - Circular countdown timer synced to server expiration timestamp
 /// - Realtime route origin & destination waypoints
 /// - One-tap Accept and Decline actions
+double _kmBetween((double, double) a, (double, double) b) {
+  const r = 6371.0;
+  double rad(double d) => d * math.pi / 180;
+  final dLat = rad(b.$1 - a.$1), dLng = rad(b.$2 - a.$2);
+  final h = math.sin(dLat / 2) * math.sin(dLat / 2) + math.cos(rad(a.$1)) * math.cos(rad(b.$1)) * math.sin(dLng / 2) * math.sin(dLng / 2);
+  return 2 * r * math.asin(math.sqrt(h));
+}
+
 class DriverIncomingOfferSheet extends StatefulWidget {
   final DriverOffer offer;
   final VoidCallback onAccept;
@@ -24,6 +34,12 @@ class DriverIncomingOfferSheet extends StatefulWidget {
 
   final bool enableTimer;
 
+  /// Road route for the preview map. Without it the offer shows no map.
+  final RouteLoader? loadRoute;
+
+  /// Where the driver is now, to show how far the pickup is.
+  final (double, double)? driverAt;
+
   const DriverIncomingOfferSheet({
     super.key,
     required this.offer,
@@ -33,6 +49,8 @@ class DriverIncomingOfferSheet extends StatefulWidget {
     this.serverClockOffset = Duration.zero,
     this.initialRemainingSeconds,
     this.enableTimer = true,
+    this.loadRoute,
+    this.driverAt,
   });
 
   @override
@@ -220,6 +238,26 @@ class _DriverIncomingOfferSheetState extends State<DriverIncomingOfferSheet> {
           const SizedBox(height: VaayuSpacing.md),
           const Divider(),
           const SizedBox(height: VaayuSpacing.sm),
+
+          if (widget.loadRoute != null) ...[
+            LiveTripMap(
+              tripId: widget.offer.orderId,
+              pickup: (widget.offer.pickupLat, widget.offer.pickupLng),
+              drop: (widget.offer.dropLat, widget.offer.dropLng),
+              driver: widget.driverAt,
+              loadRoute: widget.loadRoute!,
+              height: 170,
+            ),
+            if (widget.driverAt != null) ...[
+              const SizedBox(height: VaayuSpacing.xs),
+              Text(
+                'Pickup is ${_kmBetween(widget.driverAt!, (widget.offer.pickupLat, widget.offer.pickupLng)).toStringAsFixed(1)} km from you (straight line)',
+                key: const Key('offer_pickup_distance'),
+                style: TextStyle(fontSize: 12, color: colors.textSecondary),
+              ),
+            ],
+            const SizedBox(height: VaayuSpacing.sm),
+          ],
 
           // 3. Waypoint Route Timeline
           Row(

@@ -111,6 +111,16 @@ class CustomerActiveRideCockpit extends StatelessWidget {
               const SizedBox(height: VaayuSpacing.md),
 
               // 2. Searching Radar Card
+              if (isSearching) ...[
+                LiveTripMap(
+                  tripId: projection.tripId,
+                  pickup: (projection.pickupLat, projection.pickupLng),
+                  drop: (projection.dropLat, projection.dropLng),
+                  loadRoute: (a, b, c, d) => controller.routeBetween(a, b, c, d),
+                  height: 180,
+                ),
+                const SizedBox(height: VaayuSpacing.md),
+              ],
               if (isSearching)
                 VaayuCard(
                   backgroundColor: colors.surfaceElevated,
