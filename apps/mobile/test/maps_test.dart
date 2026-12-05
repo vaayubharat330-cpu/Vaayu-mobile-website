@@ -101,6 +101,8 @@ void main() {
   });
 
   testWidgets('live trip map draws pickup, drop and driver, and asks for the route once', (tester) async {
+    liveTripMapLoadsRoutesInTests = true;
+    addTearDown(() => liveTripMapLoadsRoutesInTests = false);
     var routeCalls = 0;
     Future<RouteLine?> load(double a, double b, double c, double d) async {
       routeCalls++;

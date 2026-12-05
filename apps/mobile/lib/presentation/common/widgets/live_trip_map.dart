@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import '../../../domain/maps/map_service.dart';
 import 'vaayu_map.dart';
@@ -28,6 +29,10 @@ class LiveTripMap extends StatefulWidget {
   State<LiveTripMap> createState() => _LiveTripMapState();
 }
 
+/// Widget tests run without a server: the route is only asked for there when a test turns this on.
+bool liveTripMapLoadsRoutesInTests = false;
+final bool _inWidgetTest = Platform.environment.containsKey('FLUTTER_TEST');
+
 class _LiveTripMapState extends State<LiveTripMap> {
   RouteLine? _route;
   String? _loadedFor;
@@ -48,6 +53,7 @@ class _LiveTripMapState extends State<LiveTripMap> {
     final id = widget.tripId;
     if (_loadedFor == id) return;
     _loadedFor = id;
+    if (_inWidgetTest && !liveTripMapLoadsRoutesInTests) return;
     final r = await widget.loadRoute(widget.pickup.$1, widget.pickup.$2, widget.drop.$1, widget.drop.$2);
     if (!mounted || widget.tripId != id) return;
     setState(() => _route = r);
