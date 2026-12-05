@@ -96,7 +96,9 @@ class MapService {
     if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
       throw const LocationUnavailable('VAAYU is not allowed to read your location. Allow it in settings, or pick the place on the map.');
     }
-    final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)));
+    final pos = await Geolocator.getPositionStream(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high))
+        .first
+        .timeout(const Duration(seconds: 15), onTimeout: () => throw const LocationUnavailable('Could not get a GPS fix. Step outside or pick the place on the map.'));
     return (pos.latitude, pos.longitude);
   }
 }
