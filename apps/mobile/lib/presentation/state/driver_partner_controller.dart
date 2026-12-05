@@ -143,7 +143,8 @@ class DriverPartnerController {
       final all = await _driverService.getOffers(driverId: driverId);
       lastOffersCheck = DateTime.now();
       lastOffersResult = all.isEmpty ? 'no offers' : '${all.length} offer${all.length == 1 ? '' : 's'}';
-      _offersState = ViewState.success(all.where((o) => !_declined.contains(o.orderId)).toList());
+      final now = DateTime.now();
+      _offersState = ViewState.success(all.where((o) => !_declined.contains(o.orderId) && o.expiresAt.isAfter(now)).toList());
       if (all.isNotEmpty) debugPrint('VAAYU offers: ${all.length} from server, ${_offersState.data!.length} shown');
     } catch (e) {
       debugPrint('VAAYU offers check failed: $e');
@@ -208,9 +209,21 @@ class DriverPartnerController {
       _activeDeliveryStreamController.add(_activeDeliveryState);
       return true;
     } catch (e) {
-      _activeDeliveryState = ViewState.failure(e.toString(), _activeDeliveryState.data); _activeDeliveryStreamController.add(_activeDeliveryState); return false;
+      // Too late, or another driver got it: say why, take the card away, and re-read the list so
+      // the next offer (or this one, if the server offers it again) shows up at once.
+      lastAcceptError = e is TransitionRejectedException ? e.message : 'This offer could not be accepted. It may have expired or gone to another driver.';
+      if (_offersState.data != null) {
+        _offersState = ViewState.success(_offersState.data!.where((o) => o.orderId != orderId).toList());
+        _offersStreamController.add(_offersState);
+      }
+      _activeDeliveryState = ViewState.failure(e.toString(), _activeDeliveryState.data); _activeDeliveryStreamController.add(_activeDeliveryState);
+      unawaited(loadOffers(quiet: true));
+      return false;
     }
   }
+
+  /// Why the last Accept failed, written for the driver.
+  String? lastAcceptError;
 
   Future<bool> advanceState({required String action, String? otp, Map<String, dynamic>? proof, Map<String, dynamic>? metadata, String? reasonCode}) async {
     if (_currentActiveOrderId == null) return false;

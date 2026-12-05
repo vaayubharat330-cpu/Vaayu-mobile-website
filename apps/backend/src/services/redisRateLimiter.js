@@ -59,6 +59,13 @@ class RedisRateLimiter {
     this.userResolver = typeof resolver === 'function' ? resolver : null;
   }
 
+  /** The signed-in caller: the route's own user if set, else the verified token (never an unverified one). */
+  _caller(req) {
+    if (req && req.user && req.user.id) return req.user;
+    if (!req || !this.userResolver) return null;
+    try { const u = this.userResolver(req); return u && u.id ? u : null; } catch (_) { return null; }
+  }
+
   getIdentifier(req) {
     if (req.user && req.user.id) return `usr_${req.user.id}`;
     if (this.userResolver) {
@@ -116,7 +123,10 @@ class RedisRateLimiter {
     // The control tower refreshes ~21 panels every 15 s (~84 req/min) for one signed-in staff
     // account; the 60/min customer quota made its panels go stale. Staff get a larger general quota;
     // sensitive routes (logins, OTP, bookings, transitions) keep their own limits.
-    const staffDefault = routeName === 'default' && req && req.user && STAFF_ROLES.has(req.user.role) ? Math.max(config.maxRequests, STAFF_DEFAULT_PER_MIN) : null;
+    // The limit is checked before the route's own sign-in check, so req.user is often not set yet:
+    // fall back to the verified token so a staff account still gets the staff quota.
+    const caller = this._caller(req);
+    const staffDefault = routeName === 'default' && caller && STAFF_ROLES.has(caller.role) ? Math.max(config.maxRequests, STAFF_DEFAULT_PER_MIN) : null;
     const maxRequests = customMax ?? staffDefault ?? config.maxRequests;
     const windowSec = customWindow ?? config.windowSec;
     const identifier = this.getIdentifier(req);

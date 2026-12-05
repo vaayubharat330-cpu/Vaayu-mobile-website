@@ -18,3 +18,12 @@ test('a staff account gets 300/min on general routes; a customer keeps 60', asyn
   const login = await rl.checkRateLimit({ user: { id: 'a1', role: 'ADMIN' }, headers: {}, socket: {} }, null, 'auth:admin-login');
   assert.strictEqual(login.limit, 5);
 });
+
+test('the staff quota applies before the route sets req.user (signed-in token only)', async () => {
+  const rl = limiterWithoutRedis();
+  rl.setUserResolver(req => (req.headers.authorization === 'Bearer good-admin' ? { id: 'adm_1', role: 'ADMIN' } : null));
+  const admin = await rl.checkRateLimit({ headers: { authorization: 'Bearer good-admin' }, socket: {} }, null, 'default');
+  assert.strictEqual(admin.limit, 300);
+  const forged = await rl.checkRateLimit({ headers: { authorization: 'Bearer made-up' }, socket: { remoteAddress: '1.2.3.4' } }, null, 'default');
+  assert.strictEqual(forged.limit, 60);
+});

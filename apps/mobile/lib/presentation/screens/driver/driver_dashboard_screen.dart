@@ -53,7 +53,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
     setState(() => _isAcceptingOffer = true);
     try {
       final success = await widget.controller.acceptOffer(orderId);
-      if (mounted && !success) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Unable to accept offer. It may have expired or been assigned.')));
+      if (mounted && !success) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.controller.lastAcceptError ?? 'Unable to accept offer. It may have expired or been assigned.')));
     } finally { if (mounted) setState(() => _isAcceptingOffer = false); }
   }
 
