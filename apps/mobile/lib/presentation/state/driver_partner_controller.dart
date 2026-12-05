@@ -132,14 +132,23 @@ class DriverPartnerController {
     }
   }
 
+  /// When the offer list was last read from the server, and what came back. Shown under
+  /// "Listening for offers" so a driver (and support) can see the phone is really checking.
+  DateTime? lastOffersCheck;
+  String lastOffersResult = '';
+
   Future<void> loadOffers({String? driverId, bool quiet = false}) async {
     if (!quiet) { _offersState = ViewState.loading(_offersState.data); _offersStreamController.add(_offersState); }
     try {
       final all = await _driverService.getOffers(driverId: driverId);
+      lastOffersCheck = DateTime.now();
+      lastOffersResult = all.isEmpty ? 'no offers' : '${all.length} offer${all.length == 1 ? '' : 's'}';
       _offersState = ViewState.success(all.where((o) => !_declined.contains(o.orderId)).toList());
       if (all.isNotEmpty) debugPrint('VAAYU offers: ${all.length} from server, ${_offersState.data!.length} shown');
     } catch (e) {
       debugPrint('VAAYU offers check failed: $e');
+      lastOffersCheck = DateTime.now();
+      lastOffersResult = 'check failed: ${e.toString().replaceFirst('Exception: ', '')}';
       _offersState = ViewState.failure(e.toString(), _offersState.data);
     }
     _offersStreamController.add(_offersState);

@@ -137,6 +137,11 @@ class RedisRateLimiter {
         metricsService.increment('rate_limit_rejected_total');
         // Which route is being refused, so an app that calls too often can be found from /api/metrics.
         metricsService.increment(`rate_limit_rejected_${String(routeName).replace(/[^a-z0-9]+/gi, '_').toLowerCase()}_total`);
+        // The shared "default" bucket covers many endpoints, so also count the endpoint (ids removed).
+        if (routeName === 'default' && req && req.url) {
+          const path = String(req.url).split('?')[0].split('/').map(seg => (/\d/.test(seg) ? 'id' : seg)).join('_').replace(/[^a-z0-9_]+/gi, '_').replace(/_+/g, '_').replace(/^_|_$/g, '').toLowerCase().slice(0, 80);
+          metricsService.increment(`rate_limit_rejected_path_${path}_total`);
+        }
         logger.warn('rate_limit_exceeded', `Rate limit exceeded for route ${routeName}`, { routeName, identifier });
         return { allowed: false, code: 'RATE_LIMIT_EXCEEDED', message: `Too many requests for ${routeName}. Rate limit exceeded (${maxRequests} req / ${windowSec}s)`, limit: maxRequests, current: currentCount, remaining: 0, resetSec, degraded: Boolean(degraded) };
       }

@@ -54,7 +54,8 @@ class DriverPartnerService {
       final rawOffers = (response.data as Map<String, dynamic>)['offers'] as List<dynamic>? ?? [];
       return rawOffers.map((o) => DriverOffer.fromJson(o as Map<String, dynamic>)).toList();
     }
-    return [];
+    // A refused or failed check is not "no offers": report it so the last good list stays on screen.
+    throw Exception('offers check returned ${response.statusCode}');
   }
 
   Future<bool> updateDutyStatus({required String status, String? driverId}) async {
