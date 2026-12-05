@@ -30,6 +30,15 @@ function syncDriverDuty(trip, nextState) {
   }
 }
 
+/** Whether this driver (user id or driver profile id) is the one on the trip. */
+function driverOwnsTrip(trip, actorId) {
+  const assigned = trip && trip.driver && (trip.driver.id || trip.driver.userId);
+  if (!assigned || !actorId) return false;
+  if (String(assigned) === String(actorId) || String(trip.driver.userId || '') === String(actorId)) return true;
+  const profile = (db.getDrivers ? db.getDrivers() || [] : []).find((d) => d.id === actorId || d.userId === actorId);
+  return Boolean(profile && (profile.id === assigned || profile.userId === assigned));
+}
+
 const TRANSITION_MATRIX = {
   [DELIVERY_STATES.CREATED]: [DELIVERY_STATES.SEARCHING_DRIVER, DELIVERY_STATES.CANCELLED],
   [DELIVERY_STATES.SEARCHING_DRIVER]: [DELIVERY_STATES.DRIVER_ASSIGNED, DELIVERY_STATES.CANCELLED],
@@ -89,15 +98,22 @@ class DeliveryStateMachine {
   async transition(tripId, nextState, actor, options = {}) {
     const { idempotencyKey = null, reason = null, otp = null, expectedVersion = null, metadata = {}, proof = null } = options;
     const actorType = actor?.type || 'SYSTEM'; const actorId = actor?.id || 'SYSTEM';
-    if (idempotencyKey && this.idempotencyCache.has(idempotencyKey)) return this.idempotencyCache.get(idempotencyKey);
+    // Cached results are keyed by trip, target state and caller too: a key reused by someone else, or for
+    // another trip, must never return that other command's result.
+    const cacheKey = idempotencyKey ? `${tripId}|${nextState}|${actorType}|${actorId}|${idempotencyKey}` : null;
+    if (cacheKey && this.idempotencyCache.has(cacheKey)) return this.idempotencyCache.get(cacheKey);
     return this.withTripLock(tripId, async () => {
       const trip = db.getTripById(tripId);
       if (!trip) return { success: false, error: { code: 'ORDER_NOT_FOUND', message: `Trip ${tripId} not found` } };
       const currentState = trip.status || DELIVERY_STATES.CREATED;
       if (currentState === nextState) {
+        // A repeat of a step already taken is fine, but only for someone allowed to take it: another driver
+        // "accepting" an order this driver already accepted must not be told it worked.
+        const mayRepeat = actorType === 'ADMIN' || Object.values(ACTOR_PERMISSIONS[actorType]?.allowedTransitions || []).some(t => t.to === nextState);
+        if (!mayRepeat || (actorType === 'DRIVER' && !driverOwnsTrip(trip, actorId))) return { success: false, error: { code: 'UNAUTHORIZED_TRANSITION', message: `Order ${tripId} is already ${currentState}` } };
         const duplicateTrip = { ...trip }; delete duplicateTrip.deliveryOtp;
         const dupResult = { success: true, trip: duplicateTrip, duplicate: true };
-        if (idempotencyKey) this.cacheIdempotency(idempotencyKey, dupResult); return dupResult;
+        if (cacheKey) this.cacheIdempotency(cacheKey, dupResult); return dupResult;
       }
       if ([DELIVERY_STATES.DELIVERED, DELIVERY_STATES.CANCELLED, DELIVERY_STATES.FAILED].includes(currentState)) return { success: false, error: { code: 'ORDER_ALREADY_TERMINAL', message: `Order ${tripId} is already in terminal state: ${currentState}` } };
       if (!this.canTransition(currentState, nextState)) return { success: false, error: { code: 'INVALID_STATE_TRANSITION', message: `Cannot transition order from ${currentState} to ${nextState}` } };
@@ -107,12 +123,18 @@ class DeliveryStateMachine {
       if (nextState === DELIVERY_STATES.DRIVER_AT_PICKUP && actorType === 'DRIVER') { const gf = await this.verifyGeofence(trip.driver?.id || actorId, trip.pickupLat, trip.pickupLng, this.PICKUP_GEOFENCE_RADIUS_METERS); if (!gf.verified) return { success: false, error: { code: 'GEOFENCE_VALIDATION_FAILED', message: gf.reason } }; }
       if (nextState === DELIVERY_STATES.PICKUP_CONFIRMED && (!otp || !trip.pickupOtp || String(otp).trim() !== String(trip.pickupOtp).trim())) return { success: false, error: { code: 'OTP_VERIFICATION_FAILED', message: 'Invalid Goods Pickup Verification OTP' } };
       if (nextState === DELIVERY_STATES.DRIVER_AT_DROPOFF && actorType === 'DRIVER') { const gf = await this.verifyGeofence(trip.driver?.id || actorId, trip.dropLat, trip.dropLng, this.DROPOFF_GEOFENCE_RADIUS_METERS); if (!gf.verified) return { success: false, error: { code: 'GEOFENCE_VALIDATION_FAILED', message: gf.reason } }; }
-      if (nextState === DELIVERY_STATES.DELIVERED && (!otp || String(otp).trim() !== String(trip.deliveryOtp).trim())) return { success: false, error: { code: 'OTP_VERIFICATION_FAILED', message: 'Invalid Delivery OTP' } };
+      if (nextState === DELIVERY_STATES.DELIVERED && (!otp || !trip.deliveryOtp || String(otp).trim() !== String(trip.deliveryOtp).trim())) return { success: false, error: { code: 'OTP_VERIFICATION_FAILED', message: 'Invalid Delivery OTP' } };
       const newVersion = currentVersion + 1; const updatedAt = new Date().toISOString(); trip.status = nextState; trip.version = newVersion; trip.updatedAt = updatedAt;
       if (nextState === DELIVERY_STATES.DRIVER_ASSIGNED && metadata.assignedDriver) {
         const d = metadata.assignedDriver; trip.driver = { id: d.driverId || d.id || d.userId, userId: d.userId || null, name: d.driverName || d.name || null, phone: d.phone || null, vehicleNumber: d.vehicleNumber || null, rating: (d.rating === null || d.rating === undefined || d.rating === '') ? null : Number(d.rating), currentLat: d.lat ?? null, currentLng: d.lng ?? null };
         trip.driverReservationId = metadata.reservationId || null; trip.offerExpiresAt = metadata.offerExpiresAt || null;
       }
+      if (nextState === DELIVERY_STATES.SEARCHING_DRIVER && currentState === DELIVERY_STATES.DRIVER_ASSIGNED) {
+        // The offer ended (declined, timed out, rejected): the order has no driver until the next match.
+        if (trip.driver) trip.previousDriverIds = [...new Set([...(trip.previousDriverIds || []), trip.driver.id || trip.driver.userId].filter(Boolean))];
+        trip.driver = null; trip.driverReservationId = null; trip.offerExpiresAt = null;
+      }
+      if (nextState === DELIVERY_STATES.FAILED) { trip.failedAt = updatedAt; trip.failureReason = reason || null; }
       if (nextState === DELIVERY_STATES.DELIVERED) { trip.completedAt = updatedAt; trip.proofOfDelivery = { otpVerified: true, podPhotoUrl: (proof && proof.podPhotoUrl) || null, receiverName: proof && typeof proof.receiverName === 'string' ? proof.receiverName.trim().slice(0, 120) || null : null, capturedAt: updatedAt, capturedBy: actorId }; }
       else if (nextState === DELIVERY_STATES.CANCELLED) { trip.cancelledAt = updatedAt; trip.cancelReason = reason || 'User requested cancellation'; }
       const databaseStore = db.getDb(); const dbTrip = databaseStore.trips.find(t => t.id === tripId); if (!dbTrip) return { success: false, error: { code: 'TRIP_NOT_FOUND', message: 'Trip disappeared during transition' } }; Object.assign(dbTrip, trip);
@@ -129,7 +151,7 @@ class DeliveryStateMachine {
       metricsService.increment('delivery_transition_total'); if (nextState === DELIVERY_STATES.CREATED) metricsService.increment('orders_created_total'); if (nextState === DELIVERY_STATES.DELIVERED) metricsService.increment('orders_completed_total'); if (nextState === DELIVERY_STATES.CANCELLED) metricsService.increment('orders_cancelled_total'); if (nextState === DELIVERY_STATES.FAILED) metricsService.increment('orders_failed_total');
       logger.info('delivery_state_transition', `Order ${tripId} transitioned ${currentState} -> ${nextState}`, { orderId: tripId, fromState: currentState, toState: nextState, actorType, version: newVersion, service: 'state_machine' });
       const responseTrip = { ...dbTrip }; delete responseTrip.deliveryOtp;
-      const finalResult = { success: true, trip: responseTrip, auditLog: auditLogRecord }; if (idempotencyKey) this.cacheIdempotency(idempotencyKey, finalResult); return finalResult;
+      const finalResult = { success: true, trip: responseTrip, auditLog: auditLogRecord }; if (cacheKey) this.cacheIdempotency(cacheKey, finalResult); return finalResult;
     });
   }
   cacheIdempotency(key, result) { this.idempotencyCache.set(key, result); if (this.idempotencyCache.size > this.MAX_IDEMPOTENCY_ENTRIES) this.idempotencyCache.delete(this.idempotencyCache.keys().next().value); }

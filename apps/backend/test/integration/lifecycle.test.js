@@ -12,6 +12,7 @@ const { Pool } = require(path.join(__dirname, '..', '..', 'node_modules', 'pg'))
 const envFile = path.resolve(__dirname, '..', '..', '.env');
 const parsed = fs.existsSync(envFile) ? dotenv.parse(fs.readFileSync(envFile)) : {};
 const secret = process.env.VAAYU_TEST_JWT_SECRET || parsed.JWT_SECRET || '';
+const { clearOpenOrders } = require('../helpers/clearOpenOrders');
 const base = process.env.VAAYU_TEST_BASE || 'http://127.0.0.1:4000';
 const databaseUrl = process.env.DATABASE_URL || parsed.DATABASE_URL || '';
 
@@ -71,6 +72,7 @@ test('E2E: Full delivery lifecycle with automatic dispatch, geofenced telemetry,
 
   // 3. Driver goes ONLINE with pickup coordinates.
   const driverToken = makeToken({ id: driver.userId, name: driver.name, phone: driver.phone, role: 'DRIVER' });
+  await clearOpenOrders();
   const onlineRes = await fetch(base + '/api/driver/update', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + driverToken },

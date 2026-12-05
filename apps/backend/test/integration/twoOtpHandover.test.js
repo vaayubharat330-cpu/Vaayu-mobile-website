@@ -25,6 +25,7 @@ function tryJoinTripRoom(authToken, tripId) {
 const envFile = path.resolve(__dirname, '..', '..', '.env');
 const parsed = fs.existsSync(envFile) ? dotenv.parse(fs.readFileSync(envFile)) : {};
 const secret = process.env.VAAYU_TEST_JWT_SECRET || parsed.JWT_SECRET || '';
+const { clearOpenOrders } = require('../helpers/clearOpenOrders');
 const base = process.env.VAAYU_TEST_BASE || 'http://127.0.0.1:4000';
 const databaseUrl = process.env.DATABASE_URL || parsed.DATABASE_URL || '';
 
@@ -80,8 +81,9 @@ test('Two OTPs: sender confirms pickup, separate receiver confirms delivery', as
   assert.equal((await request('POST', '/api/admin/drivers/update-kyc', admin, { driverId: driver.id, kycStatus: 'APPROVED' })).status, 200);
 
   const driverToken = token({ id: driver.userId, name: driver.name, phone: driver.phone, role: 'DRIVER' });
-  const pickup = { lat: 17.3850, lng: 78.4867 };
+  const pickup = { lat: 17.3654, lng: 78.4958 }; // own spot, so drivers left online by other tests are farther away
   const drop = { lat: 17.4400, lng: 78.3489 };
+  await clearOpenOrders();
   assert.equal((await request('POST', '/api/driver/update', driverToken, { driver_id: driver.id, status: 'ONLINE', ...pickup })).status, 200);
   assert.equal((await request('POST', '/api/driver/location/update', driverToken, { driverId: driver.id, ...pickup, speed: 0, bearing: 0 })).status, 200);
 

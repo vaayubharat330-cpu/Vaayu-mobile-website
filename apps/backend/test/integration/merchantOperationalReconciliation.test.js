@@ -16,6 +16,7 @@ const { PostgresPool } = require('../../src/db/postgresClient');
 const envFile = path.resolve(__dirname, '..', '..', '.env');
 const parsed = fs.existsSync(envFile) ? dotenv.parse(fs.readFileSync(envFile)) : {};
 const secret = process.env.VAAYU_TEST_JWT_SECRET || parsed.JWT_SECRET || '';
+const { clearOpenOrders } = require('../helpers/clearOpenOrders');
 const base = process.env.VAAYU_TEST_BASE || 'http://127.0.0.1:4000';
 const databaseUrl = process.env.DATABASE_URL || parsed.DATABASE_URL || '';
 
@@ -84,6 +85,7 @@ test('Merchant operational reconciliation: merchant order, driver lifecycle, adm
   assert.equal(approved.status, 200, JSON.stringify(approved.data));
 
   const driverToken = token({ id: driver.userId, name: driver.name, phone: driver.phone, role: 'DRIVER' });
+  await clearOpenOrders();
   assert.equal((await request('POST', '/api/driver/update', driverToken, {
     driver_id: driver.id, status: 'ONLINE', lat: 17.3850, lng: 78.4867
   })).status, 200);

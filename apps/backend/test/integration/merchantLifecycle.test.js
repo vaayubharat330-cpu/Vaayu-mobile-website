@@ -11,6 +11,7 @@ const jwt = require(path.join(__dirname, '..', '..', 'node_modules', 'jsonwebtok
 const envFile = path.resolve(__dirname, '..', '..', '.env');
 const parsed = fs.existsSync(envFile) ? dotenv.parse(fs.readFileSync(envFile)) : {};
 const secret = process.env.VAAYU_TEST_JWT_SECRET || parsed.JWT_SECRET || '';
+const { clearOpenOrders } = require('../helpers/clearOpenOrders');
 const base = process.env.VAAYU_TEST_BASE || 'http://127.0.0.1:4000';
 
 function makeToken(user) {
@@ -52,6 +53,7 @@ test('E2E: Merchant booking -> dispatch -> driver accept -> recipient tracking -
   assert.ok(kycData.success);
 
   const driverToken = makeToken({ id: driver.userId, name: driver.name, phone: driver.phone, role: 'DRIVER' });
+  await clearOpenOrders();
   const { response: onlineRes, body: onlineData } = await jsonRequest('/api/driver/update', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + driverToken },

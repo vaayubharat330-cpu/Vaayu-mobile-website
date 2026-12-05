@@ -14,6 +14,7 @@ const { Pool } = require(path.join(__dirname, '..', '..', 'node_modules', 'pg'))
 const envFile = path.resolve(__dirname, '..', '..', '.env');
 const parsed = fs.existsSync(envFile) ? dotenv.parse(fs.readFileSync(envFile)) : {};
 const secret = process.env.VAAYU_TEST_JWT_SECRET || parsed.JWT_SECRET || '';
+const { clearOpenOrders } = require('../helpers/clearOpenOrders');
 const base = process.env.VAAYU_TEST_BASE || 'http://127.0.0.1:4000';
 const databaseUrl = process.env.DATABASE_URL || parsed.DATABASE_URL || '';
 const token = user => jwt.sign({ ...user, city: 'Hyderabad' }, secret, { algorithm: 'HS256', expiresIn: 600 });
@@ -71,6 +72,7 @@ test('Proof of delivery: recorded with every delivery, photo visible only to the
   const pickup = { lat: Number((17.36 + Math.random() * 0.05).toFixed(5)), lng: Number((78.44 + Math.random() * 0.05).toFixed(5)) };
   const drop = { lat: 17.4400, lng: 78.3489 };
   const at = async (point) => assert.equal((await request('POST', '/api/driver/location/update', driverToken, { driverId: driver.id, ...point, speed: 0, bearing: 0, bypassSpeedFilter: true })).status, 200);
+  await clearOpenOrders();
   assert.equal((await request('POST', '/api/driver/update', driverToken, { driver_id: driver.id, status: 'ONLINE', ...pickup })).status, 200);
   await at(pickup);
 

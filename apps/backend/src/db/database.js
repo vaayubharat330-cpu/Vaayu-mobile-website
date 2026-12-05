@@ -1,6 +1,11 @@
 const fs = require('fs');
+
 const path = require('path');
 const crypto = require('crypto');
+
+const DRIVER_BLOCKED_STATUSES = ['SUSPENDED', 'BLOCKED', 'DELETED'];
+/** Staff suspended, blocked or removed this driver. */
+function isDriverAccountBlocked(driver) { return Boolean(driver) && DRIVER_BLOCKED_STATUSES.includes(String(driver.accountStatus || '').toUpperCase()); }
 
 const DB_FILE = path.resolve(process.env.VAAYU_DATA_FILE || path.join(__dirname, 'vaayu_store.json'));
 const SQLITE_ENABLED = ['sqlite', 'sqlite3'].includes(String(process.env.PERSISTENCE_PROVIDER || '').toLowerCase());
@@ -363,6 +368,7 @@ function getActiveRepository() {
 }
 
 module.exports = {
+  isDriverAccountBlocked,
   getDb: readDb,
   saveDb: writeDb,
   initPersistence,
@@ -541,6 +547,8 @@ module.exports = {
     const driver = (db.driver_profiles || []).find(d => d.id === driverId || d.userId === driverId);
     if (driver) {
       driver.status = status;
+      // Staff set this; remember a suspension or block apart from the live duty status.
+      driver.accountStatus = DRIVER_BLOCKED_STATUSES.includes(String(status).toUpperCase()) ? String(status).toUpperCase() : 'ACTIVE';
       writeDb(db);
     }
     return driver;
@@ -550,9 +558,13 @@ module.exports = {
     const db = readDb();
     const driver = (db.driver_profiles || []).find(d => d.id === driverId || d.userId === driverId);
     if (!driver) return null;
+    // Drivers suspended before accountStatus existed kept the suspension only in status.
+    if (!driver.accountStatus && DRIVER_BLOCKED_STATUSES.includes(String(driver.status || '').toUpperCase())) driver.accountStatus = String(driver.status).toUpperCase();
     for (const key of ['status', 'vehicleId', 'vehicleNumber', 'vehiclePlate', 'currentLat', 'currentLng', 'shiftSeconds', 'dutyStartTime']) {
       if (changes[key] !== undefined) driver[key] = changes[key];
     }
+    // A driver suspended or blocked by staff stays so: going online from the app (or a location ping) cannot lift it.
+    if (isDriverAccountBlocked(driver)) driver.status = driver.accountStatus;
     if (changes.shift_seconds !== undefined) driver.shiftSeconds = Number(changes.shift_seconds);
     if (changes.vehicleNumber) driver.vehiclePlate = changes.vehicleNumber;
     if (changes.vehiclePlate) driver.vehicleNumber = changes.vehiclePlate;
@@ -1935,8 +1947,3 @@ module.exports = {
     return newTicket;
   }
 };
-
-
-
-
-

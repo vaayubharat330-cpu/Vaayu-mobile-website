@@ -122,6 +122,7 @@ function createDriverTelemetryRoutes({ db, driverLocationService, websocketServi
         if (!await enforceDriverAccess(req, res, driverId, 'driver:status')) return;
         if (!validateFields(res, [[data.isOnline === undefined || typeof data.isOnline === 'boolean', 'isOnline must be true or false']])) return;
         const isOnline = data.isOnline !== undefined ? data.isOnline : true;
+        if (isOnline && db.isDriverAccountBlocked && db.isDriverAccountBlocked((db.getDrivers() || []).find(d => d.id === req.authorizedDriverId))) { res.writeHead(403, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: { code: 'DRIVER_ACCOUNT_BLOCKED', message: 'Your account is on hold. Please contact VAAYU support.' } })); }
         if (!isOnline) {
           const activeStatuses = new Set(['DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF']);
           const activeTrip = (db.getTrips() || []).find(trip => activeStatuses.has(trip.status) && String(trip.driver?.id || trip.driver?.userId) === String(req.authorizedDriverId));

@@ -17,6 +17,7 @@ const { Pool } = require(path.join(__dirname, '..', '..', 'node_modules', 'pg'))
 const envFile = path.resolve(__dirname, '..', '..', '.env');
 const parsed = fs.existsSync(envFile) ? dotenv.parse(fs.readFileSync(envFile)) : {};
 const secret = process.env.VAAYU_TEST_JWT_SECRET || parsed.JWT_SECRET || '';
+const { clearOpenOrders } = require('../helpers/clearOpenOrders');
 const base = process.env.VAAYU_TEST_BASE || 'http://127.0.0.1:4000';
 const databaseUrl = process.env.DATABASE_URL || parsed.DATABASE_URL || '';
 const wsBase = base.replace(/^http/, 'ws');
@@ -119,6 +120,7 @@ test('Realtime state reconciliation: customer, driver, admin, PostgreSQL, WebSoc
   assert.equal(kyc.status, 200, 'Realtime driver KYC approval must succeed');
 
   const driverToken = token({ id: driver.userId, name: driver.name, phone: driver.phone, role: 'DRIVER' });
+  await clearOpenOrders();
   assert.equal((await post('/api/driver/update', driverToken, { driver_id: driver.id, status: 'ONLINE', lat: 17.3850, lng: 78.4867 })).status, 200, 'Driver must become ONLINE before dispatch');
   assert.equal((await post('/api/driver/location/update', driverToken, { driverId: driver.id, lat: 17.3850, lng: 78.4867, speed: 0, bearing: 0 })).status, 200, 'Initial driver telemetry must succeed');
 

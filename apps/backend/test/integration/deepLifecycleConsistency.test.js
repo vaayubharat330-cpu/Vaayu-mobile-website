@@ -9,6 +9,7 @@ const { Pool } = require(path.join(__dirname, '..', '..', 'node_modules', 'pg'))
 const envFile = path.resolve(__dirname, '..', '..', '.env');
 const parsed = fs.existsSync(envFile) ? dotenv.parse(fs.readFileSync(envFile)) : {};
 const secret = process.env.VAAYU_TEST_JWT_SECRET || parsed.JWT_SECRET || '';
+const { clearOpenOrders } = require('../helpers/clearOpenOrders');
 const base = process.env.VAAYU_TEST_BASE || 'http://127.0.0.1:4000';
 const databaseUrl = process.env.DATABASE_URL || parsed.DATABASE_URL || '';
 
@@ -66,6 +67,7 @@ test('Deep lifecycle: dispatch -> acceptance -> pickup OTP -> transit -> dropoff
   const driverToken = token({ id: driver.userId, name: driver.name, phone: driver.phone, role: 'DRIVER' });
   const pickup = { lat: 17.3850, lng: 78.4867 };
   const drop = { lat: 17.4400, lng: 78.3489 };
+  await clearOpenOrders();
   assert.equal((await request('POST', '/api/driver/update', driverToken, { driver_id: driver.id, status: 'ONLINE', ...pickup })).status, 200, 'Driver must become ONLINE');
   assert.equal((await request('POST', '/api/driver/location/update', driverToken, { driverId: driver.id, ...pickup, speed: 0, bearing: 0 })).status, 200, 'Initial telemetry must be accepted');
 

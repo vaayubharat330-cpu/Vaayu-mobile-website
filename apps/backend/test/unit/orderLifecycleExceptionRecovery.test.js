@@ -66,7 +66,7 @@ test('order lifecycle releases idempotency lease when an unexpected command erro
 
   assert.equal(handled, true);
   assert.equal(calls.transition, 1);
-  assert.deepEqual(calls.abort, ['ORDER-1-COMPLETE-1']);
+  assert.deepEqual(calls.abort, ['orders:driver-1:ORDER-1-COMPLETE-1']); // keys are scoped per user
   assert.equal(res.statusCode, 500);
   const response = JSON.parse(res.body);
   assert.equal(response.success, false);

@@ -44,6 +44,8 @@ function createOrderRoutes({
           if (!secPassed) return;
           const actor = { type: ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN'].includes(req.user.role) ? 'ADMIN' : req.user.role, id: req.user.id };
           effKey = idempotencyKey || (req.headers ? req.headers['x-idempotency-key'] : null);
+          // Scoped to the caller, like bookings: someone else's key can never replay their command's result.
+          if (effKey) effKey = `orders:${req.user.id}:${effKey}`;
           if (effKey) {
             const existing = await idempotencyService.findExistingResponse(effKey);
             if (existing.found) {
@@ -69,6 +71,7 @@ function createOrderRoutes({
               }
             }
           } else if (result.success && nextState === DELIVERY_STATES.CANCELLED) {
+            if (dispatchService && dispatchService.clearExistingOffer) { try { await dispatchService.clearExistingOffer(orderId); } catch (_) {} }
             const cancelledTrip = db.getTripById ? db.getTripById(orderId) : null;
             if (hasLedgerPayment(cancelledTrip)) {
               try {
@@ -119,6 +122,8 @@ function createOrderRoutes({
           if (!secPassed) return;
           const authenticatedActor = { type: ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN'].includes(req.user.role) ? 'ADMIN' : req.user.role, id: req.user.id };
           effKey = idempotencyKey || (req.headers ? req.headers['x-idempotency-key'] : null);
+          // Scoped to the caller, like bookings: someone else's key can never replay their command's result.
+          if (effKey) effKey = `orders:${req.user.id}:${effKey}`;
           if (effKey) {
             const existing = await idempotencyService.findExistingResponse(effKey);
             if (existing.found) {
@@ -179,6 +184,8 @@ function createOrderRoutes({
           }
 
           if (result.success && action === 'cancel') {
+            // An offer still waiting on a driver's screen ends with the order.
+            if (dispatchService && dispatchService.clearExistingOffer) { try { await dispatchService.clearExistingOffer(orderId); } catch (_) {} }
             const currentTrip = db.getTripById ? db.getTripById(orderId) : null;
             if (currentTrip && currentTrip.driver && currentTrip.driver.id) {
               const lockInfo = await redisLockManager.getDriverLock(currentTrip.driver.id);

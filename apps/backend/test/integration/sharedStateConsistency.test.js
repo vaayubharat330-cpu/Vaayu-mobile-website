@@ -9,6 +9,7 @@ const { Pool } = require(path.join(__dirname, '..', '..', 'node_modules', 'pg'))
 const envFile = path.resolve(__dirname, '..', '..', '.env');
 const parsed = fs.existsSync(envFile) ? dotenv.parse(fs.readFileSync(envFile)) : {};
 const secret = process.env.VAAYU_TEST_JWT_SECRET || parsed.JWT_SECRET || '';
+const { clearOpenOrders } = require('../helpers/clearOpenOrders');
 const base = process.env.VAAYU_TEST_BASE || 'http://127.0.0.1:4000';
 const databaseUrl = process.env.DATABASE_URL || parsed.DATABASE_URL || '';
 
@@ -57,17 +58,18 @@ test('Cross-role shared state: customer booking, dispatch, driver acceptance and
   assert.equal(kyc.status, 200, 'Driver KYC approval must succeed');
 
   const driverToken = token({ id: driver.userId, name: driver.name, phone: driver.phone, role: 'DRIVER' });
-  const online = await post('/api/driver/update', driverToken, { driver_id: driver.id, status: 'ONLINE', lat: 17.3850, lng: 78.4867 });
+  await clearOpenOrders();
+  const online = await post('/api/driver/update', driverToken, { driver_id: driver.id, status: 'ONLINE', lat: 17.3712, lng: 78.4711 });
   assert.equal(online.status, 200, 'Driver must become ONLINE');
-  const ping = await post('/api/driver/location/update', driverToken, { driverId: driver.id, lat: 17.3850, lng: 78.4867, speed: 0, bearing: 0 });
+  const ping = await post('/api/driver/location/update', driverToken, { driverId: driver.id, lat: 17.3712, lng: 78.4711, speed: 0, bearing: 0 });
   assert.equal(ping.status, 200, 'Fresh driver telemetry must be accepted');
 
   const customerId = `cust_shared_${Date.now()}`;
   const customer = token({ id: customerId, name: 'Shared State Customer', phone: '9876501234', role: 'CUSTOMER' });
   const key = `shared-state-${Date.now()}`;
   const booking = await post('/api/trips/create', customer, {
-    pickupLat: 17.3850,
-    pickupLng: 78.4867,
+    pickupLat: 17.3712,
+    pickupLng: 78.4711,
     dropLat: 17.4400,
     dropLng: 78.3489,
     pickupAddress: 'Abids, Hyderabad',

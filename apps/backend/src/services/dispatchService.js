@@ -33,6 +33,8 @@ function ordersWithNoDriverFound(trips, now = Date.now(), activeOffers = new Map
   });
 }
 
+const BLOCKED_DRIVER_STATUSES = new Set(['SUSPENDED', 'BLOCKED', 'DELETED']);
+
 /** Orders searching for a driver, booked recently, not held for a later slot and without a live offer. */
 function ordersWaitingForDriver(trips, now = Date.now(), activeOffers = new Map()) {
   return (trips || []).filter((t) => {
@@ -52,6 +54,7 @@ class DispatchService {
     // they are skipped for a short cooldown, then may be offered the same order again.
     this.missedOffers = new Map();
     this.MISSED_OFFER_COOLDOWN_MS = Number(process.env.DISPATCH_MISSED_OFFER_COOLDOWN_MS || 60000);
+    this.MAX_PICKUP_KM = Number(process.env.DISPATCH_MAX_PICKUP_KM || 15);
     this.OFFER_TIMEOUT_MS = 30000;
     this.WEIGHTS = {
       DISTANCE: 1.5,
@@ -187,6 +190,9 @@ class DispatchService {
 
     for (const dProf of dbDrivers) {
       const driverId = dProf.id || dProf.userId;
+      // Staff decisions come first: a suspended or blocked driver, or one whose documents were rejected, gets no work.
+      if (BLOCKED_DRIVER_STATUSES.has(String(dProf.status || '').toUpperCase()) || BLOCKED_DRIVER_STATUSES.has(String(dProf.accountStatus || '').toUpperCase())) continue;
+      if (String(dProf.kycStatus || '').toUpperCase() === 'REJECTED') continue;
       if (declinedSet.has(driverId)) continue;
       if (busyDriverIds.has(driverId)) continue;
 
@@ -218,10 +224,13 @@ class DispatchService {
         lat,
         lng
       };
-      candidates.push(this.scoreCandidate(fullDriverObj, order, pickupLat, pickupLng));
+      const scored = this.scoreCandidate(fullDriverObj, order, pickupLat, pickupLng);
+      scored.locationAt = Date.parse(telemetry && (telemetry.updatedAt || telemetry.serverReceivedAt)) || 0;
+      candidates.push(scored);
     }
 
-    return candidates.sort((a, b) => b.totalScore - a.totalScore);
+    // Intra-city: a driver too far from the pickup is not asked, however well they score otherwise.
+    return candidates.filter((c) => !Number.isFinite(c.distKm) || c.distKm <= this.MAX_PICKUP_KM).sort((a, b) => (b.totalScore - a.totalScore) || (b.locationAt - a.locationAt)); // equal scores: freshest location first
   }
 
   /**
@@ -242,7 +251,21 @@ class DispatchService {
     return { checked: waiting.length, offered };
   }
 
-  async findAndOfferDriver(orderId) {
+  /**
+   * One dispatch run per order at a time. The booking, the retry loop and a driver coming online can all
+   * ask for the same order at once; later callers wait for the run in progress and get its result, so the
+   * customer is never told "no driver" while another run is offering their order to one.
+   */
+  findAndOfferDriver(orderId) {
+    if (!this.dispatchInFlight) this.dispatchInFlight = new Map();
+    const running = this.dispatchInFlight.get(orderId);
+    if (running) return running;
+    const run = this._findAndOfferDriverOnce(orderId).finally(() => this.dispatchInFlight.delete(orderId));
+    this.dispatchInFlight.set(orderId, run);
+    return run;
+  }
+
+  async _findAndOfferDriverOnce(orderId) {
     const dispatchStart = Date.now();
     metricsService.increment('dispatch_attempts_total');
     logger.info('dispatch_started', `Dispatch started for order ${orderId}`, { orderId, service: 'dispatch' });

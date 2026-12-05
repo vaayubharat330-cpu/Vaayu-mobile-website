@@ -13,6 +13,7 @@ const { runMigrations } = require('../../src/db/runLedgerMigrations');
 const envFile = path.resolve(__dirname, '..', '..', '.env');
 const parsed = fs.existsSync(envFile) ? dotenv.parse(fs.readFileSync(envFile)) : {};
 const secret = process.env.VAAYU_TEST_JWT_SECRET || parsed.JWT_SECRET || '';
+const { clearOpenOrders } = require('../helpers/clearOpenOrders');
 const base = process.env.VAAYU_TEST_BASE || 'http://127.0.0.1:4000';
 const databaseUrl = process.env.DATABASE_URL || parsed.DATABASE_URL || '';
 
@@ -87,6 +88,7 @@ test('Financial lifecycle reconciliation: wallet -> escrow -> delivered trip -> 
   assert.equal(kyc.status, 200, JSON.stringify(kyc.data));
 
   const driverToken = token({ id: driver.userId, name: driver.name, phone: driver.phone, role: 'DRIVER' });
+  await clearOpenOrders();
   assert.equal((await request('POST', '/api/driver/update', driverToken, {
     driver_id: driver.id, status: 'ONLINE', lat: 17.3850, lng: 78.4867
   })).status, 200);
