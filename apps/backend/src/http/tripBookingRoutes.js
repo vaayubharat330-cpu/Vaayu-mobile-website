@@ -61,7 +61,7 @@ function createTripBookingRoutes({
           if(!validateFields(res,[[receiverPhoneDigits===null||/^[6-9]\d{9}$/.test(receiverPhoneDigits),'receiverPhone must be a valid 10-digit Indian mobile number']]))return;
           const receiverPhone=receiverPhoneDigits;
           const vehicleId=data.vehicleId||'v_ace',helperCount=parseInt(data.helperCount||0,10),extraDropsCount=parseInt(data.extraDropsCount||0,10),waitingTimeMinutes=isAdminFeatureEnabled('enableWaitingTimeBilling')?parseInt(data.waitingTimeMinutes||0,10):0,driverTip=Math.max(0,parseInt(data.driverTip||0,10)),intermediateStops=Array.isArray(data.intermediateStops)?data.intermediateStops:[];
-          const goodsCategory=data.goodsCategory||'House Furniture & Appliances',isFragile=Boolean(data.isFragile),goodsNotes=data.goodsNotes||'',dispatchMode=String(data.dispatchMode||'NOW').toUpperCase()==='SCHEDULED'?'SCHEDULED':'NOW';
+          const goodsCategory=data.goodsCategory?String(data.goodsCategory).slice(0,80):null,isFragile=Boolean(data.isFragile),goodsNotes=data.goodsNotes||'',dispatchMode=String(data.dispatchMode||'NOW').toUpperCase()==='SCHEDULED'?'SCHEDULED':'NOW';
           // A scheduled booking is held until shortly before its slot; a NOW booking carries no slot at all.
           let scheduledDate=null,scheduledTimeSlot=null,scheduledFor=null,dispatchAt=null;
           if(dispatchMode==='SCHEDULED'){const sched=customerScheduleService.validateSchedule(data.scheduledDate,data.scheduledTimeSlot);if(!validateFields(res,[[sched.ok,sched.error]]))return;scheduledDate=String(data.scheduledDate);scheduledTimeSlot=String(data.scheduledTimeSlot).trim();scheduledFor=sched.scheduledFor;dispatchAt=sched.dispatchAt;}

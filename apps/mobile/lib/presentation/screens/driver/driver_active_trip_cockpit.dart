@@ -297,10 +297,18 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            '+91 9876543210',
-                            style: TextStyle(fontSize: 12, color: colors.textSecondary),
-                          ),
+                          if ((projection.customerPhone ?? '').trim().isNotEmpty)
+                            Text(
+                              projection.customerPhone!.trim(),
+                              key: const Key('driver_customer_phone'),
+                              style: TextStyle(fontSize: 12, color: colors.textSecondary),
+                            ),
+                          if (projection.goodsWeightKg != null)
+                            Text(
+                              'Parcel: up to ${projection.goodsWeightKg!.toStringAsFixed(0)} kg',
+                              key: const Key('driver_parcel_weight'),
+                              style: TextStyle(fontSize: 12, color: colors.textSecondary),
+                            ),
                         ],
                       ),
                     ),

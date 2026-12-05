@@ -210,6 +210,13 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                                 color: colors.textPrimary,
                               ),
                             ),
+                            // How the customer recognises the vehicle at the door.
+                            if ((projection.driverVehicleNumber ?? '').isNotEmpty || (projection.vehicleName ?? '').isNotEmpty)
+                              Text(
+                                [projection.driverVehicleNumber, projection.vehicleName].where((x) => (x ?? '').isNotEmpty).join(' • '),
+                                key: const Key('customer_driver_vehicle'),
+                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.textPrimary),
+                              ),
                             const SizedBox(height: 2),
                             Row(
                               children: [
