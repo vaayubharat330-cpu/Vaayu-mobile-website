@@ -8,7 +8,7 @@
  * maxPickupKm    furthest a driver may be from the pickup when offered the order
  */
 const VEHICLE_LIMITS = {
-  v_2w: { maxTripKm: 35, maxOutstationKm: 0, maxPickupKm: 5 },
+  v_2w: { maxTripKm: 35, maxOutstationKm: 0, maxPickupKm: 5, maxWeightKg: 15 },
   v_mini_3w: { maxTripKm: 30, maxOutstationKm: 0, maxPickupKm: 6 },
   v_3w: { maxTripKm: 40, maxOutstationKm: 0, maxPickupKm: 8 },
   v_ace: { maxTripKm: 80, maxOutstationKm: 300, maxPickupKm: 10 },
@@ -37,7 +37,15 @@ function checkTripDistance(vehicleId, distanceKm, { isOutstation = false, vehicl
   return { allowed: false, maxKm, reason: `${name} can carry goods up to ${maxKm} km. This trip is ${Math.round(km)} km. Choose a bigger vehicle${isOutstation ? '' : ' or book it as outstation'}.` };
 }
 
+/** Load limit used for bookings: the lower of the vehicle record and the policy cap. */
+function effectiveCapacityKg(vehicle) {
+  const cap = limitsFor(vehicle && vehicle.id).maxWeightKg;
+  const recorded = Number(vehicle && vehicle.capacityKg);
+  if (Number.isFinite(cap) && cap > 0) return Number.isFinite(recorded) && recorded > 0 ? Math.min(recorded, cap) : cap;
+  return recorded;
+}
+
 /** Furthest a driver of [vehicleId] may be from the pickup (never more than the global cap). */
 const maxPickupKm = (vehicleId, globalCapKm = Infinity) => Math.min(limitsFor(vehicleId).maxPickupKm, globalCapKm);
 
-module.exports = { VEHICLE_LIMITS, DEFAULT_LIMITS, limitsFor, checkTripDistance, maxPickupKm };
+module.exports = { VEHICLE_LIMITS, DEFAULT_LIMITS, limitsFor, checkTripDistance, maxPickupKm, effectiveCapacityKg };

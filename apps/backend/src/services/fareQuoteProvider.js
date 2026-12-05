@@ -74,7 +74,10 @@ class FareQuoteProvider {
       isDegraded: rawEstimates.isDegraded,
       routePoints: rawEstimates.routePoints,
       pricingZone: rawEstimates.pricingZone,
-      isOutstation,
+      // Decided from the city boundary and route length, not from what the app sent.
+      isOutstation: Boolean(rawEstimates.isOutstation),
+      leavesCity: Boolean(rawEstimates.leavesCity),
+      outstationMinKm: rawEstimates.outstationMinKm,
       estimates: rawEstimates.estimates,
       selectedEstimate: selectedVehicleEstimate || rawEstimates.estimates[0]
     };

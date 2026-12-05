@@ -21,7 +21,7 @@ const defaultData = {
       id: 'v_2w',
       name: 'VAAYU Express (2W)',
       code: 'V_2W',
-      capacityKg: 20,
+      capacityKg: 15,
       dimensions: '40cm x 40cm x 40cm',
       baseFare: 40,
       includedKm: 2,

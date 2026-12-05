@@ -440,6 +440,16 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
               const SizedBox(height: VaayuSpacing.lg),
 
               // 6. Booking Action Button
+              if (_readyToPrice && estimate != null && estimate.isOutstation) ...[
+                Text('Outstation trip: it leaves Hyderabad and is over 75 km, so an outstation charge is included.',
+                    key: const Key('booking_outstation_note'), style: TextStyle(color: colors.warning, fontSize: 13)),
+                const SizedBox(height: VaayuSpacing.sm),
+              ],
+              if (_readyToPrice && estimate != null && estimate.previousCancellationFee > 0) ...[
+                Text('An unpaid cancellation fee of ₹${estimate.previousCancellationFee.toStringAsFixed(0)} from an earlier order will be added to this booking.',
+                    key: const Key('booking_previous_fee_note'), style: TextStyle(color: colors.warning, fontSize: 13)),
+                const SizedBox(height: VaayuSpacing.sm),
+              ],
               if (selectedBlockedReason != null) ...[
                 Text(selectedBlockedReason, key: const Key('booking_vehicle_blocked'), style: TextStyle(color: colors.danger, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),

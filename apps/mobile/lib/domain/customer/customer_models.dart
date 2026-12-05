@@ -49,6 +49,10 @@ class FareEstimateResult {
   final Map<String, double>? tierFares;
   /// Vehicles that cannot do this route (too long for the vehicle type), with the reason to show.
   final Map<String, String> unavailable;
+  /// Unpaid cancellation fee that will be added to this booking.
+  final double previousCancellationFee;
+  /// Trip leaves Hyderabad and is long enough to carry the outstation charge.
+  final bool isOutstation;
   final String? error;
 
   const FareEstimateResult({
@@ -60,6 +64,8 @@ class FareEstimateResult {
     this.fareBreakdown,
     this.tierFares,
     this.unavailable = const {},
+    this.previousCancellationFee = 0,
+    this.isOutstation = false,
     this.error,
   });
 
@@ -101,6 +107,8 @@ class FareEstimateResult {
       fareBreakdown: rawBreakdown is Map<String, dynamic> ? rawBreakdown : null,
       tierFares: parsedTiers,
       unavailable: unavailable,
+      previousCancellationFee: (json['previousCancellationFee'] as num?)?.toDouble() ?? 0,
+      isOutstation: json['isOutstation'] == true,
       error: json['error'] as String?,
     );
   }

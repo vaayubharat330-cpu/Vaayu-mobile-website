@@ -28,9 +28,11 @@ class FareBreakdownSheet extends StatelessWidget {
     final colors = VaayuTheme.colorsOf(context);
     final breakdown = estimate.fareBreakdown ?? {};
 
-    final baseFare = (breakdown['baseFare'] as num?)?.toDouble() ?? 40.0;
-    final distanceFare = (breakdown['distanceFare'] as num?)?.toDouble() ?? 
-        ((estimate.distanceKm ?? 0.0) * 12.0);
+    // Only what the server priced: no made-up defaults.
+    final baseFare = (breakdown['baseFare'] as num?)?.toDouble() ?? 0.0;
+    final distanceFare = (breakdown['distanceFare'] as num?)?.toDouble() ?? 0.0;
+    final outstationCharge = (breakdown['outstationCharge'] as num?)?.toDouble() ?? 0.0;
+    final previousCancellationFee = estimate.previousCancellationFee;
     final timeFare = (breakdown['timeFare'] as num?)?.toDouble() ?? 0.0;
     final helperFee = (breakdown['helperFee'] as num?)?.toDouble() ?? 0.0;
     final extraDropsFee = (breakdown['extraDropsFee'] as num?)?.toDouble() ?? 0.0;
@@ -39,7 +41,7 @@ class FareBreakdownSheet extends StatelessWidget {
     final surgeAdjustment = (breakdown['surgeAdjustment'] as num?)?.toDouble() ?? 0.0;
     final surgeMultiplier = (breakdown['surgeMultiplier'] as num?)?.toDouble() ?? 1.0;
     final hasSurge = surgeMultiplier > 1.0 || surgeAdjustment > 0;
-    final totalFare = estimate.estimatedFare ?? (baseFare + distanceFare + timeFare);
+    final totalFare = (estimate.estimatedFare ?? 0.0) + previousCancellationFee;
 
     return Container(
       decoration: BoxDecoration(
@@ -113,6 +115,10 @@ class FareBreakdownSheet extends StatelessWidget {
               _buildRow('Waiting Time Charge', '₹${waitingFee.toStringAsFixed(2)}', colors),
             if (tollFee > 0)
               _buildRow('Toll & Zone Fee', '₹${tollFee.toStringAsFixed(2)}', colors),
+            if (outstationCharge > 0)
+              _buildRow('Outstation charge (driver allowance & return trip)', '₹${outstationCharge.toStringAsFixed(2)}', colors),
+            if (previousCancellationFee > 0)
+              _buildRow('Unpaid cancellation fee from an earlier order', '₹${previousCancellationFee.toStringAsFixed(2)}', colors, valueColor: colors.warning),
             if (hasSurge)
               _buildRow(
                 'Dynamic Demand Adjustment (${surgeMultiplier.toStringAsFixed(1)}x)',

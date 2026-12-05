@@ -1,3 +1,4 @@
+const { effectiveCapacityKg } = require('../services/vehicleLimits');
 // Fare estimate and trip creation. Branch logic is moved from server_production.js. Each matched route
 // answers and returns true at once, so the router stops here, including when a guard has refused the request.
 // Earlier fixes are kept: the delivery PIN uses crypto.randomInt, and a booking without a signed-in customer
@@ -26,13 +27,14 @@ function createTripBookingRoutes({
         const rateCheck = await redisRateLimiter.checkRateLimit(req, res, 'public:map');
         if (rateCheck.error && process.env.NODE_ENV === 'production') { res.writeHead(503, {'Content-Type':'application/json'}); return res.end(JSON.stringify({success:false,error:'Security rate limiting is unavailable.'})); }
         if (!rateCheck.allowed) { res.writeHead(429, {'Content-Type':'application/json'}); return res.end(JSON.stringify({success:false,error:rateCheck.message || 'Too many requests. Try again later.'})); }
-        if (data.isOutstation && !isAdminFeatureEnabled('enableOutstation')) { res.writeHead(403, {'Content-Type':'application/json'}); return res.end(JSON.stringify({success:false,error:'Outstation bookings are currently disabled.'})); }
         if (data.vehicleId === 'v_17ft' && !isAdminFeatureEnabled('enable17ftTruck')) { res.writeHead(403, {'Content-Type':'application/json'}); return res.end(JSON.stringify({success:false,error:'The 17ft truck category is currently disabled.'})); }
         const pLat=Number(data.pickupLat),pLng=Number(data.pickupLng),dLat=Number(data.dropLat),dLng=Number(data.dropLng);
         if ([[pLat,pLng],[dLat,dLng]].some(([lat,lng])=>!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)) { res.writeHead(400, {'Content-Type':'application/json'}); return res.end(JSON.stringify({success:false,error:'Valid pickup and drop coordinates are required.'})); }
         const helperCount=parseInt(data.helperCount||0,10),extraDropsCount=parseInt(data.extraDropsCount||0,10),waitingTimeMinutes=isAdminFeatureEnabled('enableWaitingTimeBilling')?parseInt(data.waitingTimeMinutes||0,10):0;
         const quote=await fareQuoteProvider.getFareQuote(pLat,pLng,dLat,dLng,{vehicleId:data.vehicleId,helperCount,extraDropsCount,isOutstation:Boolean(data.isOutstation),intermediateStops:Array.isArray(data.intermediateStops)?data.intermediateStops:[],waitingTimeMinutes});
-        if(!quote.success){res.writeHead(403,{'Content-Type':'application/json'});return res.end(JSON.stringify(quote));}
+        if(!quote.success){res.writeHead(quote.code==='INVALID_VEHICLE'?400:403,{'Content-Type':'application/json'});return res.end(JSON.stringify(quote));}
+        // A signed-in customer sees any unpaid cancellation fee before booking, not after.
+        if(req.user&&db.getCustomerDues){const fee=db.getCustomerDues(req.user.id).reduce((t,d)=>t+Number(d.rupees||0),0);if(fee>0)quote.previousCancellationFee=fee;}
         res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify(quote));
       }); return true;
     }
@@ -45,7 +47,7 @@ function createTripBookingRoutes({
         try {
           const secPassed=await enforceSecurityChecks(req,res,{routeName:'trips:create',requiredRoles:['CUSTOMER','ADMIN','SUPER_ADMIN']}); if(!secPassed)return;
           const data=parseJsonBody(res,body); if(!data)return; data.customerId=req.user.id;
-          if(data.isOutstation&&!isAdminFeatureEnabled('enableOutstation')){res.writeHead(403,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,error:'Outstation bookings are currently disabled.'}));}
+          
           if(data.vehicleId==='v_17ft'&&!isAdminFeatureEnabled('enable17ftTruck')){res.writeHead(403,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,error:'The 17ft truck category is currently disabled.'}));}
           effKey=data.idempotencyKey||(req.headers?req.headers['x-idempotency-key']:null);
           // Keys are scoped to the caller (one customer's key can never replay another customer's booking)
@@ -58,18 +60,21 @@ function createTripBookingRoutes({
           const receiverPhoneDigits=data.receiverPhone==null||data.receiverPhone===''?null:String(data.receiverPhone).replace(/\D/g,'').slice(-10);
           if(!validateFields(res,[[receiverPhoneDigits===null||/^[6-9]\d{9}$/.test(receiverPhoneDigits),'receiverPhone must be a valid 10-digit Indian mobile number']]))return;
           const receiverPhone=receiverPhoneDigits;
-          const vehicleId=data.vehicleId||'v_ace',helperCount=parseInt(data.helperCount||0,10),extraDropsCount=parseInt(data.extraDropsCount||0,10),waitingTimeMinutes=isAdminFeatureEnabled('enableWaitingTimeBilling')?parseInt(data.waitingTimeMinutes||0,10):0,driverTip=Math.max(0,parseInt(data.driverTip||0,10)),isOutstation=Boolean(data.isOutstation),intermediateStops=Array.isArray(data.intermediateStops)?data.intermediateStops:[];
+          const vehicleId=data.vehicleId||'v_ace',helperCount=parseInt(data.helperCount||0,10),extraDropsCount=parseInt(data.extraDropsCount||0,10),waitingTimeMinutes=isAdminFeatureEnabled('enableWaitingTimeBilling')?parseInt(data.waitingTimeMinutes||0,10):0,driverTip=Math.max(0,parseInt(data.driverTip||0,10)),intermediateStops=Array.isArray(data.intermediateStops)?data.intermediateStops:[];
           const goodsCategory=data.goodsCategory||'House Furniture & Appliances',isFragile=Boolean(data.isFragile),goodsNotes=data.goodsNotes||'',dispatchMode=String(data.dispatchMode||'NOW').toUpperCase()==='SCHEDULED'?'SCHEDULED':'NOW';
           // A scheduled booking is held until shortly before its slot; a NOW booking carries no slot at all.
           let scheduledDate=null,scheduledTimeSlot=null,scheduledFor=null,dispatchAt=null;
           if(dispatchMode==='SCHEDULED'){const sched=customerScheduleService.validateSchedule(data.scheduledDate,data.scheduledTimeSlot);if(!validateFields(res,[[sched.ok,sched.error]]))return;scheduledDate=String(data.scheduledDate);scheduledTimeSlot=String(data.scheduledTimeSlot).trim();scheduledFor=sched.scheduledFor;dispatchAt=sched.dispatchAt;}
-          const quoteRes=await fareQuoteProvider.getFareQuote(pLat,pLng,dLat,dLng,{vehicleId,helperCount,extraDropsCount,isOutstation,intermediateStops,waitingTimeMinutes});
+          const quoteRes=await fareQuoteProvider.getFareQuote(pLat,pLng,dLat,dLng,{vehicleId,helperCount,extraDropsCount,intermediateStops,waitingTimeMinutes});
           if(!quoteRes.success){res.writeHead(quoteRes.code==='INVALID_VEHICLE'?400:403,{'Content-Type':'application/json'});return res.end(JSON.stringify(quoteRes));}
+          // Outstation is decided by the server from the city boundary (Outer Ring Road) and the route length.
+          const isOutstation=Boolean(quoteRes.isOutstation),leavesCity=Boolean(quoteRes.leavesCity);
+          if(isOutstation&&!isAdminFeatureEnabled('enableOutstation')){res.writeHead(403,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,code:'OUTSTATION_DISABLED',error:'Outstation bookings are currently disabled.'}));}
           // Pickup and drop at the same spot is a mistake, not a delivery.
           if(Number(quoteRes.distanceKm)<0.2){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,code:'PICKUP_EQUALS_DROP',error:'Pickup and drop are the same place. Please choose a different drop address.'}));}
-          // Declared weight must fit the vehicle (a bike carries up to 20 kg).
+          // Declared weight must fit the vehicle (a bike carries up to 15 kg).
           const goodsWeightKg=data.goodsWeightKg==null||data.goodsWeightKg===''?null:Number(data.goodsWeightKg);
-          if(goodsWeightKg!==null){const veh=(db.getVehicles?db.getVehicles():[]).find(v=>v.id===vehicleId);if(!Number.isFinite(goodsWeightKg)||goodsWeightKg<=0){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,code:'INVALID_WEIGHT',error:'Please enter the weight of the goods in kg.'}));}if(veh&&Number(veh.capacityKg)>0&&goodsWeightKg>Number(veh.capacityKg)){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,code:'OVER_CAPACITY',error:`${veh.name} carries up to ${veh.capacityKg} kg. Your goods weigh ${goodsWeightKg} kg. Choose a bigger vehicle.`,capacityKg:veh.capacityKg}));}}
+          if(goodsWeightKg!==null){const veh=(db.getVehicles?db.getVehicles():[]).find(v=>v.id===vehicleId);if(!Number.isFinite(goodsWeightKg)||goodsWeightKg<=0){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,code:'INVALID_WEIGHT',error:'Please enter the weight of the goods in kg.'}));}const capKg=veh?effectiveCapacityKg(veh):0;if(veh&&capKg>0&&goodsWeightKg>capKg){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,code:'OVER_CAPACITY',error:`${veh.name} carries up to ${capKg} kg. Your goods weigh ${goodsWeightKg} kg. Choose a bigger vehicle.`,capacityKg:capKg}));}}
           // Each vehicle type has a distance limit (a bike does not carry goods 80 km).
           if(quoteRes.selectedEstimate&&quoteRes.selectedEstimate.serviceable===false){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,code:'VEHICLE_DISTANCE_LIMIT',error:quoteRes.selectedEstimate.unavailableReason,maxTripKm:quoteRes.selectedEstimate.maxTripKm,distanceKm:quoteRes.distanceKm}));}
           const vehicleEstimate=quoteRes.selectedEstimate,pickupOtp=crypto.randomInt(1000,10000).toString(),deliveryOtp=crypto.randomInt(1000,10000).toString();
@@ -93,7 +98,7 @@ function createTripBookingRoutes({
             walletEscrowCreated=true;
             paymentInfo={success:true,provider:'VAAYU_WALLET',status:'PAID',requiresPayment:false,isPaid:true,deferred:false,orderId:tempOrderId,amount:finalTotalFare,paymentMethod,timestamp:new Date().toISOString(),escrow:escrowResult};
           } else paymentInfo=await paymentProvider.processPayment(tempOrderId,finalTotalFare,paymentMethod);
-          const newTrip={id:tempOrderId,tripId:tempOrderId,customerId,receiverName,receiverPhone,customerName:data.senderName||(req.user?req.user.name:null),customerPhone:data.senderPhone||(req.user?req.user.phone:null),vehicleId,vehicleName:vehicleEstimate.vehicleName,isOutstation,goodsCategory,goodsWeightKg,isFragile,goodsNotes,dispatchMode,scheduledDate,scheduledTimeSlot,scheduledFor,dispatchAt,pickupAddress:data.pickupAddress||'Custom Pickup Location',pickupLat:pLat,pickupLng:pLng,dropAddress:data.dropAddress||'Custom Drop Location',dropLat:dLat,dropLng:dLng,intermediateStops,distanceKm:quoteRes.distanceKm,durationMin:quoteRes.durationMin,fareBreakdown:finalFareBreakdown,totalFare:finalTotalFare,fareProvider:quoteRes.provider,paymentInfo,pickupOtp,deliveryOtp,trackingToken:crypto.randomBytes(32).toString('base64url'),version:1,status:DELIVERY_STATES.CREATED,driver:null,createdAt:new Date().toISOString()};
+          const newTrip={id:tempOrderId,tripId:tempOrderId,customerId,receiverName,receiverPhone,customerName:data.senderName||(req.user?req.user.name:null),customerPhone:data.senderPhone||(req.user?req.user.phone:null),vehicleId,vehicleName:vehicleEstimate.vehicleName,isOutstation,leavesCity,goodsCategory,goodsWeightKg,isFragile,goodsNotes,dispatchMode,scheduledDate,scheduledTimeSlot,scheduledFor,dispatchAt,pickupAddress:data.pickupAddress||'Custom Pickup Location',pickupLat:pLat,pickupLng:pLng,dropAddress:data.dropAddress||'Custom Drop Location',dropLat:dLat,dropLng:dLng,intermediateStops,distanceKm:quoteRes.distanceKm,durationMin:quoteRes.durationMin,fareBreakdown:finalFareBreakdown,totalFare:finalTotalFare,fareProvider:quoteRes.provider,paymentInfo,pickupOtp,deliveryOtp,trackingToken:crypto.randomBytes(32).toString('base64url'),version:1,status:DELIVERY_STATES.CREATED,driver:null,createdAt:new Date().toISOString()};
           orderIdService.attachInternalValues(newTrip,portalContext);
           db.createTrip(newTrip);
           await db.waitForCommit();

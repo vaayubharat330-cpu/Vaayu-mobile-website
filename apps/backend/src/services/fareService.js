@@ -2,7 +2,8 @@ const db = require('../db/database');
 const { calculateRoute } = require('./routingService');
 const { fareCache } = require('./lruCacheService');
 const { zoneService } = require('./zoneService');
-const { checkTripDistance } = require('./vehicleLimits');
+const { checkTripDistance, effectiveCapacityKg } = require('./vehicleLimits');
+const { classifyTrip, CITY_ONLY_VEHICLES, OUTSTATION_MIN_KM } = require('./cityGeofence');
 
 async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, helperCount = 0, extraDropsCount = 0, isOutstation = false, intermediateStops = [], waitingTimeMinutes = 0, pickupZone = undefined) {
   const settings = db.getSystemSettings ? db.getSystemSettings() : {};
@@ -11,7 +12,7 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
   const { clampSurge } = require('./orderPolicy');
   const globalSurgeMultiplier = clampSurge(settings.surgeMultiplier);
   const surgeMultiplier = clampSurge(globalSurgeMultiplier * (zone ? Math.max(1, zone.surgeMultiplier) : 1));
-  const cacheKey = `fare_${pickupLat}_${pickupLng}_${dropLat}_${dropLng}_${helperCount}_${extraDropsCount}_${isOutstation}_${waitingTimeMinutes}_${surgeMultiplier}_${zone?.id || 'no-zone'}`;
+  const cacheKey = `fare_${pickupLat}_${pickupLng}_${dropLat}_${dropLng}_${helperCount}_${extraDropsCount}_${waitingTimeMinutes}_${surgeMultiplier}_${zone?.id || 'no-zone'}`;
   const cached = fareCache.get(cacheKey);
   if (cached) {
     return cached;
@@ -19,26 +20,25 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
 
   const route = await calculateRoute(pickupLat, pickupLng, dropLat, dropLng, intermediateStops);
   const vehicles = db.getVehicles();
+  // Outstation is decided here from the city boundary and the route, never taken from the app.
+  const cityTrip = classifyTrip(pickupLat, pickupLng, dropLat, dropLng, route.distanceKm, intermediateStops);
+  isOutstation = cityTrip.outstationCharged;
 
   const effectiveExtraDrops = Math.max(extraDropsCount, intermediateStops.length);
   const cleanWaitingTime = Math.max(0, parseInt(waitingTimeMinutes || 0, 10));
 
   const estimates = vehicles.map(v => {
-    let baseFare = v.baseFare;
-    let includedKm = v.includedKm;
-    let perKmRate = v.perKmRate;
-    let driverAllowance = 0;
-
-    if (isOutstation) {
-      includedKm = 100;
-      driverAllowance = (v.id === 'v_2w' || v.id === 'v_mini_3w') ? 250 : ((v.id === 'v_3w' || v.id === 'v_ace') ? 400 : 600);
-      baseFare = Math.round(v.baseFare * 3.5);
-      perKmRate = Math.round(v.perKmRate * 1.2);
-    }
-
+    const baseFare = v.baseFare;
+    const includedKm = v.includedKm;
+    const perKmRate = v.perKmRate;
     const extraDistance = Math.max(0, route.distanceKm - includedKm);
     const distanceFare = extraDistance * perKmRate;
-    const timeFare = isOutstation ? 0 : route.durationMin * v.perMinRate;
+    const timeFare = route.durationMin * v.perMinRate;
+    // Outstation (leaves the city and longer than 75 km): the city fare plus a charge for the
+    // driver's allowance and the empty return run (30% of the distance fare).
+    const driverAllowance = isOutstation ? ((v.id === 'v_2w' || v.id === 'v_mini_3w') ? 250 : ((v.id === 'v_3w' || v.id === 'v_ace') ? 400 : 600)) : 0;
+    const returnTripCharge = isOutstation ? Math.round(distanceFare * 0.3) : 0;
+    const outstationCharge = driverAllowance + returnTripCharge;
     
     // Helper calculation: 1 helper = standard fee; 2 helpers = 1.85x fee
     let helperFee = 0;
@@ -55,12 +55,17 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
     const waitingRatePerMin = 3;
     const waitingFee = billableWaitingMins * waitingRatePerMin;
 
-    const subtotal = baseFare + distanceFare + timeFare + helperFee + extraDropsFee + waitingFee + driverAllowance;
+    const subtotal = baseFare + distanceFare + timeFare + helperFee + extraDropsFee + waitingFee + outstationCharge;
     const surgeFare = Math.round(subtotal * surgeMultiplier);
     const tollFee = zone?.tollFee || 0;
     const totalFare = surgeFare + tollFee;
 
-    const distanceCheck = checkTripDistance(v.id, route.distanceKm, { isOutstation, vehicleName: v.name });
+    let distanceCheck = checkTripDistance(v.id, route.distanceKm, { isOutstation, vehicleName: v.name });
+    if (CITY_ONLY_VEHICLES.has(v.id) && cityTrip.leavesCity) {
+      distanceCheck = { allowed: false, maxKm: distanceCheck.maxKm, reason: `${v.name} runs only inside Hyderabad (within the Outer Ring Road). Choose a Tata Ace or a bigger vehicle for this trip.` };
+    }
+    // The vehicle's real load limit (a bike carries up to 15 kg, whatever older data says).
+    const capacityKg = effectiveCapacityKg(v);
     return {
       vehicleId: v.id,
       vehicleName: v.name,
@@ -69,7 +74,7 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
       maxTripKm: distanceCheck.maxKm,
       unavailableReason: distanceCheck.reason,
       code: v.code,
-      capacityKg: v.capacityKg,
+      capacityKg,
       dimensions: v.dimensions,
       description: v.description,
       icon: v.icon,
@@ -84,6 +89,8 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
         distanceFare: Math.round(distanceFare),
         timeFare: Math.round(timeFare),
         driverAllowance,
+        returnTripCharge,
+        outstationCharge,
         helperFee,
         extraDropsFee,
         waitingFee,
@@ -108,6 +115,10 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
     routeQuality: route.routeQuality || (route.isDegraded ? 'ESTIMATED' : 'ROAD_NETWORK'),
     isDegraded: Boolean(route.isDegraded),
     isOutstation,
+    leavesCity: cityTrip.leavesCity,
+    pickupInCity: cityTrip.pickupInCity,
+    dropInCity: cityTrip.dropInCity,
+    outstationMinKm: OUTSTATION_MIN_KM,
     pricingZone: zone,
     estimates
   };
