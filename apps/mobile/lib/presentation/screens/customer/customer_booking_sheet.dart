@@ -247,8 +247,9 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   void _showProhibitedList(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           key: const ValueKey('prohibited_list_sheet'),
           padding: const EdgeInsets.all(VaayuSpacing.lg),
           child: Column(
