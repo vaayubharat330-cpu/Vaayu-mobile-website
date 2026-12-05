@@ -47,7 +47,8 @@ class DriverPartnerController {
   Future<LiveEta?> liveEta(String tripId) async {
     try {
       return await MapService(apiClient: _driverService.apiClient).liveEta(tripId);
-    } catch (_) {
+    } catch (e) {
+      debugPrint('VAAYU live-eta error: $e');
       return null;
     }
   }

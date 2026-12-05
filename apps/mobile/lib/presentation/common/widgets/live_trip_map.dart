@@ -59,6 +59,28 @@ class LiveTripMap extends StatefulWidget {
   State<LiveTripMap> createState() => _LiveTripMapState();
 }
 
+/// What the map last knew about each order. A screen may rebuild its map from scratch
+/// (a status change, a reload); the new map starts from this instead of a blank map and
+/// does not ask the server again until the refresh interval is up.
+class _TripMemory {
+  RouteLine? route;
+  LiveEta? eta;
+  DateTime? etaAskedAt;
+  GeoPoint? truck;
+  double? heading;
+}
+
+final Map<String, _TripMemory> _memory = {};
+
+_TripMemory _rememberTrip(String id) {
+  if (_memory.length > 20 && !_memory.containsKey(id)) _memory.remove(_memory.keys.first);
+  return _memory.putIfAbsent(id, _TripMemory.new);
+}
+
+/// Forget what maps remember (tests).
+@visibleForTesting
+void resetLiveTripMapMemory() => _memory.clear();
+
 class _LiveTripMapState extends State<LiveTripMap> with TickerProviderStateMixin {
   RouteLine? _tripRoute;
   String? _routeFor;
@@ -72,23 +94,41 @@ class _LiveTripMapState extends State<LiveTripMap> with TickerProviderStateMixin
 
   bool get _fetches => !_inWidgetTest || liveTripMapLoadsRoutesInTests;
 
+  _TripMemory get _mem => _rememberTrip(widget.tripId);
+
   @override
   void initState() {
     super.initState();
-    if (widget.driver != null) _motion.update(widget.driver!, heading: widget.driverHeading);
+    _restore();
+    if (widget.driver != null) _moveTruck(widget.driver!, widget.driverHeading);
     _loadRoute();
     _startEta();
+  }
+
+  /// Picks up where an earlier map of this order left off.
+  void _restore() {
+    final m = _mem;
+    _tripRoute = m.route;
+    _eta = m.eta;
+    if (m.truck != null) _motion.update(m.truck!, heading: m.heading);
+  }
+
+  void _moveTruck(GeoPoint at, double? heading) {
+    _motion.update(at, heading: heading);
+    _mem
+      ..truck = at
+      ..heading = heading ?? _mem.heading;
   }
 
   @override
   void didUpdateWidget(LiveTripMap old) {
     super.didUpdateWidget(old);
     if (old.tripId != widget.tripId) {
-      _eta = null;
+      _restore();
       _loadRoute();
       _startEta();
     }
-    if (widget.driver != null && widget.driver != old.driver) _motion.update(widget.driver!, heading: widget.driverHeading);
+    if (widget.driver != null && widget.driver != old.driver) _moveTruck(widget.driver!, widget.driverHeading);
   }
 
   @override
@@ -106,8 +146,9 @@ class _LiveTripMapState extends State<LiveTripMap> with TickerProviderStateMixin
     final id = widget.tripId;
     if (_routeFor == id) return;
     _routeFor = id;
-    if (!_fetches) return;
+    if (!_fetches || _mem.route != null) return;
     final r = await widget.loadRoute(widget.pickup.$1, widget.pickup.$2, widget.drop.$1, widget.drop.$2);
+    if (r != null) _rememberTrip(id).route = r;
     if (!mounted || widget.tripId != id) return;
     setState(() => _tripRoute = r);
   }
@@ -115,18 +156,31 @@ class _LiveTripMapState extends State<LiveTripMap> with TickerProviderStateMixin
   void _startEta() {
     _etaTimer?.cancel();
     if (widget.loadEta == null || !_fetches) return;
-    _pollEta();
-    _etaTimer = Timer.periodic(widget.etaEvery, (_) => _pollEta());
+    // Ask now only if this order's arrival time is stale; a rebuilt map reuses a fresh one.
+    final askedAt = _mem.etaAskedAt;
+    final age = askedAt == null ? widget.etaEvery : DateTime.now().difference(askedAt);
+    if (age >= widget.etaEvery) {
+      _pollEta();
+      _etaTimer = Timer.periodic(widget.etaEvery, (_) => _pollEta());
+    } else {
+      _etaTimer = Timer(widget.etaEvery - age, () {
+        if (!mounted) return;
+        _pollEta();
+        _etaTimer = Timer.periodic(widget.etaEvery, (_) => _pollEta());
+      });
+    }
   }
 
   Future<void> _pollEta() async {
     final id = widget.tripId;
+    _rememberTrip(id).etaAskedAt = DateTime.now();
     LiveEta? eta;
     try {
       eta = await widget.loadEta!(id);
     } catch (_) {
       return; // keep the last answer; the next poll tries again
     }
+    if (eta != null) _rememberTrip(id).eta = eta;
     if (!mounted || widget.tripId != id || eta == null) return;
     setState(() => _eta = eta);
     widget.onEta?.call(eta);

@@ -251,6 +251,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
               // Map: pickup, drop, the road route and where the driver is now.
               if (!isCompleted && !isCancelled && !wasReturned) ...[
                 ValueListenableBuilder<GpsFix?>(
+                  key: ValueKey('driver_trip_map_${projection.tripId}'),
                   valueListenable: widget.controller.locationSender?.fixes ?? _noFixes,
                   builder: (context, liveFix, _) {
                     final fix = liveFix ?? widget.controller.locationSender?.latest;
@@ -263,6 +264,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                     );
                     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     LiveTripMap(
+                      key: ValueKey('live_trip_map_${projection.tripId}'),
                       tripId: projection.tripId,
                       pickup: (projection.pickupLat, projection.pickupLng),
                       drop: (projection.dropLat, projection.dropLng),

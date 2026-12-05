@@ -13,6 +13,8 @@ import 'package:vaayu_mobile/presentation/screens/customer/map_pin_picker_screen
 const _gate = PlaceResult(title: 'Cyber Towers Gate 2', subtitle: 'Hitec City', address: 'Cyber Towers Gate 2, Hitec City', lat: 17.45, lng: 78.38);
 
 void main() {
+  setUp(resetLiveTripMapMemory);
+
   group('RouteLine', () {
     test('reads the road points, distance and time the server sends', () {
       final r = RouteLine.fromJson({

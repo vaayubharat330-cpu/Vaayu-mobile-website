@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../core/network/api_client.dart';
 import '../customer/customer_models.dart';
@@ -97,7 +98,12 @@ class MapService {
   /// Where the driver is heading on an order and when he should get there.
   Future<LiveEta?> liveEta(String tripId) async {
     final response = await _apiClient.get('/api/trips/${Uri.encodeComponent(tripId)}/live-eta');
-    if (response.isSuccess && response.data is Map) return LiveEta.fromJson(Map<String, dynamic>.from(response.data as Map));
+    if (response.isSuccess && response.data is Map) {
+      final eta = LiveEta.fromJson(Map<String, dynamic>.from(response.data as Map));
+      if (eta == null) debugPrint('VAAYU live-eta unreadable: ${response.data}');
+      return eta;
+    }
+    debugPrint('VAAYU live-eta failed ${response.statusCode}: ${response.data}');
     return null;
   }
 

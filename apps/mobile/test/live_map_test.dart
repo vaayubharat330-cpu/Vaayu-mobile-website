@@ -18,6 +18,8 @@ const GeoPoint drop = (17.3616, 78.4747);
 final List<GeoPoint> eastRoad = [for (var i = 0; i <= 10; i++) (17.40, 78.40 + i * 0.001)];
 
 void main() {
+  setUp(resetLiveTripMapMemory);
+
   group('geometry', () {
     test('distance and heading', () {
       expect(distanceKm((17.40, 78.40), (17.40, 78.41)), closeTo(1.06, 0.02));
@@ -207,6 +209,46 @@ void main() {
     await tester.pump();
     expect(find.text('You are at the pickup'), findsOneWidget);
     expect(tester.widget<VaayuTripMap>(find.byType(VaayuTripMap)).driverAtPickup, isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a map rebuilt from scratch keeps the arrival time and road, without asking the server again', (tester) async {
+    liveTripMapLoadsRoutesInTests = true;
+    addTearDown(() => liveTripMapLoadsRoutesInTests = false);
+    var etaCalls = 0;
+    var routeCalls = 0;
+    Widget map(Key key) => MaterialApp(
+          theme: VaayuTheme.dark(),
+          home: Scaffold(
+            body: LiveTripMap(
+              key: key,
+              tripId: 'T11',
+              pickup: pickup,
+              drop: drop,
+              driver: eastRoad[1],
+              loadRoute: (a, b, c, d) async {
+                routeCalls++;
+                return const RouteLine(points: [pickup, drop], distanceKm: 19, durationMin: 26);
+              },
+              loadEta: (id) async {
+                etaCalls++;
+                return LiveEta(phase: EtaPhase.toPickup, receivedAt: DateTime.now(), etaMinutes: 6, distanceKm: 2, route: eastRoad);
+              },
+            ),
+          ),
+        );
+    await tester.pumpWidget(map(const ValueKey('a')));
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('arrives in 6 min'), findsOneWidget);
+    // A new key forces a brand-new map, as a screen rebuild would.
+    await tester.pumpWidget(map(const ValueKey('b')));
+    await tester.pump();
+    expect(find.textContaining('arrives in 6 min'), findsOneWidget, reason: 'shown at once, not blank');
+    expect(etaCalls, 1);
+    expect(routeCalls, 1);
+    await tester.pump(const Duration(seconds: 10));
+    expect(etaCalls, 2, reason: 'refresh continues on the normal interval');
     await tester.pumpWidget(const SizedBox());
   });
 
