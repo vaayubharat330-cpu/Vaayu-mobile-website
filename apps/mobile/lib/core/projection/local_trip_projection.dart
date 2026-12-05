@@ -13,6 +13,7 @@ class LocalTripProjection {
   final String status;
   final int version; // Monotonic server version
   final String? customerId;
+  final String? customerName;
   final String? driverId;
   final String? driverName;
   final String? driverPhone;
@@ -43,6 +44,7 @@ class LocalTripProjection {
     required this.status,
     required this.version,
     this.customerId,
+    this.customerName,
     this.driverId,
     this.driverName,
     this.driverPhone,
@@ -102,6 +104,7 @@ class LocalTripProjection {
       status: status ?? this.status,
       version: version ?? this.version,
       customerId: customerId,
+      customerName: customerName,
       driverId: driverId,
       driverName: driverName,
       driverPhone: driverPhone,
@@ -133,6 +136,7 @@ class LocalTripProjection {
         'status': status,
         'version': version,
         'customerId': customerId,
+        'customerName': customerName,
         'driverId': driverId,
         'driverName': driverName,
         'driverPhone': driverPhone,
@@ -169,6 +173,7 @@ class LocalTripProjection {
       status: json['status'] as String,
       version: (json['version'] as num?)?.toInt() ?? 1,
       customerId: json['customerId'] as String?,
+      customerName: json['customerName'] as String?,
       driverId: json['driverId'] as String?,
       driverName: json['driverName'] as String?,
       driverPhone: json['driverPhone'] as String?,
@@ -220,6 +225,7 @@ class LocalTripProjection {
       status: str(json['status']) ?? str(json['toState']) ?? fallback?.status ?? 'UNKNOWN',
       version: (json['version'] as num?)?.toInt() ?? fallback?.version ?? 1,
       customerId: str(json['customerId']) ?? fallback?.customerId,
+      customerName: str(json['customerName']) ?? str(json['senderName']) ?? fallback?.customerName,
       driverId: str(driver?['id']) ?? str(driver?['userId']) ?? str(json['driverId']),
       driverName: str(driver?['name']) ?? str(json['driverName']),
       driverPhone: str(driver?['phone']) ?? str(json['driverPhone']),

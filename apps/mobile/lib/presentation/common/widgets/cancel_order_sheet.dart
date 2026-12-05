@@ -133,14 +133,16 @@ class _CancelOrderSheetState extends State<CancelOrderSheet> {
               Text('Why are you cancelling?', style: theme.textTheme.bodyMedium),
               const SizedBox(height: 8),
               for (final r in widget.reasons)
-                RadioListTile<String>(
+                ListTile(
                   key: Key('cancel_reason_${r.code}'),
                   contentPadding: EdgeInsets.zero,
                   dense: true,
-                  value: r.code,
-                  groupValue: _picked?.code,
+                  leading: Icon(
+                    _picked?.code == r.code ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                    color: _picked?.code == r.code ? theme.colorScheme.primary : null,
+                  ),
                   title: Text(r.label),
-                  onChanged: _submitting ? null : (_) => _pick(r),
+                  onTap: _submitting ? null : () => _pick(r),
                 ),
               const SizedBox(height: 8),
               if (_loadingQuote) const LinearProgressIndicator(),

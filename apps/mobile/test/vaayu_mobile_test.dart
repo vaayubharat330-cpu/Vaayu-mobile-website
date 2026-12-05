@@ -1730,7 +1730,7 @@ void phaseCTests() {
       expect(find.text('v2'), findsOneWidget);
       expect(find.text('Offer Accepted'), findsOneWidget);
       expect(find.text('₹185.00'), findsOneWidget);
-      expect(find.text('Rider (cust_7712)'), findsOneWidget);
+      expect(find.text('Customer'), findsWidgets);
       expect(find.text('Driver GPS Telemetry active (#887)'), findsOneWidget);
       expect(find.text('NAVIGATE TO PICKUP'), findsOneWidget);
 

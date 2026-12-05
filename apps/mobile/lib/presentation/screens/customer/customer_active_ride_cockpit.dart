@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/projection/driver_location_projection.dart';
 import '../../../core/projection/driver_location_store.dart';
@@ -81,6 +83,8 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                   ),
                   Row(
                     children: [
+                      // Internal version counter: only in debug builds.
+                      if (kDebugMode) ...[
                       MetricChip(
                         icon: Icons.tag,
                         label: 'Version',
@@ -88,6 +92,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                         accentColor: colors.secondary,
                       ),
                       const SizedBox(width: VaayuSpacing.xs),
+                      ],
                       MetricChip(
                         icon: Icons.confirmation_number_outlined,
                         value: projection.tripId.length > 12
@@ -276,7 +281,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                                   ),
                                   const SizedBox(width: VaayuSpacing.xs),
                                   Text(
-                                    'Realtime Location Stream',
+                                    'Driver location',
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
@@ -285,28 +290,31 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                                   ),
                                 ],
                               ),
-                              if (seq != null)
+                              if (seq != null && !kDebugMode)
+                                const StatusBadge(label: 'Live', type: StatusBadgeType.online)
+                              else if (seq != null)
                                 MetricChip(
                                   label: 'GPS Seq',
                                   value: '#$seq',
                                   accentColor: colors.secondary,
                                 )
                               else
-                                const StatusBadge(label: 'Syncing GPS', type: StatusBadgeType.connecting),
+                                const StatusBadge(label: 'Connecting', type: StatusBadgeType.connecting),
                             ],
                           ),
                           const SizedBox(height: VaayuSpacing.sm),
                           Text(
-                            lat != null && lng != null
-                                ? 'Coordinates: ${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}'
-                                : 'Locating vehicle GPS stream...',
-                            style: TextStyle(fontSize: 12, color: colors.textSecondary),
+                            _driverDistanceLine(projection, lat, lng),
+                            key: const Key('driver_distance_line'),
+                            style: TextStyle(fontSize: 13, color: colors.textSecondary),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Decoupled GPS sequencing: Location updates never corrupt trip-state authority.',
-                            style: TextStyle(fontSize: 10, color: colors.textTertiary),
-                          ),
+                          if (kDebugMode && lat != null && lng != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              'Coordinates: ${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}',
+                              style: TextStyle(fontSize: 10, color: colors.textTertiary),
+                            ),
+                          ],
                         ],
                       ),
                     );
@@ -498,6 +506,24 @@ class CustomerActiveRideCockpit extends StatelessWidget {
     if (cancelled == true) {
       messenger.showSnackBar(const SnackBar(content: Text('Order cancelled')));
     }
+  }
+
+  /// "Driver is 1.2 km from pickup" before pickup, "... from drop" after.
+  String _driverDistanceLine(LocalTripProjection p, double? lat, double? lng) {
+    if (lat == null || lng == null || lat == 0.0) return 'Waiting for the driver\'s location...';
+    final s = p.status.toUpperCase();
+    final toDrop = const {'PICKUP_CONFIRMED', 'IN_TRANSIT', 'PICKED_UP', 'DRIVER_AT_DROPOFF'}.contains(s);
+    final tLat = toDrop ? p.dropLat : p.pickupLat;
+    final tLng = toDrop ? p.dropLng : p.pickupLng;
+    if (tLat == 0.0) return 'Driver is on the way';
+    const r = 6371.0;
+    double rad(double d) => d * math.pi / 180;
+    final dLat = rad(tLat - lat), dLng = rad(tLng - lng);
+    final a = math.pow(math.sin(dLat / 2), 2) + math.cos(rad(lat)) * math.cos(rad(tLat)) * math.pow(math.sin(dLng / 2), 2);
+    final km = 2 * r * math.asin(math.sqrt(a));
+    final where = toDrop ? 'the drop point' : 'pickup';
+    if (km < 0.15) return 'Driver is at $where';
+    return km < 1 ? 'Driver is ${(km * 1000).round()} m from $where' : 'Driver is ${km.toStringAsFixed(1)} km from $where';
   }
 
   String _formatStatusLabel(String status) {

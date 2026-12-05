@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/projection/local_trip_projection.dart';
 import '../../../core/theme/vaayu_theme.dart';
@@ -147,6 +148,8 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                   ),
                   Row(
                     children: [
+                      // Internal version counter: only in debug builds.
+                      if (kDebugMode) ...[
                       MetricChip(
                         icon: Icons.tag,
                         label: 'Version',
@@ -154,6 +157,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                         accentColor: colors.secondary,
                       ),
                       const SizedBox(width: VaayuSpacing.xs),
+                      ],
                       MetricChip(
                         icon: Icons.confirmation_number_outlined,
                         value: projection.tripId.length > 10
@@ -227,9 +231,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                                 ),
                               ),
                               Text(
-                                projection.pickupLat != 0.0
-                                    ? 'Pickup (${projection.pickupLat.toStringAsFixed(4)}, ${projection.pickupLng.toStringAsFixed(4)})'
-                                    : 'Customer Pickup Location',
+                                _place(projection.pickupAddress, projection.pickupLat, projection.pickupLng, 'Pickup location'),
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
@@ -248,9 +250,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                                 ),
                               ),
                               Text(
-                                projection.dropLat != 0.0
-                                    ? 'Dropoff (${projection.dropLat.toStringAsFixed(4)}, ${projection.dropLng.toStringAsFixed(4)})'
-                                    : 'Customer Destination',
+                                _place(projection.dropAddress, projection.dropLat, projection.dropLng, 'Drop location'),
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
@@ -288,9 +288,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            projection.customerId != null
-                                ? 'Rider (${projection.customerId})'
-                                : 'Verified Rider',
+                            (projection.customerName ?? '').trim().isNotEmpty ? projection.customerName!.trim() : 'Customer',
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
@@ -317,7 +315,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                           ),
                         ),
                         Text(
-                          'Guaranteed Fare',
+                          'Order fare',
                           style: TextStyle(fontSize: 10, color: colors.textTertiary),
                         ),
                       ],
@@ -352,9 +350,9 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                     const SizedBox(width: VaayuSpacing.sm),
                     Expanded(
                       child: Text(
-                        widget.telemetrySeq != null
+                        (kDebugMode && widget.telemetrySeq != null)
                             ? 'Driver GPS Telemetry active (#${widget.telemetrySeq})'
-                            : 'GPS Telemetry streaming to central dispatch',
+                            : 'Sharing your location',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -362,7 +360,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                         ),
                       ),
                     ),
-                    const StatusBadge(label: 'GPS Synced', type: StatusBadgeType.online),
+                    const StatusBadge(label: 'Live', type: StatusBadgeType.online),
                   ],
                 ),
               ),
@@ -398,7 +396,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Fare settled in double-entry ledger with ₹0 discrepancy',
+                        'Added to your earnings',
                         style: TextStyle(fontSize: 12, color: colors.textSecondary),
                       ),
                       const SizedBox(height: VaayuSpacing.md),
@@ -503,6 +501,13 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
     if (done == true) {
       messenger.showSnackBar(const SnackBar(content: Text('Order cancelled. You are back online.')));
     }
+  }
+
+  /// The address the customer gave; coordinates only when there is no address.
+  String _place(String? address, double lat, double lng, String fallback) {
+    if ((address ?? '').trim().isNotEmpty) return address!.trim();
+    if (lat != 0.0) return '${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}';
+    return fallback;
   }
 
   Widget _buildMilestoneAction(String status) {
