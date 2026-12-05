@@ -293,6 +293,8 @@ function createOrderRoutes({
                 const netPaise = settled && Number.isFinite(Number(settled.driverEarningsPaise)) ? Number(settled.driverEarningsPaise) : splitFarePaise(farePaiseForSplit).driverNetPaise;
                 const earnings = Math.max(0, netPaise) / 100;
                 db.recordDriverTripCompletion(profile.id, orderId, earnings);
+                // Kept on the order so the driver's completion screen shows the same net figure the offer promised.
+                try { completedTrip.driverEarnings = earnings; db.saveTrip?.(completedTrip); } catch (_) { /* display only */ }
                 if (db.updateDriverProfile) db.updateDriverProfile(profile.id, { status: 'ONLINE' });
                 if (driverLocationService.setDriverAvailability) await driverLocationService.setDriverAvailability(profile.id, true);
               }
