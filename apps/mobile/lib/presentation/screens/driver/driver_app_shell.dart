@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/models/auth_session.dart';
 import '../../../core/websocket/websocket_client.dart';
 import '../../../domain/driver/driver_models.dart';
+import '../../../domain/support/support_service.dart';
 import '../../../domain/wallet/wallet_service.dart';
 import '../../state/driver_partner_controller.dart';
 import '../../state/view_state.dart';
@@ -18,6 +19,7 @@ class DriverAppShell extends StatefulWidget {
   final WalletService walletService;
   final Future<void> Function() onSignOut;
   final VoidCallback? onOpenDeveloperTools;
+  final SupportService? supportService;
 
   const DriverAppShell({
     super.key,
@@ -27,6 +29,7 @@ class DriverAppShell extends StatefulWidget {
     required this.walletService,
     required this.onSignOut,
     this.onOpenDeveloperTools,
+    this.supportService,
   });
 
   @override
@@ -76,6 +79,7 @@ class _DriverAppShellState extends State<DriverAppShell> {
             session: widget.session,
             onSignOut: widget.onSignOut,
             onOpenDeveloperTools: widget.onOpenDeveloperTools,
+            supportService: widget.supportService,
             extraTiles: _profileTiles(profile),
           ),
         ];

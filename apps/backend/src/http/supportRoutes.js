@@ -54,7 +54,7 @@ function createSupportRoutes({ db, enforceSecurityChecks, parseJsonBody, validat
       const tickets = (db.getSupportTickets ? db.getSupportTickets() : [])
         .filter(t => t.customerId === req.user.id)
         .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
-        .map(t => ({ id: t.id, subject: t.subject, category: t.issueCategory, tripId: t.tripId, status: t.status, createdAt: t.createdAt,
+        .map(t => ({ id: t.id, subject: t.subject, description: t.description || null, category: t.issueCategory, tripId: t.tripId, status: t.status, createdAt: t.createdAt,
           replies: (t.replies || []).map(r => ({ reply: r.reply, timestamp: r.timestamp })) }));
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ success: true, tickets }));
@@ -71,9 +71,11 @@ function createSupportRoutes({ db, enforceSecurityChecks, parseJsonBody, validat
         if (!validateFields(res, [
           [data.subject === undefined || (typeof data.subject === 'string' && data.subject.length <= 200), 'subject must be text up to 200 characters'],
           [data.category === undefined || (typeof data.category === 'string' && data.category.length <= 80), 'category must be text up to 80 characters'],
+          [data.description === undefined || data.description === null || (typeof data.description === 'string' && data.description.length <= 1000), 'description must be text up to 1000 characters'],
+          [typeof data.subject === 'string' && data.subject.trim().length >= 3, 'Please say in a few words what the problem is.'],
           [data.tripId === undefined || data.tripId === null || (typeof data.tripId === 'string' && data.tripId.length <= 128), 'tripId must be text up to 128 characters'],
         ])) return;
-        const ticket = db.createSupportTicket ? db.createSupportTicket({ ...data, customerId: req.user.id, customerName: req.user.name || (req.user.role === 'DRIVER' ? 'Driver' : 'Customer'), customerPhone: req.user.phone }) : null;
+        const ticket = db.createSupportTicket ? db.createSupportTicket({ category: data.category, subject: data.subject.trim(), description: data.description, tripId: data.tripId || null, customerId: req.user.id, customerName: req.user.name || (req.user.role === 'DRIVER' ? 'Driver' : 'Customer'), customerPhone: req.user.phone }) : null;
         notifyAdmins(ticket);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: Boolean(ticket), message: ticket ? 'Support ticket created for review.' : 'Support ticket service is unavailable.', ticket }));

@@ -1970,6 +1970,7 @@ module.exports = {
       tripId: ticketData.tripId || null,
       issueCategory: ticketData.category || 'AI Support Escalation',
       subject: ticketData.subject || 'Customer requested live human support agent',
+      description: typeof ticketData.description === 'string' && ticketData.description.trim() ? ticketData.description.trim().slice(0, 1000) : null,
       status: 'OPEN',
       priority: 'HIGH',
       assignedAgent: null,

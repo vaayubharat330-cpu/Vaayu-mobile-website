@@ -5,6 +5,8 @@ import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';
 import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
+import '../../../domain/support/support_service.dart';
+import 'support_screen.dart';
 
 /// Signed-in account: who is signed in, and sign out.
 /// Developer tools appear only in development builds.
@@ -14,6 +16,8 @@ class AccountScreen extends StatelessWidget {
   final VoidCallback? onOpenDeveloperTools;
   /// Extra rows for the role (for example driver vehicle and KYC status).
   final List<Widget> extraTiles;
+  /// When set, shows "Help & support".
+  final SupportService? supportService;
 
   const AccountScreen({
     super.key,
@@ -21,6 +25,7 @@ class AccountScreen extends StatelessWidget {
     required this.onSignOut,
     this.onOpenDeveloperTools,
     this.extraTiles = const [],
+    this.supportService,
   });
 
   static String maskPhone(String phone) {
@@ -89,6 +94,22 @@ class AccountScreen extends StatelessWidget {
           if (extraTiles.isNotEmpty) ...[
             const SizedBox(height: VaayuSpacing.md),
             VaayuCard(padding: EdgeInsets.zero, child: Column(children: extraTiles)),
+          ],
+          if (supportService != null) ...[
+            const SizedBox(height: VaayuSpacing.md),
+            VaayuCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                key: const Key('account_help'),
+                leading: const Icon(Icons.support_agent),
+                title: const Text('Help & support'),
+                subtitle: const Text('Raise a request, ask for a call back, see replies'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => SupportScreen(service: supportService!, isDriver: s?.role == 'DRIVER'),
+                )),
+              ),
+            ),
           ],
           if (onOpenDeveloperTools != null) ...[
             const SizedBox(height: VaayuSpacing.md),

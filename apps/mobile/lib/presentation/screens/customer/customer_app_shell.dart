@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/models/auth_session.dart';
 import '../../../core/projection/driver_location_store.dart';
 import '../../../core/websocket/websocket_client.dart';
+import '../../../domain/support/support_service.dart';
 import '../../../domain/wallet/wallet_service.dart';
 import '../../state/customer_trip_controller.dart';
 import '../common/account_screen.dart';
@@ -20,6 +21,7 @@ class CustomerAppShell extends StatefulWidget {
   final WalletService walletService;
   final Future<void> Function() onSignOut;
   final VoidCallback? onOpenDeveloperTools;
+  final SupportService? supportService;
 
   const CustomerAppShell({
     super.key,
@@ -30,6 +32,7 @@ class CustomerAppShell extends StatefulWidget {
     required this.walletService,
     required this.onSignOut,
     this.onOpenDeveloperTools,
+    this.supportService,
   });
 
   @override
@@ -70,6 +73,7 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
         session: widget.session,
         onSignOut: widget.onSignOut,
         onOpenDeveloperTools: widget.onOpenDeveloperTools,
+        supportService: widget.supportService,
       ),
     ];
 
