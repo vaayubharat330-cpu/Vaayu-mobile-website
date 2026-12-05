@@ -431,11 +431,11 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
               if (isCancelled)
                 VaayuCard(
                   key: const Key('driver_trip_cancelled'),
-                  borderColor: colors.error,
-                  backgroundColor: colors.error.withValues(alpha: 0.08),
+                  borderColor: colors.danger,
+                  backgroundColor: colors.danger.withValues(alpha: 0.08),
                   child: Column(
                     children: [
-                      Icon(Icons.cancel_outlined, color: colors.error, size: 44),
+                      Icon(Icons.cancel_outlined, color: colors.danger, size: 44),
                       const SizedBox(height: VaayuSpacing.sm),
                       Text('This order was cancelled', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: colors.textPrimary)),
                       const SizedBox(height: 4),
