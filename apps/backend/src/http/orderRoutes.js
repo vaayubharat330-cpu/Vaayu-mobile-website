@@ -295,6 +295,8 @@ function createOrderRoutes({
                 db.recordDriverTripCompletion(profile.id, orderId, earnings);
                 // Kept on the order so the driver's completion screen shows the same net figure the offer promised.
                 try { completedTrip.driverEarnings = earnings; db.saveTrip?.(completedTrip); } catch (_) { /* display only */ }
+                result.driverEarnings = earnings;
+                for (const k of ['trip', 'order']) { if (result[k] && typeof result[k] === 'object') result[k].driverEarnings = earnings; }
                 if (db.updateDriverProfile) db.updateDriverProfile(profile.id, { status: 'ONLINE' });
                 if (driverLocationService.setDriverAvailability) await driverLocationService.setDriverAvailability(profile.id, true);
               }

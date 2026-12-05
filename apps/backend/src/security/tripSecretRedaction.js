@@ -57,6 +57,8 @@ function redactObject(trip, user) {
   const owner = isTripOwner(trip, user);
   const receiver = isTripReceiver(trip, user);
   if (owner || receiver) {
+    // The driver's net payout is between the driver and VAAYU; senders and receivers see the fare.
+    delete copy.driverEarnings;
     if (!owner) delete copy.pickupOtp;
     if (!receiver && !(owner && senderIsReceiver(trip))) delete copy.deliveryOtp;
     return copy;
