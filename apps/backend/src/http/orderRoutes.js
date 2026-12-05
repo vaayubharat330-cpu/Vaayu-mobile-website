@@ -427,6 +427,26 @@ function createOrderRoutes({
       res.end(JSON.stringify({ success: true, orderId, count: logs.length, auditLogs: logs }));
       return true;
     }
+
+    // While a booking waits for a driver: how many could take it, how many are busy, which other
+    // vehicle types have a free driver close by, and how long the search has left.
+    if (pathname === '/api/orders/search-status' && req.method === 'GET') {
+      const orderId = parsedUrl.query.orderId;
+      if (!orderId) { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'orderId query parameter is required' })); return true; }
+      const secPassed = await enforceSecurityChecks(req, res, { routeName: 'orders:search-status', requiredRoles: ['CUSTOMER', 'ADMIN', 'SUPER_ADMIN', 'DISPATCH_OPERATOR', 'SUPPORT_AGENT'], targetOrderId: orderId });
+      if (!secPassed) return true;
+      const trip = (db.getTrips() || []).find(t => t.id === orderId);
+      if (!trip) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Order not found.' })); return true; }
+      if (trip.status !== DELIVERY_STATES.SEARCHING_DRIVER || !dispatchService || !dispatchService.getSearchStatus) {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ success: true, orderId, searching: false, status: trip.status }));
+        return true;
+      }
+      const status = await dispatchService.getSearchStatus(trip);
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ success: true, searching: true, status: trip.status, ...status }));
+      return true;
+    }
     return false;
   };
 }

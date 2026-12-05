@@ -178,6 +178,8 @@ class TransitionRejectedException implements Exception {
       message = action == 'complete'
           ? 'Wrong delivery code. Ask the receiver to read it again from their VAAYU app or SMS.'
           : 'Wrong pickup code. Ask the sender to read it again from their VAAYU app.';
+    } else if (action == 'accept' && (statusCode == 403 || statusCode == 409 || statusCode == 410)) {
+      message = 'Too late: this offer has run out or gone to another driver. New offers will show here.';
     } else if (code == 'GEOFENCE_VALIDATION_FAILED') {
       message = serverMessage ?? 'You are not close enough to the location yet.';
     } else {

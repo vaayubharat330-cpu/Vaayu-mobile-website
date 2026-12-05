@@ -34,6 +34,11 @@ function ordersWithNoDriverFound(trips, now = Date.now(), activeOffers = new Map
   });
 }
 
+/** The vehicle's display name for customers ("VAAYU Ace (Tata Ace 7ft)"), or its id if unknown. */
+function vehicleName(vehicleId) {
+  try { const v = (db.getVehicles ? db.getVehicles() : []).find(x => x.id === vehicleId); return (v && v.name) || vehicleId; } catch (_) { return vehicleId; }
+}
+
 const BLOCKED_DRIVER_STATUSES = new Set(['SUSPENDED', 'BLOCKED', 'DELETED']);
 
 /** Orders searching for a driver, booked recently, not held for a later slot and without a live offer. */
@@ -55,6 +60,8 @@ class DispatchService {
     // they are skipped for a short cooldown, then may be offered the same order again.
     this.missedOffers = new Map();
     this.MISSED_OFFER_COOLDOWN_MS = Number(process.env.DISPATCH_MISSED_OFFER_COOLDOWN_MS || 60000);
+    // When nobody else can take the order, a driver who missed it is asked again after this much instead.
+    this.SOLE_DRIVER_COOLDOWN_MS = Math.min(this.MISSED_OFFER_COOLDOWN_MS, Number(process.env.DISPATCH_SOLE_DRIVER_COOLDOWN_MS || 15000));
     this.MAX_PICKUP_KM = Number(process.env.DISPATCH_MAX_PICKUP_KM || 15);
     // How long a driver has to accept an offer before it moves to the next driver.
     this.OFFER_TIMEOUT_MS = Number(process.env.VAAYU_OFFER_TIMEOUT_SEC || 45) * 1000;
@@ -176,7 +183,7 @@ class DispatchService {
     };
   }
 
-  async getCandidateDrivers(order, { explain = null } = {}) {
+  async getCandidateDrivers(order, { explain = null, missedCooldownMs = this.MISSED_OFFER_COOLDOWN_MS } = {}) {
     // explain: an array that receives { driverId, name, reason } for every driver left out, for operators.
     const skip = (dProf, reason) => { if (explain) explain.push({ driverId: dProf.id || dProf.userId, name: dProf.name || null, vehicleId: dProf.vehicleId || null, reason }); };
     const pickupLat = parseFloat(order.pickupLat);
@@ -186,7 +193,7 @@ class DispatchService {
     const localDeclined = this.declinedDrivers.get(order.id) || new Set();
     const declinedSet = new Set([...localDeclined, ...redisDeclined]);
     for (const [driverId, missedAt] of (this.missedOffers.get(order.id) || new Map())) {
-      if (Date.now() - missedAt < this.MISSED_OFFER_COOLDOWN_MS) declinedSet.add(driverId);
+      if (Date.now() - missedAt < missedCooldownMs) declinedSet.add(driverId);
     }
 
     const dbDrivers = db.getDrivers() || [];
@@ -220,7 +227,10 @@ class DispatchService {
       if (liveness !== 'HEALTHY' && liveness !== 'DEGRADED') { skip(dProf, `location is stale (${liveness || 'unknown'})`); continue; }
       if (status === 'OFFLINE') { skip(dProf, 'offline'); continue; }
       if (telemetry.currentTripId) { skip(dProf, `location still tied to order ${telemetry.currentTripId}`); continue; }
-      if (requiredVehicleId && dProf.vehicleId !== requiredVehicleId) { skip(dProf, 'different vehicle type'); continue; }
+      if (requiredVehicleId && dProf.vehicleId !== requiredVehicleId) {
+        if (explain) explain.push({ driverId, name: dProf.name || null, vehicleId: dProf.vehicleId || null, reason: 'different vehicle type', freeNearby: true, distKm: Number.isFinite(pickupLat) && Number.isFinite(pickupLng) ? Math.round(calcHaversine(Number(lat), Number(lng), pickupLat, pickupLng) * 10) / 10 : null });
+        continue;
+      }
 
       const fullDriverObj = {
         driverId,
@@ -242,6 +252,50 @@ class DispatchService {
     const pickupCapKm = maxPickupKm(order && order.vehicleId, this.MAX_PICKUP_KM); // a bike is not sent 12 km to a pickup
     if (explain) for (const c of candidates) if (Number.isFinite(c.distKm) && c.distKm > pickupCapKm) explain.push({ driverId: c.driverId, name: c.driverName || null, vehicleId: c.vehicleId, reason: `too far from the pickup (${c.distKm} km, limit ${pickupCapKm} km)` });
     return candidates.filter((c) => !Number.isFinite(c.distKm) || c.distKm <= pickupCapKm).sort((a, b) => (b.totalScore - a.totalScore) || (b.locationAt - a.locationAt)); // equal scores: freshest location first
+  }
+
+  /**
+   * What a customer waiting for a driver should be told: how many drivers of their vehicle type could
+   * take the order, how many are busy on other trips, which other vehicle types have a free driver close by,
+   * and how long the search has left. Counts only; no driver names, numbers or positions leave the server.
+   */
+  async getSearchStatus(order, now = Date.now()) {
+    const explain = [];
+    const candidates = await this.getCandidateDrivers(order, { explain, missedCooldownMs: this.SOLE_DRIVER_COOLDOWN_MS });
+    const sameType = (e) => !order.vehicleId || e.vehicleId === order.vehicleId;
+    const busyReasons = /^(on another order|holding an offer|location still tied|missed this offer)/;
+    const busyDrivers = explain.filter(e => sameType(e) && busyReasons.test(e.reason)).length;
+    const capKm = maxPickupKm(order.vehicleId, this.MAX_PICKUP_KM);
+    const others = new Map();
+    for (const e of explain) {
+      if (!e.freeNearby || !e.vehicleId || (Number.isFinite(e.distKm) && e.distKm > maxPickupKm(e.vehicleId, this.MAX_PICKUP_KM))) continue;
+      const prev = others.get(e.vehicleId) || { vehicleId: e.vehicleId, freeDrivers: 0, nearestKm: null };
+      prev.freeDrivers += 1;
+      if (Number.isFinite(e.distKm) && (prev.nearestKm == null || e.distKm < prev.nearestKm)) prev.nearestKm = e.distKm;
+      others.set(e.vehicleId, prev);
+    }
+    const started = new Date(order.dispatchAt || order.createdAt || now).getTime();
+    const searchingForSec = Math.max(0, Math.round((now - started) / 1000));
+    const giveUpInSec = Math.max(0, Math.round((started + WAITING_RETRY_WINDOW_MS - now) / 1000));
+    const offer = this.activeOffers.get(order.id);
+    const freeDrivers = candidates.length;
+    let message;
+    if (offer) message = freeDrivers > 1 ? `Asking a driver now. ${freeDrivers - 1} more nearby if they can't take it.` : 'Asking a driver nearby now.';
+    else if (freeDrivers > 0) message = `${freeDrivers} driver${freeDrivers === 1 ? '' : 's'} nearby. Asking them now.`;
+    else if (busyDrivers > 0) message = `${busyDrivers} driver${busyDrivers === 1 ? ' is' : 's are'} busy on another trip. We'll ask as soon as one is free.`;
+    else message = 'No driver of this type is free nearby right now. We keep looking.';
+    return {
+      orderId: order.id,
+      vehicleId: order.vehicleId || null,
+      freeDrivers,
+      busyDrivers,
+      offerOut: Boolean(offer),
+      pickupLimitKm: capKm,
+      otherVehicleTypes: [...others.values()].map(o => ({ ...o, name: vehicleName(o.vehicleId) })).sort((a, b) => b.freeDrivers - a.freeDrivers),
+      searchingForSec,
+      giveUpInSec,
+      message,
+    };
   }
 
   /**
@@ -296,7 +350,13 @@ class DispatchService {
       if (!searchTransition.success) return searchTransition;
     }
 
-    const candidates = await this.getCandidateDrivers(trip);
+    let candidates = await this.getCandidateDrivers(trip);
+    // Few drivers about: when the only drivers who could take this order just let an offer run out,
+    // waiting the full cooldown leaves the customer with nobody. Ask them again after a short pause.
+    if (candidates.length === 0 && (this.missedOffers.get(orderId) || new Map()).size > 0) {
+      candidates = await this.getCandidateDrivers(trip, { missedCooldownMs: this.SOLE_DRIVER_COOLDOWN_MS });
+      if (candidates.length) metricsService.increment('dispatch_sole_driver_reoffer_total');
+    }
     if (candidates.length === 0) {
       metricsService.increment('dispatch_no_driver_total');
       logger.warn('dispatch_no_driver', `No eligible drivers found for order ${orderId}`, { orderId, service: 'dispatch' });

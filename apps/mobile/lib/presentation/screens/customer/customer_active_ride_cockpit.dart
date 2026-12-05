@@ -16,6 +16,7 @@ import '../../common/widgets/vaayu_card.dart';
 import '../../common/widgets/metric_chip.dart';
 import '../../state/customer_trip_controller.dart';
 import '../../state/view_state.dart';
+import '../../../domain/customer/customer_models.dart';
 
 /// Customer Active Ride Cockpit.
 ///
@@ -151,9 +152,41 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        'Matching with nearest active verified partner',
-                        style: TextStyle(fontSize: 12, color: colors.textSecondary),
+                      // Live search status: how many drivers could take it, how long we keep looking,
+                      // and any other vehicle type with a free driver close by.
+                      ValueListenableBuilder<DriverSearchStatus?>(
+                        valueListenable: controller.searchStatus,
+                        builder: (context, search, _) {
+                          if (search == null || search.message.isEmpty) {
+                            return Text('Matching with nearest active verified partner', style: TextStyle(fontSize: 12, color: colors.textSecondary));
+                          }
+                          return Column(
+                            key: const ValueKey('customer_search_status'),
+                            children: [
+                              Text(search.message, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.textPrimary)),
+                              if (search.timeLeftLabel != null) ...[
+                                const SizedBox(height: 2),
+                                Text(search.timeLeftLabel!, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                              ],
+                              if (search.freeDrivers == 0 && search.otherVehicleTypes.isNotEmpty) ...[
+                                const SizedBox(height: VaayuSpacing.sm),
+                                Container(
+                                  key: const ValueKey('customer_other_vehicles'),
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(VaayuSpacing.sm),
+                                  decoration: BoxDecoration(color: colors.primary.withValues(alpha: 0.08), borderRadius: VaayuRadius.smBorder, border: Border.all(color: colors.primary.withValues(alpha: 0.4))),
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text('Free nearby in another vehicle', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: colors.primary)),
+                                    const SizedBox(height: 2),
+                                    for (final o in search.otherVehicleTypes.take(3)) Text(o.label, style: TextStyle(fontSize: 12, color: colors.textPrimary)),
+                                    const SizedBox(height: 2),
+                                    Text('If it fits your parcel, you can cancel and book that vehicle to go sooner.', style: TextStyle(fontSize: 11, color: colors.textSecondary)),
+                                  ]),
+                                ),
+                              ],
+                            ],
+                          );
+                        },
                       ),
                       const SizedBox(height: VaayuSpacing.lg),
                       VaayuButton(

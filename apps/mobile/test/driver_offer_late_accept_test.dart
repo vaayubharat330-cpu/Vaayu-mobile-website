@@ -80,4 +80,10 @@ void main() {
     expect(controller.offersState.data!.map((o) => o.orderId), ['ORD-2']);
     expect(controller.lastOffersResult, startsWith('check failed'));
   });
+
+  test('the server refusing a late Accept becomes a plain message for the driver', () {
+    final e = TransitionRejectedException.fromResponse('accept', 403, {'success': false, 'error': {'code': 'FORBIDDEN_OBJECT_ACCESS', 'message': 'Unauthorized object-level access attempt (BOLA/IDOR protection)'}});
+    expect(e.message, contains('Too late'));
+    expect(e.message, isNot(contains('BOLA')));
+  });
 }

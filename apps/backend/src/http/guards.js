@@ -66,7 +66,12 @@ function createGuards({ db, redisRateLimiter, authService, metricsService, logge
           metricsService.increment('authorization_denied_total');
           logger.warn('bola_denied', `BOLA object access denied for user ${user.id} on trip ${targetOrderId}`, { userId: user.id, orderId: targetOrderId });
           res.writeHead(403, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: false, error: { code: 'FORBIDDEN_OBJECT_ACCESS', message: 'Unauthorized object-level access attempt (BOLA/IDOR protection)' } }));
+          // A driver usually lands here by tapping Accept after the offer ran out: tell them that, in plain words.
+          // (Same answer whatever the order's state, so it reveals nothing about other people's orders.)
+          const message = user.role === 'DRIVER'
+            ? 'This order is not yours. The offer may have run out or gone to another driver.'
+            : 'Unauthorized object-level access attempt (BOLA/IDOR protection)';
+          res.end(JSON.stringify({ success: false, error: { code: 'FORBIDDEN_OBJECT_ACCESS', message } }));
           return false;
         }
       }

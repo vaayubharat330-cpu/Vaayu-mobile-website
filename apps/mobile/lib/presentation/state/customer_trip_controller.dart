@@ -4,6 +4,7 @@
 library customer_trip_controller;
 
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import '../../core/projection/local_trip_projection.dart';
 import '../../core/projection/projection_store.dart';
 import '../../domain/customer/customer_models.dart';
@@ -39,7 +40,7 @@ class CustomerTripController {
         stopTripRefresh();
         return;
       }
-      refreshActiveTrip();
+      refreshActiveTrip().then((_) => refreshSearchStatus());
     });
   }
 
@@ -163,6 +164,7 @@ class CustomerTripController {
       if (tripId.isNotEmpty) {
         _currentTrackedTripId = tripId;
         _keepTripFresh();
+        unawaited(refreshSearchStatus());
         final proj = _projectionStore.getProjection(tripId);
         if (proj != null) {
           _activeTripState = ViewState.success(proj);
@@ -215,6 +217,24 @@ class CustomerTripController {
 
   /// Pulls the latest trip from the server (status, driver, ETA, and the codes this
   /// user is allowed to see). Used on screen open and pull-to-refresh.
+  /// How the driver search is going, while the booking waits for one (null otherwise).
+  final ValueNotifier<DriverSearchStatus?> searchStatus = ValueNotifier<DriverSearchStatus?>(null);
+  static const _searchingStates = {'CREATED', 'REQUESTED', 'SEARCHING', 'SEARCHING_DRIVER', 'DRIVER_ASSIGNED'};
+
+  /// Re-reads the search status if the booking is still waiting for a driver; clears it otherwise.
+  Future<void> refreshSearchStatus() async {
+    final tripId = _currentTrackedTripId;
+    final status = _activeTripState.data?.status.toUpperCase();
+    if (tripId == null || status == null || !_searchingStates.contains(status)) { searchStatus.value = null; return; }
+    try {
+      final latest = await _tripService.getSearchStatus(tripId);
+      if (tripId != _currentTrackedTripId) return;
+      if (latest != null) searchStatus.value = latest.searching ? latest : null;
+    } catch (_) {
+      // Keep the last status; the next check tries again.
+    }
+  }
+
   Future<void> refreshActiveTrip() async {
     final tripId = _currentTrackedTripId;
     if (tripId == null) return;
@@ -243,6 +263,7 @@ class CustomerTripController {
   Future<void> resumeTrip(String tripId) async {
     _currentTrackedTripId = tripId;
     _keepTripFresh();
+    unawaited(refreshSearchStatus());
     final cached = _projectionStore.getProjection(tripId);
     if (cached != null) {
       _activeTripState = ViewState.success(cached);

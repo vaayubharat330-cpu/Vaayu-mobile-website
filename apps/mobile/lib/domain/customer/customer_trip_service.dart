@@ -129,6 +129,15 @@ class CustomerTripService {
   }
 
   /// What cancelling now would cost (free window, late driver, fee up to Rs 100).
+  /// How the driver search is going for a booking still waiting for one. Null if the check failed.
+  Future<DriverSearchStatus?> getSearchStatus(String tripId) async {
+    final response = await _apiClient.get('/api/orders/search-status', queryParameters: {'orderId': tripId});
+    if (response.statusCode == 200 && response.data is Map) {
+      return DriverSearchStatus.fromJson(Map<String, dynamic>.from(response.data as Map));
+    }
+    return null;
+  }
+
   Future<Map<String, dynamic>> getCancelQuote(String tripId, {String? reasonCode}) async {
     final response = await _apiClient.get('/api/orders/cancel-quote', queryParameters: {
       'orderId': tripId,

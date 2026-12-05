@@ -420,3 +420,57 @@ class VehicleOption {
   /// "Up to 20 kg" style capacity line; empty when the server gave no capacity.
   String get capacityLabel => capacityKg > 0 ? 'Up to ${capacityKg.toStringAsFixed(0)} kg' : '';
 }
+
+/// While a booking waits for a driver: what to tell the customer (counts only, no driver details).
+class DriverSearchStatus {
+  final bool searching;
+  final String message;
+  final int freeDrivers;
+  final int busyDrivers;
+  final int giveUpInSec;
+  final List<OtherVehicleOption> otherVehicleTypes;
+
+  const DriverSearchStatus({
+    required this.searching,
+    required this.message,
+    this.freeDrivers = 0,
+    this.busyDrivers = 0,
+    this.giveUpInSec = 0,
+    this.otherVehicleTypes = const [],
+  });
+
+  factory DriverSearchStatus.fromJson(Map<String, dynamic> json) {
+    int n(dynamic v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0;
+    final others = json['otherVehicleTypes'];
+    return DriverSearchStatus(
+      searching: json['searching'] == true,
+      message: json['message']?.toString() ?? '',
+      freeDrivers: n(json['freeDrivers']),
+      busyDrivers: n(json['busyDrivers']),
+      giveUpInSec: n(json['giveUpInSec']),
+      otherVehicleTypes: others is List
+          ? others.whereType<Map>().map((o) => OtherVehicleOption.fromJson(Map<String, dynamic>.from(o))).toList()
+          : const [],
+    );
+  }
+
+  /// "About 7 min more" while the search still has time left, else null.
+  String? get timeLeftLabel => giveUpInSec <= 0 ? null : 'We keep looking for about ${(giveUpInSec / 60).ceil()} min more.';
+}
+
+/// Another vehicle type with a free driver near the pickup.
+class OtherVehicleOption {
+  final String vehicleId;
+  final String name;
+  final int freeDrivers;
+  final double? nearestKm;
+  const OtherVehicleOption({required this.vehicleId, required this.name, required this.freeDrivers, this.nearestKm});
+  factory OtherVehicleOption.fromJson(Map<String, dynamic> json) => OtherVehicleOption(
+        vehicleId: json['vehicleId']?.toString() ?? '',
+        name: json['name']?.toString() ?? json['vehicleId']?.toString() ?? '',
+        freeDrivers: json['freeDrivers'] is num ? (json['freeDrivers'] as num).toInt() : 0,
+        nearestKm: json['nearestKm'] is num ? (json['nearestKm'] as num).toDouble() : null,
+      );
+
+  String get label => '$name: $freeDrivers free${nearestKm == null ? '' : ', nearest ${nearestKm!.toStringAsFixed(1)} km away'}';
+}
