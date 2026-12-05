@@ -364,10 +364,11 @@ test('Pillar 9: Dispatch Correctness & Concurrency Certification Suite', async (
     const lockDrv2 = await redisLockManager.getDriverLock(fbDriver2.id);
     assert.equal(lockDrv2, null, 'Driver 2 lock must be cleanly released upon offer timeout');
 
-    // Verify both driver 1 and driver 2 are recorded in decline set
+    // Driver 1 said no and stays excluded; driver 2 only let the offer run out, so they sit out a cooldown instead.
     const updatedDeclined = await redisLockManager.getDeclinedDrivers(orderId);
     assert.ok(updatedDeclined.has(fbDriver1.id));
-    assert.ok(updatedDeclined.has(fbDriver2.id));
+    assert.ok(!updatedDeclined.has(fbDriver2.id), 'A missed offer is not a decline');
+    assert.ok(dispatchService.missedOffers.get(orderId)?.has(fbDriver2.id), 'A missed offer starts a cooldown');
   });
 
   // =========================================================================

@@ -48,6 +48,10 @@ class DispatchService {
   constructor() {
     this.activeOffers = new Map();
     this.declinedDrivers = new Map();
+    // A driver who let an offer run out (phone in a pocket, app in the background) is not a "no":
+    // they are skipped for a short cooldown, then may be offered the same order again.
+    this.missedOffers = new Map();
+    this.MISSED_OFFER_COOLDOWN_MS = Number(process.env.DISPATCH_MISSED_OFFER_COOLDOWN_MS || 60000);
     this.OFFER_TIMEOUT_MS = 30000;
     this.WEIGHTS = {
       DISTANCE: 1.5,
@@ -168,6 +172,9 @@ class DispatchService {
     const redisDeclined = await redisLockManager.getDeclinedDrivers(order.id);
     const localDeclined = this.declinedDrivers.get(order.id) || new Set();
     const declinedSet = new Set([...localDeclined, ...redisDeclined]);
+    for (const [driverId, missedAt] of (this.missedOffers.get(order.id) || new Map())) {
+      if (Date.now() - missedAt < this.MISSED_OFFER_COOLDOWN_MS) declinedSet.add(driverId);
+    }
 
     const dbDrivers = db.getDrivers() || [];
     const now = Date.now();
@@ -388,9 +395,8 @@ class DispatchService {
 
     const reservationId = offer.reservationId;
     await this.clearExistingOffer(orderId);
-    await redisLockManager.addDeclinedDriver(orderId, driverId);
-    if (!this.declinedDrivers.has(orderId)) this.declinedDrivers.set(orderId, new Set());
-    this.declinedDrivers.get(orderId).add(driverId);
+    if (!this.missedOffers.has(orderId)) this.missedOffers.set(orderId, new Map());
+    this.missedOffers.get(orderId).set(driverId, Date.now());
 
     const trip = db.getTripById(orderId);
     if (!trip || trip.status !== DELIVERY_STATES.DRIVER_ASSIGNED) return { success: false, code: 'DISPATCH_TRIP_NOT_ASSIGNED' };
@@ -420,6 +426,7 @@ class DispatchService {
     }
     this.activeOffers.clear();
     this.declinedDrivers.clear();
+    this.missedOffers.clear();
   }
 
   getOfferStatus(orderId) {

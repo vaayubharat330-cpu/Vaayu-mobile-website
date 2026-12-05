@@ -117,6 +117,24 @@ const trip = async (auth, id) => (await call('GET', `/api/trips/${id}`, auth)).d
   check('after the timeout the other driver gets it', moved === nextDriver);
   check('the first driver no longer sees it', !(await first.offers()).some((o) => (o.orderId || o.id) === order));
 
+  // 4b. Only one driver nearby and they miss the offer -> it comes back to them after the cooldown.
+  console.log('\n-- the only nearby driver misses the offer, then gets it again (about 60-100 s)');
+  for (const drv of [A, B]) {
+    if ((await drv.offers()).some((o) => (o.orderId || o.id) === order)) await call('POST', '/api/dispatch/decline', drv.t, { orderId: order, driverId: drv.d.id });
+  }
+  await call('POST', '/api/orders/cancel', customer, { orderId: order, reason: 'Test cleanup', idempotencyKey: key('cl4') });
+  await B.online(false);
+  const solo = await book(customer);
+  check('the only driver gets the offer', (await whoGetsOffer(solo, [A], 25)) === A);
+  let gone = false;
+  for (let i = 0; i < 45 && !gone; i++) { gone = !(await A.offers()).some((o) => (o.orderId || o.id) === solo); if (!gone) { await A.ping(); await sleep(1000); } }
+  check('the offer runs out after 30 s', gone);
+  check('it comes back to the same driver after the cooldown', (await whoGetsOffer(solo, [A], 90)) === A);
+  await call('POST', '/api/orders/cancel', customer, { orderId: solo, reason: 'Test cleanup', idempotencyKey: key('cl5') });
+  await B.online(true);
+  order = await book(customer);
+  await whoGetsOffer(order, [A, B], 25);
+
   // 5. Admin assigns a driver by hand, then cancels with a reason.
   console.log('\n-- admin assigns and cancels');
   for (const drv of [A, B]) {
