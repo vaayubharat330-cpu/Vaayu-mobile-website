@@ -96,6 +96,9 @@ function createAdminDispatchRoutes({ db, redisLockManager, dispatchService, webs
         });
 
         db.saveTrip(trip);
+        if (dispatchService && dispatchService.registerManualOffer) {
+          await dispatchService.registerManualOffer(orderId, targetDriverId, lockRes && lockRes.reservationId, 300000);
+        }
 
         // WebSocket and pub/sub broadcast.
         websocketService.broadcastToRoom('fleet:all', 'trip_assigned', { orderId, driverId: targetDriverId, assignedBy: req.user.id });

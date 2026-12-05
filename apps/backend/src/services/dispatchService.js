@@ -90,13 +90,13 @@ class DispatchService {
     return offers;
   }
 
-  _offerStillOwned(orderId, driverId, offer) {
+  _offerStillOwned(orderId, driverId, offer, { allowExpired = false } = {}) {
     if (!offer || String(offer.driverId) !== String(driverId)) return false;
     const trip = db.getTripById(orderId);
     if (!trip || trip.status !== DELIVERY_STATES.DRIVER_ASSIGNED) return false;
     const assignedDriverId = trip.driver?.id || trip.driver?.userId;
     if (String(assignedDriverId) !== String(driverId)) return false;
-    if (offer.offerExpiresAt && Number(offer.offerExpiresAt) <= Date.now()) return false;
+    if (!allowExpired && offer.offerExpiresAt && Number(offer.offerExpiresAt) <= Date.now()) return false;
     return true;
   }
 
@@ -357,13 +357,31 @@ class DispatchService {
     return await this.findAndOfferDriver(orderId);
   }
 
+  /** An order staff assigned by hand becomes a live offer, so the driver's app lists it and it times out like any other. */
+  async registerManualOffer(orderId, driverId, reservationId, ttlMs = 300000) {
+    const existing = this.activeOffers.get(orderId);
+    if (existing && existing.timerId) clearTimeout(existing.timerId);
+    this.activeOffers.delete(orderId);
+    const offerExpiresAt = Date.now() + ttlMs;
+    const trip = db.getTripById(orderId);
+    if (trip) { trip.driverReservationId = reservationId || null; trip.offerExpiresAt = offerExpiresAt; db.saveTrip(trip); }
+    const timerId = setTimeout(async () => {
+      try { await this.handleOfferTimeout(orderId, driverId, reservationId); } catch (error) {
+        logger.error('dispatch_manual_offer_timeout_failed', error.message, { orderId, driverId, service: 'dispatch' });
+      }
+    }, ttlMs);
+    this.activeOffers.set(orderId, { driverId, reservationId, offerExpiresAt, timerId, manual: true });
+    return { offerExpiresAt };
+  }
+
   async handleOfferTimeout(orderId, driverId, expectedReservationId = null) {
     const offer = this.activeOffers.get(orderId);
     if (!offer || String(offer.driverId) !== String(driverId) || (expectedReservationId && offer.reservationId !== expectedReservationId)) {
       metricsService.increment('dispatch_stale_offer_timeout_total');
       return { success: false, code: 'DISPATCH_OFFER_STALE' };
     }
-    if (!this._offerStillOwned(orderId, driverId, offer)) {
+    // The timer fires at the expiry moment, so an expired offer is exactly what this handler exists to move on.
+    if (!this._offerStillOwned(orderId, driverId, offer, { allowExpired: true })) {
       metricsService.increment('dispatch_stale_offer_timeout_total');
       return { success: false, code: 'DISPATCH_OFFER_STALE' };
     }
