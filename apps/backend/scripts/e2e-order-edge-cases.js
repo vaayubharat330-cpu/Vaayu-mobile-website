@@ -106,14 +106,14 @@ const trip = async (auth, id) => (await call('GET', `/api/trips/${id}`, auth)).d
     if (held.length) await call('POST', '/api/dispatch/decline', drv.t, { orderId: wOrder, driverId: drv.d.id });
   }
 
-  // 4. Offer ignored -> times out (30 s) and goes to the other driver.
-  console.log('\n-- an ignored offer times out and moves on (about 40 s)');
+  // 4. Offer ignored -> times out (45 s) and goes to the other driver.
+  console.log('\n-- an ignored offer times out and moves on (about 55 s)');
   await sleep(1500);
   order = await book(customer);
   first = await whoGetsOffer(order, [A, B]);
   check('a driver gets the offer', Boolean(first));
   const nextDriver = first === A ? B : A;
-  const moved = await whoGetsOffer(order, [nextDriver], 50);
+  const moved = await whoGetsOffer(order, [nextDriver], 70);
   check('after the timeout the other driver gets it', moved === nextDriver);
   check('the first driver no longer sees it', !(await first.offers()).some((o) => (o.orderId || o.id) === order));
 
@@ -127,8 +127,8 @@ const trip = async (auth, id) => (await call('GET', `/api/trips/${id}`, auth)).d
   const solo = await book(customer);
   check('the only driver gets the offer', (await whoGetsOffer(solo, [A], 25)) === A);
   let gone = false;
-  for (let i = 0; i < 45 && !gone; i++) { gone = !(await A.offers()).some((o) => (o.orderId || o.id) === solo); if (!gone) { await A.ping(); await sleep(1000); } }
-  check('the offer runs out after 30 s', gone);
+  for (let i = 0; i < 65 && !gone; i++) { gone = !(await A.offers()).some((o) => (o.orderId || o.id) === solo); if (!gone) { await A.ping(); await sleep(1000); } }
+  check('the offer runs out after 45 s', gone);
   check('it comes back to the same driver after the cooldown', (await whoGetsOffer(solo, [A], 90)) === A);
   await call('POST', '/api/orders/cancel', customer, { orderId: solo, reason: 'Test cleanup', idempotencyKey: key('cl5') });
   await B.online(true);

@@ -12,6 +12,10 @@ class DriverOffer {
   final double estimatedFare;
   final double distanceKm;
   final DateTime expiresAt;
+  /// What the customer is sending, its weight limit and whether it is fragile, when given.
+  final String? goodsCategory;
+  final double? goodsWeightKg;
+  final bool isFragile;
 
   const DriverOffer({
     required this.orderId,
@@ -24,7 +28,20 @@ class DriverOffer {
     required this.estimatedFare,
     required this.distanceKm,
     required this.expiresAt,
+    this.goodsCategory,
+    this.goodsWeightKg,
+    this.isFragile = false,
   });
+
+  /// "Electronics, up to 100 kg, fragile", or null when nothing is known.
+  String? get parcelSummary {
+    final parts = <String>[
+      if (goodsCategory != null && goodsCategory!.trim().isNotEmpty) goodsCategory!.trim(),
+      if (goodsWeightKg != null && goodsWeightKg! > 0) 'up to ${goodsWeightKg!.toStringAsFixed(0)} kg',
+      if (isFragile) 'fragile',
+    ];
+    return parts.isEmpty ? null : parts.join(', ');
+  }
 
   factory DriverOffer.fromJson(Map<String, dynamic> json) {
     return DriverOffer(
@@ -42,6 +59,9 @@ class DriverOffer {
       expiresAt: _num(json['offerExpiresInMs']) != null
           ? DateTime.now().add(Duration(milliseconds: _num(json['offerExpiresInMs'])!.toInt()))
           : _offerExpiry(json['offerExpiresAt'] ?? json['expiresAt']),
+      goodsCategory: json['goodsCategory']?.toString(),
+      goodsWeightKg: _num(json['goodsWeightKg']),
+      isFragile: json['isFragile'] == true,
     );
   }
 
@@ -57,7 +77,7 @@ class DriverOffer {
       final parsed = DateTime.tryParse(raw);
       if (parsed != null) return parsed.toLocal();
     }
-    return DateTime.now().add(const Duration(seconds: 30));
+    return DateTime.now().add(const Duration(seconds: 45));
   }
 
   int remainingSeconds([Duration offset = Duration.zero]) {

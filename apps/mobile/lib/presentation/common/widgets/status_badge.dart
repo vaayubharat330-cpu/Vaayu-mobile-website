@@ -43,7 +43,7 @@ class StatusBadge extends StatelessWidget {
     }
     return StatusBadge(
       key: key,
-      label: isConnected ? 'Online' : 'Offline',
+      label: isConnected ? 'Connected' : 'No connection',
       type: isConnected ? StatusBadgeType.online : StatusBadgeType.offline,
     );
   }

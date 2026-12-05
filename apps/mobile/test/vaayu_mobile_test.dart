@@ -965,7 +965,7 @@ void phaseCTests() {
     testWidgets('E1.3: StatusBadge cleanly decouples presentation from network internals', (tester) async {
       // 1. Connection factory
       final onlineBadge = StatusBadge.connection(isConnected: true);
-      expect(onlineBadge.label, 'Online');
+      expect(onlineBadge.label, 'Connected');
       expect(onlineBadge.type, StatusBadgeType.online);
 
       final reconnectingBadge = StatusBadge.connection(isConnected: false, isReconnecting: true);
@@ -973,7 +973,7 @@ void phaseCTests() {
       expect(reconnectingBadge.type, StatusBadgeType.connecting);
 
       final offlineBadge = StatusBadge.connection(isConnected: false, isReconnecting: false);
-      expect(offlineBadge.label, 'Offline');
+      expect(offlineBadge.label, 'No connection');
       expect(offlineBadge.type, StatusBadgeType.offline);
 
       // 2. Sync queue factory
@@ -994,7 +994,7 @@ void phaseCTests() {
           ),
         ),
       );
-      expect(find.text('Online'), findsOneWidget);
+      expect(find.text('Connected'), findsOneWidget);
     });
 
     testWidgets('E1.4: MetricChip and VaayuCard render semantic structure without business logic', (tester) async {

@@ -42,7 +42,8 @@ class DriverIncomingOfferSheet extends StatefulWidget {
 class _DriverIncomingOfferSheetState extends State<DriverIncomingOfferSheet> {
   Timer? _countdownTimer;
   late int _remainingSeconds;
-  final int _totalDurationSeconds = 30;
+  /// The full countdown, for the progress bar: the time the offer had when it was shown.
+  int _totalDurationSeconds = 45;
 
   @override
   void initState() {
@@ -52,6 +53,7 @@ class _DriverIncomingOfferSheetState extends State<DriverIncomingOfferSheet> {
     if (_remainingSeconds <= 0 && widget.initialRemainingSeconds == null) {
       _remainingSeconds = _totalDurationSeconds;
     }
+    if (_remainingSeconds > _totalDurationSeconds) _totalDurationSeconds = _remainingSeconds;
     if (_remainingSeconds > 0) {
       _startTimer();
     }
@@ -287,6 +289,23 @@ class _DriverIncomingOfferSheetState extends State<DriverIncomingOfferSheet> {
               ),
             ],
           ),
+
+          if (widget.offer.parcelSummary != null) ...[
+            const SizedBox(height: VaayuSpacing.md),
+            Row(
+              children: [
+                Icon(Icons.inventory_2_outlined, size: 18, color: colors.textSecondary),
+                const SizedBox(width: VaayuSpacing.sm),
+                Expanded(
+                  child: Text(
+                    'Parcel: ${widget.offer.parcelSummary}',
+                    key: const Key('offer_parcel'),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: colors.textPrimary),
+                  ),
+                ),
+              ],
+            ),
+          ],
 
           const SizedBox(height: VaayuSpacing.lg),
 

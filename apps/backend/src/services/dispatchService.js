@@ -56,7 +56,8 @@ class DispatchService {
     this.missedOffers = new Map();
     this.MISSED_OFFER_COOLDOWN_MS = Number(process.env.DISPATCH_MISSED_OFFER_COOLDOWN_MS || 60000);
     this.MAX_PICKUP_KM = Number(process.env.DISPATCH_MAX_PICKUP_KM || 15);
-    this.OFFER_TIMEOUT_MS = 30000;
+    // How long a driver has to accept an offer before it moves to the next driver.
+    this.OFFER_TIMEOUT_MS = Number(process.env.VAAYU_OFFER_TIMEOUT_SEC || 45) * 1000;
     this.WEIGHTS = {
       DISTANCE: 1.5,
       ETA: 1.0,
@@ -84,6 +85,9 @@ class DispatchService {
         dropLng: trip.dropLng,
         vehicleName: trip.vehicleName,
         distanceKm: trip.distanceKm,
+        goodsCategory: trip.goodsCategory || null,
+        goodsWeightKg: trip.goodsWeightKg ?? null,
+        isFragile: Boolean(trip.isFragile),
         // What the driver keeps (fare minus commission and GST), and the fare the customer pays.
         estimatedEarnings: splitFareRupees(trip.totalFare).driverNet,
         fare: Number(trip.totalFare || 0),
@@ -359,6 +363,9 @@ class DispatchService {
       dropLat: trip.dropLat,
       dropLng: trip.dropLng,
       distanceKm: trip.distanceKm,
+      goodsCategory: trip.goodsCategory || null,
+      goodsWeightKg: trip.goodsWeightKg ?? null,
+      isFragile: Boolean(trip.isFragile),
       distKm: topCandidate.distKm,
       etaMin: topCandidate.etaMin,
       offerExpiresAt,
