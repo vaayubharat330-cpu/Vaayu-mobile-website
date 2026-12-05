@@ -129,6 +129,12 @@ if ($cfg['REDIS_URL']) {
 Push-Location $backend
 try {
   # --- 3. Schema and portals ------------------------------------------------------
+  # A database created as WIN1252 cannot store the rupee sign or Indian-language text, and one rejected
+  # save blocks every later save. This converts it to UTF8 once (the old copy is kept); otherwise it does nothing.
+  Step 'Checking the database text encoding'
+  node src/db/convertDatabaseToUtf8.js | Out-Host
+  if ($LASTEXITCODE -ne 0) { Warn 'Could not convert the database to UTF8; the rupee sign and Indian-language text will fail to save.' } else { Ok 'Database stores UTF8 text' }
+
   if (-not $SkipMigrations) {
     Step 'Applying database schema (safe to repeat)'
     node src/db/runLedgerMigrations.js | Select-Object -Last 1 | Out-Host

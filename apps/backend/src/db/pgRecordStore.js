@@ -81,6 +81,10 @@ class PgRecordStore {
   }
 
   async init() {
+    const { rows: enc } = await this.pool.query('SHOW server_encoding');
+    if (enc[0] && enc[0].server_encoding !== 'UTF8') {
+      console.error(`[VAAYU] WARNING: the database encoding is ${enc[0].server_encoding}, not UTF8. The rupee sign and Indian-language text cannot be saved. Stop the server and run: npm run db:utf8`);
+    }
     // The table is created once by the schema owner (see scratch/create_limited_role.js). The app role
     // only reads and writes rows, so it skips DDL when the table already exists.
     const { rows } = await this.pool.query("SELECT to_regclass($1) AS name", [TABLE]);
