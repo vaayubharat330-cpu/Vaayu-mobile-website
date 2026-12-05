@@ -8,6 +8,7 @@ import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';
 import '../../common/widgets/status_badge.dart';
 import '../../common/widgets/cancel_order_sheet.dart';
+import '../../common/widgets/waiting_timer.dart';
 import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
 import '../../common/widgets/metric_chip.dart';
@@ -450,6 +451,16 @@ class CustomerActiveRideCockpit extends StatelessWidget {
               ],
 
               const SizedBox(height: VaayuSpacing.lg),
+
+              // Free loading / unloading time, then a waiting charge.
+              if (status == 'DRIVER_AT_PICKUP' && projection.arrivedPickupAt != null) ...[
+                WaitingTimer(arrivedAt: projection.arrivedPickupAt!, vehicleId: projection.vehicleId),
+                const SizedBox(height: VaayuSpacing.md),
+              ],
+              if (status == 'DRIVER_AT_DROPOFF' && projection.arrivedDropAt != null) ...[
+                WaitingTimer(arrivedAt: projection.arrivedDropAt!, vehicleId: projection.vehicleId, activity: 'unloading'),
+                const SizedBox(height: VaayuSpacing.md),
+              ],
 
               // 8. Emergency Controls & Cancellation
               if (isDriverAssigned || isInTransit)

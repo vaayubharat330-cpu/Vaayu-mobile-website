@@ -9,6 +9,7 @@ import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
 import '../../state/driver_partner_controller.dart';
 import '../../common/widgets/cancel_order_sheet.dart';
+import '../../common/widgets/waiting_timer.dart';
 import '../../state/view_state.dart';
 import 'driver_otp_verification_dialog.dart';
 
@@ -455,6 +456,16 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                 ),
 
               const SizedBox(height: VaayuSpacing.lg),
+
+              // Free loading / unloading time, then a waiting charge.
+              if (isAtPickup && projection.arrivedPickupAt != null) ...[
+                WaitingTimer(arrivedAt: projection.arrivedPickupAt!, vehicleId: projection.vehicleId),
+                const SizedBox(height: VaayuSpacing.md),
+              ],
+              if (isAtDropoff && projection.arrivedDropAt != null) ...[
+                WaitingTimer(arrivedAt: projection.arrivedDropAt!, vehicleId: projection.vehicleId, activity: 'unloading'),
+                const SizedBox(height: VaayuSpacing.md),
+              ],
 
               // 7. Cancel with a reason (only before pickup).
               if (isEnRoutePickup || isAtPickup) ...[

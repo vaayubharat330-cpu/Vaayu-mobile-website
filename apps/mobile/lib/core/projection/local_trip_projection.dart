@@ -14,6 +14,10 @@ class LocalTripProjection {
   final int version; // Monotonic server version
   final String? customerId;
   final String? customerName;
+  final String? vehicleId;
+  /// When the driver marked arrival at pickup / drop (starts the free loading time).
+  final DateTime? arrivedPickupAt;
+  final DateTime? arrivedDropAt;
   final String? driverId;
   final String? driverName;
   final String? driverPhone;
@@ -45,6 +49,9 @@ class LocalTripProjection {
     required this.version,
     this.customerId,
     this.customerName,
+    this.vehicleId,
+    this.arrivedPickupAt,
+    this.arrivedDropAt,
     this.driverId,
     this.driverName,
     this.driverPhone,
@@ -105,6 +112,9 @@ class LocalTripProjection {
       version: version ?? this.version,
       customerId: customerId,
       customerName: customerName,
+      vehicleId: vehicleId,
+      arrivedPickupAt: arrivedPickupAt,
+      arrivedDropAt: arrivedDropAt,
       driverId: driverId,
       driverName: driverName,
       driverPhone: driverPhone,
@@ -137,6 +147,9 @@ class LocalTripProjection {
         'version': version,
         'customerId': customerId,
         'customerName': customerName,
+        'vehicleId': vehicleId,
+        'arrivedPickupAt': arrivedPickupAt?.toIso8601String(),
+        'arrivedDropAt': arrivedDropAt?.toIso8601String(),
         'driverId': driverId,
         'driverName': driverName,
         'driverPhone': driverPhone,
@@ -174,6 +187,9 @@ class LocalTripProjection {
       version: (json['version'] as num?)?.toInt() ?? 1,
       customerId: json['customerId'] as String?,
       customerName: json['customerName'] as String?,
+      vehicleId: json['vehicleId'] as String?,
+      arrivedPickupAt: DateTime.tryParse((json['arrivedPickupAt'] ?? '').toString()),
+      arrivedDropAt: DateTime.tryParse((json['arrivedDropAt'] ?? '').toString()),
       driverId: json['driverId'] as String?,
       driverName: json['driverName'] as String?,
       driverPhone: json['driverPhone'] as String?,
@@ -210,6 +226,7 @@ class LocalTripProjection {
     int? etaMinutes,
   }) {
     final driver = json['driver'] is Map ? Map<String, dynamic>.from(json['driver'] as Map) : null;
+    final milestones = json['milestones'] is Map ? Map<String, dynamic>.from(json['milestones'] as Map) : null;
     final proof = json['proofOfDelivery'] is Map
         ? Map<String, dynamic>.from(json['proofOfDelivery'] as Map)
         : null;
@@ -226,6 +243,9 @@ class LocalTripProjection {
       version: (json['version'] as num?)?.toInt() ?? fallback?.version ?? 1,
       customerId: str(json['customerId']) ?? fallback?.customerId,
       customerName: str(json['customerName']) ?? str(json['senderName']) ?? fallback?.customerName,
+      vehicleId: str(json['vehicleId']) ?? fallback?.vehicleId,
+      arrivedPickupAt: DateTime.tryParse(str(milestones?['DRIVER_AT_PICKUP']) ?? '') ?? fallback?.arrivedPickupAt,
+      arrivedDropAt: DateTime.tryParse(str(milestones?['DRIVER_AT_DROPOFF']) ?? '') ?? fallback?.arrivedDropAt,
       driverId: str(driver?['id']) ?? str(driver?['userId']) ?? str(json['driverId']),
       driverName: str(driver?['name']) ?? str(json['driverName']),
       driverPhone: str(driver?['phone']) ?? str(json['driverPhone']),
