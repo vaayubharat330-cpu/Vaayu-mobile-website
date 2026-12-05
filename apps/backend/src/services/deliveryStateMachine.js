@@ -155,6 +155,10 @@ class DeliveryStateMachine {
       await websocketService.broadcastToRoom(`trip:${tripId}`, 'delivery:state_changed', statePayload);
       const city = (trip.city || 'hyderabad').toLowerCase(); await websocketService.broadcastToRoom(`fleet:${city}`, 'delivery:state_changed', statePayload);
       if (trip.customerId) await websocketService.broadcastToRoom(`customer:${trip.customerId}`, 'delivery:state_changed', statePayload);
+      // The driver app listens on its own driver room, not the trip room: a change made by the customer or
+      // VAAYU (cancel, edit) must reach the driver there, or the driver keeps going to a dead order.
+      const driverRooms = new Set([trip.driver && trip.driver.id, trip.driver && trip.driver.userId].filter(Boolean).map(id => `driver:${id}`));
+      for (const room of driverRooms) await websocketService.broadcastToRoom(room, 'delivery:state_changed', statePayload);
       const merchantRoomId = trip.merchantId || trip.merchant_id;
       if (merchantRoomId) await websocketService.broadcastToRoom(`tenant:${merchantRoomId}`, 'delivery:state_changed', statePayload);
       metricsService.increment('delivery_transition_total'); if (nextState === DELIVERY_STATES.CREATED) metricsService.increment('orders_created_total'); if (nextState === DELIVERY_STATES.DELIVERED) metricsService.increment('orders_completed_total'); if (nextState === DELIVERY_STATES.CANCELLED) metricsService.increment('orders_cancelled_total'); if (nextState === DELIVERY_STATES.FAILED) metricsService.increment('orders_failed_total');

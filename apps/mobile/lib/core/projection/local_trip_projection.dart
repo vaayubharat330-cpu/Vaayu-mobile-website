@@ -48,6 +48,8 @@ class LocalTripProjection {
   final String? podPhotoUrl;
   /// Why the order was cancelled (by the customer, VAAYU staff, or because no driver was available).
   final String? cancelReason;
+  /// Fee charged to the customer for cancelling (added to their next booking); 0 when free.
+  final double? cancellationFeeRupees;
   final DateTime updatedAt;
   final bool isOptimistic;
 
@@ -86,6 +88,7 @@ class LocalTripProjection {
     this.deliveryOtp,
     this.podPhotoUrl,
     this.cancelReason,
+    this.cancellationFeeRupees,
     required this.updatedAt,
     this.isOptimistic = false,
   });
@@ -154,6 +157,7 @@ class LocalTripProjection {
       deliveryOtp: deliveryOtp,
       podPhotoUrl: podPhotoUrl,
       cancelReason: cancelReason,
+      cancellationFeeRupees: cancellationFeeRupees,
       updatedAt: updatedAt ?? this.updatedAt,
       isOptimistic: isOptimistic ?? this.isOptimistic,
     );
@@ -194,6 +198,7 @@ class LocalTripProjection {
         'deliveryOtp': deliveryOtp,
         'podPhotoUrl': podPhotoUrl,
         'cancelReason': cancelReason,
+        'cancellationFeeRupees': cancellationFeeRupees,
         'updatedAt': updatedAt.toIso8601String(),
         'isOptimistic': isOptimistic,
       };
@@ -239,6 +244,7 @@ class LocalTripProjection {
       deliveryOtp: json['deliveryOtp'] as String?,
       podPhotoUrl: json['podPhotoUrl'] as String?,
       cancelReason: json['cancelReason'] as String?,
+      cancellationFeeRupees: (json['cancellationFeeRupees'] as num?)?.toDouble(),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
       isOptimistic: json['isOptimistic'] as bool? ?? false,
     );
@@ -300,6 +306,7 @@ class LocalTripProjection {
       deliveryOtp: str(json['deliveryOtp']),
       podPhotoUrl: str(proof?['podPhotoUrl']) ?? str(json['podPhotoUrl']),
       cancelReason: str(json['cancellationReason']) ?? str(json['cancelReason']) ?? fallback?.cancelReason,
+      cancellationFeeRupees: (json['cancellation'] is Map ? dbl((json['cancellation'] as Map)['feeRupees']) : null) ?? fallback?.cancellationFeeRupees,
       updatedAt: (updated != null ? DateTime.tryParse(updated) : null) ?? DateTime.now(),
     );
   }

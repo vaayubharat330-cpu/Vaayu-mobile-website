@@ -96,7 +96,7 @@ function customerCancellationQuote(trip, { reasonCode = null, now = Date.now() }
   let waitingRupees = 0;
   if (status === 'DRIVER_AT_PICKUP') waitingRupees = waitingCharge(trip.vehicleId, milestone(trip, 'DRIVER_AT_PICKUP'), now).rupees;
   const feeRupees = cancellationFee(trip) + waitingRupees;
-  return { allowed: true, feeRupees, free: false, waitingRupees, why: `A driver is already on the way. Cancelling now costs Rs ${feeRupees} (10% of the fare, at most Rs ${CANCEL_FEE_CAP}${waitingRupees ? `, plus Rs ${waitingRupees} waiting` : ''}).` };
+  return { allowed: true, feeRupees, free: false, waitingRupees, why: `A driver is already on the way. Cancelling now costs ₹${feeRupees} (10% of the fare, at most ₹${CANCEL_FEE_CAP}${waitingRupees ? `, plus ₹${waitingRupees} waiting` : ''}).` };
 }
 
 /** Waiting charge for the time between [startMs] and [endMs] beyond the vehicle's free time. */

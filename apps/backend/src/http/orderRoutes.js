@@ -254,6 +254,7 @@ function createOrderRoutes({
             const record = { by: 'CUSTOMER', reasonCode: data.reasonCode || null, reason: reason || reasonLabel || null, feeRupees: cancelQuote.feeRupees, free: cancelQuote.free, why: cancelQuote.why, at: new Date().toISOString() };
             if (saved) { saved.cancellation = record; db.saveTrip?.(saved); }
             result.cancellation = record;
+            for (const k of ['trip', 'order']) { if (result[k] && typeof result[k] === 'object') result[k].cancellation = record; }
             const tripDriverId = tripBefore.driver?.id || tripBefore.driver?.userId;
             if (cancelQuote.feeRupees > 0) {
               db.addCustomerDue?.(tripBefore.customerId || req.user.id, { orderId, rupees: cancelQuote.feeRupees, reason: 'Cancellation fee' });

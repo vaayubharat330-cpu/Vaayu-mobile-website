@@ -449,6 +449,12 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                         Text(projection.cancelReason!, key: const Key('trip_cancel_reason'), textAlign: TextAlign.center,
                             style: TextStyle(fontSize: 13, color: colors.textSecondary)),
                       ],
+                      if ((projection.cancellationFeeRupees ?? 0) > 0) ...[
+                        const SizedBox(height: VaayuSpacing.sm),
+                        Text('A ₹${projection.cancellationFeeRupees!.toStringAsFixed(0)} cancellation fee will be added to your next booking.',
+                            key: const Key('trip_cancel_fee'), textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.warning)),
+                      ],
                       const SizedBox(height: VaayuSpacing.md),
                       VaayuButton(
                         label: 'Dismiss & Return to Booking',
