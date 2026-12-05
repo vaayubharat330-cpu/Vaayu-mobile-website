@@ -1744,7 +1744,7 @@ void phaseCTests() {
       // Update projection to DRIVER_AT_PICKUP
       tripStore.applyUpdate(initialProj.copyWith(status: 'DRIVER_AT_PICKUP', version: 4));
       await tester.pumpAndSettle();
-      expect(find.text('ENTER RIDER OTP & START TRIP'), findsOneWidget);
+      expect(find.text('ENTER PICKUP CODE'), findsOneWidget);
 
       // Update projection to IN_TRANSIT
       tripStore.applyUpdate(initialProj.copyWith(status: 'IN_TRANSIT', version: 5));

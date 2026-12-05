@@ -9,6 +9,7 @@ import '../../core/projection/projection_store.dart';
 import '../../domain/customer/customer_models.dart';
 import '../../domain/customer/customer_trip_service.dart';
 import 'view_state.dart';
+import '../common/widgets/cancel_order_sheet.dart';
 
 class CustomerTripController {
   final CustomerTripService _tripService;
@@ -59,7 +60,10 @@ class CustomerTripController {
   Stream<ViewState<LocalTripProjection>> get activeTripStream => _activeTripStreamController.stream;
 
   void _onProjectionUpdated(LocalTripProjection projection) {
-    if (_currentTrackedTripId == null || projection.tripId == _currentTrackedTripId) {
+    // With nothing tracked, a late update for a finished order (after the customer dismissed it)
+    // must not bring that order back over the booking form.
+    final adopt = _currentTrackedTripId == null && !_finished.contains(projection.status.toUpperCase());
+    if (adopt || projection.tripId == _currentTrackedTripId) {
       _currentTrackedTripId = projection.tripId;
       _activeTripState = ViewState.success(projection);
       _activeTripStreamController.add(_activeTripState);
@@ -121,17 +125,29 @@ class CustomerTripController {
     }
   }
 
+  /// Message from the last failed cancel (for example "cannot cancel after pickup").
+  String? lastCancelError;
+
+  /// Fee preview for cancelling the tracked order with [reasonCode].
+  Future<CancelQuote?> cancelQuote(String reasonCode) async {
+    final tripId = _currentTrackedTripId;
+    if (tripId == null) return null;
+    return CancelQuote.fromJson(await _tripService.getCancelQuote(tripId, reasonCode: reasonCode));
+  }
+
   /// Cancels currently tracked active trip.
-  Future<bool> cancelActiveTrip(String reason) async {
+  Future<bool> cancelActiveTrip(String reason, {String? reasonCode}) async {
+    lastCancelError = null;
     if (_currentTrackedTripId == null) return false;
 
     _activeTripState = ViewState.loading(_activeTripState.data);
     _activeTripStreamController.add(_activeTripState);
 
     try {
-      await _tripService.cancelTrip(tripId: _currentTrackedTripId!, reason: reason);
+      await _tripService.cancelTrip(tripId: _currentTrackedTripId!, reason: reason, reasonCode: reasonCode);
       return true;
     } catch (e) {
+      lastCancelError = e.toString();
       _activeTripState = ViewState.failure(e.toString(), _activeTripState.data);
       _activeTripStreamController.add(_activeTripState);
       return false;

@@ -54,7 +54,11 @@ class DriverPartnerController {
     }
   }
 
+  /// Why the last duty change was refused, when the server gave a reason (shown to the driver).
+  String? lastDutyError;
+
   Future<bool> setDutyStatus(String status, {String? driverId}) async {
+    lastDutyError = null;
     try {
       final success = await _driverService.updateDutyStatus(status: status, driverId: driverId);
       if (success) {
@@ -67,7 +71,8 @@ class DriverPartnerController {
         await _syncLocationSharing();
       }
       return success;
-    } catch (_) { return false; }
+    } on DutyStatusRejectedException catch (e) { lastDutyError = e.message; return false; }
+    catch (_) { return false; }
   }
 
   Future<void> loadProfile({String? driverId}) async {
@@ -167,6 +172,21 @@ class DriverPartnerController {
       return true;
     } catch (e) {
       _activeDeliveryState = ViewState.failure(e.toString(), _activeDeliveryState.data); _activeDeliveryStreamController.add(_activeDeliveryState); return false;
+    }
+  }
+
+  /// Cancels the active order with a reason. Returns null on success, otherwise the message to show.
+  Future<String?> cancelActiveDelivery(String reasonCode) async {
+    final orderId = _currentActiveOrderId;
+    if (orderId == null) return 'No active order.';
+    try {
+      await _driverService.driverCancel(orderId, reasonCode);
+      _declined.add(orderId);
+      clearActiveDelivery();
+      unawaited(loadProfile());
+      return null;
+    } catch (e) {
+      return e.toString();
     }
   }
 

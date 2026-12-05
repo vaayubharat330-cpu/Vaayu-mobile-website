@@ -5,6 +5,7 @@ import '../../../core/projection/local_trip_projection.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';
 import '../../common/widgets/status_badge.dart';
+import '../../common/widgets/cancel_order_sheet.dart';
 import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
 import '../../common/widgets/metric_chip.dart';
@@ -139,7 +140,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                       VaayuButton(
                         label: 'Cancel Request',
                         variant: VaayuButtonVariant.outlined,
-                        onPressed: () => controller.cancelActiveTrip('Customer cancelled before dispatch'),
+                        onPressed: () => _openCancelSheet(context),
                       ),
                     ],
                   ),
@@ -461,14 +462,18 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                         },
                       ),
                     ),
-                    const SizedBox(width: VaayuSpacing.md),
-                    Expanded(
-                      child: VaayuButton(
-                        label: 'Cancel Ride',
-                        variant: VaayuButtonVariant.outlined,
-                        onPressed: () => controller.cancelActiveTrip('Customer requested cancellation'),
+                    // Cancelling is possible until pickup; after that the goods are on board.
+                    if (isDriverAssigned) ...[
+                      const SizedBox(width: VaayuSpacing.md),
+                      Expanded(
+                        child: VaayuButton(
+                          key: const Key('btn_cancel_order'),
+                          label: 'Cancel order',
+                          variant: VaayuButtonVariant.outlined,
+                          onPressed: () => _openCancelSheet(context),
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
             ],
@@ -476,6 +481,23 @@ class CustomerActiveRideCockpit extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _openCancelSheet(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final cancelled = await CancelOrderSheet.show(
+      context,
+      title: 'Cancel this order?',
+      reasons: customerCancelReasons,
+      loadQuote: controller.cancelQuote,
+      onConfirm: (reason) async {
+        final ok = await controller.cancelActiveTrip(reason.label, reasonCode: reason.code);
+        return ok ? null : (controller.lastCancelError ?? 'Could not cancel. Please try again.');
+      },
+    );
+    if (cancelled == true) {
+      messenger.showSnackBar(const SnackBar(content: Text('Order cancelled')));
+    }
   }
 
   String _formatStatusLabel(String status) {

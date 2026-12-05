@@ -46,7 +46,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
     final success = await widget.controller.setDutyStatus(targetOnline ? 'ONLINE' : 'OFFLINE');
     if (!mounted) return;
     setState(() => _isTogglingDuty = false);
-    if (!success) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to update duty status. Please try again.')));
+    if (!success) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.controller.lastDutyError ?? 'Failed to update duty status. Please try again.')));
   }
 
   Future<void> _handleAcceptOffer(String orderId) async {

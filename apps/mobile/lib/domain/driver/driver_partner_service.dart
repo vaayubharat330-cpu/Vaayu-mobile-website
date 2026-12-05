@@ -60,6 +60,11 @@ class DriverPartnerService {
   Future<bool> updateDutyStatus({required String status, String? driverId}) async {
     final response = await _apiClient.post('/api/driver/update', body: {'status': status, if (driverId != null) 'driver_id': driverId});
     if (response.statusCode >= 200 && response.statusCode < 300) return response.data is! Map<String, dynamic> || (response.data as Map<String, dynamic>)['success'] == true;
+    // A refusal the driver must act on (for example an account on hold) carries a message for them.
+    final body = response.data;
+    final err = body is Map ? body['error'] : null;
+    final message = err is Map ? err['message']?.toString() : (err is String ? err : null);
+    if (message != null && message.isNotEmpty) throw DutyStatusRejectedException(message);
     return false;
   }
 
@@ -90,6 +95,16 @@ class DriverPartnerService {
     } catch (_) {
       rethrow;
     }
+  }
+
+  /// Driver cancels an accepted order with a reason. Valid reasons pass the order to another
+  /// driver without penalty; the server decides any penalty or fee.
+  Future<Map<String, dynamic>> driverCancel(String orderId, String reasonCode) async {
+    final response = await _apiClient.post('/api/orders/driver-cancel', body: {'orderId': orderId, 'reasonCode': reasonCode});
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return response.data is Map ? Map<String, dynamic>.from(response.data as Map) : <String, dynamic>{};
+    }
+    throw TransitionRejectedException.fromResponse('driver-cancel', response.statusCode, response.data);
   }
 
   /// Tells the server the driver declined, so the order goes to the next driver straight away.
@@ -146,6 +161,14 @@ class TransitionRejectedException implements Exception {
     return TransitionRejectedException(action: action, statusCode: statusCode, code: code, message: message);
   }
 
+  @override
+  String toString() => message;
+}
+
+/// The server refused a duty change; [message] is written for the driver.
+class DutyStatusRejectedException implements Exception {
+  final String message;
+  const DutyStatusRejectedException(this.message);
   @override
   String toString() => message;
 }

@@ -126,10 +126,23 @@ class CustomerTripService {
     }
   }
 
+  /// What cancelling now would cost (free window, late driver, fee up to Rs 100).
+  Future<Map<String, dynamic>> getCancelQuote(String tripId, {String? reasonCode}) async {
+    final response = await _apiClient.get('/api/orders/cancel-quote', queryParameters: {
+      'orderId': tripId,
+      if (reasonCode != null) 'reasonCode': reasonCode,
+    });
+    if (response.statusCode >= 200 && response.statusCode < 300 && response.data is Map) {
+      return Map<String, dynamic>.from(response.data as Map);
+    }
+    throw ApiException.fromResponse(response.statusCode, response.data, 'Could not check the cancellation fee.');
+  }
+
   /// Cancels an active trip with durable idempotency.
   Future<Map<String, dynamic>> cancelTrip({
     required String tripId,
     required String reason,
+    String? reasonCode,
     String? idempotencyKey,
   }) async {
     final effKey = idempotencyKey ?? _idempotencyManager.getOrCreateKey(intentId: 'cancel_$tripId');
@@ -139,6 +152,7 @@ class CustomerTripService {
       body: {
         'orderId': tripId,
         'reason': reason,
+        if (reasonCode != null) 'reasonCode': reasonCode,
         'idempotencyKey': effKey,
       },
       idempotencyKey: effKey,

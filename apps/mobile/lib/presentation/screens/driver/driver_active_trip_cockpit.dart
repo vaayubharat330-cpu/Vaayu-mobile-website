@@ -7,6 +7,7 @@ import '../../common/widgets/status_badge.dart';
 import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
 import '../../state/driver_partner_controller.dart';
+import '../../common/widgets/cancel_order_sheet.dart';
 import '../../state/view_state.dart';
 import 'driver_otp_verification_dialog.dart';
 
@@ -457,7 +458,19 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
 
               const SizedBox(height: VaayuSpacing.lg),
 
-              // 7. SOS Emergency Control
+              // 7. Cancel with a reason (only before pickup).
+              if (isEnRoutePickup || isAtPickup) ...[
+                VaayuButton(
+                  key: const Key('btn_driver_cancel_order'),
+                  label: 'Cannot do this order',
+                  variant: VaayuButtonVariant.outlined,
+                  leadingIcon: Icons.block,
+                  onPressed: _openDriverCancelSheet,
+                ),
+                const SizedBox(height: VaayuSpacing.md),
+              ],
+
+              // 8. SOS Emergency Control
               if (!isCompleted && !isCancelled)
                 VaayuButton(
                   label: 'SOS Emergency Alert',
@@ -479,6 +492,19 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
     );
   }
 
+  Future<void> _openDriverCancelSheet() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final done = await CancelOrderSheet.show(
+      context,
+      title: 'Cancel this order?',
+      reasons: driverCancelReasons,
+      onConfirm: (reason) => widget.controller.cancelActiveDelivery(reason.code),
+    );
+    if (done == true) {
+      messenger.showSnackBar(const SnackBar(content: Text('Order cancelled. You are back online.')));
+    }
+  }
+
   Widget _buildMilestoneAction(String status) {
     return switch (status) {
       'DRIVER_ACCEPTED' => VaayuButton(
@@ -497,7 +523,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
         ),
       'DRIVER_AT_PICKUP' => VaayuButton(
           key: const Key('btn_action_verify_otp'),
-          label: 'ENTER RIDER OTP & START TRIP',
+          label: 'ENTER PICKUP CODE',
           leadingIcon: Icons.lock_open,
           variant: VaayuButtonVariant.primary,
           onPressed: _handlePickupOtpFlow,
