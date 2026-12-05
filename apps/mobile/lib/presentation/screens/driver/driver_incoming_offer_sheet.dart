@@ -60,8 +60,10 @@ class _DriverIncomingOfferSheetState extends State<DriverIncomingOfferSheet> {
   @override
   void didUpdateWidget(covariant DriverIncomingOfferSheet oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // A re-offer of the same order carries a new deadline: restart the countdown for it.
     if (oldWidget.offer.orderId != widget.offer.orderId ||
-        oldWidget.initialRemainingSeconds != widget.initialRemainingSeconds) {
+        oldWidget.initialRemainingSeconds != widget.initialRemainingSeconds ||
+        (widget.offer.expiresAt.difference(oldWidget.offer.expiresAt).inSeconds).abs() >= 3) {
       _remainingSeconds = widget.initialRemainingSeconds ??
           widget.offer.remainingSeconds(widget.serverClockOffset);
       _countdownTimer?.cancel();
