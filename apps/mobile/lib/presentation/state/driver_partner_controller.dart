@@ -196,6 +196,12 @@ class DriverPartnerController {
   }
 
   /// Cancels the active order with a reason. Returns null on success, otherwise the message to show.
+  /// Sends an SOS with the current order and the last GPS fix. Returns the message to show.
+  Future<String> sendSos() async {
+    final fix = locationSender?.latest;
+    return _driverService.sendSos(tripId: _activeDeliveryState.data?.tripId, lat: fix?.lat, lng: fix?.lng);
+  }
+
   Future<String?> cancelActiveDelivery(String reasonCode) async {
     final orderId = _currentActiveOrderId;
     if (orderId == null) return 'No active order.';

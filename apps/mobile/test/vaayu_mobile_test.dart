@@ -1392,7 +1392,7 @@ void phaseCTests() {
         ),
       );
 
-      expect(find.text('Authoritative Fare Breakdown'), findsOneWidget);
+      expect(find.text('Fare breakdown'), findsOneWidget);
       expect(find.text('1.3x Surge'), findsOneWidget);
       expect(find.text('₹185.00'), findsOneWidget);
       expect(find.text('Base Fare'), findsOneWidget);

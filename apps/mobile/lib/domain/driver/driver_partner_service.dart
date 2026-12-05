@@ -68,6 +68,22 @@ class DriverPartnerService {
     return false;
   }
 
+  /// Raises an SOS with the VAAYU operations team. Returns the message to show the driver.
+  Future<String> sendSos({String? tripId, double? lat, double? lng}) async {
+    final response = await _apiClient.post('/api/safety/sos-trigger', body: {
+      if (tripId != null) 'trip_id': tripId,
+      if (lat != null && lng != null) 'lat': lat,
+      if (lat != null && lng != null) 'lng': lng,
+    });
+    final data = response.data;
+    if (response.statusCode >= 200 && response.statusCode < 300 && data is Map && data['success'] == true) {
+      return (data['message'] ?? 'SOS sent to the VAAYU operations team.').toString();
+    }
+    final err = data is Map ? data['error'] : null;
+    final msg = err is Map ? err['message']?.toString() : (err is String ? err : null);
+    throw Exception(msg ?? 'SOS could not be sent. Call 112 for police or 108 for an ambulance.');
+  }
+
   Future<Map<String, dynamic>> submitTransition({required String orderId, required String action, String? otp, Map<String, dynamic>? proof, Map<String, dynamic>? metadata, String? reasonCode, String? idempotencyKey}) async {
     final effKey = idempotencyKey ?? _idempotencyManager.getOrCreateKey(intentId: 'driver_${action}_$orderId');
     final payload = <String, dynamic>{'orderId': orderId, 'idempotencyKey': effKey, if (otp != null) 'otp': otp, if (proof != null) 'proof': proof, if (metadata != null) 'metadata': metadata, if (reasonCode != null) 'reasonCode': reasonCode};

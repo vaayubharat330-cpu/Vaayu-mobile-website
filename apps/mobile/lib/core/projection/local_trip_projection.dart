@@ -99,10 +99,11 @@ class LocalTripProjection {
 
   bool get isReturning => status.toUpperCase() == 'RETURNING_TO_SENDER';
   bool get wasReturned => status.toUpperCase() == 'FAILED' && (returnToSender?['returnedAt'] ?? '').toString().isNotEmpty;
-  double get returnCollectFromSender => (returnToSender?['collectFromSender'] as num?)?.toDouble() ?? 0;
-  double get returnCharge => (returnToSender?['returnCharge'] as num?)?.toDouble() ?? 0;
-  String? get returnMessage => returnToSender?['message'] as String?;
-  String? get returnReason => returnToSender?['reasonLabel'] as String?;
+  double get returnCollectFromSender => _num(returnToSender?['collectFromSender']);
+  double get returnCharge => _num(returnToSender?['returnCharge']);
+  String? get returnMessage => returnToSender?['message']?.toString();
+  String? get returnReason => returnToSender?['reasonLabel']?.toString();
+  static double _num(Object? v) => v is num ? v.toDouble() : double.tryParse(v?.toString() ?? '') ?? 0;
 
   /// Monotonic Update Invariant:
   /// incomingVersion > currentVersion -> Apply

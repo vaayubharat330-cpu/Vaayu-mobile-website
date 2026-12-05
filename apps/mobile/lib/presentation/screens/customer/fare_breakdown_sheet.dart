@@ -71,7 +71,7 @@ class FareBreakdownSheet extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Authoritative Fare Breakdown',
+                    'Fare breakdown',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,

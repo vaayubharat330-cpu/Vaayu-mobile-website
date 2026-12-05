@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../common/widgets/sos_confirm.dart';
 import '../../../core/projection/local_trip_projection.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';
@@ -626,17 +627,11 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
               // 8. SOS Emergency Control
               if (!isCompleted && !isCancelled && !wasReturned)
                 VaayuButton(
+                  key: const Key('btn_driver_sos'),
                   label: 'SOS Emergency Alert',
                   variant: VaayuButtonVariant.danger,
                   leadingIcon: Icons.emergency,
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('SOS Emergency Alert Dispatched to Central Operations'),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
-                  },
+                  onPressed: () => confirmAndSendSos(context, widget.controller.sendSos),
                 ),
             ],
           ),

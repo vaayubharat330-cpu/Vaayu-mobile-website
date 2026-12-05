@@ -30,17 +30,54 @@ function createSafetyRoutes({ db, enforceSecurityChecks, enforceDriverAccess, pa
         const data = parseJsonBody(res, body);
         if (!data) return;
         if (!await enforceDriverAccess(req, res, data.driver_id || null, 'driver:sos')) return;
-        const sosLat = typeof data.lat === 'string' && data.lat.trim() !== '' ? Number(data.lat) : data.lat;
-        const sosLng = typeof data.lng === 'string' && data.lng.trim() !== '' ? Number(data.lng) : data.lng;
+        // Location helps the team reach the driver, but an SOS without a GPS fix must still go through.
+        const blank = (v) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
+        const sosLat = blank(data.lat) ? null : Number(data.lat);
+        const sosLng = blank(data.lng) ? null : Number(data.lng);
         if (!validateFields(res, [
-          [isLatitude(sosLat), 'lat must be a valid latitude'],
-          [isLongitude(sosLng), 'lng must be a valid longitude'],
+          [sosLat === null || isLatitude(sosLat), 'lat must be a valid latitude'],
+          [sosLng === null || isLongitude(sosLng), 'lng must be a valid longitude'],
+          [(sosLat === null) === (sosLng === null), 'send both lat and lng, or neither'],
         ])) return;
-        const resData = db.triggerSosEmergency ? db.triggerSosEmergency(req.authorizedDriverId, data.trip_id, data.lat, data.lng) : { success: false, error: { code: 'FEATURE_UNAVAILABLE', message: 'This feature is not available on this server.' } };
+        const resData = db.triggerSosEmergency ? db.triggerSosEmergency(req.authorizedDriverId, data.trip_id, sosLat, sosLng) : { success: false, error: { code: 'FEATURE_UNAVAILABLE', message: 'This feature is not available on this server.' } };
         if (resData && resData.success && resData.alert && websocketService && typeof websocketService.broadcastToRoom === 'function') {
           try { Promise.resolve(websocketService.broadcastToRoom('admin:support', 'driver_sos', resData.alert)).catch(() => {}); } catch (_) {}
         }
         res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(resData));
+      });
+      return true;
+    }
+
+    // SOS from the customer during their own order. Location is optional (the customer's phone may not share it).
+    if (pathname === '/api/safety/customer-sos' && req.method === 'POST') {
+      if (!await enforceSecurityChecks(req, res, { routeName: 'customer:sos', requiredRoles: ['CUSTOMER', 'MERCHANT'] })) return true;
+      let body = '';
+      req.on('data', chunk => { body += chunk; });
+      req.on('end', () => {
+        const data = parseJsonBody(res, body);
+        if (!data) return;
+        const lat = data.lat === undefined || data.lat === null || data.lat === '' ? null : Number(data.lat);
+        const lng = data.lng === undefined || data.lng === null || data.lng === '' ? null : Number(data.lng);
+        if (!validateFields(res, [
+          [typeof data.trip_id === 'string' && data.trip_id.length > 0 && data.trip_id.length <= 128, 'trip_id is required'],
+          [lat === null || isLatitude(lat), 'lat must be a valid latitude'],
+          [lng === null || isLongitude(lng), 'lng must be a valid longitude'],
+        ])) return;
+        const trip = db.getTripById ? db.getTripById(data.trip_id) : null;
+        if (!trip || trip.customerId !== req.user.id) {
+          res.writeHead(404, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ success: false, error: 'Order not found.' }));
+        }
+        if (['DELIVERED', 'CANCELLED', 'FAILED', 'COMPLETED'].includes(String(trip.status))) {
+          res.writeHead(409, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ success: false, error: 'This order has ended. For an emergency call 112.' }));
+        }
+        const resData = db.triggerCustomerSos ? db.triggerCustomerSos(req.user.id, trip, lat, lng) : { success: false, error: 'This feature is not available on this server.' };
+        if (resData && resData.success && resData.alert && !resData.alreadyOpen && websocketService && typeof websocketService.broadcastToRoom === 'function') {
+          try { Promise.resolve(websocketService.broadcastToRoom('admin:support', 'driver_sos', resData.alert)).catch(() => {}); } catch (_) {}
+        }
+        res.writeHead(resData && resData.success ? 200 : 503, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(resData));
       });
       return true;

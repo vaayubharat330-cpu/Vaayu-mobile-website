@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../common/widgets/sos_confirm.dart';
 import '../../../core/projection/driver_location_projection.dart';
 import '../../../core/projection/driver_location_store.dart';
 import '../../../core/projection/local_trip_projection.dart';
@@ -233,7 +234,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                   ),
               ],
 
-              if (isDriverAssigned || isInTransit) ...[
+              if (isDriverAssigned || isInTransit || projection.isReturning) ...[
                 // Driver Profile Card
                 VaayuCard(
                   child: Row(
@@ -391,11 +392,11 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.security, color: colors.primary, size: 20),
+                          Icon(Icons.inventory_2_outlined, color: colors.primary, size: 20),
                           const SizedBox(width: VaayuSpacing.sm),
                           Expanded(
                             child: Text(
-                              'Ride Monitored by VAAYU Sentinel',
+                              'Your parcel is with the driver',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -403,7 +404,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const StatusBadge(label: 'En Route', type: StatusBadgeType.online),
+                          StatusBadge(label: status == 'DRIVER_AT_DROPOFF' ? 'At drop' : 'On the way', type: StatusBadgeType.online),
                         ],
                       ),
                       const SizedBox(height: VaayuSpacing.sm),
@@ -412,7 +413,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Authoritative Locked Fare', style: TextStyle(fontSize: 13, color: colors.textSecondary)),
+                          Text('Fare (fixed at booking)', style: TextStyle(fontSize: 13, color: colors.textSecondary)),
                           Text(
                             '₹${projection.totalFare.toStringAsFixed(2)}',
                             style: TextStyle(
@@ -529,22 +530,16 @@ class CustomerActiveRideCockpit extends StatelessWidget {
               ],
 
               // 8. Emergency Controls & Cancellation
-              if (isDriverAssigned || isInTransit)
+              if (isDriverAssigned || isInTransit || projection.isReturning)
                 Row(
                   children: [
                     Expanded(
                       child: VaayuButton(
+                        key: const Key('btn_customer_sos'),
                         label: 'SOS Alert',
                         variant: VaayuButtonVariant.danger,
                         leadingIcon: Icons.emergency,
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('SOS Emergency Alert Dispatched to Central Operations'),
-                              backgroundColor: Colors.red,
-                            ),
-                          );
-                        },
+                        onPressed: () => confirmAndSendSos(context, controller.sendSos),
                       ),
                     ),
                     // Cancelling is possible until pickup; after that the goods are on board.

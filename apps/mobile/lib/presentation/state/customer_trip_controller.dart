@@ -136,6 +136,13 @@ class CustomerTripController {
   }
 
   /// Cancels currently tracked active trip.
+  /// Sends an SOS for the active order. Returns the message to show.
+  Future<String> sendSos() async {
+    final tripId = _activeTripState.data?.tripId;
+    if (tripId == null || tripId.isEmpty) throw Exception('No active order. For an emergency call 112.');
+    return _tripService.sendSos(tripId: tripId);
+  }
+
   Future<bool> cancelActiveTrip(String reason, {String? reasonCode}) async {
     lastCancelError = null;
     if (_currentTrackedTripId == null) return false;

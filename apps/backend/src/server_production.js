@@ -92,6 +92,7 @@ const { createFleetVendorRoutes } = require('./http/fleetVendorRoutes');
 const { createSafetyRoutes } = require('./http/safetyRoutes');
 const { createShareRoutes } = require('./http/shareRoutes');
 const { createSupportRoutes } = require('./http/supportRoutes');
+const { settleReturnedTrip } = require('./services/returnSettlement');
 redisRateLimiter.setUserResolver(req => { const token = authService.extractToken(req); return token ? authService.verifyToken(token) : null; });
 const handleOpsRoute = createOpsRoutes({ db, redisRateLimiter, websocketService, routeRegistryService, PortalContextService, circuitBreakerService, metricsService });
 const { enforceSecurityChecks, enforceDriverAccess, enforceMerchantAccess, enforceFleetOwnerAccess, enforceAuthRateLimit } = createGuards({ db, redisRateLimiter, authService, metricsService, logger });
@@ -536,8 +537,14 @@ const server = http.createServer(async (req, res) => {
       const trip = db.getTripById ? db.getTripById(String(data.tripId)) : null;
       if (!trip) { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: 'Trip not found.' })); }
       const failed = await deliveryStateMachine.transition(String(data.tripId), 'FAILED', { type: 'ADMIN', id: req.user.id }, { reason, idempotencyKey: `staff-fail:${data.tripId}` });
+      // Staff closing a return (the sender confirmed the parcel is back): settle it exactly as the
+      // driver's own close would, so a wallet fare is not left held and the driver is paid.
+      let settlement = null;
+      if (failed.success) {
+        try { settlement = await settleReturnedTrip({ db, paymentService: require('./services/ledger/paymentIntegrationService').paymentIntegrationService, orderId: String(data.tripId) }); } catch (e) { settlement = { settled: false, error: e.message }; }
+      }
       res.writeHead(failed.success ? 200 : 409, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify(failed.success ? { success: true, trip: failed.trip || db.getTripById(String(data.tripId)) } : { success: false, error: failed.error?.message || `A trip in ${trip.status} cannot be marked failed.` }));
+      return res.end(JSON.stringify(failed.success ? { success: true, trip: db.getTripById(String(data.tripId)) || failed.trip, ...(settlement && settlement.settled ? { paymentSettlement: settlement.paymentSettlement, driverEarnings: settlement.driverEarnings } : {}) } : { success: false, error: failed.error?.message || `A trip in ${trip.status} cannot be marked failed.` }));
     });
     return;
   }

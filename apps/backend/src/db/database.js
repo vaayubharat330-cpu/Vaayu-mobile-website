@@ -1942,6 +1942,35 @@ module.exports = {
     return { success: true, message: 'SOS sent to the VAAYU operations team. For police or ambulance, call 112 or 108.', alert };
   },
 
+  // SOS raised by the customer on their own active order. Names the real customer, driver and order.
+  triggerCustomerSos: (customerId, tripRecord, lat, lng) => {
+    const db = readDb();
+    if (!db.sos_alerts) db.sos_alerts = [];
+    const trip = tripRecord || {};
+    const tripId = trip.id || trip.tripId || null;
+    const open = db.sos_alerts.find(a => a.raisedBy === 'CUSTOMER' && a.customerId === customerId && a.tripId === tripId && a.status !== 'RESOLVED');
+    if (open) return { success: true, alreadyOpen: true, message: 'Your SOS is already with the VAAYU operations team. For police or ambulance, call 112 or 108.', alert: open };
+    const alert = {
+      id: `SOS_${crypto.randomUUID()}`,
+      raisedBy: 'CUSTOMER',
+      customerId: customerId || null,
+      customerName: trip.customerName || trip.senderName || null,
+      customerPhone: trip.customerPhone || null,
+      driverId: (trip.driver && (trip.driver.id || trip.driver.userId)) || null,
+      driverName: (trip.driver && trip.driver.name) || null,
+      driverPhone: (trip.driver && trip.driver.phone) || null,
+      tripId: tripId || null,
+      lat: Number.isFinite(parseFloat(lat)) ? parseFloat(lat) : null,
+      lng: Number.isFinite(parseFloat(lng)) ? parseFloat(lng) : null,
+      status: 'OPEN',
+      notifiedContacts: ['VAAYU admin panel'],
+      triggeredAt: new Date().toISOString()
+    };
+    db.sos_alerts.push(alert);
+    writeDb(db);
+    return { success: true, message: 'SOS sent to the VAAYU operations team. For police or ambulance, call 112 or 108.', alert };
+  },
+
   resolveSosAlert: (id, operatorId, note) => {
     const db = readDb();
     const alert = (db.sos_alerts || []).find(a => a.id === id);

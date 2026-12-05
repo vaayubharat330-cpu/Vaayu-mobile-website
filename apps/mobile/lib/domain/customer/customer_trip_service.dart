@@ -138,6 +138,20 @@ class CustomerTripService {
     throw ApiException.fromResponse(response.statusCode, response.data, 'Could not check the cancellation fee.');
   }
 
+  /// Raises an SOS for this order with the VAAYU operations team. Returns the message to show.
+  Future<String> sendSos({required String tripId, double? lat, double? lng}) async {
+    final response = await _apiClient.post('/api/safety/customer-sos', body: {
+      'trip_id': tripId,
+      if (lat != null && lng != null) 'lat': lat,
+      if (lat != null && lng != null) 'lng': lng,
+    });
+    final data = response.data;
+    if (response.isSuccess && data is Map && data['success'] == true) {
+      return (data['message'] ?? 'SOS sent to the VAAYU operations team.').toString();
+    }
+    throw ApiException.fromResponse(response.statusCode, data, 'SOS could not be sent. Call 112 for police or 108 for an ambulance.');
+  }
+
   /// Cancels an active trip with durable idempotency.
   Future<Map<String, dynamic>> cancelTrip({
     required String tripId,

@@ -63,6 +63,9 @@ class DriverLocationSender {
 
   bool get isRunning => _timer != null;
 
+  /// The last GPS fix, if any (used to attach a location to an SOS).
+  GpsFix? get latest => _latest;
+
   Future<void> start(String driverId, {String? Function()? currentTripId}) async {
     _driverId = driverId;
     _currentTripId = currentTripId;

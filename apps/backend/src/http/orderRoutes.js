@@ -1,6 +1,7 @@
 const { splitFarePaise } = require('../services/pricing/basicFareSplit');
 const orderPolicy = require('../services/orderPolicy');
 const goodsPolicy = require('../services/goodsPolicy');
+const { settleReturnedTrip } = require('../services/returnSettlement');
 // Order lifecycle: the controlled transition route, the per-action helper routes, and the audit log. Branch logic
 // is moved from server_production.js. Each matched route answers and returns true at once, so the router stops
 // here, including when a guard has refused the request. Per-role permission is enforced by the delivery state
@@ -101,20 +102,9 @@ function createOrderRoutes({
               }
             }
           } else if (result.success && nextState === DELIVERY_STATES.FAILED) {
-            // Returned to sender: the driver did the trip and the return, so a wallet fare is paid out as
-            // usual; the return charge is added to the customer's next booking (cash was collected in person).
-            const returnedTrip = db.getTripById ? db.getTripById(orderId) : null;
-            const rts = returnedTrip && returnedTrip.returnToSender;
-            if (rts && rts.returnedAt) {
-              const assignedDriverId = returnedTrip.driver?.id || returnedTrip.driver?.userId;
-              if (assignedDriverId && hasLedgerPayment(returnedTrip)) {
-                try {
-                  result.paymentSettlement = await paymentService.settleTrip({ tripId: orderId, driverId: assignedDriverId, amountPaise: Math.round(Number(returnedTrip.totalFare || 0) * 100), idempotencyKey: `VAAYU:${orderId}:SETTLEMENT` });
-                } catch (error) {
-                  result.paymentSettlement = { success: false, error: { code: 'SETTLEMENT_EXCEPTION', message: error.message || 'Settlement could not be completed.' } };
-                }
-              }
-            }
+            // Returned to sender: same money handling as the driver app and the admin portal.
+            const returned = await settleReturnedTrip({ db, paymentService, orderId });
+            if (returned.settled) { result.paymentSettlement = returned.paymentSettlement; result.driverEarnings = returned.driverEarnings; }
           } else if (result.success && nextState === DELIVERY_STATES.CANCELLED) {
             if (dispatchService && dispatchService.clearExistingOffer) { try { await dispatchService.clearExistingOffer(orderId); } catch (_) {} }
             const cancelledTrip = db.getTripById ? db.getTripById(orderId) : null;
@@ -329,11 +319,23 @@ function createOrderRoutes({
             if (profile) await dispatchService.handleDriverAccept(orderId, profile.id);
           }
 
-          if (result.success && (action === 'complete' || action === 'returned')) {
+          if (result.success && action === 'returned') {
+            const returned = await settleReturnedTrip({ db, paymentService, orderId });
+            if (returned.settled) {
+              result.paymentSettlement = returned.paymentSettlement;
+              result.driverEarnings = returned.driverEarnings;
+              for (const k of ['trip', 'order']) { if (result[k] && typeof result[k] === 'object') result[k].driverEarnings = returned.driverEarnings; }
+            }
+            // The state machine frees the driver; a late repeat of this request must not touch his status.
+            if (!result.duplicate) {
+              const drvId = (db.getTripById?.(orderId) || {}).driver?.id;
+              if (drvId && driverLocationService.setDriverAvailability) { try { await driverLocationService.setDriverAvailability(drvId, true); } catch (_) {} }
+            }
+          }
+
+          if (result.success && action === 'complete') {
             const completedTrip = db.getTripById ? db.getTripById(orderId) : null;
             const assignedDriverId = completedTrip?.driver?.id || completedTrip?.driver?.userId;
-            const rts = action === 'returned' ? (completedTrip?.returnToSender || null) : null;
-            let returnShare = 0;
             if (assignedDriverId && hasLedgerPayment(completedTrip)) {
               try {
                 const fare = completedTrip?.totalFare ?? completedTrip?.fareBreakdown?.total ?? 0;
@@ -349,29 +351,20 @@ function createOrderRoutes({
                 // (fare minus platform commission and GST on it) so both are reported alike.
                 const settled = result.paymentSettlement && result.paymentSettlement.success ? result.paymentSettlement : null;
                 const farePaiseForSplit = Math.round(Number(completedTrip.totalFare ?? completedTrip.fareBreakdown?.total ?? 0) * 100);
-                let netPaise = settled && Number.isFinite(Number(settled.driverEarningsPaise)) ? Number(settled.driverEarningsPaise) : splitFarePaise(farePaiseForSplit).driverNetPaise;
-                if (rts) {
-                  // Returned to sender. Cash: the driver collected fare + return charge from the sender.
-                  // Wallet: the fare was settled above; the return charge is billed on the customer's next
-                  // booking and the driver's share of it is credited now.
-                  const chargePaise = Math.round(Number(rts.returnCharge || 0) * 100);
-                  if (rts.paymentMethod === 'CASH') netPaise = splitFarePaise(farePaiseForSplit + chargePaise).driverNetPaise;
-                  else {
-                    // Credited as an adjustment (which adds to today's earnings itself), so it is shown with
-                    // this trip's earnings below but not recorded twice.
-                    returnShare = Math.round(Number(rts.returnCharge || 0) * orderPolicy.DRIVER_SHARE_OF_FEE);
-                    if (returnShare > 0) db.addDriverAdjustment?.(profile.id, { orderId, rupees: returnShare, kind: 'RETURN_TRIP' });
-                  }
-                  // The return charge itself is recorded with the status change (deliveryStateMachine).
-                }
-                const earnings = Math.max(0, netPaise) / 100;
-                db.recordDriverTripCompletion(profile.id, orderId, earnings);
+                const netPaise = settled && Number.isFinite(Number(settled.driverEarningsPaise)) ? Number(settled.driverEarningsPaise) : splitFarePaise(farePaiseForSplit).driverNetPaise;
+                const rec = db.recordDriverTripCompletion(profile.id, orderId, Math.max(0, netPaise) / 100);
+                // A repeat keeps the figure recorded the first time.
+                const earnings = rec && rec.duplicate && rec.entry ? Number(rec.entry.amount) : Math.max(0, netPaise) / 100;
                 // Kept on the order so the driver's completion screen shows the same net figure the offer promised.
-                try { completedTrip.driverEarnings = earnings + returnShare; db.saveTrip?.(completedTrip); } catch (_) { /* display only */ }
-                result.driverEarnings = earnings + returnShare;
-                for (const k of ['trip', 'order']) { if (result[k] && typeof result[k] === 'object') result[k].driverEarnings = earnings + returnShare; }
-                if (db.updateDriverProfile) db.updateDriverProfile(profile.id, { status: 'ONLINE' });
-                if (driverLocationService.setDriverAvailability) await driverLocationService.setDriverAvailability(profile.id, true);
+                try { if (completedTrip.driverEarnings !== earnings) { completedTrip.driverEarnings = earnings; db.saveTrip?.(completedTrip); } } catch (_) { /* display only */ }
+                result.driverEarnings = earnings;
+                for (const k of ['trip', 'order']) { if (result[k] && typeof result[k] === 'object') result[k].driverEarnings = earnings; }
+                // The state machine frees the driver; a late repeat of this request must not touch his status
+                // (he may already be on his next order).
+                if (!result.duplicate) {
+                  if (db.updateDriverProfile) db.updateDriverProfile(profile.id, { status: 'ONLINE' });
+                  if (driverLocationService.setDriverAvailability) await driverLocationService.setDriverAvailability(profile.id, true);
+                }
               }
             }
           }

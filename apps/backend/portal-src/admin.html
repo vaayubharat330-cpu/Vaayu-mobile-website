@@ -373,7 +373,7 @@
                 if (msg && (msg.event === 'support_ticket_created' || msg.event === 'driver_sos')) {
                   const p = msg.payload || msg.data || {};
                   const notice = msg.event === 'driver_sos'
-                    ? { key: `sos_${p.id}`, kind: 'SOS', title: `SOS from driver ${p.driverName || p.driverId || ''}`.trim(), detail: [p.driverPhone, p.tripId ? `trip ${p.tripId}` : null, Number.isFinite(p.lat) ? `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}` : null].filter(Boolean).join(' · ') }
+                    ? { key: `sos_${p.id}`, kind: 'SOS', title: p.raisedBy === 'CUSTOMER' ? `SOS from customer ${p.customerName || ''}`.trim() : `SOS from driver ${p.driverName || p.driverId || ''}`.trim(), detail: [p.raisedBy === 'CUSTOMER' ? p.customerPhone : p.driverPhone, p.tripId ? `trip ${p.tripId}` : null, Number.isFinite(p.lat) ? `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}` : null].filter(Boolean).join(' · ') }
                     : { key: `tkt_${p.ticketId}`, kind: p.category === 'Call back request' ? 'CALLBACK' : 'TICKET', title: p.subject || 'New support ticket', detail: [p.customerName, p.customerPhone, p.tripId ? `trip ${p.tripId}` : null].filter(Boolean).join(' · ') };
                   setLiveNotices(prev => [notice, ...prev.filter(n => n.key !== notice.key)].slice(0, 5));
                 }
@@ -1347,7 +1347,7 @@
                       {sosAlerts.filter(a => a.status !== 'RESOLVED').map(a => (
                         <div key={a.id} className="bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center gap-3">
                           <div className="text-slate-300">
-                            <p className="font-bold text-white">{a.driverName || a.driverId || 'Unknown driver'} {a.driverPhone && <span className="font-mono text-cyan-400 ml-1">{a.driverPhone}</span>}</p>
+                            <p className="font-bold text-white">{a.raisedBy === 'CUSTOMER' ? <>Customer {a.customerName || a.customerId} {a.customerPhone && <span className="font-mono text-cyan-400 ml-1">{a.customerPhone}</span>} <span className="text-slate-400 font-normal">· driver {a.driverName || 'not assigned'} {a.driverPhone || ''}</span></> : <>{a.driverName || a.driverId || 'Unknown driver'} {a.driverPhone && <span className="font-mono text-cyan-400 ml-1">{a.driverPhone}</span>}</>}</p>
                             <p>{new Date(a.triggeredAt).toLocaleString('en-IN')}{a.tripId ? ` · trip ${a.tripId}` : ''}</p>
                             {Number.isFinite(a.lat) && Number.isFinite(a.lng) && (
                               <a className="text-cyan-400 underline" target="_blank" rel="noopener noreferrer" href={`https://www.openstreetmap.org/?mlat=${a.lat}&mlon=${a.lng}#map=17/${a.lat}/${a.lng}`}>{a.lat.toFixed(5)}, {a.lng.toFixed(5)}</a>
