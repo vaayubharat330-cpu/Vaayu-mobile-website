@@ -49,7 +49,7 @@ class VehicleTierSelector extends StatelessWidget {
         ...vehicles.map((tier) {
           final isSelected = tier.id == selectedVehicleId;
           final blockedReason = unavailable[tier.id];
-          final fare = blockedReason == null ? estimatedFares?[tier.id] : null;
+          final double? fare = blockedReason != null || estimatedFares == null ? null : estimatedFares![tier.id];
 
           return Padding(
             padding: const EdgeInsets.only(bottom: VaayuSpacing.sm),
