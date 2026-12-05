@@ -7,15 +7,16 @@ import '../../../core/theme/vaayu_theme.dart';
 /// Map tiles load from the internet. Widget tests run offline, so they draw the pins and route without tiles.
 final bool _tilesEnabled = !Platform.environment.containsKey('FLUTTER_TEST');
 
-/// The dark street map used across VAAYU (same tiles as the web portals), with OpenStreetMap credit.
+/// The street map used across the VAAYU apps, with OpenStreetMap credit.
 List<Widget> vaayuMapBase() => [
       if (_tilesEnabled)
+        // OpenStreetMap's own tiles (CARTO's free tiles only work inside a web browser), darkened to match the app.
+        // Fine for testing; a launch needs a paid tile plan (see the later list).
         TileLayer(
-          urlTemplate: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-          subdomains: const ['a', 'b', 'c', 'd'],
-          retinaMode: true,
+          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'in.vaayu.app',
           maxZoom: 19,
+          tileBuilder: darkModeTileBuilder,
         ),
     ];
 
@@ -27,7 +28,7 @@ Widget vaayuMapCredit() => const Align(
           color: Color(0x99000000),
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-            child: Text('© OpenStreetMap © CARTO', style: TextStyle(fontSize: 9, color: Colors.white70)),
+            child: Text('© OpenStreetMap contributors', style: TextStyle(fontSize: 9, color: Colors.white70)),
           ),
         ),
       ),
