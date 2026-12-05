@@ -18,7 +18,7 @@ import 'package:vaayu_mobile/presentation/state/customer_trip_controller.dart';
 void main() {
   late List<RequestOptions> requests;
 
-  CustomerTripController controllerAgainst({bool connectionFails = false}) {
+  CustomerTripController controllerAgainst({bool connectionFails = false, bool bikeBlocked = false}) {
     final dio = Dio();
     dio.httpClientAdapter = _Adapter((options) async {
       requests.add(options);
@@ -42,6 +42,19 @@ void main() {
         return _json(200, {'success': true, 'results': [place]});
       }
       if (options.path.endsWith('/api/trips/estimate')) {
+        if (bikeBlocked) {
+          final asked = Map<String, dynamic>.from(options.data as Map)['vehicleId'];
+          return _json(200, {
+            'success': true,
+            'estimatedFare': asked == 'v_ace' ? 4017.0 : 1515.0,
+            'distanceKm': 109.5,
+            'durationMins': 107.0,
+            'estimates': [
+              {'vehicleId': 'v_2w', 'totalFare': 1515, 'serviceable': false, 'unavailableReason': 'VAAYU Express (2W) is for city deliveries only.'},
+              {'vehicleId': 'v_ace', 'totalFare': 4017, 'serviceable': true},
+            ],
+          });
+        }
         return _json(200, {'success': true, 'estimatedFare': 212.0, 'distanceKm': 16.2, 'durationMins': 41.0});
       }
       return _json(404, {'success': false, 'error': 'not found'});
@@ -101,6 +114,20 @@ void main() {
     final body = Map<String, dynamic>.from(estimate.data as Map);
     expect(body['vehicleId'], 'v_2w');
     expect(find.text('₹212'), findsWidgets);
+  });
+
+  testWidgets('when the default bike cannot do the trip, the next vehicle that can is chosen and priced', (tester) async {
+    await tester.pumpWidget(host(controllerAgainst(bikeBlocked: true)));
+    await tester.pumpAndSettle();
+    await pick(tester, const ValueKey('pickup_address_row'), 'charminar');
+    await pick(tester, const ValueKey('drop_address_row'), 'kukatpally');
+    await tester.pumpAndSettle();
+
+    final last = requests.lastWhere((r) => r.path.endsWith('/api/trips/estimate'));
+    expect(Map<String, dynamic>.from(last.data as Map)['vehicleId'], 'v_ace');
+    expect(find.text('₹1515'), findsNothing);
+    expect(find.text('₹4017'), findsWidgets);
+    expect(find.byKey(const Key('booking_vehicle_blocked')), findsNothing);
   });
 
   testWidgets('a new booking does not show the price left from the previous one', (tester) async {

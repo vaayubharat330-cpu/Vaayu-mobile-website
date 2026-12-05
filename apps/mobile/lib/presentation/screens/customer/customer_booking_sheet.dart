@@ -191,6 +191,16 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
         // The chosen vehicle cannot do this route (for example a bike for an 80 km trip).
         final String? selectedBlockedReason = (_readyToPrice && _selectedVehicleId != null) ? estimate?.unavailable[_selectedVehicleId] : null;
         final isLoadingEstimate = estimateState.isLoading;
+        // The default (or last) vehicle can't do this trip: move to the first one that can,
+        // so the price shown is always for a vehicle the customer can actually book.
+        if (selectedBlockedReason != null && !isLoadingEstimate) {
+          final firstOk = _vehicles.where((v) => !(estimate?.unavailable.containsKey(v.id) ?? false)).map((v) => v.id).firstOrNull;
+          if (firstOk != null && firstOk != _selectedVehicleId) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && _selectedVehicleId != firstOk) _onVehicleSelected(firstOk);
+            });
+          }
+        }
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(VaayuSpacing.md),
@@ -277,7 +287,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
               const SizedBox(height: VaayuSpacing.md),
 
               // 4. Server Estimate Summary Card
-              if (_readyToPrice && estimate != null && estimate.success)
+              if (_readyToPrice && estimate != null && estimate.success && selectedBlockedReason == null)
                 VaayuCard(
                   backgroundColor: colors.surface,
                   child: Row(
