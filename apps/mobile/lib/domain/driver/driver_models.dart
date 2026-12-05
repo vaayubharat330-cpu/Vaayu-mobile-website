@@ -39,7 +39,9 @@ class DriverOffer {
       estimatedFare: (json['estimatedEarnings'] as num?)?.toDouble() ??
           (json['estimatedFare'] as num?)?.toDouble() ?? 0.0,
       distanceKm: (json['distanceKm'] as num?)?.toDouble() ?? 0.0,
-      expiresAt: _offerExpiry(json['offerExpiresAt'] ?? json['expiresAt']),
+      expiresAt: json['offerExpiresInMs'] is num
+          ? DateTime.now().add(Duration(milliseconds: (json['offerExpiresInMs'] as num).toInt()))
+          : _offerExpiry(json['offerExpiresAt'] ?? json['expiresAt']),
     );
   }
 

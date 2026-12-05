@@ -88,6 +88,8 @@ class DispatchService {
         isCod: Boolean(trip.isCod || trip.paymentInfo?.method === 'CASH_ON_DELIVERY'),
         codAmount: trip.isCod ? Number(trip.totalFare || 0) : 0,
         offerExpiresAt: offer.offerExpiresAt,
+        // Time left by the server's clock; phones' clocks drift, so the app counts down from this.
+        offerExpiresInMs: Math.max(0, Number(offer.offerExpiresAt || 0) - Date.now()),
         reservationId: offer.reservationId
       });
     }

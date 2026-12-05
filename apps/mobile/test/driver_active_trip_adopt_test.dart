@@ -5,6 +5,7 @@ import 'package:vaayu_mobile/core/persistence/local_persistence_service.dart';
 import 'package:vaayu_mobile/core/projection/local_trip_projection.dart';
 import 'package:vaayu_mobile/core/projection/projection_store.dart';
 import 'package:vaayu_mobile/core/session/auth_contracts.dart';
+import 'package:vaayu_mobile/domain/driver/driver_models.dart';
 import 'package:vaayu_mobile/domain/driver/driver_partner_service.dart';
 import 'package:vaayu_mobile/presentation/state/driver_partner_controller.dart';
 
@@ -54,5 +55,16 @@ void main() {
 
     controller.clearActiveDelivery();
     expect(controller.activeDeliveryState.data, isNull);
+  });
+
+  test('the offer countdown uses the time left by the server, not the phone clock', () {
+    final offer = DriverOffer.fromJson({
+      'orderId': 'O1',
+      // Phone clock 25 s ahead of the server: the absolute deadline already looks past.
+      'offerExpiresAt': DateTime.now().subtract(const Duration(seconds: 5)).millisecondsSinceEpoch,
+      'offerExpiresInMs': 20000,
+    });
+    final left = offer.expiresAt.difference(DateTime.now()).inSeconds;
+    expect(left, inInclusiveRange(18, 20));
   });
 }
