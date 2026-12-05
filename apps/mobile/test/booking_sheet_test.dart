@@ -103,6 +103,22 @@ void main() {
     expect(find.text('₹212'), findsWidgets);
   });
 
+  testWidgets('a new booking does not show the price left from the previous one', (tester) async {
+    final c = controllerAgainst();
+    await tester.pumpWidget(host(c));
+    await tester.pumpAndSettle();
+    await pick(tester, const ValueKey('pickup_address_row'), 'charminar');
+    await pick(tester, const ValueKey('drop_address_row'), 'kukatpally');
+    expect(find.text('₹212'), findsWidgets);
+
+    // The customer finishes that booking and opens a fresh sheet with empty addresses.
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    await tester.pumpWidget(host(c));
+    await tester.pumpAndSettle();
+    expect(find.text('Where should the driver collect the parcel?'), findsOneWidget);
+    expect(find.text('₹212'), findsNothing);
+  });
+
   testWidgets('a server that cannot be reached gives a plain message, not a technical one', (tester) async {
     await tester.pumpWidget(host(controllerAgainst(connectionFails: true)));
     await tester.pumpAndSettle();

@@ -51,6 +51,8 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   @override
   void initState() {
     super.initState();
+    // A fresh sheet starts with no addresses, so a price left from the last booking must not show.
+    widget.controller.clearEstimate();
     _loadVehicles();
   }
 
@@ -260,10 +262,13 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 vehicles: _vehicles,
                 selectedVehicleId: _selectedVehicleId,
                 onTierSelected: _onVehicleSelected,
-                estimatedFares: estimate?.tierFares ??
-                    (estimate?.estimatedFare != null && _selectedVehicleId != null
-                        ? {_selectedVehicleId!: estimate!.estimatedFare!}
-                        : null),
+                // Prices only for the addresses on screen: no pickup or drop means no price.
+                estimatedFares: !_readyToPrice
+                    ? null
+                    : estimate?.tierFares ??
+                        (estimate?.estimatedFare != null && _selectedVehicleId != null
+                            ? {_selectedVehicleId!: estimate!.estimatedFare!}
+                            : null),
               ),
 
               const SizedBox(height: VaayuSpacing.md),

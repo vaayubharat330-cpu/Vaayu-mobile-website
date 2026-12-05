@@ -74,6 +74,9 @@ class CustomerTripController {
   Future<List<VehicleOption>> loadVehicles() => _tripService.fetchVehicles();
 
   /// Solicits authoritative fare estimate from backend.
+  /// Forgets the last price, e.g. when a new booking starts with empty addresses.
+  void clearEstimate() { _estimateState = ViewState.initial(); _estimateStreamController.add(_estimateState); }
+
   Future<void> requestEstimate(TripEstimateRequest request) async {
     _estimateState = ViewState.loading(_estimateState.data);
     _estimateStreamController.add(_estimateState);

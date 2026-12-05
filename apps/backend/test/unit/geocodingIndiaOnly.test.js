@@ -34,3 +34,18 @@ test('outside provider results outside India are dropped, and providers are aske
   await svc.fetchExternalProviders('some street', 17.485, 78.404, { explicitCity: null });
   assert.match(urls.find(u => u.includes('/search?')) || '', /&countrycodes=in/);
 });
+
+test('search keeps places near the customer unless they name another city', async () => {
+  const svc = new LocationSearchService();
+  svc.httpJson = async () => ({
+    features: [
+      { geometry: { coordinates: [72.85, 19.17] }, properties: { name: 'Inorbit Mall', city: 'Mumbai', country: 'India' } },
+      { geometry: { coordinates: [83.30, 17.73] }, properties: { name: 'Inorbit Mall', city: 'Visakhapatnam', country: 'India' } },
+      { geometry: { coordinates: [78.384, 17.436] }, properties: { name: 'Inorbit Mall', city: 'Hyderabad', country: 'India' } }
+    ]
+  });
+  svc.nominatimJson = async () => [];
+  const near = await svc.search('inorbit mall zzq', 17.4435, 78.3772);
+  assert.ok(near.results.length >= 1);
+  assert.ok(near.results.every((r) => r.distanceKm <= 80), JSON.stringify(near.results.map((r) => [r.title, r.distanceKm])));
+});

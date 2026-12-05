@@ -68,4 +68,18 @@ void main() {
     await subscription.cancel();
     await client.dispose();
   });
+
+  test('a server that refuses the connection is not reported as connected and does not crash the app', () async {
+    final errors = <Object>[];
+    await runZonedGuarded(() async {
+      final client = WebSocketClient(serverUrl: 'ws://127.0.0.1:1/ws', tokenProvider: () async => '');
+      final ok = await client.connect();
+      expect(ok, isFalse);
+      expect(client.isConnected, isFalse);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await client.disconnect();
+      await client.dispose();
+    }, (error, _) => errors.add(error));
+    expect(errors, isEmpty);
+  });
 }

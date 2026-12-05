@@ -24,11 +24,21 @@ class DriverDashboardScreen extends StatefulWidget {
   State<DriverDashboardScreen> createState() => _DriverDashboardScreenState();
 }
 
-class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
+class _DriverDashboardScreenState extends State<DriverDashboardScreen> with WidgetsBindingObserver {
   bool _isTogglingDuty = false;
   bool _isAcceptingOffer = false;
   @override
-  void initState() { super.initState(); _loadInitialData(); }
+  void initState() { super.initState(); WidgetsBinding.instance.addObserver(this); _loadInitialData(); }
+
+  @override
+  void dispose() { WidgetsBinding.instance.removeObserver(this); super.dispose(); }
+
+  /// Back on screen (after another app, a call, a locked phone): check at once for an offer
+  /// that arrived meanwhile, instead of waiting for the next periodic check.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.controller.isOnline) widget.controller.loadOffers(quiet: true);
+  }
   void _loadInitialData() { widget.controller.loadProfile(); widget.controller.loadOffers(); }
 
   Future<void> _handleDutyToggle(bool targetOnline) async {

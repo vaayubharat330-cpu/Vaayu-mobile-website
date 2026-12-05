@@ -20,7 +20,15 @@ abstract class IWebSocketChannel {
 class WebSocketChannelAdapter implements IWebSocketChannel {
   final WebSocketChannel _channel;
 
-  WebSocketChannelAdapter(this._channel);
+  WebSocketChannelAdapter(this._channel) {
+    // A failed handshake (server down, phone offline) completes `ready` with an error. Nobody else
+    // awaits it, so without this it crashes the app's error zone as an unhandled exception;
+    // the same failure still reaches the stream listener, which schedules a reconnect.
+    _channel.ready.catchError((Object _) {});
+  }
+
+  /// Completes when the handshake succeeds; throws if it fails.
+  Future<void> get ready => _channel.ready;
 
   @override
   void send(String message) => _channel.sink.add(message);
@@ -124,6 +132,9 @@ class WebSocketClient {
       final authenticatedUri = uri.replace(queryParameters: query);
       final channel = _channelFactory(authenticatedUri.toString());
       _socket = channel;
+      // Only report "connected" once the server has actually answered.
+      if (channel is WebSocketChannelAdapter) await channel.ready.timeout(const Duration(seconds: 10));
+      if (generation != _connectionGeneration) return false;
 
       _socketSubscription = channel.stream.listen(
         (raw) {

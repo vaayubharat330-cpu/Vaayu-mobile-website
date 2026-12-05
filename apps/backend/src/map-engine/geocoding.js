@@ -349,6 +349,7 @@ const INDIA_BBOX = { minLng: 68.1, minLat: 6.5, maxLng: 97.5, maxLat: 35.7 };
 function isInIndia(lat, lng) {
   return lat >= INDIA_BBOX.minLat && lat <= INDIA_BBOX.maxLat && lng >= INDIA_BBOX.minLng && lng <= INDIA_BBOX.maxLng;
 }
+const SERVICE_SEARCH_RADIUS_KM = Number(process.env.SEARCH_SERVICE_RADIUS_KM || 80);
 const NOMINATIM_BASE_URL = (process.env.NOMINATIM_BASE_URL || 'https://nominatim.openstreetmap.org').replace(/\/+$/, '');
 
 let lastNominatimRequestAt = 0;
@@ -494,7 +495,10 @@ class LocationSearchService {
     scoredPool.sort((a, b) => b.score - a.score || a.distanceKm - b.distanceKm);
 
     const deduplicated = this.deduplicateResults(scoredPool);
-    const finalResults = deduplicated.slice(0, 10);
+    // VAAYU delivers within a city: unless the customer named another city, places far from them
+    // (an "Inorbit Mall" in Mumbai when searching from Hyderabad) are noise, so keep nearby ones only.
+    const nearby = intentData.explicitCity ? deduplicated : deduplicated.filter((r) => !Number.isFinite(r.distanceKm) || r.distanceKm <= SERVICE_SEARCH_RADIUS_KM);
+    const finalResults = (nearby.length ? nearby : deduplicated).slice(0, 10);
 
     const response = {
       success: true,
