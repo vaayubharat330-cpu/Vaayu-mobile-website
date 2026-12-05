@@ -382,6 +382,9 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                             drop: (projection.dropLat, projection.dropLng),
                             driver: lat != null && lng != null ? (lat, lng) : null,
                             loadRoute: (a, b, c, d) => controller.routeBetween(a, b, c, d),
+                            loadEta: controller.liveEta,
+                            audience: TripMapAudience.customer,
+                            height: 240,
                           ),
                           const SizedBox(height: VaayuSpacing.sm),
                           Text(

@@ -1,19 +1,44 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
+import '../../../core/theme/vaayu_theme.dart';
+import '../../../domain/maps/geo.dart';
+import '../../../domain/maps/live_eta.dart';
 import '../../../domain/maps/map_service.dart';
+import '../maps/vehicle_motion.dart';
 import 'vaayu_map.dart';
 
 typedef RouteLoader = Future<RouteLine?> Function(double fromLat, double fromLng, double toLat, double toLng);
+typedef EtaLoader = Future<LiveEta?> Function(String tripId);
 
-/// An order on the map: pickup, drop, the driver's live position and the road route between pickup and drop.
-/// The route is fetched once per order; the driver pin moves as new positions arrive.
+/// Who is looking at the map: the wording of the arrival line differs.
+enum TripMapAudience { customer, driver }
+
+/// Widget tests run without a server: routes and arrival times are only fetched there when a test turns this on.
+bool liveTripMapLoadsRoutesInTests = false;
+final bool _inWidgetTest = Platform.environment.containsKey('FLUTTER_TEST');
+
+/// An order tracked live, the way ride apps show it:
+/// - the truck glides between GPS fixes and turns to face the road;
+/// - the road he is on shrinks behind him; the next leg shows faintly;
+/// - the arrival time is refreshed from the server and counts down in between;
+/// - at the pickup, the pickup dot becomes a ring around the truck.
 class LiveTripMap extends StatefulWidget {
   final String tripId;
-  final (double, double) pickup;
-  final (double, double) drop;
-  final (double, double)? driver;
+  final GeoPoint pickup;
+  final GeoPoint drop;
+  final GeoPoint? driver;
+
+  /// Heading from the phone's GPS, used while the truck stands still.
+  final double? driverHeading;
   final RouteLoader loadRoute;
+
+  /// Live arrival times. Without it the map shows the order route only (for example on an offer).
+  final EtaLoader? loadEta;
+  final TripMapAudience audience;
   final double height;
+  final Duration etaEvery;
+  final ValueChanged<LiveEta>? onEta;
 
   const LiveTripMap({
     super.key,
@@ -22,50 +47,170 @@ class LiveTripMap extends StatefulWidget {
     required this.drop,
     required this.loadRoute,
     this.driver,
+    this.driverHeading,
+    this.loadEta,
+    this.audience = TripMapAudience.customer,
     this.height = 220,
+    this.etaEvery = const Duration(seconds: 10),
+    this.onEta,
   });
 
   @override
   State<LiveTripMap> createState() => _LiveTripMapState();
 }
 
-/// Widget tests run without a server: the route is only asked for there when a test turns this on.
-bool liveTripMapLoadsRoutesInTests = false;
-final bool _inWidgetTest = Platform.environment.containsKey('FLUTTER_TEST');
+class _LiveTripMapState extends State<LiveTripMap> with TickerProviderStateMixin {
+  RouteLine? _tripRoute;
+  String? _routeFor;
+  LiveEta? _eta;
+  Timer? _etaTimer;
+  late final VehicleMotion _motion = VehicleMotion(vsync: this)..addListener(_onMotion);
 
-class _LiveTripMapState extends State<LiveTripMap> {
-  RouteLine? _route;
-  String? _loadedFor;
+  // Route trimming state: which road we are trimming and how far along it the truck has got.
+  List<GeoPoint> _trimRoute = const [];
+  int _segment = 0;
+
+  bool get _fetches => !_inWidgetTest || liveTripMapLoadsRoutesInTests;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.driver != null) _motion.update(widget.driver!, heading: widget.driverHeading);
+    _loadRoute();
+    _startEta();
   }
 
   @override
   void didUpdateWidget(LiveTripMap old) {
     super.didUpdateWidget(old);
-    if (old.tripId != widget.tripId) _load();
-  }
-
-  Future<void> _load() async {
-    final id = widget.tripId;
-    if (_loadedFor == id) return;
-    _loadedFor = id;
-    if (_inWidgetTest && !liveTripMapLoadsRoutesInTests) return;
-    final r = await widget.loadRoute(widget.pickup.$1, widget.pickup.$2, widget.drop.$1, widget.drop.$2);
-    if (!mounted || widget.tripId != id) return;
-    setState(() => _route = r);
+    if (old.tripId != widget.tripId) {
+      _eta = null;
+      _loadRoute();
+      _startEta();
+    }
+    if (widget.driver != null && widget.driver != old.driver) _motion.update(widget.driver!, heading: widget.driverHeading);
   }
 
   @override
-  Widget build(BuildContext context) => VaayuTripMap(
-        key: const Key('live_trip_map'),
-        pickup: widget.pickup,
-        drop: widget.drop,
-        driver: widget.driver,
-        route: _route?.points ?? const [],
-        height: widget.height,
-      );
+  void dispose() {
+    _etaTimer?.cancel();
+    _motion.dispose();
+    super.dispose();
+  }
+
+  void _onMotion() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _loadRoute() async {
+    final id = widget.tripId;
+    if (_routeFor == id) return;
+    _routeFor = id;
+    if (!_fetches) return;
+    final r = await widget.loadRoute(widget.pickup.$1, widget.pickup.$2, widget.drop.$1, widget.drop.$2);
+    if (!mounted || widget.tripId != id) return;
+    setState(() => _tripRoute = r);
+  }
+
+  void _startEta() {
+    _etaTimer?.cancel();
+    if (widget.loadEta == null || !_fetches) return;
+    _pollEta();
+    _etaTimer = Timer.periodic(widget.etaEvery, (_) => _pollEta());
+  }
+
+  Future<void> _pollEta() async {
+    final id = widget.tripId;
+    LiveEta? eta;
+    try {
+      eta = await widget.loadEta!(id);
+    } catch (_) {
+      return; // keep the last answer; the next poll tries again
+    }
+    if (!mounted || widget.tripId != id || eta == null) return;
+    setState(() => _eta = eta);
+    widget.onEta?.call(eta);
+  }
+
+  /// The road being driven now, trimmed to what is left ahead of the truck.
+  List<GeoPoint> _activeRoad(GeoPoint? truck) {
+    final eta = _eta;
+    final List<GeoPoint> road;
+    if (eta != null && eta.route.length >= 2 && (eta.phase == EtaPhase.toPickup || eta.phase == EtaPhase.toDrop || eta.phase == EtaPhase.returning)) {
+      road = eta.route;
+    } else if (eta != null && eta.phase == EtaPhase.toPickup) {
+      road = const []; // no road to the pickup yet: just the truck and the pins
+    } else {
+      road = _tripRoute?.points ?? const [];
+    }
+    final driving = eta != null && (eta.phase == EtaPhase.toPickup || eta.phase == EtaPhase.toDrop || eta.phase == EtaPhase.returning);
+    if (truck == null || !driving || road.length < 2) return road;
+    if (!identical(road, _trimRoute)) {
+      _trimRoute = road;
+      _segment = 0;
+    }
+    final p = progressAlong(road, truck, fromSegment: _segment);
+    if (p == null || p.offRouteKm > 0.3) return road; // off the road: show it whole until the next route arrives
+    _segment = p.segment;
+    return [truck, ...p.remaining.skip(1)];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final truck = _motion.position;
+    final eta = _eta;
+    final road = _activeRoad(truck);
+    final upcoming = eta?.phase == EtaPhase.toPickup ? (_tripRoute?.points ?? const <GeoPoint>[]) : const <GeoPoint>[];
+    final atPickup = eta?.phase == EtaPhase.atPickup ||
+        (eta?.phase == EtaPhase.toPickup && eta!.nearTarget) ||
+        (truck != null && distanceKm(truck, widget.pickup) <= 0.08);
+    final line = eta == null
+        ? ''
+        : (widget.audience == TripMapAudience.customer ? customerEtaLine(eta, DateTime.now()) : driverEtaLine(eta, DateTime.now()));
+    return VaayuTripMap(
+      key: const Key('live_trip_map'),
+      pickup: widget.pickup,
+      drop: widget.drop,
+      driver: truck,
+      driverHeading: _motion.heading,
+      route: road,
+      upcoming: upcoming,
+      driverAtPickup: atPickup && truck != null,
+      height: widget.height,
+      banner: line.isEmpty ? null : _EtaBanner(text: line, arriving: eta!.nearTarget),
+    );
+  }
+}
+
+class _EtaBanner extends StatelessWidget {
+  final String text;
+  final bool arriving;
+  const _EtaBanner({required this.text, required this.arriving});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = VaayuTheme.colorsOf(context);
+    return Align(
+      alignment: Alignment.topLeft,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: colors.surface.withValues(alpha: 0.94),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: arriving ? colors.primary : colors.border),
+          boxShadow: const [BoxShadow(blurRadius: 6, color: Colors.black45)],
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(arriving ? Icons.where_to_vote : Icons.schedule, size: 16, color: arriving ? colors.primary : colors.secondary),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(text,
+                key: const Key('live_eta_line'),
+                maxLines: 2,
+                style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600, fontSize: 13)),
+          ),
+        ]),
+      ),
+    );
+  }
 }

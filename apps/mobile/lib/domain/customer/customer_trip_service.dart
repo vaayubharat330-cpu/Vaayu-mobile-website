@@ -11,6 +11,7 @@ import '../../core/projection/projection_store.dart';
 import '../../core/persistence/local_persistence_service.dart';
 import '../../core/persistence/pending_mutation.dart';
 import 'customer_models.dart';
+import '../maps/live_eta.dart';
 import '../maps/map_service.dart';
 
 class CustomerTripService {
@@ -256,6 +257,12 @@ class CustomerTripService {
 
   /// The address at a point the customer pinned on the map.
   Future<PlaceResult?> addressAt(double lat, double lng) => maps.addressAt(lat, lng);
+  Future<LiveEta?> liveEta(String tripId) => maps.liveEta(tripId);
+  Future<List<NearbyVehicle>> nearbyVehicles(double lat, double lng, {String? vehicleId}) => maps.nearbyVehicles(lat, lng, vehicleId: vehicleId);
+  Future<List<SavedPlace>> savedPlaces() => maps.savedPlaces();
+  Future<List<SavedPlace>> recentPlaces() => maps.recentPlaces();
+  Future<List<SavedPlace>> savePlace(String label, String address, double lat, double lng) => maps.savePlace(label, address, lat, lng);
+  Future<List<SavedPlace>> deletePlace(String id) => maps.deletePlace(id);
 
   /// Address search on the server. Returns an empty list for queries under 2 characters.
   Future<List<PlaceResult>> searchPlaces(String query, {double? nearLat, double? nearLng}) async {

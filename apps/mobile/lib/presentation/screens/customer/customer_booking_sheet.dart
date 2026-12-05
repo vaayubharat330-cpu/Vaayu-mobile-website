@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../../core/theme/vaayu_theme.dart';
@@ -10,6 +12,8 @@ import '../../state/view_state.dart';
 import 'vehicle_tier_selector.dart';
 import 'address_search_sheet.dart';
 import '../../common/widgets/vaayu_map.dart';
+import '../../../domain/maps/geo.dart';
+import '../../../domain/maps/live_eta.dart';
 import '../../../domain/maps/map_service.dart';
 import 'fare_breakdown_sheet.dart';
 
@@ -83,8 +87,50 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   final TextEditingController _receiverPhoneController = TextEditingController();
   String? _receiverPhoneError;
 
+  // The map before and during booking: where the customer is and the free vehicles around the pickup.
+  GeoPoint? _me;
+  List<NearbyVehicle> _nearby = const [];
+  bool _nearbyLoaded = false;
+  Timer? _nearbyTimer;
+  int _nearbyReq = 0;
+  static final bool _inWidgetTest = Platform.environment.containsKey('FLUTTER_TEST');
+
+  GeoPoint? get _nearbyCenter => _pickup != null ? (_pickup!.lat, _pickup!.lng) : _me;
+
+  Future<void> _locateMe() async {
+    try {
+      final me = await MapService.myPosition();
+      if (!mounted) return;
+      setState(() => _me = me);
+      _loadNearby();
+    } catch (_) {
+      // No location: the map simply starts on the city until an address is chosen.
+    }
+  }
+
+  Future<void> _loadNearby() async {
+    final c = _nearbyCenter;
+    if (c == null) return;
+    final id = ++_nearbyReq;
+    final list = await widget.controller.nearbyVehicles(c.$1, c.$2, vehicleId: _selectedVehicleId);
+    if (!mounted || id != _nearbyReq) return;
+    setState(() {
+      _nearby = list;
+      _nearbyLoaded = true;
+    });
+  }
+
+  String? get _nearbyLine {
+    if (!_nearbyLoaded || _nearbyCenter == null) return null;
+    final name = _selectedVehicleName ?? 'vehicle';
+    if (_nearby.isEmpty) return 'No $name free near the pickup right now. You can still book; we keep looking.';
+    final nearest = _nearby.map((v) => v.etaMinutes ?? 99).reduce(min);
+    return '${_nearby.length} $name nearby · nearest about $nearest min away';
+  }
+
   @override
   void dispose() {
+    _nearbyTimer?.cancel();
     _receiverNameController.dispose();
     _receiverPhoneController.dispose();
     _goodsNotesController.dispose();
@@ -97,6 +143,10 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
     // A fresh sheet starts with no addresses, so a price left from the last booking must not show.
     widget.controller.clearEstimate();
     _loadVehicles();
+    if (!_inWidgetTest) {
+      _locateMe();
+      _nearbyTimer = Timer.periodic(const Duration(seconds: 15), (_) => _loadNearby());
+    }
   }
 
   Future<void> _loadVehicles() async {
@@ -147,6 +197,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       _selectedVehicleId = vehicleId;
     });
     _fetchEstimate();
+    _loadNearby();
   }
 
   Future<void> _pickAddress({required bool pickup}) async {
@@ -159,6 +210,12 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       search: (q) => widget.controller.searchPlaces(q, nearLat: near?.lat, nearLng: near?.lng),
       addressAt: widget.controller.addressAt,
       mapStart: start == null ? null : (start.lat, start.lng),
+      places: PlacesSource(
+        saved: widget.controller.savedPlaces,
+        recent: widget.controller.recentPlaces,
+        save: (label, p) => widget.controller.savePlace(label, p.address, p.at.$1, p.at.$2),
+        delete: widget.controller.deletePlace,
+      ),
     );
     if (place == null || !mounted) return;
     setState(() {
@@ -171,6 +228,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
     });
     _fetchEstimate();
     _loadRoute();
+    if (pickup) _loadNearby();
   }
 
   /// Road route between the chosen addresses, drawn on the preview map.
@@ -377,23 +435,30 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 ),
               ),
 
-              if (_pickup != null || _dropoff != null) ...[
+              if (_pickup != null || _dropoff != null || _me != null || _nearby.isNotEmpty) ...[
                 const SizedBox(height: VaayuSpacing.md),
                 VaayuTripMap(
                   key: const ValueKey('booking_route_map'),
                   pickup: _pickup == null ? null : (_pickup!.lat, _pickup!.lng),
                   drop: _dropoff == null ? null : (_dropoff!.lat, _dropoff!.lng),
                   route: _route?.points ?? const [],
-                  height: 190,
+                  nearby: _nearby,
+                  me: _pickup == null ? _me : null,
+                  height: 200,
                 ),
                 if (_route != null) ...[
                   const SizedBox(height: VaayuSpacing.xs),
                   Text(
-                    '${_route!.distanceKm.toStringAsFixed(1)} km by road · about ${_route!.durationMin.round()} min'
+                    '${_route!.distanceKm.toStringAsFixed(1)} km by road · about ${_route!.etaMin.round()} min'
+                    '${_route!.trafficAware ? ' in current traffic' : ''}'
                     '${_route!.estimated ? ' (estimate)' : ''}',
                     key: const ValueKey('booking_route_summary'),
                     style: TextStyle(fontSize: 12, color: colors.textSecondary),
                   ),
+                ],
+                if (_nearbyLine != null) ...[
+                  const SizedBox(height: 2),
+                  Text(_nearbyLine!, key: const ValueKey('nearby_summary'), style: TextStyle(fontSize: 12, color: colors.textSecondary)),
                 ],
               ],
               const SizedBox(height: VaayuSpacing.md),

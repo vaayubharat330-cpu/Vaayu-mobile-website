@@ -51,6 +51,9 @@ class DriverLocationSender {
   final ValueNotifier<String> status = ValueNotifier('Location is not being shared');
   final ValueNotifier<int> sentCount = ValueNotifier(0);
 
+  /// Every new GPS fix, for screens that draw the driver moving (the trip map).
+  final ValueNotifier<GpsFix?> fixes = ValueNotifier(null);
+
   StreamSubscription<GpsFix>? _subscription;
   Timer? _timer;
   GpsFix? _latest;
@@ -87,6 +90,7 @@ class DriverLocationSender {
     status.value = 'Finding your location...';
     _subscription = _gps.positions().listen((fix) {
       _latest = fix;
+      fixes.value = fix;
       _send();
     }, onError: (_) => status.value = 'Location is unavailable right now');
     _timer = Timer.periodic(interval, (_) => _send());
@@ -117,6 +121,7 @@ class DriverLocationSender {
     await _subscription?.cancel();
     _subscription = null;
     _latest = null;
+    fixes.value = null;
     status.value = 'Location is not being shared';
   }
 }

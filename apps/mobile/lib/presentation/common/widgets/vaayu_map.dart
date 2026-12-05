@@ -1,147 +1,165 @@
-import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 import '../../../core/theme/vaayu_theme.dart';
+import '../../../domain/maps/geo.dart';
+import '../../../domain/maps/live_eta.dart';
+import '../maps/map_canvas.dart';
 
-/// Map tiles load from the internet. Widget tests run offline, so they draw the pins and route without tiles.
-final bool _tilesEnabled = !Platform.environment.containsKey('FLUTTER_TEST');
-
-/// The street map used across the VAAYU apps, with OpenStreetMap credit.
-List<Widget> vaayuMapBase() => [
-      if (_tilesEnabled)
-        // OpenStreetMap's own tiles (CARTO's free tiles only work inside a web browser), darkened to match the app.
-        // Fine for testing; a launch needs a paid tile plan (see the later list).
-        TileLayer(
-          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          userAgentPackageName: 'in.vaayu.app',
-          maxZoom: 19,
-          tileBuilder: darkModeTileBuilder,
-        ),
-    ];
-
-Widget vaayuMapCredit() => const Align(
-      alignment: Alignment.bottomRight,
-      child: Padding(
-        padding: EdgeInsets.all(2),
-        child: ColoredBox(
-          color: Color(0x99000000),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-            child: Text('© OpenStreetMap contributors', style: TextStyle(fontSize: 9, color: Colors.white70)),
-          ),
-        ),
-      ),
-    );
-
-/// A map showing an order: pickup pin, drop pin, the driver, and the road route.
-/// The view fits everything in. It refits when the pins or route change, not on every driver move.
+/// A map of one order: pickup, drop, the driver (pointing where he heads), the road being driven and,
+/// faintly, the leg after it. The view fits everything in and keeps the driver in view as he moves,
+/// until the person moves the map themselves; then a "re-centre" button brings the fitted view back.
 class VaayuTripMap extends StatefulWidget {
-  final (double, double)? pickup;
-  final (double, double)? drop;
-  final (double, double)? driver;
-  final List<(double, double)> route;
+  final GeoPoint? pickup;
+  final GeoPoint? drop;
+  final GeoPoint? driver;
+  final double driverHeading;
+
+  /// The road being driven now (already trimmed to what is left, if the caller tracks progress).
+  final List<GeoPoint> route;
+
+  /// A later leg, drawn faintly.
+  final List<GeoPoint> upcoming;
+
+  /// True when the driver is at the pickup: the pickup is drawn as a ring around the truck.
+  final bool driverAtPickup;
   final double height;
 
-  const VaayuTripMap({super.key, this.pickup, this.drop, this.driver, this.route = const [], this.height = 200});
+  /// Pinned over the top of the map (for example the arrival time).
+  final Widget? banner;
+
+  /// Free vehicles around (booking screen).
+  final List<NearbyVehicle> nearby;
+
+  /// The phone's own position, as a blue dot.
+  final GeoPoint? me;
+
+  const VaayuTripMap({
+    super.key,
+    this.pickup,
+    this.drop,
+    this.driver,
+    this.driverHeading = 0,
+    this.route = const [],
+    this.upcoming = const [],
+    this.driverAtPickup = false,
+    this.height = 200,
+    this.banner,
+    this.nearby = const [],
+    this.me,
+  });
 
   @override
   State<VaayuTripMap> createState() => _VaayuTripMapState();
 }
 
 class _VaayuTripMapState extends State<VaayuTripMap> {
-  final MapController _map = MapController();
-  bool _ready = false;
+  final MapCanvasController _camera = MapCanvasController.create();
+  bool _userMoved = false;
+  DateTime _lastFollow = DateTime.fromMillisecondsSinceEpoch(0);
 
-  static LatLng _ll((double, double) p) => LatLng(p.$1, p.$2);
-
-  List<LatLng> get _fitPoints => [
-        if (widget.pickup != null) _ll(widget.pickup!),
-        if (widget.drop != null) _ll(widget.drop!),
-        if (widget.driver != null) _ll(widget.driver!),
-        ...widget.route.map(_ll),
-      ];
+  /// What should be in view: the driver and where he is going, or the whole order before he is on it.
+  List<GeoPoint> get _fitPoints {
+    final route = widget.route;
+    if (widget.driver != null && route.length >= 2) return [widget.driver!, ...route];
+    final order = [
+      if (widget.pickup != null) widget.pickup!,
+      if (widget.drop != null) widget.drop!,
+      if (widget.driver != null) widget.driver!,
+      ...route,
+      ...widget.upcoming,
+    ];
+    if (order.isNotEmpty) return order;
+    // Nothing booked yet: the customer and the closest free vehicles.
+    if (widget.me != null) return [widget.me!, ...widget.nearby.take(3).map((v) => v.at)];
+    return widget.nearby.take(3).map((v) => v.at).toList();
+  }
 
   void _fit() {
-    final pts = _fitPoints;
-    if (!_ready || pts.isEmpty) return;
-    if (pts.length == 1) {
-      _map.move(pts.first, 15);
-    } else {
-      _map.fitCamera(CameraFit.coordinates(coordinates: pts, padding: const EdgeInsets.all(36), maxZoom: 16));
-    }
+    if (_userMoved) return;
+    _camera.fitTo(_fitPoints, padding: const EdgeInsets.fromLTRB(40, 64, 40, 40));
   }
 
   @override
   void didUpdateWidget(VaayuTripMap old) {
     super.didUpdateWidget(old);
-    final driverWasOut = widget.driver != null && old.driver == null;
-    if (old.pickup != widget.pickup || old.drop != widget.drop || old.route.length != widget.route.length || driverWasOut) {
+    final shapeChanged = old.pickup != widget.pickup ||
+        old.drop != widget.drop ||
+        old.me != widget.me ||
+        (old.nearby.isEmpty != widget.nearby.isEmpty && widget.pickup == null && widget.drop == null) ||
+        (old.driver == null) != (widget.driver == null) ||
+        old.route.isEmpty != widget.route.isEmpty ||
+        (old.route.isNotEmpty && widget.route.isNotEmpty && old.route.last != widget.route.last);
+    if (shapeChanged) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _fit());
+      return;
+    }
+    // Follow the moving driver, but at most every few seconds: re-fitting on every animation frame
+    // would make the map swim.
+    if (widget.driver != null && old.driver != widget.driver && DateTime.now().difference(_lastFollow).inSeconds >= 4) {
+      _lastFollow = DateTime.now();
       WidgetsBinding.instance.addPostFrameCallback((_) => _fit());
     }
+  }
+
+  @override
+  void dispose() {
+    _camera.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = VaayuTheme.colorsOf(context);
     final pts = _fitPoints;
-    final center = pts.isNotEmpty ? pts.first : const LatLng(17.385, 78.4867); // Hyderabad
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: SizedBox(
         height: widget.height,
-        child: FlutterMap(
-          key: const Key('vaayu_trip_map'),
-          mapController: _map,
-          options: MapOptions(
-            initialCenter: center,
-            initialZoom: 13,
-            backgroundColor: const Color(0xFF1B1D22),
-            interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
-            onMapReady: () {
-              _ready = true;
-              _fit();
+        child: Stack(children: [
+          MapCanvas(
+            testKey: 'vaayu_trip_map',
+            controller: _camera,
+            initialCenter: pts.isNotEmpty ? pts.first : MapCanvas.hyderabad,
+            onReady: _fit,
+            onCameraMove: (_, byUser) {
+              if (byUser && !_userMoved) setState(() => _userMoved = true);
             },
-          ),
-          children: [
-            ...vaayuMapBase(),
-            if (widget.route.length >= 2)
-              PolylineLayer(polylines: [
-                Polyline(
-                  points: widget.route.map(_ll).toList(),
-                  strokeWidth: 5,
-                  color: colors.secondary,
-                  borderStrokeWidth: 2,
-                  borderColor: Colors.black54,
-                ),
-              ]),
-            MarkerLayer(markers: [
-              if (widget.pickup != null) _pin(_ll(widget.pickup!), colors.primary, Icons.trip_origin, const Key('map_pin_pickup')),
-              if (widget.drop != null) _pin(_ll(widget.drop!), colors.danger, Icons.location_on, const Key('map_pin_drop')),
+            lines: [
+              if (widget.upcoming.length >= 2) MapLine(id: 'upcoming', points: widget.upcoming, style: MapLineStyle.upcoming),
+              if (widget.route.length >= 2) MapLine(id: 'route', points: widget.route),
+            ],
+            pins: [
+              for (var i = 0; i < widget.nearby.length; i++)
+                MapPin(id: 'nearby_$i', at: widget.nearby[i].at, kind: MapPinKind.nearbyVehicle, heading: widget.nearby[i].heading, testKey: 'map_pin_nearby'),
+              if (widget.me != null) MapPin(id: 'me', at: widget.me!, kind: MapPinKind.me, testKey: 'map_pin_me'),
+              if (widget.pickup != null)
+                MapPin(id: 'pickup', at: widget.pickup!, kind: MapPinKind.pickup, testKey: 'map_pin_pickup', highlighted: widget.driverAtPickup),
+              if (widget.drop != null) MapPin(id: 'drop', at: widget.drop!, kind: MapPinKind.drop, testKey: 'map_pin_drop'),
               if (widget.driver != null)
-                Marker(
-                  point: _ll(widget.driver!),
-                  width: 38,
-                  height: 38,
-                  child: Container(
-                    key: const Key('map_pin_driver'),
-                    decoration: BoxDecoration(color: colors.secondary, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
-                    child: const Icon(Icons.local_shipping, size: 20, color: Colors.black),
-                  ),
+                MapPin(id: 'driver', at: widget.driver!, kind: MapPinKind.vehicle, heading: widget.driverHeading, testKey: 'map_pin_driver'),
+            ],
+          ),
+          if (widget.banner != null) Positioned(left: 8, right: 8, top: 8, child: widget.banner!),
+          if (_userMoved)
+            Positioned(
+              right: 8,
+              bottom: 22,
+              child: Material(
+                color: colors.surface,
+                shape: const CircleBorder(),
+                elevation: 3,
+                child: IconButton(
+                  key: const Key('map_recenter'),
+                  tooltip: 'Re-centre the map',
+                  icon: Icon(Icons.my_location, color: colors.secondary),
+                  onPressed: () {
+                    setState(() => _userMoved = false);
+                    _fit();
+                  },
                 ),
-            ]),
-            vaayuMapCredit(),
-          ],
-        ),
+              ),
+            ),
+        ]),
       ),
     );
   }
-
-  Marker _pin(LatLng p, Color color, IconData icon, Key key) => Marker(
-        point: p,
-        width: 36,
-        height: 36,
-        alignment: icon == Icons.location_on ? Alignment.topCenter : Alignment.center,
-        child: Icon(icon, key: key, color: color, size: 32, shadows: const [Shadow(blurRadius: 4, color: Colors.black)]),
-      );
 }

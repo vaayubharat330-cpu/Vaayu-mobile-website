@@ -7,6 +7,7 @@ import 'dart:async';
 import '../../core/projection/local_trip_projection.dart';
 import '../../core/projection/projection_store.dart';
 import '../../domain/customer/customer_models.dart';
+import '../../domain/maps/live_eta.dart';
 import '../../domain/maps/map_service.dart';
 import '../../domain/customer/customer_trip_service.dart';
 import 'view_state.dart';
@@ -86,6 +87,44 @@ class CustomerTripController {
 
   /// The address under a pin on the map.
   Future<PlaceResult?> addressAt(double lat, double lng) => _tripService.addressAt(lat, lng);
+
+  /// Live arrival time for an order. Null when the server cannot say right now.
+  Future<LiveEta?> liveEta(String tripId) async {
+    try {
+      return await _tripService.liveEta(tripId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Free vehicles near a point, for the map. Empty on any failure: the map simply shows none.
+  Future<List<NearbyVehicle>> nearbyVehicles(double lat, double lng, {String? vehicleId}) async {
+    try {
+      return await _tripService.nearbyVehicles(lat, lng, vehicleId: vehicleId);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<SavedPlace>> savedPlaces() async {
+    try {
+      return await _tripService.savedPlaces();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<SavedPlace>> recentPlaces() async {
+    try {
+      return await _tripService.recentPlaces();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Saves a place; throws with the reason when it cannot.
+  Future<List<SavedPlace>> savePlace(String label, String address, double lat, double lng) => _tripService.savePlace(label, address, lat, lng);
+  Future<List<SavedPlace>> deletePlace(String id) => _tripService.deletePlace(id);
 
   /// Vehicle types the server offers.
   Future<List<VehicleOption>> loadVehicles() => _tripService.fetchVehicles();

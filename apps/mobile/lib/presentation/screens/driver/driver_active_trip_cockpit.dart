@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../../domain/maps/geo.dart';
+import '../../../domain/telemetry/driver_location_sender.dart';
 import '../../common/widgets/sos_confirm.dart';
 import '../../common/widgets/live_trip_map.dart';
 import '../../common/widgets/navigate_button.dart';
@@ -41,6 +43,7 @@ class DriverActiveTripCockpit extends StatefulWidget {
 }
 
 class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
+  static final ValueNotifier<GpsFix?> _noFixes = ValueNotifier<GpsFix?>(null);
   bool _isActionInProgress = false;
 
   Future<void> _advanceAction(String action, {String? otp, Map<String, dynamic>? proof}) async {
@@ -203,6 +206,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
         final isAtDropoff = status == 'DRIVER_AT_DROPOFF';
         final isCompleted = status == 'DELIVERED' || status == 'COMPLETED';
         final isReturning = projection.isReturning;
+
         final wasReturned = projection.wasReturned;
         final isCancelled = (status == 'CANCELLED' || status == 'FAILED') && !wasReturned;
 
@@ -246,17 +250,50 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
 
               // Map: pickup, drop, the road route and where the driver is now.
               if (!isCompleted && !isCancelled && !wasReturned) ...[
-                LiveTripMap(
-                  tripId: projection.tripId,
-                  pickup: (projection.pickupLat, projection.pickupLng),
-                  drop: (projection.dropLat, projection.dropLng),
-                  driver: widget.controller.locationSender?.latest == null
-                      ? null
-                      : (widget.controller.locationSender!.latest!.lat, widget.controller.locationSender!.latest!.lng),
-                  loadRoute: widget.controller.routeBetween,
-                  height: 230,
+                ValueListenableBuilder<GpsFix?>(
+                  valueListenable: widget.controller.locationSender?.fixes ?? _noFixes,
+                  builder: (context, liveFix, _) {
+                    final fix = liveFix ?? widget.controller.locationSender?.latest;
+                    final arrived = arrivalPrompt(
+                      status: status,
+                      returning: isReturning,
+                      driver: fix == null ? null : (fix.lat, fix.lng),
+                      pickup: (projection.pickupLat, projection.pickupLng),
+                      drop: (projection.dropLat, projection.dropLng),
+                    );
+                    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    LiveTripMap(
+                      tripId: projection.tripId,
+                      pickup: (projection.pickupLat, projection.pickupLng),
+                      drop: (projection.dropLat, projection.dropLng),
+                      driver: fix == null ? null : (fix.lat, fix.lng),
+                      driverHeading: fix?.heading,
+                      loadRoute: widget.controller.routeBetween,
+                      loadEta: widget.controller.liveEta,
+                      audience: TripMapAudience.driver,
+                      height: 250,
+                    ),
+                    const SizedBox(height: VaayuSpacing.sm),
+                    if (arrived != null) ...[
+                      Container(
+                        key: const Key('arrival_prompt'),
+                        padding: const EdgeInsets.all(VaayuSpacing.sm),
+                        decoration: BoxDecoration(
+                          color: colors.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: colors.primary),
+                        ),
+                        child: Row(children: [
+                          Icon(Icons.where_to_vote, color: colors.primary),
+                          const SizedBox(width: VaayuSpacing.sm),
+                          Expanded(child: Text(arrived, style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600))),
+                        ]),
+                      ),
+                      const SizedBox(height: VaayuSpacing.sm),
+                    ],
+                    ]);
+                  },
                 ),
-                const SizedBox(height: VaayuSpacing.sm),
                 // Before pickup, and while taking a parcel back, the driver heads to the pickup point.
                 if (isEnRoutePickup || isReturning)
                   NavigateButton(

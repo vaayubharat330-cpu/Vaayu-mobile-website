@@ -11,6 +11,7 @@ import '../../domain/driver/driver_models.dart';
 import '../../domain/driver/driver_partner_service.dart';
 import '../../domain/telemetry/driver_location_sender.dart';
 import 'view_state.dart';
+import '../../domain/maps/live_eta.dart';
 import '../../domain/maps/map_service.dart';
 
 class DriverPartnerController {
@@ -37,6 +38,15 @@ class DriverPartnerController {
   Future<RouteLine?> routeBetween(double fromLat, double fromLng, double toLat, double toLng) async {
     try {
       return await MapService(apiClient: _driverService.apiClient).route(fromLat, fromLng, toLat, toLng);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Live arrival time for the order the driver is on.
+  Future<LiveEta?> liveEta(String tripId) async {
+    try {
+      return await MapService(apiClient: _driverService.apiClient).liveEta(tripId);
     } catch (_) {
       return null;
     }

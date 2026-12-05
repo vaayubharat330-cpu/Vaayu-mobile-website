@@ -1,12 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';
 import '../../../domain/customer/customer_models.dart';
 import '../../../domain/maps/map_service.dart';
-import '../../common/widgets/vaayu_map.dart';
+import '../../../domain/maps/geo.dart';
+import '../../common/maps/map_canvas.dart';
 
 typedef AddressAt = Future<PlaceResult?> Function(double lat, double lng);
 typedef MyPosition = Future<(double, double)> Function();
@@ -47,24 +46,25 @@ class MapPinPickerScreen extends StatefulWidget {
 }
 
 class _MapPinPickerScreenState extends State<MapPinPickerScreen> {
-  static const _hyderabad = LatLng(17.385, 78.4867);
-  final MapController _map = MapController();
+  final MapCanvasController _map = MapCanvasController.create();
+  GeoPoint? _me;
   Timer? _debounce;
   PlaceResult? _place;
   bool _looking = false;
   bool _moving = false;
   String? _error;
   int _req = 0;
-  late LatLng _center = widget.start != null ? LatLng(widget.start!.$1, widget.start!.$2) : _hyderabad;
+  late GeoPoint _center = widget.start ?? MapCanvas.hyderabad;
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _map.dispose();
     super.dispose();
   }
 
-  void _onMoved(MapCamera camera, bool byUser) {
-    _center = camera.center;
+  void _onMoved(GeoPoint center, bool byUser) {
+    _center = center;
     if (!_moving) setState(() => _moving = true);
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 600), _lookUp);
@@ -79,7 +79,7 @@ class _MapPinPickerScreenState extends State<MapPinPickerScreen> {
       _error = null;
     });
     try {
-      final place = await widget.addressAt(at.latitude, at.longitude);
+      final place = await widget.addressAt(at.$1, at.$2);
       if (!mounted || id != _req) return;
       setState(() {
         _looking = false;
@@ -100,8 +100,9 @@ class _MapPinPickerScreenState extends State<MapPinPickerScreen> {
     try {
       final (lat, lng) = await widget.myPosition();
       if (!mounted) return;
-      _map.move(LatLng(lat, lng), 17);
-      _center = LatLng(lat, lng);
+      setState(() => _me = (lat, lng));
+      _map.moveTo((lat, lng), zoom: 17);
+      _center = (lat, lng);
       _lookUp();
     } catch (e) {
       if (!mounted) return;
@@ -118,24 +119,20 @@ class _MapPinPickerScreenState extends State<MapPinPickerScreen> {
       appBar: AppBar(title: Text(widget.title)),
       body: Stack(
         children: [
-          FlutterMap(
-            key: const Key('pin_picker_map'),
-            mapController: _map,
-            options: MapOptions(
-              initialCenter: _center,
-              initialZoom: widget.start != null ? 17 : 12,
-              backgroundColor: const Color(0xFF1B1D22),
-              interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
-              onPositionChanged: _onMoved,
-              onMapReady: () {
-                if (widget.startAtMyLocation) {
-                  _goToMe();
-                } else {
-                  _lookUp();
-                }
-              },
-            ),
-            children: [...vaayuMapBase(), vaayuMapCredit()],
+          MapCanvas(
+            testKey: 'pin_picker_map',
+            controller: _map,
+            initialCenter: _center,
+            initialZoom: widget.start != null ? 17 : 12,
+            onCameraMove: _onMoved,
+            pins: [if (_me != null) MapPin(id: 'me', at: _me!, kind: MapPinKind.me, testKey: 'pin_picker_me')],
+            onReady: () {
+              if (widget.startAtMyLocation) {
+                _goToMe();
+              } else {
+                _lookUp();
+              }
+            },
           ),
           // The pin stays in the middle; its tip marks the spot.
           IgnorePointer(
