@@ -29,21 +29,24 @@ class DriverOffer {
   factory DriverOffer.fromJson(Map<String, dynamic> json) {
     return DriverOffer(
       orderId: json['orderId']?.toString() ?? json['id']?.toString() ?? '',
-      pickupLat: (json['pickupLat'] as num?)?.toDouble() ?? 0.0,
-      pickupLng: (json['pickupLng'] as num?)?.toDouble() ?? 0.0,
+      pickupLat: _num(json['pickupLat']) ?? 0.0,
+      pickupLng: _num(json['pickupLng']) ?? 0.0,
       pickupAddress: json['pickupAddress']?.toString() ?? '',
-      dropLat: (json['dropLat'] as num?)?.toDouble() ?? 0.0,
-      dropLng: (json['dropLng'] as num?)?.toDouble() ?? 0.0,
+      dropLat: _num(json['dropLat']) ?? 0.0,
+      dropLng: _num(json['dropLng']) ?? 0.0,
       dropAddress: json['dropAddress']?.toString() ?? '',
       // Server sends the driver's net (after commission and GST) as estimatedEarnings.
-      estimatedFare: (json['estimatedEarnings'] as num?)?.toDouble() ??
-          (json['estimatedFare'] as num?)?.toDouble() ?? 0.0,
-      distanceKm: (json['distanceKm'] as num?)?.toDouble() ?? 0.0,
-      expiresAt: json['offerExpiresInMs'] is num
-          ? DateTime.now().add(Duration(milliseconds: (json['offerExpiresInMs'] as num).toInt()))
+      estimatedFare: _num(json['estimatedEarnings']) ??
+          _num(json['estimatedFare']) ?? 0.0,
+      distanceKm: _num(json['distanceKm']) ?? 0.0,
+      expiresAt: _num(json['offerExpiresInMs']) != null
+          ? DateTime.now().add(Duration(milliseconds: _num(json['offerExpiresInMs'])!.toInt()))
           : _offerExpiry(json['offerExpiresAt'] ?? json['expiresAt']),
     );
   }
+
+  /// Numbers can arrive as text (Postgres numeric columns), so accept both.
+  static double? _num(dynamic v) => v is num ? v.toDouble() : (v is String ? double.tryParse(v) : null);
 
   /// The server sends the offer deadline as epoch milliseconds (or an ISO string).
   static DateTime _offerExpiry(dynamic raw) {

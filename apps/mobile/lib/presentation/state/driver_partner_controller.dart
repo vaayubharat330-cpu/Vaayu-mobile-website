@@ -1,6 +1,8 @@
 /// Driver Partner Controller: manages UI view state for driver dashboard, offers, and active deliveries.
 library driver_partner_controller;
 
+import 'package:flutter/foundation.dart';
+
 import 'dart:async';
 import '../../core/network/api_client.dart';
 import '../../core/projection/local_trip_projection.dart';
@@ -106,8 +108,14 @@ class DriverPartnerController {
 
   Future<void> loadOffers({String? driverId, bool quiet = false}) async {
     if (!quiet) { _offersState = ViewState.loading(_offersState.data); _offersStreamController.add(_offersState); }
-    try { _offersState = ViewState.success((await _driverService.getOffers(driverId: driverId)).where((o) => !_declined.contains(o.orderId)).toList()); }
-    catch (e) { _offersState = ViewState.failure(e.toString(), _offersState.data); }
+    try {
+      final all = await _driverService.getOffers(driverId: driverId);
+      _offersState = ViewState.success(all.where((o) => !_declined.contains(o.orderId)).toList());
+      if (all.isNotEmpty) debugPrint('VAAYU offers: ${all.length} from server, ${_offersState.data!.length} shown');
+    } catch (e) {
+      debugPrint('VAAYU offers check failed: $e');
+      _offersState = ViewState.failure(e.toString(), _offersState.data);
+    }
     _offersStreamController.add(_offersState);
   }
 
