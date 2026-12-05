@@ -22,7 +22,7 @@ test('free before a driver accepts and for 3 minutes after', () => {
   const later = trip('DRIVER_ARRIVING', { milestones: { DRIVER_ACCEPTED: ago(6) } });
   const q = P.customerCancellationQuote(later, { now: NOW });
   assert.equal(q.free, false);
-  assert.equal(q.feeRupees, 40);
+  assert.equal(q.feeRupees, 25, "Ace base with no distance driven");
 });
 
 test('free when the driver is late, and when the driver asked the customer to cancel', () => {
@@ -37,7 +37,7 @@ test('cancelling while the driver waits at pickup adds waiting beyond the free t
   const waiting = trip('DRIVER_AT_PICKUP', { milestones: { DRIVER_ACCEPTED: ago(40), DRIVER_AT_PICKUP: ago(30) } });
   const q = P.customerCancellationQuote(waiting, { now: NOW });
   assert.equal(q.waitingRupees, 25, '30 min at pickup, 20 free, Rs 2.5/min');
-  assert.equal(q.feeRupees, 65);
+  assert.equal(q.feeRupees, 50, "Ace base 25 + waiting 25");
 });
 
 test('no cancelling from the app once the parcel is picked up', () => {
@@ -67,7 +67,7 @@ test('sender no-show only after the full free wait at pickup, and the customer p
   assert.equal(P.driverCancellationOutcome(enRoute, 'SENDER_NOT_AVAILABLE', { now: NOW }).allowed, false);
   const waited = trip('DRIVER_AT_PICKUP', { milestones: { DRIVER_AT_PICKUP: ago(21) } });
   const o = P.driverCancellationOutcome(waited, 'SENDER_NOT_AVAILABLE', { now: NOW });
-  assert.deepEqual([o.allowed, o.driverPenaltyRupees, o.customerFeeRupees, o.redispatch], [true, 0, 40, false]);
+  assert.deepEqual([o.allowed, o.driverPenaltyRupees, o.customerFeeRupees, o.redispatch], [true, 0, 25, false]);
 });
 
 test('surge stays within 2x of the base fare', () => {
@@ -82,4 +82,31 @@ test('cancel quote explains an order that is already cancelled or delivered', ()
   assert.equal(customerCancellationQuote({ status: 'CANCELLED' }).why, 'This order is already cancelled.');
   assert.equal(customerCancellationQuote({ status: 'COMPLETED' }).why, 'This order has already been delivered.');
   assert.match(customerCancellationQuote({ status: 'IN_TRANSIT' }).why, /already with the driver/);
+});
+
+test('customer cancellation fee: vehicle base plus a rate per km already driven, up to the vehicle maximum', () => {
+  assert.equal(P.customerCancellationFee({ totalFare: 262, vehicleId: 'v_ace' }, 0), 25);
+  assert.equal(P.customerCancellationFee({ totalFare: 262, vehicleId: 'v_ace' }, 2.4), 49);
+  assert.equal(P.customerCancellationFee({ totalFare: 262, vehicleId: 'v_ace' }, 30), 100, 'Ace maximum');
+  assert.equal(P.customerCancellationFee({ totalFare: 120, vehicleId: 'v_2w' }, 3), 25);
+  assert.equal(P.customerCancellationFee({ totalFare: 1236, vehicleId: 'v_17ft' }, 5), 150);
+  assert.equal(P.customerCancellationFee({ totalFare: 20, vehicleId: 'v_17ft' }, 5), 20, 'never more than the fare');
+});
+
+test('cancel quote after the free window uses the distance driven and explains it', () => {
+  const t = trip('DRIVER_ARRIVING', { totalFare: 262, milestones: { DRIVER_ACCEPTED: ago(10) }, promisedPickupEtaMin: 30 });
+  const q = P.customerCancellationQuote(t, { reasonCode: 'CHANGE_OF_PLANS', now: NOW, approachKm: 1.5 });
+  assert.equal(q.feeRupees, 40);
+  assert.equal(q.approachKm, 1.5);
+  assert.match(q.why, /1\.5 km/);
+});
+
+test('driver not responding or asking for more money: the customer pays nothing', () => {
+  const t = trip('DRIVER_ARRIVING', { totalFare: 262, milestones: { DRIVER_ACCEPTED: ago(10) }, promisedPickupEtaMin: 30 });
+  for (const code of ['DRIVER_NOT_RESPONDING', 'DRIVER_ASKED_MORE_MONEY']) {
+    const q = P.customerCancellationQuote(t, { reasonCode: code, now: NOW, approachKm: 4 });
+    assert.equal(q.free, true, code);
+    assert.equal(q.feeRupees, 0, code);
+    assert.ok(P.CUSTOMER_CANCEL_REASONS.find((r) => r.code === code).review, code);
+  }
 });

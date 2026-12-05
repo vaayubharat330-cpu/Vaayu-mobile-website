@@ -3,9 +3,9 @@
 // excuse a cancellation. Pure functions over a trip, so the same rule is used by the server, shown in
 // the apps before the customer confirms, and tested on its own.
 //
-// Grounded in the Motor Vehicle Aggregator Guidelines 2025 (MoRTH): a cancellation without a valid
-// reason costs at most 10% of the fare, capped at Rs 100, for the customer and the driver alike; valid
-// reasons are listed in the app; dynamic pricing stays within 2x the base fare.
+// The customer's cancellation fee depends on the vehicle and how far the driver has already driven
+// (CUSTOMER_CANCEL_RULES). A driver who cancels without a valid reason pays 10% of the fare, at most
+// Rs 100. Valid reasons are listed in the app; dynamic pricing stays within 2x the base fare.
 
 const CANCEL_FEE_RATE = 0.10;
 const CANCEL_FEE_CAP = 100;
@@ -32,6 +32,30 @@ const WAITING_RULES = {
 };
 const DEFAULT_WAITING = { freeMin: 20, perMin: 2.5, capRupees: 250 };
 
+/**
+ * What a customer pays to cancel after the free window: a base for the vehicle plus a rate for every
+ * km the driver has already driven towards the pickup, up to the vehicle's maximum.
+ */
+const CUSTOMER_CANCEL_RULES = {
+  v_2w: { baseRupees: 10, perKm: 5, capRupees: 50 },
+  v_mini_3w: { baseRupees: 15, perKm: 7, capRupees: 75 },
+  v_3w: { baseRupees: 15, perKm: 7, capRupees: 75 },
+  v_ace: { baseRupees: 25, perKm: 10, capRupees: 100 },
+  v_pickup_8ft: { baseRupees: 30, perKm: 12, capRupees: 150 },
+  v_pickup_9ft: { baseRupees: 30, perKm: 12, capRupees: 150 },
+  v_14ft: { baseRupees: 50, perKm: 15, capRupees: 250 },
+  v_17ft: { baseRupees: 60, perKm: 18, capRupees: 300 },
+};
+const DEFAULT_CUSTOMER_CANCEL = { baseRupees: 25, perKm: 10, capRupees: 100 };
+/** Great-circle distance in km. */
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const r = (d) => (Number(d) * Math.PI) / 180;
+  const dLat = r(lat2 - lat1); const dLng = r(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+const customerCancelRule = (vehicleId) => CUSTOMER_CANCEL_RULES[vehicleId] || DEFAULT_CUSTOMER_CANCEL;
+
 /** Reasons a customer can give. `waived` ones cost nothing (checked against what the trip shows). */
 const CUSTOMER_CANCEL_REASONS = [
   { code: 'CHANGE_OF_PLANS', label: 'My plans changed' },
@@ -39,6 +63,8 @@ const CUSTOMER_CANCEL_REASONS = [
   { code: 'FOUND_OTHER_VEHICLE', label: 'Found another vehicle' },
   { code: 'DRIVER_LATE', label: 'Driver is late or not moving', waivedWhen: 'DRIVER_VERIFIED_LATE' },
   { code: 'DRIVER_ASKED_TO_CANCEL', label: 'Driver asked me to cancel', waived: true, review: true },
+  { code: 'DRIVER_NOT_RESPONDING', label: 'Driver is not responding', waived: true, review: true },
+  { code: 'DRIVER_ASKED_MORE_MONEY', label: 'Driver asked for more money', waived: true, review: true },
   { code: 'OTHER', label: 'Other reason' },
 ];
 
@@ -67,6 +93,18 @@ function cancellationFee(trip) {
   return Math.min(fare, Math.min(CANCEL_FEE_CAP, Math.max(CANCEL_FEE_MIN, Math.round(fare * CANCEL_FEE_RATE))));
 }
 
+/**
+ * Customer's cancellation fee: the vehicle's base plus its per-km rate for [approachKm], the distance
+ * the driver has driven since accepting, up to the vehicle's maximum and never more than the fare.
+ */
+function customerCancellationFee(trip, approachKm = 0) {
+  const fare = fareOf(trip);
+  if (fare <= 0) return 0;
+  const rule = customerCancelRule(trip?.vehicleId);
+  const km = Math.max(0, Number(approachKm) || 0);
+  return Math.min(fare, rule.capRupees, Math.round(rule.baseRupees + rule.perKm * km));
+}
+
 /** True when the driver has blown the pickup time promised when they accepted (and is not at pickup yet). */
 function driverIsLate(trip, now = Date.now()) {
   if (!['DRIVER_ACCEPTED', 'DRIVER_ARRIVING'].includes(trip?.status)) return false;
@@ -81,7 +119,7 @@ function driverIsLate(trip, now = Date.now()) {
  * What it costs the customer to cancel right now, and why. Shown before they confirm.
  * { allowed, feeRupees, free, why, waitingRupees }
  */
-function customerCancellationQuote(trip, { reasonCode = null, now = Date.now() } = {}) {
+function customerCancellationQuote(trip, { reasonCode = null, now = Date.now(), approachKm = 0 } = {}) {
   const status = String(trip?.status || '');
   if (!CUSTOMER_CANCELLABLE.has(status)) {
     if (status === 'CANCELLED') return { allowed: false, feeRupees: 0, free: false, why: 'This order is already cancelled.' };
@@ -94,11 +132,15 @@ function customerCancellationQuote(trip, { reasonCode = null, now = Date.now() }
   if (acceptedAt && now - acceptedAt <= FREE_CANCEL_AFTER_ACCEPT_MS) return free('Free within 3 minutes of a driver accepting.');
   if (driverIsLate(trip, now)) return free('Free because your driver is running late.');
   const reason = CUSTOMER_CANCEL_REASONS.find((r) => r.code === reasonCode);
-  if (reason && reason.waived) return free('No charge when the driver asked you to cancel. We check this with the driver.');
+  if (reason && reason.waived) return free('No charge for this reason. We will check it with the driver.');
   let waitingRupees = 0;
   if (status === 'DRIVER_AT_PICKUP') waitingRupees = waitingCharge(trip.vehicleId, milestone(trip, 'DRIVER_AT_PICKUP'), now).rupees;
-  const feeRupees = cancellationFee(trip) + waitingRupees;
-  return { allowed: true, feeRupees, free: false, waitingRupees, why: `A driver is already on the way. Cancelling now costs ₹${feeRupees} (10% of the fare, at most ₹${CANCEL_FEE_CAP}${waitingRupees ? `, plus ₹${waitingRupees} waiting` : ''}).` };
+  const rule = customerCancelRule(trip?.vehicleId);
+  const km = Math.round(Math.max(0, Number(approachKm) || 0) * 10) / 10;
+  const baseFee = customerCancellationFee(trip, km);
+  const feeRupees = baseFee + waitingRupees;
+  const parts = km > 0 ? `₹${rule.baseRupees} + ₹${rule.perKm}/km for the ${km} km the driver has driven, at most ₹${rule.capRupees}` : `₹${rule.baseRupees} for this vehicle; more once the driver starts driving, at most ₹${rule.capRupees}`;
+  return { allowed: true, feeRupees, free: false, waitingRupees, approachKm: km, why: `A driver is already on the way. Cancelling now costs ₹${feeRupees} (${parts}${waitingRupees ? `, plus ₹${waitingRupees} waiting` : ''}).` };
 }
 
 /** Waiting charge for the time between [startMs] and [endMs] beyond the vehicle's free time. */
@@ -115,7 +157,7 @@ function waitingCharge(vehicleId, startMs, endMs = Date.now()) {
  * What happens when the driver cancels an accepted order with [reasonCode].
  * { allowed, valid, driverPenaltyRupees, customerFeeRupees, redispatch, why }
  */
-function driverCancellationOutcome(trip, reasonCode, { now = Date.now() } = {}) {
+function driverCancellationOutcome(trip, reasonCode, { now = Date.now(), approachKm = 0 } = {}) {
   const status = String(trip?.status || '');
   if (!['DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP'].includes(status)) {
     return { allowed: false, why: status === 'DRIVER_ASSIGNED' ? 'Decline the offer instead.' : 'This order can no longer be cancelled from the app. Call VAAYU support.' };
@@ -134,7 +176,7 @@ function driverCancellationOutcome(trip, reasonCode, { now = Date.now() } = {}) 
     valid: reason.valid,
     reasonCode: reason.code,
     driverPenaltyRupees: reason.valid ? 0 : fee,
-    customerFeeRupees: reason.customerAtFault ? fee : 0,
+    customerFeeRupees: reason.customerAtFault ? customerCancellationFee(trip, approachKm) : 0,
     // The customer still needs their parcel moved unless they caused the cancellation.
     redispatch: !reason.customerAtFault,
     why: reason.valid ? (reason.customerAtFault ? 'The customer is charged the cancellation fee; part of it is paid to you.' : 'No penalty. We will find the customer another driver.') : `Cancelling without a listed reason costs Rs ${fee}, credited to the customer.`,
@@ -150,5 +192,5 @@ function clampSurge(multiplier) {
 module.exports = {
   CANCEL_FEE_CAP, CANCEL_FEE_RATE, FREE_CANCEL_AFTER_ACCEPT_MS, MAX_SURGE_MULTIPLIER, DRIVER_SHARE_OF_FEE,
   WAITING_RULES, CUSTOMER_CANCEL_REASONS, DRIVER_CANCEL_REASONS,
-  cancellationFee, driverIsLate, customerCancellationQuote, waitingCharge, driverCancellationOutcome, clampSurge, waitingRule,
+  CUSTOMER_CANCEL_RULES, haversineKm, cancellationFee, customerCancellationFee, customerCancelRule, driverIsLate, customerCancellationQuote, waitingCharge, driverCancellationOutcome, clampSurge, waitingRule,
 };

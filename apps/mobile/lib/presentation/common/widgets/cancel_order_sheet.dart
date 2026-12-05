@@ -30,6 +30,8 @@ const customerCancelReasons = <CancelReason>[
   CancelReason('FOUND_OTHER_VEHICLE', 'Found another vehicle'),
   CancelReason('DRIVER_LATE', 'Driver is taking too long'),
   CancelReason('DRIVER_ASKED_TO_CANCEL', 'Driver asked me to cancel', note: 'Free. We will check this with the driver.'),
+  CancelReason('DRIVER_NOT_RESPONDING', 'Driver is not responding', note: 'Free. We will check this with the driver.'),
+  CancelReason('DRIVER_ASKED_MORE_MONEY', 'Driver asked for more money', note: 'Free. We will check this with the driver.'),
   CancelReason('OTHER', 'Other reason'),
 ];
 

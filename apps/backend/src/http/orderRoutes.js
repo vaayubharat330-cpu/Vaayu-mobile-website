@@ -27,6 +27,34 @@ function createOrderRoutes({
     res.writeHead(500, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ success: false, error: { code: 'INTERNAL_COMMAND_ERROR', message: error?.message || 'The order command could not be completed. Retry with the same idempotency key.' } }));
   };
+  // Km the assigned driver has driven since accepting, from his GPS track. Steps under 20 m are GPS
+  // jitter and are ignored. 0 when there is no track (the fee then falls back to the vehicle's base).
+  const approachKmFor = async (trip) => {
+    try {
+      const acceptedAt = Date.parse(trip?.milestones?.DRIVER_ACCEPTED || '');
+      if (!Number.isFinite(acceptedAt) || !trip?.driver || !driverLocationService?.getDriverHistory) return 0;
+      const ids = [...new Set([trip.driver.id, trip.driver.profileId, trip.driver.userId].filter(Boolean))];
+      let best = 0;
+      for (const id of ids) {
+        const points = (await driverLocationService.getDriverHistory(id) || [])
+          .filter((p) => Number(p.timestampMs) >= acceptedAt && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng)))
+          .sort((a, b) => a.timestampMs - b.timestampMs);
+        let km = 0; let last = null;
+        for (const p of points) {
+          if (last) {
+            const step = orderPolicy.haversineKm(last.lat, last.lng, p.lat, p.lng);
+            if (step < 0.02) continue;
+            km += step;
+          }
+          last = p;
+        }
+        best = Math.max(best, km);
+      }
+      return Math.round(best * 10) / 10;
+    } catch (_) {
+      return 0;
+    }
+  };
   return async function handleOrderRoute(req, res, { pathname, parsedUrl }) {
     if (pathname === '/api/orders/transition' && req.method === 'POST') {
       let body = '';
@@ -103,7 +131,7 @@ function createOrderRoutes({
     const driverProfileFor = (user) => (db.getDrivers?.() || []).find(d => d.userId === user.id || d.id === user.id) || null;
 
     if (pathname === '/api/orders/policy' && req.method === 'GET') {
-      return sendJson(200, { success: true, customerCancelReasons: orderPolicy.CUSTOMER_CANCEL_REASONS.map(({ code, label }) => ({ code, label })), driverCancelReasons: orderPolicy.DRIVER_CANCEL_REASONS.map(({ code, label, valid }) => ({ code, label, valid })), waiting: orderPolicy.WAITING_RULES, cancelFeeCapRupees: orderPolicy.CANCEL_FEE_CAP, freeCancelMinutesAfterAccept: orderPolicy.FREE_CANCEL_AFTER_ACCEPT_MS / 60000 });
+      return sendJson(200, { success: true, customerCancelReasons: orderPolicy.CUSTOMER_CANCEL_REASONS.map(({ code, label }) => ({ code, label })), customerCancelRules: orderPolicy.CUSTOMER_CANCEL_RULES, driverCancelReasons: orderPolicy.DRIVER_CANCEL_REASONS.map(({ code, label, valid }) => ({ code, label, valid })), waiting: orderPolicy.WAITING_RULES, cancelFeeCapRupees: orderPolicy.CANCEL_FEE_CAP, freeCancelMinutesAfterAccept: orderPolicy.FREE_CANCEL_AFTER_ACCEPT_MS / 60000 });
     }
 
     if (pathname === '/api/orders/cancel-quote' && req.method === 'GET') {
@@ -113,7 +141,7 @@ function createOrderRoutes({
       if (!secPassed) return true;
       const trip = db.getTripById(orderId);
       if (!trip) return sendJson(404, { success: false, error: { code: 'NOT_FOUND', message: 'Order not found' } });
-      const quote = orderPolicy.customerCancellationQuote(trip, { reasonCode: parsedUrl.query.reasonCode || null });
+      const quote = orderPolicy.customerCancellationQuote(trip, { reasonCode: parsedUrl.query.reasonCode || null, approachKm: await approachKmFor(trip) });
       return sendJson(200, { success: true, orderId, ...quote, reasons: orderPolicy.CUSTOMER_CANCEL_REASONS.map(({ code, label }) => ({ code, label })) });
     }
 
@@ -132,7 +160,7 @@ function createOrderRoutes({
           const profile = driverProfileFor(req.user);
           const tripDriverId = trip?.driver?.id || trip?.driver?.userId;
           if (!trip || !profile || ![profile.id, profile.userId].includes(tripDriverId)) return sendJson(403, { success: false, error: { code: 'NOT_YOUR_ORDER', message: 'This order is not assigned to you.' } });
-          const outcome = orderPolicy.driverCancellationOutcome(trip, reasonCode);
+          const outcome = orderPolicy.driverCancellationOutcome(trip, reasonCode, { approachKm: await approachKmFor(trip) });
           if (!outcome.allowed) return sendJson(400, { success: false, error: { code: 'DRIVER_CANCEL_NOT_ALLOWED', message: outcome.why } });
           const reasonText = (orderPolicy.DRIVER_CANCEL_REASONS.find(r => r.code === outcome.reasonCode) || {}).label || 'Driver cancelled';
           const actor = { type: 'DRIVER', id: req.user.id };
@@ -228,7 +256,7 @@ function createOrderRoutes({
           let cancelQuote = null;
           const tripBefore = (action === 'cancel' || action === 'confirm-pickup' || action === 'complete') ? db.getTripById(orderId) : null;
           if (action === 'cancel' && authenticatedActor.type === 'CUSTOMER' && tripBefore) {
-            cancelQuote = orderPolicy.customerCancellationQuote(tripBefore, { reasonCode: data.reasonCode || null });
+            cancelQuote = orderPolicy.customerCancellationQuote(tripBefore, { reasonCode: data.reasonCode || null, approachKm: await approachKmFor(tripBefore) });
             if (!cancelQuote.allowed) {
               if (effKey && idempotencyService.abortResponse) { try { await idempotencyService.abortResponse(effKey); } catch (_) {} }
               return sendJson(400, { success: false, error: { code: 'CANCEL_NOT_ALLOWED', message: cancelQuote.why } });
@@ -251,11 +279,20 @@ function createOrderRoutes({
           }
           if (result.success && action === 'cancel' && cancelQuote) {
             const saved = db.getTripById(orderId);
-            const record = { by: 'CUSTOMER', reasonCode: data.reasonCode || null, reason: reason || reasonLabel || null, feeRupees: cancelQuote.feeRupees, free: cancelQuote.free, why: cancelQuote.why, at: new Date().toISOString() };
+            const record = { by: 'CUSTOMER', reasonCode: data.reasonCode || null, reason: reason || reasonLabel || null, feeRupees: cancelQuote.feeRupees, free: cancelQuote.free, approachKm: cancelQuote.approachKm ?? null, why: cancelQuote.why, at: new Date().toISOString() };
             if (saved) { saved.cancellation = record; db.saveTrip?.(saved); }
             result.cancellation = record;
             for (const k of ['trip', 'order']) { if (result[k] && typeof result[k] === 'object') result[k].cancellation = record; }
             const tripDriverId = tripBefore.driver?.id || tripBefore.driver?.userId;
+            // A free cancellation that blames the driver (not responding, asked for more money, asked
+            // the customer to cancel) opens a ticket so the operations team can check it with him.
+            const reasonRule = orderPolicy.CUSTOMER_CANCEL_REASONS.find((r) => r.code === data.reasonCode);
+            if (reasonRule && reasonRule.review && db.createSupportTicket) {
+              try {
+                const driverName = tripBefore.driver?.name || 'the driver';
+                db.createSupportTicket({ customerId: tripBefore.customerId || req.user?.id || null, customerName: tripBefore.customerName, customerPhone: tripBefore.customerPhone, tripId: orderId, category: 'Driver complaint', subject: `Customer cancelled free: ${reasonRule.label} (${driverName})` });
+              } catch (_) {}
+            }
             if (cancelQuote.feeRupees > 0) {
               db.addCustomerDue?.(tripBefore.customerId || req.user.id, { orderId, rupees: cancelQuote.feeRupees, reason: 'Cancellation fee' });
               if (tripDriverId) db.addDriverAdjustment?.(tripDriverId, { orderId, rupees: Math.round(cancelQuote.feeRupees * orderPolicy.DRIVER_SHARE_OF_FEE), kind: 'CANCELLATION_COMPENSATION' });
