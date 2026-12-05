@@ -16,3 +16,11 @@ test('driver sees his net payout and no codes', () => {
   assert.strictEqual(out.driverEarnings, 231.09);
   assert.strictEqual(out.pickupOtp, undefined);
 });
+
+test('customer does not see the offered driver before acceptance', () => {
+  const offered = { ...trip, status: 'DRIVER_ASSIGNED', driver: { id: 'd1', name: 'Ravi', phone: '9876500004' } };
+  assert.strictEqual(redactTripSecrets(offered, { id: 'c1', role: 'CUSTOMER' }).driver, null);
+  const accepted = { ...offered, status: 'DRIVER_ACCEPTED' };
+  assert.strictEqual(redactTripSecrets(accepted, { id: 'c1', role: 'CUSTOMER' }).driver.name, 'Ravi');
+  assert.strictEqual(redactTripSecrets(offered, { id: 'd1', role: 'DRIVER' }).driver.name, 'Ravi');
+});

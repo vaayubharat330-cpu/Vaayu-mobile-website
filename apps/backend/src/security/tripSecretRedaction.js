@@ -59,6 +59,9 @@ function redactObject(trip, user) {
   if (owner || receiver) {
     // The driver's net payout is between the driver and VAAYU; senders and receivers see the fare.
     delete copy.driverEarnings;
+    // While an offer waits on a driver's answer no driver has taken the order: senders and receivers
+    // do not get that driver's name, phone or vehicle.
+    if (copy.status === 'DRIVER_ASSIGNED') copy.driver = null;
     if (!owner) delete copy.pickupOtp;
     if (!receiver && !(owner && senderIsReceiver(trip))) delete copy.deliveryOtp;
     return copy;

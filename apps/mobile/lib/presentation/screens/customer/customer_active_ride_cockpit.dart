@@ -57,9 +57,10 @@ class CustomerActiveRideCockpit extends StatelessWidget {
         final isSearching = status == 'CREATED' ||
             status == 'REQUESTED' ||
             status == 'SEARCHING' ||
-            status == 'SEARCHING_DRIVER';
-        final isDriverAssigned = status == 'DRIVER_ASSIGNED' ||
-            status == 'DRIVER_ACCEPTED' ||
+            status == 'SEARCHING_DRIVER' ||
+            // DRIVER_ASSIGNED means an offer is waiting on a driver's answer, not that one has accepted.
+            status == 'DRIVER_ASSIGNED';
+        final isDriverAssigned = status == 'DRIVER_ACCEPTED' ||
             status == 'DRIVER_ARRIVING' ||
             status == 'DRIVER_AT_PICKUP';
         final isInTransit = status == 'IN_TRANSIT' ||
@@ -546,8 +547,8 @@ class CustomerActiveRideCockpit extends StatelessWidget {
 
   String _formatStatusLabel(String status) {
     return switch (status) {
-      'CREATED' || 'REQUESTED' || 'SEARCHING' || 'SEARCHING_DRIVER' => 'Finding Driver',
-      'DRIVER_ASSIGNED' || 'DRIVER_ACCEPTED' => 'Driver Assigned',
+      'CREATED' || 'REQUESTED' || 'SEARCHING' || 'SEARCHING_DRIVER' || 'DRIVER_ASSIGNED' => 'Finding Driver',
+      'DRIVER_ACCEPTED' => 'Driver Assigned',
       'DRIVER_ARRIVING' => 'Driver Arriving',
       'DRIVER_AT_PICKUP' => 'At Pickup Point',
       'PICKUP_CONFIRMED' => 'Parcel Picked Up',
@@ -561,8 +562,8 @@ class CustomerActiveRideCockpit extends StatelessWidget {
 
   StatusBadgeType _statusBadgeType(String status) {
     return switch (status) {
-      'CREATED' || 'REQUESTED' || 'SEARCHING' || 'SEARCHING_DRIVER' => StatusBadgeType.connecting,
-      'DRIVER_ASSIGNED' || 'DRIVER_ACCEPTED' || 'DRIVER_ARRIVING' => StatusBadgeType.online,
+      'CREATED' || 'REQUESTED' || 'SEARCHING' || 'SEARCHING_DRIVER' || 'DRIVER_ASSIGNED' => StatusBadgeType.connecting,
+      'DRIVER_ACCEPTED' || 'DRIVER_ARRIVING' => StatusBadgeType.online,
       'DRIVER_AT_PICKUP' => StatusBadgeType.warning,
       'PICKUP_CONFIRMED' || 'IN_TRANSIT' || 'PICKED_UP' || 'DRIVER_AT_DROPOFF' => StatusBadgeType.online,
       'DELIVERED' || 'COMPLETED' => StatusBadgeType.online,

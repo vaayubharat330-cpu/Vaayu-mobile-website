@@ -431,7 +431,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                       VaayuButton(
                         key: const Key('btn_dismiss_delivery'),
                         label: 'RETURN TO DUTY RADAR',
-                        onPressed: () => widget.controller.clearActiveDelivery(),
+                        onPressed: () => widget.controller.finishActiveDelivery(),
                       ),
                     ],
                   ),
@@ -459,7 +459,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                       VaayuButton(
                         key: const Key('btn_dismiss_cancelled'),
                         label: 'Back to duty',
-                        onPressed: () => widget.controller.clearActiveDelivery(),
+                        onPressed: () => widget.controller.finishActiveDelivery(),
                       ),
                     ],
                   ),

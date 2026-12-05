@@ -200,6 +200,10 @@ class DriverPartnerController {
     clearActiveDelivery();
   }
 
+  /// Leaves a finished or cancelled order and re-reads the duty status from the server, which
+  /// puts the driver back ONLINE after a trip (the cached profile still says ON_TRIP).
+  void finishActiveDelivery() { clearActiveDelivery(); unawaited(loadProfile()); }
+
   void clearActiveDelivery() { _currentActiveOrderId = null; _activeDeliveryState = ViewState.initial(); _activeDeliveryStreamController.add(_activeDeliveryState); }
 
   void dispose() { _offerPoll?.cancel(); _projectionSubscription?.cancel(); _profileStreamController.close(); _offersStreamController.close(); _activeDeliveryStreamController.close(); }
