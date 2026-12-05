@@ -10,6 +10,7 @@ function createCustomerRoutes({
   const walletErrorBody = (error) => ({ success: false, error: { code: error.code || 'WALLET_ERROR', message: error.message } });
   const PREFERENCE_LANGUAGES = ['en', 'te', 'hi'];
   const MAX_SAVED_ADDRESSES = 20;
+  const MAX_RECENT_PLACES = 8;
   const preferencesOf = (user) => ({ language: 'en', notifySms: true, notifyWhatsapp: true, ...(user && user.preferences ? user.preferences : {}) });
   // The email is shown only when the customer has given one; no made-up placeholder.
   // Accounts created before this rule carry a placeholder "<phone>@vaayu.in"; that is not the customer's email.
@@ -25,6 +26,30 @@ function createCustomerRoutes({
   const readBody = (req) => new Promise((resolve) => { let b = ''; req.on('data', c => { b += c; }); req.on('end', () => resolve(b)); });
 
   return async function handleCustomerRoute(req, res, { pathname, parsedUrl }) {
+    // Recent places: the pickup and drop points of the customer's own latest orders, newest first, one entry
+    // per spot (within about 50 m), so the address sheet can offer them before anything is typed.
+    if (pathname === '/api/customer/addresses/recent' && req.method === 'GET') {
+      if (!await enforceSecurityChecks(req, res, { routeName: 'customer:addresses', requiredRoles: ['CUSTOMER'] })) return true;
+      const mine = (db.getTrips ? db.getTrips() : []).filter(t => t && t.customerId === req.user.id)
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      const recent = [];
+      const seen = new Set();
+      for (const t of mine) {
+        for (const [address, lat, lng] of [[t.dropAddress, t.dropLat, t.dropLng], [t.pickupAddress, t.pickupLat, t.pickupLng]]) {
+          const la = Number(lat), ln = Number(lng);
+          if (typeof address !== 'string' || !address.trim() || !Number.isFinite(la) || !Number.isFinite(ln) || (la === 0 && ln === 0)) continue;
+          const key = `${la.toFixed(3)}|${ln.toFixed(3)}|${address.trim().toLowerCase()}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          recent.push({ address: address.trim(), lat: la, lng: ln, lastUsedAt: t.createdAt || null });
+          if (recent.length >= MAX_RECENT_PLACES) break;
+        }
+        if (recent.length >= MAX_RECENT_PLACES) break;
+      }
+      sendJson(res, 200, { success: true, recent });
+      return true;
+    }
+
     // Saved addresses belong to the customer's account, so they follow the customer across devices.
     if (pathname === '/api/customer/addresses' || pathname === '/api/customer/addresses/delete') {
       if (!await enforceSecurityChecks(req, res, { routeName: 'customer:addresses', requiredRoles: ['CUSTOMER'] })) return true;

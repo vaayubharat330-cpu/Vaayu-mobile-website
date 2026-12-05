@@ -2,6 +2,8 @@
 // Branch logic is moved unchanged from server_production.js. Each matched route answers and returns true
 // at once, so the router stops here, including when a guard has already refused the request.
 
+const CUSTOMER_NEARBY_LIMIT = 15;
+
 function createDriverTelemetryRoutes({ db, driverLocationService, websocketService, enforceDriverAccess, enforceSecurityChecks, parseJsonBody, validateFields }) {
   return async function handleDriverTelemetryRoute(req, res, { pathname, parsedUrl }) {
     // Driver GPS telemetry ingest and real-time location update.
@@ -65,7 +67,7 @@ function createDriverTelemetryRoutes({ db, driverLocationService, websocketServi
       if (!await enforceSecurityChecks(req, res, { routeName: 'drivers:nearby', requiredRoles: ['CUSTOMER', 'ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN', 'DISPATCH_OPERATOR'] })) return true;
       const lat = parseFloat(parsedUrl.query.lat);
       const lng = parseFloat(parsedUrl.query.lng);
-      const radiusKm = parseFloat(parsedUrl.query.radiusKm) || 10;
+      const radiusKm = Math.min(req.user?.role === 'CUSTOMER' ? 10 : 50, Math.max(0.5, parseFloat(parsedUrl.query.radiusKm) || 10));
       const vehicleId = parsedUrl.query.vehicleId || null;
       if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
@@ -73,13 +75,16 @@ function createDriverTelemetryRoutes({ db, driverLocationService, websocketServi
         return true;
       }
       const nearby = await driverLocationService.findNearbyDrivers(lat, lng, radiusKm, vehicleId);
+      // Customers see free vehicles around them on the map, the way ride apps do, but never who the driver is
+      // or his exact spot: positions are rounded to about 100 m, the heading to 30 degrees, and the list is short.
       const drivers = req.user?.role === 'CUSTOMER'
-        ? nearby.map(driver => ({
+        ? nearby.slice(0, CUSTOMER_NEARBY_LIMIT).map(driver => ({
             vehicleId: driver.vehicleId,
-            lat: Math.round(Number(driver.lat) * 100) / 100,
-            lng: Math.round(Number(driver.lng) * 100) / 100,
+            lat: Math.round(Number(driver.lat) * 1000) / 1000,
+            lng: Math.round(Number(driver.lng) * 1000) / 1000,
+            heading: Number.isFinite(Number(driver.bearing)) ? (Math.round(Number(driver.bearing) / 30) * 30) % 360 : 0,
             effectiveStatus: driver.effectiveStatus,
-            distanceKm: driver.distanceKm,
+            distanceKm: Math.round(Number(driver.distanceKm) * 10) / 10,
             etaMinutes: driver.etaMinutes
           }))
         : nearby;

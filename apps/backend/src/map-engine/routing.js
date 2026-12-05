@@ -2,6 +2,23 @@ const https = require('https');
 const http = require('http');
 const url = require('url');
 const { metricsService } = require('../services/metricsService');
+const { expectedMinutes } = require('./traffic');
+
+// Within this straight-line distance the driver counts as arriving: the apps say "arriving now" and
+// offer the driver the next step.
+const NEAR_TARGET_KM = Number(process.env.VAAYU_NEAR_TARGET_KM || 0.15);
+const LIVE_ETA_REUSE_MS = 15000;
+const LIVE_ROUTE_MAX_POINTS = 250;
+
+/** Keep at most `max` points of a route, always keeping the first and the last. */
+function thinRoute(points, max) {
+  if (!Array.isArray(points) || points.length <= max) return Array.isArray(points) ? points : [];
+  const step = (points.length - 1) / (max - 1);
+  const out = [];
+  for (let i = 0; i < max; i++) out.push(points[Math.round(i * step)]);
+  return out;
+}
+const LIVE_ETA_REUSE_MOVE_KM = 0.08;
 
 /**
  * VAAYU Milestone 5: Routing & Dynamic ETA Engine
@@ -112,7 +129,7 @@ class GoogleRoutingProvider extends BaseRoutingProvider {
         waypointsParam = `&waypoints=${encodeURIComponent(intermediates)}`;
       }
 
-      const googleUrl = `https://maps.googleapis.com/maps/api/directions/json?origin=${originStr}&destination=${destStr}${waypointsParam}&mode=driving&key=${this.apiKey}`;
+      const googleUrl = `https://maps.googleapis.com/maps/api/directions/json?origin=${originStr}&destination=${destStr}${waypointsParam}&mode=driving&departure_time=now&traffic_model=best_guess&key=${this.apiKey}`;
 
       return new Promise((resolve) => {
         const req = https.get(googleUrl, { timeout: 3000 }, (res) => {
@@ -125,9 +142,12 @@ class GoogleRoutingProvider extends BaseRoutingProvider {
                 const route = data.routes[0];
                 let totalDistMeters = 0;
                 let totalDurationSec = 0;
+                let trafficAware = true;
                 for (const leg of route.legs) {
                   totalDistMeters += leg.distance ? leg.distance.value : 0;
-                  totalDurationSec += leg.duration ? leg.duration.value : 0;
+                  // With departure_time=now Google adds duration_in_traffic; fall back to the free-flow time.
+                  if (leg.duration_in_traffic) totalDurationSec += leg.duration_in_traffic.value;
+                  else { trafficAware = false; totalDurationSec += leg.duration ? leg.duration.value : 0; }
                 }
                 const distanceKm = Math.round((totalDistMeters / 1000) * 10) / 10;
                 const durationMin = Math.max(1, Math.round(totalDurationSec / 60));
@@ -142,7 +162,8 @@ class GoogleRoutingProvider extends BaseRoutingProvider {
                   distanceKm,
                   durationMin,
                   routePoints,
-                  provider: this.name
+                  provider: this.name,
+                  trafficAware
                 });
               }
             } catch (e) {}
@@ -538,6 +559,7 @@ class RoutingService {
             source: result.provider,
             isDegraded: Boolean(result.isDegraded),
             routeQuality: result.routeQuality || (result.isDegraded ? 'ESTIMATED' : 'ROAD_NETWORK'),
+            trafficAware: Boolean(result.trafficAware),
             cached: false
           };
 
@@ -610,102 +632,134 @@ class RoutingService {
   }
 
   /**
-   * Dynamic Real-time Live ETA calculation for active trip
+   * Live arrival time for an active trip: where the driver is heading now, how far by road, and when he
+   * should get there. `etaMinutes` includes the traffic adjustment (see traffic.js) and `arrivalAt` is the
+   * clock time; `nearTarget` turns true within NEAR_TARGET_KM of the place he is heading to, so the apps can
+   * say "arriving now" and offer the driver the "Arrived" step. Provider-neutral: the same answer shape
+   * comes back whether the route came from Google, OSRM or the offline estimate.
    */
-  async calculateLiveEta(trip, driverTelemetry = null) {
+  async calculateLiveEta(trip, driverTelemetry = null, now = new Date()) {
     if (!trip) return { success: false, error: 'Trip not found' };
+    // Customer and driver screens both poll this every few seconds. Re-use the last answer for a short
+    // while unless the trip moved on or the driver has moved noticeably, so the router is not hammered.
+    if (!this.liveEtaCache) this.liveEtaCache = new Map();
+    const point = driverTelemetry && isValidCoordinate(driverTelemetry.lat, driverTelemetry.lng) ? driverTelemetry : null;
+    const cached = this.liveEtaCache.get(trip.id);
+    if (cached && cached.status === trip.status && now.getTime() - cached.at < LIVE_ETA_REUSE_MS
+        && ((!point && !cached.point) || (point && cached.point
+          && haversineDistance(point.lat, point.lng, cached.point.lat, cached.point.lng) < LIVE_ETA_REUSE_MOVE_KM))) {
+      const ageMin = (now.getTime() - cached.at) / 60000;
+      const result = { ...cached.result, lastUpdated: now.toISOString() };
+      if (typeof result.etaMinutes === 'number' && result.etaMinutes > 0 && result.phase !== 'AT_PICKUP') {
+        result.etaMinutes = Math.max(1, Math.round(cached.result.etaMinutes - ageMin));
+      }
+      return result;
+    }
+    const result = await this._computeLiveEta(trip, driverTelemetry, now);
+    if (result && result.success) {
+      if (this.liveEtaCache.size > 5000) this.liveEtaCache.clear();
+      this.liveEtaCache.set(trip.id, { at: now.getTime(), status: trip.status, point: point ? { lat: Number(point.lat), lng: Number(point.lng) } : null, result });
+    }
+    return result;
+  }
 
+  async _computeLiveEta(trip, driverTelemetry = null, now = new Date()) {
     const status = trip.status;
     const vehicleId = trip.vehicleId || 'DEFAULT';
+    const driverId = trip.driver ? (trip.driver.id || trip.driver.userId || null) : null;
+    const lastUpdated = now.toISOString();
+    const base = { orderId: trip.id, status, driverId, lastUpdated };
 
-    // 1. Pickup Phase (SEARCHING_DRIVER, DRIVER_ASSIGNED, DRIVER_ACCEPTED, DRIVER_ARRIVING)
-    if (['SEARCHING_DRIVER', 'DRIVER_ASSIGNED', 'DRIVER_ACCEPTED', 'DRIVER_ARRIVING'].includes(status)) {
-      const driverLat = (driverTelemetry && driverTelemetry.lat) ? driverTelemetry.lat : (trip.driver ? trip.driver.currentLat : trip.pickupLat);
-      const driverLng = (driverTelemetry && driverTelemetry.lng) ? driverTelemetry.lng : (trip.driver ? trip.driver.currentLng : trip.pickupLng);
+    const telemetryPoint = driverTelemetry && isValidCoordinate(driverTelemetry.lat, driverTelemetry.lng)
+      ? { lat: Number(driverTelemetry.lat), lng: Number(driverTelemetry.lng) } : null;
+    const knownDriverPoint = telemetryPoint
+      || (trip.driver && isValidCoordinate(trip.driver.currentLat, trip.driver.currentLng)
+        ? { lat: Number(trip.driver.currentLat), lng: Number(trip.driver.currentLng) } : null)
+      || (trip.driver && isValidCoordinate(trip.driver.lat, trip.driver.lng)
+        ? { lat: Number(trip.driver.lat), lng: Number(trip.driver.lng) } : null);
+    const pickup = { lat: trip.pickupLat, lng: trip.pickupLng, address: trip.pickupAddress };
+    const drop = { lat: trip.dropLat, lng: trip.dropLng, address: trip.dropAddress };
 
-      if (!isValidCoordinate(driverLat, driverLng) || !isValidCoordinate(trip.pickupLat, trip.pickupLng)) {
-        return { success: false, orderId: trip.id, status, phase: 'PICKUP', error: 'Invalid route coordinates', lastUpdated: new Date().toISOString() };
+    const leg = async (phase, from, to, extra = {}) => {
+      if (!from || !isValidCoordinate(from.lat, from.lng) || !isValidCoordinate(to.lat, to.lng)) {
+        return { success: false, ...base, phase, error: 'Invalid route coordinates' };
       }
-      const pickupRoute = await this.calculateRoute(driverLat, driverLng, trip.pickupLat, trip.pickupLng, [], { vehicleId });
-      
+      const straightLineKm = haversineDistance(from.lat, from.lng, to.lat, to.lng);
+      const nearTarget = straightLineKm <= NEAR_TARGET_KM;
+      // Within a few hundred metres a road route adds nothing but load on the router.
+      const route = nearTarget
+        ? { distanceKm: Math.round(straightLineKm * 100) / 100, durationMin: 1, provider: 'NEARBY', routeQuality: 'ESTIMATED', isDegraded: false, trafficAware: true }
+        : await this.calculateRoute(from.lat, from.lng, to.lat, to.lng, [], { vehicleId });
+      const etaMinutes = nearTarget ? 1 : expectedMinutes(route, now);
       return {
         success: true,
-        orderId: trip.id,
-        status,
-        phase: 'PICKUP',
-        driverId: trip.driver ? trip.driver.id : null,
-        driverLocation: { lat: driverLat, lng: driverLng },
-        targetAddress: trip.pickupAddress,
-        distanceKm: pickupRoute.distanceKm,
-        etaMinutes: pickupRoute.durationMin,
-        provider: pickupRoute.provider,
-        routeQuality: pickupRoute.routeQuality,
-        isDegraded: Boolean(pickupRoute.isDegraded),
-        lastUpdated: new Date().toISOString()
+        ...base,
+        phase,
+        driverLocation: { lat: from.lat, lng: from.lng },
+        target: { lat: to.lat, lng: to.lng, address: to.address || null },
+        targetAddress: to.address || null,
+        distanceKm: route.distanceKm,
+        straightLineKm: Math.round(straightLineKm * 100) / 100,
+        etaMinutes,
+        freeFlowMinutes: route.durationMin,
+        arrivalAt: new Date(now.getTime() + etaMinutes * 60000).toISOString(),
+        trafficAware: Boolean(route.trafficAware),
+        nearTarget,
+        provider: route.provider,
+        routeQuality: route.routeQuality,
+        isDegraded: Boolean(route.isDegraded),
+        // The road the driver should take from where he is now, thinned out for the phone.
+        routePoints: thinRoute(route.routePoints || route.polyline || [], LIVE_ROUTE_MAX_POINTS),
+        ...extra
       };
+    };
+
+    if (status === 'SEARCHING_DRIVER' || status === 'CREATED') {
+      return { success: true, ...base, phase: 'SEARCHING', etaMinutes: null, distanceKm: null, nearTarget: false };
     }
 
-    // 2. At Pickup Phase (DRIVER_AT_PICKUP, PICKUP_CONFIRMED)
-    if (['DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED'].includes(status)) {
-      if (!isValidCoordinate(trip.pickupLat, trip.pickupLng) || !isValidCoordinate(trip.dropLat, trip.dropLng)) {
-        return { success: false, orderId: trip.id, status, phase: 'AT_PICKUP', error: 'Invalid route coordinates', lastUpdated: new Date().toISOString() };
-      }
-      const deliveryRoute = await this.calculateRoute(trip.pickupLat, trip.pickupLng, trip.dropLat, trip.dropLng, trip.intermediateStops || [], { vehicleId });
+    // Driver heading to the pickup.
+    if (['DRIVER_ASSIGNED', 'DRIVER_ACCEPTED', 'DRIVER_ARRIVING'].includes(status)) {
+      if (!knownDriverPoint) return { success: false, ...base, phase: 'PICKUP', error: 'Driver location not known yet' };
+      return leg('PICKUP', knownDriverPoint, pickup);
+    }
 
+    // Parked at the pickup: show how long the delivery itself will take.
+    if (['DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED'].includes(status)) {
+      if (!isValidCoordinate(pickup.lat, pickup.lng) || !isValidCoordinate(drop.lat, drop.lng)) {
+        return { success: false, ...base, phase: 'AT_PICKUP', error: 'Invalid route coordinates' };
+      }
+      const deliveryRoute = await this.calculateRoute(pickup.lat, pickup.lng, drop.lat, drop.lng, trip.intermediateStops || [], { vehicleId });
+      const deliveryEtaMinutes = expectedMinutes(deliveryRoute, now);
       return {
         success: true,
-        orderId: trip.id,
-        status,
+        ...base,
         phase: 'AT_PICKUP',
-        driverId: trip.driver ? trip.driver.id : null,
-        targetAddress: trip.dropAddress,
+        target: { lat: drop.lat, lng: drop.lng, address: drop.address || null },
+        targetAddress: drop.address || null,
         distanceKm: deliveryRoute.distanceKm,
         etaMinutes: 0,
-        deliveryEtaMinutes: deliveryRoute.durationMin,
+        deliveryEtaMinutes,
+        arrivalAt: new Date(now.getTime() + deliveryEtaMinutes * 60000).toISOString(),
+        trafficAware: Boolean(deliveryRoute.trafficAware),
+        nearTarget: false,
         provider: deliveryRoute.provider,
         routeQuality: deliveryRoute.routeQuality,
-        isDegraded: Boolean(deliveryRoute.isDegraded),
-        lastUpdated: new Date().toISOString()
+        isDegraded: Boolean(deliveryRoute.isDegraded)
       };
     }
 
-    // 3. Delivery / In-Transit Phase (IN_TRANSIT, DRIVER_AT_DROPOFF)
+    // On the way to the drop (or waiting there).
     if (['IN_TRANSIT', 'DRIVER_AT_DROPOFF'].includes(status)) {
-      const driverLat = (driverTelemetry && driverTelemetry.lat) ? driverTelemetry.lat : trip.pickupLat;
-      const driverLng = (driverTelemetry && driverTelemetry.lng) ? driverTelemetry.lng : trip.pickupLng;
-
-      if (!isValidCoordinate(driverLat, driverLng) || !isValidCoordinate(trip.dropLat, trip.dropLng)) {
-        return { success: false, orderId: trip.id, status, phase: 'DELIVERY', error: 'Invalid route coordinates', lastUpdated: new Date().toISOString() };
-      }
-      const remainingRoute = await this.calculateRoute(driverLat, driverLng, trip.dropLat, trip.dropLng, [], { vehicleId });
-
-      return {
-        success: true,
-        orderId: trip.id,
-        status,
-        phase: 'DELIVERY',
-        driverId: trip.driver ? trip.driver.id : null,
-        driverLocation: { lat: driverLat, lng: driverLng },
-        targetAddress: trip.dropAddress,
-        distanceKm: remainingRoute.distanceKm,
-        etaMinutes: remainingRoute.durationMin,
-        provider: remainingRoute.provider,
-        routeQuality: remainingRoute.routeQuality,
-        isDegraded: Boolean(remainingRoute.isDegraded),
-        lastUpdated: new Date().toISOString()
-      };
+      return leg('DELIVERY', knownDriverPoint || { lat: pickup.lat, lng: pickup.lng }, drop);
     }
 
-    // 4. Terminated States (DELIVERED, CANCELLED, FAILED)
-    return {
-      success: true,
-      orderId: trip.id,
-      status,
-      phase: 'TERMINATED',
-      etaMinutes: 0,
-      distanceKm: 0,
-      lastUpdated: new Date().toISOString()
-    };
+    // Receiver not available: the parcel goes back to the sender's pickup address.
+    if (status === 'RETURNING_TO_SENDER') {
+      return leg('RETURN', knownDriverPoint || { lat: drop.lat, lng: drop.lng }, pickup);
+    }
+
+    return { success: true, ...base, phase: 'TERMINATED', etaMinutes: 0, distanceKm: 0, nearTarget: false };
   }
 
   getCacheStats() {

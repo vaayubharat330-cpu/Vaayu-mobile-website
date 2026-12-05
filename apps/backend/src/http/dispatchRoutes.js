@@ -3,6 +3,8 @@
 // including when a guard has refused the request.
 // The routing calculate and ETA routes stay public: the customer map flow calls them before sign-in.
 
+const { expectedMinutes } = require('../map-engine/traffic');
+
 function createDispatchRoutes({
   db, dispatchService, mapEngine, driverLocationService, enforceSecurityChecks, enforceDriverAccess, parseJsonBody, redisRateLimiter
 }) {
@@ -155,7 +157,10 @@ function createDispatchRoutes({
         res.writeHead(200, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({
           success: true,
-          ...result
+          ...result,
+          // Expected minutes on the road now (traffic-adjusted when the router does not know traffic).
+          etaMin: expectedMinutes(result),
+          trafficAware: Boolean(result.trafficAware)
         }));
       });
       return true;
