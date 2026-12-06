@@ -17,6 +17,7 @@
  *
  * Providers are swappable. Today: Claude vision (needs ANTHROPIC_API_KEY). With no key
  * configured read() returns null and every document goes to a person, as before.
+ * Switching it on needs BOTH ANTHROPIC_API_KEY and VAAYU_KYC_AI_READER=on.
  */
 
 const DOCUMENT_TYPES = ['DRIVING_LICENSE', 'RC', 'INSURANCE', 'PAN', 'AADHAAR', 'PERMIT', 'PROFILE_PHOTO', 'VEHICLE_PHOTO', 'OTHER'];
@@ -98,7 +99,8 @@ class ClaudeVisionDocumentReader {
     this.env = env;
   }
 
-  get configured() { return Boolean(this.env.ANTHROPIC_API_KEY) && this.env.VAAYU_KYC_AI_READER !== 'off'; }
+  // Identity documents leave VAAYU only when this is switched on deliberately: a key alone is not enough.
+  get configured() { return Boolean(this.env.ANTHROPIC_API_KEY) && this.env.VAAYU_KYC_AI_READER === 'on'; }
   get model() { return this.env.VAAYU_KYC_AI_MODEL || 'claude-sonnet-5-5'; }
 
   async read({ bytes, mime, expectedType }) {

@@ -228,7 +228,7 @@ function createDriverPartnerRoutes({
           messages: pipeline.messages,
           verification: { id: verification.verificationId, decision: verification.decision, reasons: verification.reasons, warnings: verification.warnings, issuerVerification: verification.issuerVerification, checks: verification.aiChecks || [] },
           ocr: { configured: ocrResult.configured, provider: ocrResult.provider, status: ocrResult.status },
-          ai_reader: { configured: Boolean(documentReader.configured), used: Boolean(pipeline.reading) },
+          ai_reader: { configured: Boolean(documentReader.configured), used: Boolean(pipeline.reading), error: pipeline.readerError || undefined },
           driver_kyc_status: driverKyc && driverKyc.status,
           document: doc, kyc_summary: summary,
         }));
