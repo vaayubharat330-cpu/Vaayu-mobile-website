@@ -21,7 +21,7 @@ function setup() {
     // Same shape as the real summary: a group counts when one of its documents is VERIFIED.
     getKycSummary: id => {
       const docs = state.driver_documents.filter(d => d.driverId === id);
-      const groups = { license: 'DRIVING_LICENSE', rc: 'RC', aadhaar: 'AADHAAR', pan: 'PAN', selfie: 'PROFILE_PHOTO' };
+      const groups = { license: 'DRIVING_LICENSE', pan: 'PAN', selfie: 'PROFILE_PHOTO', vehicle: 'VEHICLE_PHOTO' };
       const checklist = {};
       for (const [group, type] of Object.entries(groups)) checklist[group] = { verified: docs.some(d => d.docType === type && d.status === 'VERIFIED') };
       return { status: 'PENDING', checklist };
@@ -70,7 +70,7 @@ test('review decision resolves case and updates driver KYC projection', async ()
 
 test('the last required document verified by a person approves the driver', async () => {
   const { route, state } = setup();
-  for (const [i, type] of ['RC', 'AADHAAR', 'PAN', 'PROFILE_PHOTO'].entries()) state.driver_documents.push({ id: `x${i}`, driverId: 'd1', docType: type, status: 'VERIFIED' });
+  for (const [i, type] of ['PAN', 'PROFILE_PHOTO', 'VEHICLE_PHOTO'].entries()) state.driver_documents.push({ id: `x${i}`, driverId: 'd1', docType: type, status: 'VERIFIED' });
   const res = response();
   const req = { method: 'POST', headers: {}, user: { id: 'reviewer-1' }, on(event, listener) { if (event === 'data') listener(JSON.stringify({ decision: 'VERIFIED', reason: 'matches' })); if (event === 'end') listener(); } };
   await route(req, res, { pathname: '/api/admin/kyc/review-cases/case-1/decision', parsedUrl: { query: {} } });
