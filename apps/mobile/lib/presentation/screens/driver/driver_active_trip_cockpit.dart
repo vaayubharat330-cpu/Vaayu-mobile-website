@@ -17,6 +17,7 @@ import '../../common/widgets/cancel_order_sheet.dart';
 import '../../common/widgets/waiting_timer.dart';
 import '../../state/view_state.dart';
 import 'driver_otp_verification_dialog.dart';
+import 'photo_capture_screen.dart';
 
 /// Driver-Partner High-Efficiency Active Trip Cockpit.
 ///
@@ -93,7 +94,30 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
 
   /// Drop: the RECEIVER holds the delivery code (the sender holds it only when they
   /// are also the receiver). Payment settlement runs on the server after a valid code.
-  void _handleCompleteTripFlow() {
+  Future<void> _handleCompleteTripFlow() async {
+    // Optional proof first: the receiver's name and a photo of the delivered parcel.
+    final proofInput = await showModalBottomSheet<_ProofInput>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const _ProofSheet(),
+    );
+    if (proofInput == null || !mounted) return;
+    Map<String, dynamic>? proof;
+    if (proofInput.photo != null || proofInput.receiverName.isNotEmpty) {
+      String? ref;
+      if (proofInput.photo != null) {
+        try {
+          ref = await widget.controller.uploadProofPhoto(proofInput.photo!);
+        } catch (e) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: Colors.red));
+          return;
+        }
+      }
+      proof = {if (proofInput.receiverName.isNotEmpty) 'receiverName': proofInput.receiverName, if (ref != null) 'podPhotoUrl': ref};
+    }
+    if (!mounted) return;
     DriverOtpVerificationDialog.show(
       context,
       title: 'Delivery code',
@@ -103,6 +127,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
         final delivered = await widget.controller.advanceState(
           action: 'complete',
           otp: otp,
+          proof: proof,
         );
         if (!delivered) {
           throw Exception(widget.controller.activeDeliveryState.errorMessage ?? 'Wrong delivery code.');
@@ -806,5 +831,56 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
       'RETURNING_TO_SENDER' => StatusBadgeType.warning,
       _ => StatusBadgeType.neutral,
     };
+  }
+}
+
+
+class _ProofInput {
+  final String receiverName;
+  final String? photo;
+  const _ProofInput(this.receiverName, this.photo);
+}
+
+/// Before the delivery code: who received it, and an optional photo of the parcel at the drop.
+class _ProofSheet extends StatefulWidget {
+  const _ProofSheet();
+  @override
+  State<_ProofSheet> createState() => _ProofSheetState();
+}
+
+class _ProofSheetState extends State<_ProofSheet> {
+  final _name = TextEditingController();
+  String? _photo;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _take() async {
+    final uri = await PhotoCaptureScreen.open(context, title: 'Photo of the delivered parcel');
+    if (uri != null && mounted) setState(() => _photo = uri);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 4, 20, MediaQuery.of(context).viewInsets.bottom + 20),
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('Proof of delivery', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          const Text('Optional, but it protects you if the receiver says it did not arrive.', style: TextStyle(fontSize: 12)),
+          const SizedBox(height: 12),
+          TextField(key: const Key('proof_receiver'), controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Who received it? (optional)', border: OutlineInputBorder())),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(key: const Key('proof_photo'), onPressed: _take, icon: Icon(_photo == null ? Icons.photo_camera_outlined : Icons.check_circle_outline), label: Text(_photo == null ? 'Take a photo of the parcel' : 'Photo added (tap to retake)')),
+          const SizedBox(height: 14),
+          FilledButton(key: const Key('proof_continue'), onPressed: () => Navigator.of(context).pop(_ProofInput(_name.text.trim(), _photo)), child: const Text('Continue to delivery code')),
+          TextButton(key: const Key('proof_skip'), onPressed: () => Navigator.of(context).pop(const _ProofInput('', null)), child: const Text('Skip')),
+        ]),
+      ),
+    );
   }
 }

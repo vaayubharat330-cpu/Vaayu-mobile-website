@@ -124,6 +124,15 @@ class DriverPartnerService {
 
   /// Driver cancels an accepted order with a reason. Valid reasons pass the order to another
   /// driver without penalty; the server decides any penalty or fee.
+  /// Uploads the delivery photo (a JPEG data URI) and returns the server reference to send with completion.
+  Future<String> uploadProofPhoto(String tripId, String imageDataUri) async {
+    final response = await _apiClient.post('/api/trip/proof-photo', body: {'trip_id': tripId, 'image_data': imageDataUri});
+    final data = response.data;
+    if (response.isSuccess && data is Map && data['proofPhotoRef'] != null) return data['proofPhotoRef'].toString();
+    final err = data is Map ? data['error'] : null;
+    throw Exception((err is String ? err : null) ?? 'The delivery photo could not be uploaded. Try again, or continue without it.');
+  }
+
   Future<Map<String, dynamic>> driverCancel(String orderId, String reasonCode) async {
     final response = await _apiClient.post('/api/orders/driver-cancel', body: {'orderId': orderId, 'reasonCode': reasonCode});
     if (response.statusCode >= 200 && response.statusCode < 300) {

@@ -240,6 +240,12 @@ class DriverPartnerController {
 
   /// Cancels the active order with a reason. Returns null on success, otherwise the message to show.
   /// Sends an SOS with the current order and the last GPS fix. Returns the message to show.
+  Future<String> uploadProofPhoto(String imageDataUri) async {
+    final id = _currentActiveOrderId;
+    if (id == null) throw Exception('No active order.');
+    return _driverService.uploadProofPhoto(id, imageDataUri);
+  }
+
   Future<String> sendSos() async {
     final fix = locationSender?.latest;
     return _driverService.sendSos(tripId: _activeDeliveryState.data?.tripId, lat: fix?.lat, lng: fix?.lng);
