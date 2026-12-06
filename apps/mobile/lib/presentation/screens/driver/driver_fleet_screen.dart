@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/vaayu_colors.dart';
-import '../../../core/theme/vaayu_theme.dart';
 import '../../../domain/fleet/fleet_service.dart';
 
 /// "My Fleet": for partners who also own a fleet. Totals for the day, the drivers linked to the fleet and
