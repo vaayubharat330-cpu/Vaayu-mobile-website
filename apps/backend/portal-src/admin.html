@@ -112,6 +112,20 @@
 
       // Active Tab State (Auto-selects first allowed tab)
       const [activeTab, setActiveTab] = useState('ANALYTICS');
+      const [fareForm, setFareForm] = useState({ distanceKm: '10', durationMin: '30', helperCount: '0', extraDrops: '0', waitingMinutes: '0', isOutstation: false });
+      const [farePreview, setFarePreview] = useState(null);
+      const [fareError, setFareError] = useState('');
+      const [fareBusy, setFareBusy] = useState(false);
+      const runFarePreview = async () => {
+        setFareBusy(true); setFareError('');
+        try {
+          const res = await fetch('/api/admin/fare/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fareForm) });
+          const data = await res.json();
+          if (!res.ok || !data.success) { setFareError(data.error || 'Could not work out the preview.'); setFarePreview(null); }
+          else setFarePreview(data);
+        } catch (e) { setFareError('Could not reach the server.'); }
+        setFareBusy(false);
+      };
 
       // System Data States
       const [analyticsData, setAnalyticsData] = useState(null);
@@ -1279,6 +1293,63 @@
                         </button>
                       </div>
                     ))}
+                  </div>
+
+                  <div className="bg-slate-900 p-5 rounded-3xl border border-slate-800 shadow-2xl space-y-4 text-xs" data-testid="fare-preview">
+                    <div>
+                      <h3 className="text-lg font-bold text-white flex items-center"><i className="fa-solid fa-calculator text-cyan-400 mr-2.5"></i> Fare preview</h3>
+                      <p className="text-slate-400">Type a distance and time to see what every vehicle would charge, with the platform commission, GST on it, and what the driver nets. Nothing is booked.</p>
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
+                      {[['distanceKm', 'Distance (km)'], ['durationMin', 'Time (min)'], ['helperCount', 'Helpers (0-2)'], ['extraDrops', 'Extra drops'], ['waitingMinutes', 'Waiting (min)']].map(([key, label]) => (
+                        <label key={key} className="block">
+                          <span className="text-slate-400 font-semibold">{label}</span>
+                          <input type="number" min="0" value={fareForm[key]} onChange={(e) => setFareForm({ ...fareForm, [key]: e.target.value })} className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono" />
+                        </label>
+                      ))}
+                      <label className="flex items-end space-x-2 pb-2">
+                        <input type="checkbox" checked={fareForm.isOutstation} onChange={(e) => setFareForm({ ...fareForm, isOutstation: e.target.checked })} />
+                        <span className="text-slate-300 font-semibold">Outstation</span>
+                      </label>
+                    </div>
+                    <button onClick={runFarePreview} disabled={fareBusy} className="px-5 py-2.5 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-400 font-bold border border-cyan-500/30 rounded-xl transition disabled:opacity-50">
+                      {fareBusy ? 'Working it out...' : 'Show fares'}
+                    </button>
+                    {fareError && <p className="text-red-400 font-semibold">{fareError}</p>}
+                    {farePreview && (
+                      <div className="space-y-2">
+                        <p className="text-slate-400">
+                          {farePreview.trip.distanceKm} km, {farePreview.trip.durationMin} min, surge {farePreview.trip.surgeMultiplier}x. Commission {farePreview.commissionPolicy.commissionPercent}%, GST on commission {farePreview.commissionPolicy.gstOnCommissionPercent}%.
+                        </p>
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left font-mono">
+                            <thead className="text-slate-400 border-b border-slate-800">
+                              <tr><th className="py-2 pr-3">Vehicle</th><th className="pr-3">Customer pays</th><th className="pr-3">Commission</th><th className="pr-3">GST</th><th className="pr-3">Driver nets</th><th>How it adds up</th></tr>
+                            </thead>
+                            <tbody>
+                              {farePreview.rows.map((r) => (
+                                <tr key={r.vehicleId} className="border-b border-slate-800/60 align-top">
+                                  <td className="py-2 pr-3 text-white font-bold">{r.vehicleName}</td>
+                                  <td className="pr-3 text-cyan-400 font-bold">₹{r.totalFare}</td>
+                                  <td className="pr-3 text-slate-300">₹{r.commission}</td>
+                                  <td className="pr-3 text-slate-300">₹{r.gstOnCommission}</td>
+                                  <td className="pr-3 text-emerald-400 font-bold">₹{r.driverNet}</td>
+                                  <td className="text-slate-400 py-2">
+                                    base ₹{r.breakdown.baseFare} + distance ₹{r.breakdown.distanceFare} + time ₹{r.breakdown.timeFare}
+                                    {r.breakdown.helperFee ? ` + helper ₹${r.breakdown.helperFee}` : ''}
+                                    {r.breakdown.extraDropsFee ? ` + extra drops ₹${r.breakdown.extraDropsFee}` : ''}
+                                    {r.breakdown.waitingFee ? ` + waiting ₹${r.breakdown.waitingFee}` : ''}
+                                    {r.breakdown.outstationCharge ? ` + outstation ₹${r.breakdown.outstationCharge}` : ''}
+                                    {r.breakdown.surgeAdjustment ? ` + surge ₹${r.breakdown.surgeAdjustment}` : ''}
+                                    {r.breakdown.tollFee ? ` + toll ₹${r.breakdown.tollFee}` : ''}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

@@ -82,6 +82,7 @@ const { createBreakdownRoutes } = require('./http/breakdownRoutes');
 const { createTrackingRoutes } = require('./http/trackingRoutes');
 const { createKycFleetRoutes } = require('./http/kycFleetRoutes');
 const { createAdminContentRoutes } = require('./http/adminContentRoutes');
+const { createAdminFareRoutes } = require('./http/adminFareRoutes');
 const { createDriverPartnerRoutes } = require('./http/driverPartnerRoutes');
 const { createAdminCancellationRoutes } = require('./http/adminCancellationRoutes');
 const { createPaymentRoutes } = require('./http/paymentRoutes');
@@ -116,6 +117,7 @@ const handleBreakdownRoute = createBreakdownRoutes({ db, redisLockManager, webso
 const handleTrackingRoute = createTrackingRoutes({ db });
 const { createKycReviewRoutes } = require('./http/kycReviewRoutes');
 const handleKycFleetRoute = createKycFleetRoutes({ db, redisLockManager, driverLocationService, websocketService, enforceSecurityChecks, parseJsonBody });
+const handleAdminFareRoute = createAdminFareRoutes({ db, parseJsonBody, isLatitude, isLongitude });
 const handleAdminContentRoute = createAdminContentRoutes({ db, paymentProvider, notificationProvider, enforceSecurityChecks, parseJsonBody });
 const handleKycReviewRoute = createKycReviewRoutes({ db, enforceSecurityChecks, parseJsonBody, websocketService });
 const handleDriverPartnerRoute = createDriverPartnerRoutes({ walletService, db, dispatchService, driverLocationService, websocketService, redisLockManager, documentOcrProvider, deliveryStateMachine, DELIVERY_STATES, enforceSecurityChecks, enforceDriverAccess, parseJsonBody });
@@ -477,6 +479,7 @@ const server = http.createServer(async (req, res) => {
   if (await handleKycReviewRoute(req, res, { pathname, parsedUrl })) return;
   if (await handleKycFleetRoute(req, res, { pathname, parsedUrl })) return;
 
+  if (await handleAdminFareRoute(req, res, { pathname })) return;
   if (await handleAdminContentRoute(req, res, { pathname })) return;
 
   if (await handleDriverPartnerRoute(req, res, { pathname, parsedUrl })) return;
