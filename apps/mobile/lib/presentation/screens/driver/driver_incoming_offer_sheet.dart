@@ -236,6 +236,34 @@ class _DriverIncomingOfferSheetState extends State<DriverIncomingOfferSheet> {
           ),
 
           const SizedBox(height: VaayuSpacing.md),
+          // Accept / Decline sit right under the fare so a driver can answer before the timer runs out,
+          // without scrolling past the map.
+          Row(
+            children: [
+              Expanded(
+                flex: 1,
+                child: VaayuButton(
+                  key: const Key('btn_offer_decline'),
+                  label: 'Decline',
+                  variant: VaayuButtonVariant.outlined,
+                  onPressed: isExpired ? null : widget.onDecline,
+                ),
+              ),
+              const SizedBox(width: VaayuSpacing.md),
+              Expanded(
+                flex: 2,
+                child: VaayuButton(
+                  key: const Key('btn_offer_accept'),
+                  label: isExpired ? 'EXPIRED' : 'ACCEPT RIDE',
+                  variant: VaayuButtonVariant.primary,
+                  isLoading: widget.isAccepting,
+                  onPressed: isExpired ? null : widget.onAccept,
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: VaayuSpacing.md),
           const Divider(),
           const SizedBox(height: VaayuSpacing.sm),
 
@@ -361,33 +389,6 @@ class _DriverIncomingOfferSheetState extends State<DriverIncomingOfferSheet> {
             ),
           ],
 
-          const SizedBox(height: VaayuSpacing.lg),
-
-          // 4. Action Buttons (Accept / Decline)
-          Row(
-            children: [
-              Expanded(
-                flex: 1,
-                child: VaayuButton(
-                  key: const Key('btn_offer_decline'),
-                  label: 'Decline',
-                  variant: VaayuButtonVariant.outlined,
-                  onPressed: isExpired ? null : widget.onDecline,
-                ),
-              ),
-              const SizedBox(width: VaayuSpacing.md),
-              Expanded(
-                flex: 2,
-                child: VaayuButton(
-                  key: const Key('btn_offer_accept'),
-                  label: isExpired ? 'EXPIRED' : 'ACCEPT RIDE',
-                  variant: VaayuButtonVariant.primary,
-                  isLoading: widget.isAccepting,
-                  onPressed: isExpired ? null : widget.onAccept,
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
