@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const path = require('path');
 const jwt = require(path.join(__dirname, '..', '..', 'node_modules', 'jsonwebtoken'));
 
-const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:4000';
+const base = process.env.VAAYU_TEST_BASE || process.env.TEST_BASE_URL || 'http://127.0.0.1:4000';
 const secret = process.env.JWT_SECRET || '';
 const admin = jwt.sign({ id: 'adm_refresh', name: 'Admin', phone: '9999955512', role: 'ADMIN' }, secret, { algorithm: 'HS256', expiresIn: 600 });
 const post = (url, body, auth) => fetch(base + url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: `Bearer ${auth}` } : {}) }, body: JSON.stringify(body) }).then(async r => ({ status: r.status, data: await r.json() }));
