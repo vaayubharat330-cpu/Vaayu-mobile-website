@@ -42,6 +42,7 @@ class _BusinessModeScreenState extends State<BusinessModeScreen> {
   String? _error;
   int _tab = 0;
   int _ordersVisits = 0;
+  int _overviewVisits = 0;
 
   @override
   void initState() {
@@ -89,7 +90,7 @@ class _BusinessModeScreenState extends State<BusinessModeScreen> {
       );
     } else {
       final pages = <Widget>[
-        BusinessOverviewScreen(service: widget.service, profile: _profile!),
+        BusinessOverviewScreen(service: widget.service, profile: _profile!, refreshTick: _overviewVisits),
         BusinessOrdersScreen(key: ValueKey('b_orders_$_ordersVisits'), service: widget.service),
         BusinessBookScreen(service: widget.service, search: widget.search, addressAt: widget.addressAt, myPosition: widget.myPosition, onBooked: () => setState(() { _ordersVisits++; _tab = 1; })),
         BusinessMoreScreen(service: widget.service, search: widget.search, addressAt: widget.addressAt, myPosition: widget.myPosition),
@@ -98,7 +99,7 @@ class _BusinessModeScreenState extends State<BusinessModeScreen> {
         body: IndexedStack(index: _tab, children: pages),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() { _tab = i; if (i == 1) _ordersVisits++; }),
+          onDestinationSelected: (i) => setState(() { if (i == 1) _ordersVisits++; if (i == 0 && _tab != 0) _overviewVisits++; _tab = i; }),
           destinations: const [
             NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Overview'),
             NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Orders'),

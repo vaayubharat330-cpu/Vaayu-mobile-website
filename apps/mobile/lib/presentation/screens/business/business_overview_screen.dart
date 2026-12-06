@@ -8,7 +8,9 @@ String rupees(num v) => '₹${v.round().toString().replaceAllMapped(RegExp(r'(\d
 class BusinessOverviewScreen extends StatefulWidget {
   final BusinessService service;
   final BusinessProfile profile;
-  const BusinessOverviewScreen({super.key, required this.service, required this.profile});
+  /// Changes each time the tab is opened, so the numbers reload without a spinner.
+  final int refreshTick;
+  const BusinessOverviewScreen({super.key, required this.service, required this.profile, this.refreshTick = 0});
 
   @override
   State<BusinessOverviewScreen> createState() => _BusinessOverviewScreenState();
@@ -30,6 +32,12 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant BusinessOverviewScreen old) {
+    super.didUpdateWidget(old);
+    if (old.refreshTick != widget.refreshTick) _load();
   }
 
   Future<void> _load() async {
