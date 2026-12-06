@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+
 import '../../core/network/api_client.dart';
 import '../../core/network/api_error.dart';
 import '../../core/network/idempotency_manager.dart';
@@ -84,7 +86,9 @@ class _FixedToken implements ITokenProvider {
 class FleetService {
   final ApiClient _driverClient;
   ApiClient? _fleetClient;
-  FleetService({required ApiClient driverClient, ApiClient? fleetClientForTest}) : _driverClient = driverClient, _fleetClient = fleetClientForTest;
+  final Dio? _fleetDio;
+  /// [fleetDio] lets tests answer the fleet calls without a network.
+  FleetService({required ApiClient driverClient, Dio? fleetDio}) : _driverClient = driverClient, _fleetDio = fleetDio;
 
   Future<ApiClient> _client() async {
     final existing = _fleetClient;
@@ -92,7 +96,7 @@ class FleetService {
     final response = await _driverClient.post('/api/auth/switch-profile', body: {'profile': 'FLEET'});
     final data = response.data;
     if (response.isSuccess && data is Map && data['token'] != null) {
-      return _fleetClient = ApiClient(baseUrl: _driverClient.baseUrl, tokenProvider: _FixedToken(data['token'].toString()), idempotencyManager: IdempotencyManager());
+      return _fleetClient = ApiClient(baseUrl: _driverClient.baseUrl, tokenProvider: _FixedToken(data['token'].toString()), idempotencyManager: IdempotencyManager(), dio: _fleetDio);
     }
     final code = data is Map ? data['code']?.toString() : null;
     if (code == 'PROFILE_NOT_REGISTERED') {

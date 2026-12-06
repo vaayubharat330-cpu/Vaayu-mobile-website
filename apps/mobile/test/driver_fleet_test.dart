@@ -22,8 +22,12 @@ class _Adapter implements HttpClientAdapter {
 
 ResponseBody _j(int status, Object body) => ResponseBody.fromString(jsonEncode(body), status, headers: {'content-type': ['application/json']});
 
+Dio _dio(Future<ResponseBody> Function(RequestOptions) h) => Dio()..httpClientAdapter = _Adapter(h);
+
+FleetService _service(Future<ResponseBody> Function(RequestOptions) h) => FleetService(driverClient: _api(h), fleetDio: _dio(h));
+
 ApiClient _api(Future<ResponseBody> Function(RequestOptions) h) {
-  final dio = Dio()..httpClientAdapter = _Adapter(h);
+  final dio = _dio(h);
   return ApiClient(baseUrl: 'http://test.local', tokenProvider: SessionManager(storage: InMemorySecureStorageService()), idempotencyManager: IdempotencyManager(), dio: dio);
 }
 
@@ -31,7 +35,7 @@ void main() {
   testWidgets('a fleet owner sees totals and drivers and can assign a vehicle', (tester) async {
     final calls = <String>[];
     Map<String, dynamic>? assigned;
-    final api = _api((o) async {
+    final service = _service((o) async {
       calls.add('${o.method} ${o.path}');
       if (o.path.endsWith('/api/auth/switch-profile')) return _j(200, {'success': true, 'token': 'fleet-token'});
       expect(o.headers['Authorization'], 'Bearer fleet-token');
@@ -49,7 +53,7 @@ void main() {
       }
       return _j(404, {'success': false});
     });
-    await tester.pumpWidget(MaterialApp(theme: VaayuTheme.dark(), home: DriverFleetScreen(service: FleetService(driverClient: api))));
+    await tester.pumpWidget(MaterialApp(theme: VaayuTheme.dark(), home: DriverFleetScreen(service: service)));
     await tester.pumpAndSettle();
 
     expect(find.text('Sri Lakshmi Movers'), findsOneWidget);
@@ -71,19 +75,19 @@ void main() {
   });
 
   testWidgets('a number with no fleet gets a plain explanation and a retry', (tester) async {
-    final api = _api((o) async => _j(404, {'success': false, 'code': 'PROFILE_NOT_REGISTERED', 'error': 'No fleet is registered.'}));
-    await tester.pumpWidget(MaterialApp(theme: VaayuTheme.dark(), home: DriverFleetScreen(service: FleetService(driverClient: api))));
+    final service = _service((o) async => _j(404, {'success': false, 'code': 'PROFILE_NOT_REGISTERED', 'error': 'No fleet is registered.'}));
+    await tester.pumpWidget(MaterialApp(theme: VaayuTheme.dark(), home: DriverFleetScreen(service: service)));
     await tester.pumpAndSettle();
     expect(find.textContaining('No fleet is registered to this mobile number'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
   });
 
   testWidgets('a fleet waiting for approval says so', (tester) async {
-    final api = _api((o) async {
+    final service = _service((o) async {
       if (o.path.endsWith('/api/auth/switch-profile')) return _j(200, {'success': true, 'token': 't'});
       return _j(403, {'success': false, 'error': {'code': 'FLEET_NOT_APPROVED', 'message': 'Your fleet is still in review.'}});
     });
-    await tester.pumpWidget(MaterialApp(theme: VaayuTheme.dark(), home: DriverFleetScreen(service: FleetService(driverClient: api))));
+    await tester.pumpWidget(MaterialApp(theme: VaayuTheme.dark(), home: DriverFleetScreen(service: service)));
     await tester.pumpAndSettle();
     expect(find.text('Your fleet is still in review.'), findsOneWidget);
   });
