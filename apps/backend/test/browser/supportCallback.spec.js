@@ -16,11 +16,11 @@ const superAdmin = adminAccounts.find(a => a.role === 'SUPER_ADMIN') || adminAcc
 const apiAdmin = () => jwt.sign({ id: 'adm_browser_cb', name: 'Browser Admin', phone: '9999922222', role: 'ADMIN', city: 'Hyderabad' }, secret, { algorithm: 'HS256', expiresIn: 600 });
 
 async function signUpCustomer(request, phone, name) {
-  const sent = await (await request.post('/api/auth/send-otp', { data: { phone, isSignUp: true, name } })).json();
+  const sent = await (await request.post('/api/auth/send-otp', { data: { phone, isSignUp: true, email: phone + '@test.example', name } })).json();
   expect(sent.success, JSON.stringify(sent)).toBe(true);
   const otp = await (await request.get('/api/admin/otp/requests', { headers: { Authorization: `Bearer ${apiAdmin()}` } })).json();
   const code = otp.requests.find(q => q.id === sent.challengeId).code;
-  const verified = await (await request.post('/api/auth/verify-otp', { data: { phone, otp: code, isSignUp: true, name } })).json();
+  const verified = await (await request.post('/api/auth/verify-otp', { data: { phone, otp: code, isSignUp: true, email: phone + '@test.example', name } })).json();
   expect(verified.token).toBeTruthy();
   return verified;
 }

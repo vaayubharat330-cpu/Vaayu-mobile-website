@@ -28,9 +28,9 @@ test('cancel request: driver keeps the trip, admin approves live, trip is cancel
 
   // Customer with wallet money, driver online at pickup, a booked and accepted trip.
   const phone = '98666' + suffix;
-  const sent = (await call('POST', '/api/auth/send-otp', null, { phone, isSignUp: true, name: 'Cx Customer' })).data;
+  const sent = (await call('POST', '/api/auth/send-otp', null, { phone, isSignUp: true, email: phone + '@test.example', name: 'Cx Customer' })).data;
   const code = (await call('GET', '/api/admin/otp/requests', apiAdmin)).data.requests.find(q => q.id === sent.challengeId).code;
-  const customer = (await call('POST', '/api/auth/verify-otp', null, { phone, otp: code, isSignUp: true, name: 'Cx Customer' })).data.token;
+  const customer = (await call('POST', '/api/auth/verify-otp', null, { phone, otp: code, isSignUp: true, email: phone + '@test.example', name: 'Cx Customer' })).data.token;
   expect((await call('POST', '/api/customer/wallet/top-up', customer, { amount: 2000, idempotencyKey: `bcx-${suffix}` })).status).toBe(200);
   const driver = (await call('POST', '/api/admin/drivers/create', apiAdmin, { name: 'Cx Driver', phone: '91555' + suffix, vehicleId: 'v_3w', vehicleNumber: 'TS09BX' + suffix.slice(0, 4), city: 'Hyderabad' })).data.driver;
   expect((await call('POST', '/api/admin/drivers/update-kyc', apiAdmin, { driverId: driver.id, kycStatus: 'APPROVED' })).status).toBe(200);

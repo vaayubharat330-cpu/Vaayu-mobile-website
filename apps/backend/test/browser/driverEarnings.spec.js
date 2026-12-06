@@ -35,9 +35,9 @@ test('driver Pocket shows server earnings and requests a payout', async ({ page,
 
   // Customer with wallet money.
   const phone = '98333' + suffix;
-  const sent = (await call('POST', '/api/auth/send-otp', null, { phone, isSignUp: true, name: 'Earn Customer' })).data;
+  const sent = (await call('POST', '/api/auth/send-otp', null, { phone, isSignUp: true, email: phone + '@test.example', name: 'Earn Customer' })).data;
   const code = (await call('GET', '/api/admin/otp/requests', admin())).data.requests.find(q => q.id === sent.challengeId).code;
-  const customer = (await call('POST', '/api/auth/verify-otp', null, { phone, otp: code, isSignUp: true, name: 'Earn Customer' })).data.token;
+  const customer = (await call('POST', '/api/auth/verify-otp', null, { phone, otp: code, isSignUp: true, email: phone + '@test.example', name: 'Earn Customer' })).data.token;
   expect((await call('POST', '/api/customer/wallet/top-up', customer, { amount: 2000, idempotencyKey: `tu-earn-${suffix}` })).status).toBe(200);
 
   // Driver online at pickup.

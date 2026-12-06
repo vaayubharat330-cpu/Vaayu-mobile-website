@@ -21,9 +21,9 @@ test('personal ↔ business switch in the customer app', async ({ page, request 
     return { status: res.status(), data: await res.json().catch(() => ({})) };
   };
   const phone = '98777' + suffix;
-  const sent = (await call('POST', '/api/auth/send-otp', null, { phone, isSignUp: true, name: 'Meena Shah' })).data;
+  const sent = (await call('POST', '/api/auth/send-otp', null, { phone, isSignUp: true, email: phone + '@test.example', name: 'Meena Shah' })).data;
   const code = (await call('GET', '/api/admin/otp/requests', admin)).data.requests.find(q => q.id === sent.challengeId).code;
-  const customer = (await call('POST', '/api/auth/verify-otp', null, { phone, otp: code, isSignUp: true, name: 'Meena Shah' })).data.token;
+  const customer = (await call('POST', '/api/auth/verify-otp', null, { phone, otp: code, isSignUp: true, email: phone + '@test.example', name: 'Meena Shah' })).data.token;
 
   await useLocalCdn(page.context());
   const errors = [];

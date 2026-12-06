@@ -43,9 +43,9 @@ test('customer sees proof of delivery and opens the delivery photo', async ({ pa
   };
 
   const phone = '98999' + suffix;
-  const sent = (await call('POST', '/api/auth/send-otp', null, { phone, isSignUp: true, name: 'Pod Customer' })).data;
+  const sent = (await call('POST', '/api/auth/send-otp', null, { phone, isSignUp: true, email: phone + '@test.example', name: 'Pod Customer' })).data;
   const code = (await call('GET', '/api/admin/otp/requests', admin)).data.requests.find(q => q.id === sent.challengeId).code;
-  const customer = (await call('POST', '/api/auth/verify-otp', null, { phone, otp: code, isSignUp: true, name: 'Pod Customer' })).data.token;
+  const customer = (await call('POST', '/api/auth/verify-otp', null, { phone, otp: code, isSignUp: true, email: phone + '@test.example', name: 'Pod Customer' })).data.token;
 
   const driver = (await call('POST', '/api/admin/drivers/create', admin, { name: 'Pod Browser Driver', phone: '91888' + suffix, vehicleId: 'v_3w', vehicleNumber: 'TS09PB' + suffix.slice(0, 4), city: 'Hyderabad' })).data.driver;
   expect((await call('POST', '/api/admin/drivers/update-kyc', admin, { driverId: driver.id, kycStatus: 'APPROVED' })).status).toBe(200);

@@ -26,9 +26,9 @@ test('admin reviews businesses and fleets', async ({ browser, request }) => {
 
   // A customer with a new business, and a driver with a new fleet.
   const phone = '98666' + suffix;
-  const sent = (await call('POST', '/api/auth/send-otp', null, { phone, isSignUp: true, name: 'Kiran' })).data;
+  const sent = (await call('POST', '/api/auth/send-otp', null, { phone, isSignUp: true, email: phone + '@test.example', name: 'Kiran' })).data;
   const code = (await call('GET', '/api/admin/otp/requests', admin)).data.requests.find(q => q.id === sent.challengeId).code;
-  const customer = (await call('POST', '/api/auth/verify-otp', null, { phone, otp: code, isSignUp: true, name: 'Kiran' })).data.token;
+  const customer = (await call('POST', '/api/auth/verify-otp', null, { phone, otp: code, isSignUp: true, email: phone + '@test.example', name: 'Kiran' })).data.token;
   const merchantId = (await call('POST', '/api/merchant/register', customer, { businessName: `Kiran Sweets ${suffix}`, contactName: 'Kiran', phone: `+91 ${phone}` })).data.merchant.id;
 
   const owner = (await call('POST', '/api/admin/drivers/create', admin, { name: `Fleet Owner ${suffix}`, phone: '91222' + suffix, vehicleId: 'v_3w', city: 'Hyderabad' })).data.driver;
