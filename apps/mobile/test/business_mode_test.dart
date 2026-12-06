@@ -74,8 +74,11 @@ void main() {
     expect(sent, isNull);
 
     await tester.enterText(find.byKey(const ValueKey('biz_gstin')), '36ABCDE1234F1Z5');
+    await tester.ensureVisible(find.byKey(const ValueKey('biz_submit')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('biz_submit')));
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('biz_error')), findsNothing);
     expect(sent!['businessName'], 'Sri Hardware');
     expect(sent!['phone'], '+919876500001');
     expect(find.text('Sri Hardware'), findsWidgets);
@@ -118,7 +121,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('biz_csv_import')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('draft_0')), findsOneWidget);
-    expect(find.textContaining('Row 2'), findsOneWidget);
+    expect(find.textContaining('Row 2', skipOffstage: false), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const ValueKey('biz_book')));
     await tester.tap(find.byKey(const ValueKey('biz_book')));
