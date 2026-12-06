@@ -69,7 +69,8 @@ class FleetOverview {
 /// sign-in for a fleet one without a second code.
 class FleetUnavailable implements Exception {
   final String message;
-  const FleetUnavailable(this.message);
+  final bool notRegistered;
+  const FleetUnavailable(this.message, {this.notRegistered = false});
   @override
   String toString() => message;
 }
@@ -100,9 +101,20 @@ class FleetService {
     }
     final code = data is Map ? data['code']?.toString() : null;
     if (code == 'PROFILE_NOT_REGISTERED') {
-      throw const FleetUnavailable('No fleet is registered to this mobile number yet. Register your fleet on the VAAYU web portal, then it appears here.');
+      throw const FleetUnavailable('No fleet is registered to this mobile number yet.', notRegistered: true);
     }
     throw FleetUnavailable(apiErrorMessage(data, 'Could not open your fleet. Please try again.'));
+  }
+
+  /// Registers a fleet for this driver's mobile number. The new fleet works while "in review".
+  Future<void> register({required String companyName, required int fleetSize, String? city}) async {
+    final response = await _driverClient.post('/api/auth/register-fleet', body: {'companyName': companyName, 'fleetSize': fleetSize, if (city != null && city.isNotEmpty) 'city': city});
+    final data = response.data;
+    if (response.isSuccess && data is Map && data['token'] != null) {
+      _fleetClient = ApiClient(baseUrl: _driverClient.baseUrl, tokenProvider: _FixedToken(data['token'].toString()), idempotencyManager: IdempotencyManager(), dio: _fleetDio);
+      return;
+    }
+    throw FleetUnavailable(apiErrorMessage(data, 'Could not register your fleet. Please try again.'));
   }
 
   Future<FleetOverview> load() async {

@@ -17,7 +17,11 @@ class DriverFleetScreen extends StatefulWidget {
 class _DriverFleetScreenState extends State<DriverFleetScreen> {
   FleetOverview? _overview;
   String? _error;
+  bool _notRegistered = false;
   bool _loading = true;
+  final _company = TextEditingController();
+  final _size = TextEditingController(text: '2');
+  bool _registering = false;
 
   @override
   void initState() {
@@ -33,9 +37,49 @@ class _DriverFleetScreenState extends State<DriverFleetScreen> {
       setState(() { _overview = o; _loading = false; });
     } catch (e) {
       if (!mounted) return;
-      setState(() { _error = e.toString(); _loading = false; });
+      setState(() { _error = e.toString(); _notRegistered = e is FleetUnavailable && e.notRegistered; _loading = false; });
     }
   }
+
+  @override
+  void dispose() {
+    _company.dispose();
+    _size.dispose();
+    super.dispose();
+  }
+
+  Future<void> _register() async {
+    final size = int.tryParse(_size.text.trim());
+    if (_company.text.trim().length < 2 || size == null || size < 1 || size > 500) {
+      setState(() => _error = 'Enter your fleet name and how many vehicles you have (1 to 500).');
+      return;
+    }
+    setState(() { _registering = true; _error = null; });
+    try {
+      await widget.service.register(companyName: _company.text.trim(), fleetSize: size);
+      _notRegistered = false;
+      await _load();
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    }
+    if (mounted) setState(() => _registering = false);
+  }
+
+  Widget _registerForm(VaayuColors colors) => SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Register your fleet', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+          const SizedBox(height: 6),
+          Text('Own several vehicles? Register them under this same mobile number. You can start while VAAYU reviews the fleet.', style: TextStyle(color: colors.textSecondary)),
+          const SizedBox(height: 14),
+          TextField(key: const ValueKey('fleet_company'), controller: _company, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Fleet or company name', border: OutlineInputBorder())),
+          const SizedBox(height: 10),
+          TextField(key: const ValueKey('fleet_size'), controller: _size, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Number of vehicles', border: OutlineInputBorder())),
+          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, key: const ValueKey('fleet_register_error'), style: const TextStyle(color: Colors.redAccent))),
+          const SizedBox(height: 14),
+          FilledButton(key: const ValueKey('fleet_register'), onPressed: _registering ? null : _register, child: Text(_registering ? 'Registering...' : 'Register fleet')),
+        ]),
+      );
 
   Future<void> _assign(FleetDriver driver) async {
     final chosen = await showModalBottomSheet<String>(
@@ -74,6 +118,8 @@ class _DriverFleetScreenState extends State<DriverFleetScreen> {
       appBar: AppBar(title: const Text('My Fleet')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
+          : _notRegistered
+              ? _registerForm(colors)
           : _error != null && o == null
               ? Center(
                   child: Padding(

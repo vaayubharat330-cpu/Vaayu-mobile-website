@@ -74,12 +74,37 @@ void main() {
     expect(calls.where((c) => c.contains('switch-profile')).length, 1);
   });
 
-  testWidgets('a number with no fleet gets a plain explanation and a retry', (tester) async {
-    final service = _service((o) async => _j(404, {'success': false, 'code': 'PROFILE_NOT_REGISTERED', 'error': 'No fleet is registered.'}));
+  testWidgets('a number with no fleet can register one from the app', (tester) async {
+    Map<String, dynamic>? sent;
+    var registered = false;
+    final service = _service((o) async {
+      if (o.path.endsWith('/api/auth/switch-profile')) return _j(404, {'success': false, 'code': 'PROFILE_NOT_REGISTERED', 'error': 'none'});
+      if (o.path.endsWith('/api/auth/register-fleet')) {
+        sent = Map<String, dynamic>.from(o.data as Map);
+        registered = true;
+        return _j(201, {'success': true, 'token': 'fleet-token', 'fleetOwner': {'companyName': 'Sri Movers'}});
+      }
+      if (registered && o.path.endsWith('/api/fleet/profile')) return _j(200, {'success': true, 'fleetOwner': {'companyName': 'Sri Movers', 'verificationStatus': 'PENDING_REVIEW'}});
+      if (registered && o.path.endsWith('/api/fleet/summary')) return _j(200, {'success': true, 'summary': {'totalVehicles': 0, 'totalDrivers': 0, 'onlineDrivers': 0, 'earningsToday': 0, 'totalTrips': 0}});
+      if (registered && o.path.endsWith('/api/fleet/drivers')) return _j(200, {'success': true, 'drivers': []});
+      return _j(404, {'success': false});
+    });
     await tester.pumpWidget(MaterialApp(theme: VaayuTheme.dark(), home: DriverFleetScreen(service: service)));
     await tester.pumpAndSettle();
-    expect(find.textContaining('No fleet is registered to this mobile number'), findsOneWidget);
-    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Register your fleet'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('fleet_register')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('fleet_register_error')), findsOneWidget);
+    expect(sent, isNull);
+
+    await tester.enterText(find.byKey(const ValueKey('fleet_company')), 'Sri Movers');
+    await tester.tap(find.byKey(const ValueKey('fleet_register')));
+    await tester.pumpAndSettle();
+    expect(sent!['companyName'], 'Sri Movers');
+    expect(sent!['fleetSize'], 2);
+    expect(find.text('Sri Movers'), findsOneWidget);
+    expect(find.text('In review'), findsOneWidget);
   });
 
   testWidgets('a fleet waiting for approval says so', (tester) async {
