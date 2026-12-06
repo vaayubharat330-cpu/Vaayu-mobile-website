@@ -237,9 +237,9 @@ class VaayuContainer {
       locationSender: DriverLocationSender(publisher: telemetryPub, gps: SpoofableGpsSource()),
     );
 
-    // Pretend-GPS for testing maps: development builds only; a release build never turns it on.
+    // Pretend-GPS for testing maps: development and staging (test) builds only; a production build never turns it on.
     LocationSpoofer.instance
-      ..enabled = config.isDevelopment
+      ..enabled = !config.isProduction
       ..routeProvider = (fromLat, fromLng, toLat, toLng) => MapService(apiClient: client).route(fromLat, fromLng, toLat, toLng);
 
     final appRouter = AppRouter(initialSession: sessionMgr.currentSession);

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../domain/maps/location_spoofer.dart';
 
 /// Development tool: make this phone pretend to be somewhere else, or drive along a road, so maps, dispatch
-/// and arrival prompts can be tested without leaving the desk. Only reachable in development builds.
+/// and arrival prompts can be tested without leaving the desk. Only reachable in test (development or staging) builds.
 class LocationSpoofScreen extends StatefulWidget {
   final LocationSpoofer spoofer;
   const LocationSpoofScreen({super.key, required this.spoofer});

@@ -1,4 +1,4 @@
-/// Pretend-GPS for testing maps and dispatch without moving the phone (development builds only).
+/// Pretend-GPS for testing maps and dispatch without moving the phone (test builds only).
 ///
 /// The driver app's location sender and the customer app's "use my location" both read from here first.
 /// Nothing is faked on the server: it receives these positions exactly like real GPS, so offers, arrival
@@ -98,7 +98,7 @@ typedef SpoofRouteProvider = Future<RouteLine?> Function(double fromLat, double 
 class LocationSpoofer extends ChangeNotifier {
   static final LocationSpoofer instance = LocationSpoofer();
 
-  /// Turned on once at start-up, and only for development builds. When false nothing here has any effect.
+  /// Turned on once at start-up, and only for development and staging (test) builds; never production. When false nothing here has any effect.
   bool enabled = false;
 
   /// Finds a road route for "drive to". Set at start-up from the app's API client.
