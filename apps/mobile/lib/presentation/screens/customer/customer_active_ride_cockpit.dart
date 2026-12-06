@@ -1,3 +1,5 @@
+import '../../../domain/chat/trip_chat_service.dart';
+import '../common/trip_chat_screen.dart';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -108,6 +110,24 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                   ),
                 ],
               ),
+
+              if (isDriverAssigned || isInTransit) ...[
+                const SizedBox(height: VaayuSpacing.sm),
+                VaayuButton(
+                  key: const Key('trip_chat_open'),
+                  label: 'Message the driver',
+                  variant: VaayuButtonVariant.outlined,
+                  leadingIcon: Icons.chat_bubble_outline,
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => TripChatScreen(
+                      service: TripChatService(apiClient: controller.apiClient),
+                      tripId: projection.tripId,
+                      myRole: 'CUSTOMER',
+                      otherPartyLabel: 'the driver',
+                    ),
+                  )),
+                ),
+              ],
 
               const SizedBox(height: VaayuSpacing.md),
 

@@ -3,6 +3,7 @@
 /// Does NOT contain any pricing or state transition logic.
 library customer_trip_controller;
 
+import '../../core/network/api_client.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../../core/projection/local_trip_projection.dart';
@@ -56,6 +57,7 @@ class CustomerTripController {
     _projectionSubscription = _projectionStore.projectionsStream.listen(_onProjectionUpdated);
   }
 
+  ApiClient get apiClient => _tripService.apiClient;
   ViewState<FareEstimateResult> get estimateState => _estimateState;
   ViewState<LocalTripProjection> get activeTripState => _activeTripState;
 

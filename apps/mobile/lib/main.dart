@@ -1,3 +1,4 @@
+import 'domain/profile/profile_service.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 
@@ -1001,6 +1002,7 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
   AuthService? _authService;
   WalletService? _walletService;
   SupportService? _supportService;
+  ProfileService? _profileService;
   BusinessService? _businessService;
   AppLifecycleObserver? _lifecycleObserver;
   String? _startupError;
@@ -1054,6 +1056,7 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
         _authService = AuthService(apiClient: container.apiClient, sessionManager: container.sessionManager);
         _walletService = WalletService(apiClient: container.apiClient, idempotencyManager: container.idempotencyManager);
         _supportService = SupportService(apiClient: container.apiClient);
+        _profileService = ProfileService(apiClient: container.apiClient);
         _businessService = BusinessService(customerClient: container.apiClient);
         _session = container.sessionManager.currentSession;
       });
@@ -1188,6 +1191,7 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
           webSocketClient: container.webSocketClient,
           walletService: _walletService!,
           supportService: _supportService,
+          profileService: _profileService,
           businessService: _businessService,
           onSignOut: _signOut,
           onOpenDeveloperTools: _developerTools,

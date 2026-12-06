@@ -9,6 +9,8 @@ import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
 import '../../../domain/support/support_service.dart';
 import 'support_screen.dart';
+import 'profile_screen.dart';
+import '../../../domain/profile/profile_service.dart';
 
 /// Signed-in account: who is signed in, and sign out.
 /// Developer tools appear only in development builds.
@@ -20,6 +22,8 @@ class AccountScreen extends StatelessWidget {
   final List<Widget> extraTiles;
   /// When set, shows "Help & support".
   final SupportService? supportService;
+  /// When set (customers), shows "My details" to edit name, email, city and notification choices.
+  final ProfileService? profileService;
 
   const AccountScreen({
     super.key,
@@ -28,6 +32,7 @@ class AccountScreen extends StatelessWidget {
     this.onOpenDeveloperTools,
     this.extraTiles = const [],
     this.supportService,
+    this.profileService,
   });
 
   static String maskPhone(String phone) {
@@ -96,6 +101,20 @@ class AccountScreen extends StatelessWidget {
           if (extraTiles.isNotEmpty) ...[
             const SizedBox(height: VaayuSpacing.md),
             VaayuCard(padding: EdgeInsets.zero, child: Column(children: extraTiles)),
+          ],
+          if (profileService != null) ...[
+            const SizedBox(height: VaayuSpacing.md),
+            VaayuCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                key: const Key('account_profile'),
+                leading: const Icon(Icons.badge_outlined),
+                title: const Text('My details'),
+                subtitle: const Text('Name, email, city and notifications'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProfileScreen(service: profileService!))),
+              ),
+            ),
           ],
           if (supportService != null) ...[
             const SizedBox(height: VaayuSpacing.md),

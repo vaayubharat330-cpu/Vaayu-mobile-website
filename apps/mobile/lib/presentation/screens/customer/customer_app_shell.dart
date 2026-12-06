@@ -1,3 +1,4 @@
+import '../../../domain/profile/profile_service.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/models/auth_session.dart';
@@ -25,6 +26,7 @@ class CustomerAppShell extends StatefulWidget {
   final VoidCallback? onOpenDeveloperTools;
   final SupportService? supportService;
   final BusinessService? businessService;
+  final ProfileService? profileService;
 
   const CustomerAppShell({
     super.key,
@@ -37,6 +39,7 @@ class CustomerAppShell extends StatefulWidget {
     this.onOpenDeveloperTools,
     this.supportService,
     this.businessService,
+    this.profileService,
   });
 
   @override
@@ -79,6 +82,7 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
         onSignOut: widget.onSignOut,
         onOpenDeveloperTools: widget.onOpenDeveloperTools,
         supportService: widget.supportService,
+        profileService: widget.profileService,
       ),
     ];
 

@@ -130,6 +130,10 @@ function createCustomerRoutes({
           const store = db.getDb();
           const userRec = (store.users || []).find(u => u.id === req.user.id);
           if (!userRec) return sendJson(res, 404, { success: false, error: 'Profile not found.' });
+          // Sign-in codes are emailed to this address; removing it would lock the customer out.
+          if (data.email !== undefined && !String(data.email).trim() && realEmail(userRec)) {
+            return sendJson(res, 400, { success: false, error: 'Your email address cannot be removed: your sign-in codes are sent there. You can change it to another address.' });
+          }
           if (data.name !== undefined) userRec.name = data.name.trim();
           if (data.email !== undefined) userRec.email = data.email.trim() || null;
           if (data.city !== undefined) userRec.city = data.city.trim();

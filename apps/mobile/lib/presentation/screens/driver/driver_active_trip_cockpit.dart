@@ -1,3 +1,5 @@
+import '../../../domain/chat/trip_chat_service.dart';
+import '../common/trip_chat_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../domain/maps/geo.dart';
@@ -270,6 +272,24 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                   ),
                 ],
               ),
+
+              if (!isCompleted && !isCancelled && !wasReturned) ...[
+                const SizedBox(height: VaayuSpacing.sm),
+                VaayuButton(
+                  key: const Key('trip_chat_open'),
+                  label: 'Message the sender',
+                  variant: VaayuButtonVariant.outlined,
+                  leadingIcon: Icons.chat_bubble_outline,
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => TripChatScreen(
+                      service: TripChatService(apiClient: widget.controller.apiClient),
+                      tripId: projection.tripId,
+                      myRole: 'DRIVER',
+                      otherPartyLabel: 'the sender',
+                    ),
+                  )),
+                ),
+              ],
 
               const SizedBox(height: VaayuSpacing.md),
 

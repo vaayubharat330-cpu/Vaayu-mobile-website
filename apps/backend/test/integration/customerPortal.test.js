@@ -140,6 +140,10 @@ test('Customer portal: scheduling, cancel and refund, saved addresses, settings,
   r = await request('GET', '/api/customer/profile', customer);
   assert.equal(r.data.profile.name, 'Renamed Customer');
   assert.equal(r.data.profile.email, 'renamed@example.com');
+  // The email gets the sign-in codes, so it can be changed but not removed.
+  assert.equal((await request('POST', '/api/customer/profile', customer, { email: '' })).status, 400);
+  r = await request('GET', '/api/customer/profile', customer);
+  assert.equal(r.data.profile.email, 'renamed@example.com');
   assert.deepEqual(r.data.profile.preferences, { language: 'te', notifySms: true, notifyWhatsapp: false });
 
   // ---- Customers see their own tickets and support's replies, never someone else's.

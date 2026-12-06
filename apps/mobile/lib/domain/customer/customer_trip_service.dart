@@ -16,6 +16,7 @@ import '../maps/map_service.dart';
 
 class CustomerTripService {
   final ApiClient _apiClient;
+  ApiClient get apiClient => _apiClient;
   final LocalTripProjectionStore _projectionStore;
   final LocalPersistenceService _persistenceService;
   final IdempotencyManager _idempotencyManager;
