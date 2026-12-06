@@ -1513,11 +1513,13 @@ module.exports = {
       merchantTrips = merchantTrips.filter(t => (t.createdAt || '').startsWith(monthFilter));
     }
 
-    const totalSpend = merchantTrips.reduce((sum, t) => sum + (t.totalFare || 0), 0);
-    const completedCount = merchantTrips.filter(t => t.status === 'DELIVERED' || t.status === 'COMPLETED').length;
+    // A cancelled order costs nothing and is not a delivery to measure: it stays in the list, not in the totals.
+    const billable = merchantTrips.filter(t => String(t.status || '').toUpperCase() !== 'CANCELLED');
+    const totalSpend = billable.reduce((sum, t) => sum + (t.totalFare || 0), 0);
+    const completedCount = billable.filter(t => t.status === 'DELIVERED' || t.status === 'COMPLETED').length;
 
     return {
-      count: merchantTrips.length,
+      count: billable.length,
       completedCount,
       totalSpend,
       orders: merchantTrips

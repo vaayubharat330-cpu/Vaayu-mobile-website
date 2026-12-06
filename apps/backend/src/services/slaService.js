@@ -108,7 +108,7 @@ class SlaService {
   getMerchantSlaMetrics(merchantId) {
     const allTrips = db.getTrips ? db.getTrips() : [];
     // Strictly this merchant's orders. Matching every enterprise order leaked other merchants' SLA data.
-    const merchantTrips = allTrips.filter(t => t && (t.merchantId === merchantId || t.merchant_id === merchantId));
+    const merchantTrips = allTrips.filter(t => t && (t.merchantId === merchantId || t.merchant_id === merchantId) && String(t.status || '').toUpperCase() !== 'CANCELLED');
 
     const totalOrders = merchantTrips.length;
     if (totalOrders === 0) {
