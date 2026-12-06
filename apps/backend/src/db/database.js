@@ -1128,7 +1128,7 @@ module.exports = {
       const verifiedDoc = mine.find(d => d.status === 'VERIFIED' || d.status === 'APPROVED');
       const withNumber = mine.find(d => d.docNumber);
       const latest = mine[0] || null;
-      const rejectedLatest = latest && (latest.status === 'REJECTED' || latest.status === 'ACTION_REQUIRED');
+      const rejectedLatest = latest && (latest.status === 'REJECTED' || latest.status === 'ACTION_REQUIRED' || latest.status === 'RETAKE');
       checklist[group] = {
         uploaded: mine.length > 0,
         verified: Boolean(verifiedDoc),
@@ -1136,7 +1136,7 @@ module.exports = {
         // One word the app can show: VERIFIED, IN_REVIEW, ACTION_REQUIRED or MISSING.
         status: verifiedDoc ? 'VERIFIED' : rejectedLatest ? 'ACTION_REQUIRED' : mine.length > 0 ? 'IN_REVIEW' : 'MISSING',
         verifiedBy: verifiedDoc ? (verifiedDoc.verifiedBy || null) : null,
-        messages: latest && !verifiedDoc ? (latest.kycMessages || (latest.notes ? [latest.notes] : [])) : [],
+        messages: latest && !verifiedDoc ? (rejectedLatest && latest.notes ? [latest.notes] : (latest.kycMessages || (latest.notes ? [latest.notes] : []))) : [],
         number: mask(group, withNumber ? withNumber.docNumber : null),
       };
     }

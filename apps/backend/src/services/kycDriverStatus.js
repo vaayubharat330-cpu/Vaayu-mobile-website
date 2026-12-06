@@ -12,7 +12,7 @@ function recomputeDriverKyc(db, driverId) {
   const summary = db.getKycSummary(driverId);
   const checklist = summary.checklist || {};
   const docs = typeof db.getDriverDocuments === 'function' ? db.getDriverDocuments(driverId) : [];
-  const hasRejected = docs.some(d => d.status === 'REJECTED' || d.status === 'ACTION_REQUIRED');
+  const hasRejected = docs.some(d => d.status === 'REJECTED' || d.status === 'ACTION_REQUIRED' || d.status === 'RETAKE');
   const allRequired = REQUIRED_GROUPS.every(group => checklist[group] && checklist[group].verified);
   if (summary.status === 'APPROVED' && !hasRejected) return { status: 'APPROVED', allRequired, driver: null, unchanged: true };
   const status = hasRejected ? 'ACTION_REQUIRED' : allRequired ? 'APPROVED' : 'PENDING';

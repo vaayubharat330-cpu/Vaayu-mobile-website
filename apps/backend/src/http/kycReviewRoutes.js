@@ -1,5 +1,6 @@
 'use strict';
 const { KycReviewService } = require('../services/kycReviewService');
+const { recomputeDriverKyc } = require('../services/kycDriverStatus');
 
 function createKycReviewRoutes({ db, enforceSecurityChecks, parseJsonBody, websocketService }) {
   const service = new KycReviewService({ db });
@@ -33,12 +34,8 @@ function createKycReviewRoutes({ db, enforceSecurityChecks, parseJsonBody, webso
           const docs=db.getDriverDocuments?db.getDriverDocuments(resolved.driverId):[];
           const doc=docs.find(d=>d.id===resolved.documentId);
           if (doc && db.updateDriverDocument) db.updateDriverDocument(doc.id,{status:resolved.finalDecision,notes:resolved.resolutionReason,verifiedBy:req.user.id});
-          const nextDocs=db.getDriverDocuments?db.getDriverDocuments(resolved.driverId):[];
-          const rejected=nextDocs.some(d=>['REJECTED','ACTION_REQUIRED'].includes(String(d.status||'').toUpperCase()));
-          const verified=nextDocs.length>0 && nextDocs.every(d=>['VERIFIED','APPROVED'].includes(String(d.status||'').toUpperCase()));
-          const kycStatus=rejected?'ACTION_REQUIRED':(verified?'APPROVED':'PENDING');
-          const driver=db.updateDriverKyc?db.updateDriverKyc(resolved.driverId,kycStatus):null;
-          if (db.updateKycStep) db.updateKycStep(resolved.driverId,verified?4:2,kycStatus,driver?.name||'Driver');
+          const kycResult=recomputeDriverKyc(db,resolved.driverId);
+          const kycStatus=kycResult?kycResult.status:'PENDING';
           websocketService.broadcastToRoom('admin:control_tower','operator_action',{action:'RESOLVE_KYC_REVIEW',caseId:resolved.id,driverId:resolved.driverId,decision:resolved.finalDecision,operatorId:req.user.id});
           res.writeHead(200, {'Content-Type':'application/json','Cache-Control':'no-store'});
           return res.end(JSON.stringify({success:true,case:resolved,driverKycStatus:kycStatus}));

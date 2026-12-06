@@ -114,8 +114,10 @@ const handleAdminOpsRoute = createAdminOpsRoutes({ db, driverLocationService, re
 const handleAdminDispatchRoute = createAdminDispatchRoutes({ db, redisLockManager, dispatchService, websocketService, deliveryStateMachine, enforceSecurityChecks, parseJsonBody, tripCancellationService });
 const handleBreakdownRoute = createBreakdownRoutes({ db, redisLockManager, websocketService, enforceSecurityChecks, parseJsonBody });
 const handleTrackingRoute = createTrackingRoutes({ db });
+const { createKycReviewRoutes } = require('./http/kycReviewRoutes');
 const handleKycFleetRoute = createKycFleetRoutes({ db, redisLockManager, driverLocationService, websocketService, enforceSecurityChecks, parseJsonBody });
 const handleAdminContentRoute = createAdminContentRoutes({ db, paymentProvider, notificationProvider, enforceSecurityChecks, parseJsonBody });
+const handleKycReviewRoute = createKycReviewRoutes({ db, enforceSecurityChecks, parseJsonBody, websocketService });
 const handleDriverPartnerRoute = createDriverPartnerRoutes({ walletService, db, dispatchService, driverLocationService, websocketService, redisLockManager, documentOcrProvider, deliveryStateMachine, DELIVERY_STATES, enforceSecurityChecks, enforceDriverAccess, parseJsonBody });
 const handleAdminCancellationRoute = createAdminCancellationRoutes({ db, paymentProvider, enforceSecurityChecks, parseJsonBody, walletService, tripCancellationService, websocketService });
 const handlePaymentRoute = createPaymentRoutes({ db, paymentProvider, enforceSecurityChecks, parseJsonBody, validateFields });
@@ -472,6 +474,7 @@ const server = http.createServer(async (req, res) => {
 
   if (await handleTrackingRoute(req, res, { pathname })) return;
 
+  if (await handleKycReviewRoute(req, res, { pathname, parsedUrl })) return;
   if (await handleKycFleetRoute(req, res, { pathname, parsedUrl })) return;
 
   if (await handleAdminContentRoute(req, res, { pathname })) return;
