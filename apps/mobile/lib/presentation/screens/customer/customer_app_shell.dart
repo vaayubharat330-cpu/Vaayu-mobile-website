@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../core/models/auth_session.dart';
 import '../../../core/projection/driver_location_store.dart';
 import '../../../core/websocket/websocket_client.dart';
+import '../../../domain/business/business_service.dart';
 import '../../../domain/support/support_service.dart';
 import '../../../domain/wallet/wallet_service.dart';
 import '../../state/customer_trip_controller.dart';
+import '../business/business_mode_screen.dart';
 import '../common/account_screen.dart';
 import 'customer_home_screen.dart';
 import 'customer_orders_screen.dart';
@@ -22,6 +24,7 @@ class CustomerAppShell extends StatefulWidget {
   final Future<void> Function() onSignOut;
   final VoidCallback? onOpenDeveloperTools;
   final SupportService? supportService;
+  final BusinessService? businessService;
 
   const CustomerAppShell({
     super.key,
@@ -33,6 +36,7 @@ class CustomerAppShell extends StatefulWidget {
     required this.onSignOut,
     this.onOpenDeveloperTools,
     this.supportService,
+    this.businessService,
   });
 
   @override
@@ -41,6 +45,7 @@ class CustomerAppShell extends StatefulWidget {
 
 class _CustomerAppShellState extends State<CustomerAppShell> {
   int _index = 0;
+  bool _business = false;
   // Bumped each time a tab is opened so lists and balances reload with fresh data.
   final List<int> _visits = [0, 0, 0, 0, 0];
 
@@ -77,8 +82,39 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
       ),
     ];
 
+    final biz = widget.businessService;
+    final switcher = biz == null
+        ? null
+        : SegmentedButton<bool>(
+            key: const ValueKey('mode_switch'),
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: false, label: Text('Personal'), icon: Icon(Icons.person_outline)),
+              ButtonSegment(value: true, label: Text('Business'), icon: Icon(Icons.business_center_outlined)),
+            ],
+            selected: {_business},
+            onSelectionChanged: (s) => setState(() => _business = s.first),
+          );
+    if (biz != null && _business) {
+      return Scaffold(
+        body: BusinessModeScreen(
+          service: biz,
+          phone: widget.session?.phone ?? '',
+          contactName: widget.session?.name,
+          search: (q) => widget.controller.searchPlaces(q),
+          addressAt: widget.controller.addressAt,
+          modeSwitch: switcher!,
+        ),
+      );
+    }
+
     return Scaffold(
-      body: IndexedStack(index: _index, children: pages),
+      body: switcher == null
+          ? IndexedStack(index: _index, children: pages)
+          : Column(children: [
+              SafeArea(bottom: false, child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: switcher)),
+              Expanded(child: IndexedStack(index: _index, children: pages)),
+            ]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: _select,

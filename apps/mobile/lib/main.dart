@@ -37,6 +37,7 @@ import 'domain/simulator/scenario_runner.dart';
 import 'presentation/simulator/multi_role_simulator_shell.dart';
 import 'core/models/auth_session.dart';
 import 'domain/auth/auth_service.dart';
+import 'domain/business/business_service.dart';
 import 'domain/support/support_service.dart';
 import 'domain/wallet/wallet_service.dart';
 import 'presentation/screens/auth/login_screen.dart';
@@ -1000,6 +1001,7 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
   AuthService? _authService;
   WalletService? _walletService;
   SupportService? _supportService;
+  BusinessService? _businessService;
   AppLifecycleObserver? _lifecycleObserver;
   String? _startupError;
   AuthSession? _session;
@@ -1052,6 +1054,7 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
         _authService = AuthService(apiClient: container.apiClient, sessionManager: container.sessionManager);
         _walletService = WalletService(apiClient: container.apiClient, idempotencyManager: container.idempotencyManager);
         _supportService = SupportService(apiClient: container.apiClient);
+        _businessService = BusinessService(customerClient: container.apiClient);
         _session = container.sessionManager.currentSession;
       });
       _syncLiveConnection(_session);
@@ -1103,6 +1106,7 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
     container.driverLocationStore.clear();
     container.offerStore.clear();
     await container.sessionManager.clearSession();
+    _businessService = BusinessService(customerClient: container.apiClient);
     if (mounted) setState(() => _session = null);
   }
 
@@ -1184,6 +1188,7 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
           webSocketClient: container.webSocketClient,
           walletService: _walletService!,
           supportService: _supportService,
+          businessService: _businessService,
           onSignOut: _signOut,
           onOpenDeveloperTools: _developerTools,
         );
