@@ -43,6 +43,9 @@ void main() {
     expect(missing.subline, contains('1 of 5'));
     final approved = DriverKycChecklist.fromSummary({'status': 'APPROVED', 'checklist': {for (final g in ['license', 'rc', 'aadhaar', 'pan', 'selfie']) g: _entry('VERIFIED')}});
     expect(approved.headline, 'You are verified');
+    expect(approved.subline, contains('All your documents are checked'));
+    final byTeam = DriverKycChecklist.fromSummary({'status': 'APPROVED', 'checklist': {'license': _entry('VERIFIED')}});
+    expect(byTeam.subline, contains('approved you'));
   });
 
   testWidgets('the screen lists documents with their status and reasons', (tester) async {

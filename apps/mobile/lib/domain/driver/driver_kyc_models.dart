@@ -79,6 +79,7 @@ class DriverKycChecklist {
   }
 
   String get subline {
+    if (approved && verifiedCount < requiredCount) return 'The VAAYU team has approved you. You can go online and take trips. Upload any missing documents so your profile is complete.';
     if (approved) return 'All your documents are checked. You can go online and take trips.';
     if (requiredItems.any((i) => i.needsAction)) return 'Fix the documents marked below and upload them again.';
     if (requiredItems.every((i) => !i.isMissing)) return 'A team member is checking the last details. We will tell you as soon as you are approved.';
