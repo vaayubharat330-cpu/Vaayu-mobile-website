@@ -115,7 +115,12 @@ void main() {
     expect(spoofer.current!.lat, closeTo(17.4504, 1e-6));
 
     await tester.ensureVisible(find.byKey(const ValueKey('spoof_drive')));
+    await tester.ensureVisible(find.byKey(const ValueKey('spoof_speed_60')));
     await tester.tap(find.byKey(const ValueKey('spoof_speed_60')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey('spoof_drive')));
+    await tester.pump();
+    expect(tester.widget<FilledButton>(find.byKey(const ValueKey('spoof_drive'))).onPressed, isNotNull);
     await tester.tap(find.byKey(const ValueKey('spoof_drive')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
