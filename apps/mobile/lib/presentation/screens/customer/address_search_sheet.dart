@@ -283,7 +283,16 @@ class _AddressSearchSheetState extends State<AddressSearchSheet> {
                   : !typed
                       ? _placesList(colors)
                       : _results.isEmpty && !_loading
-                          ? _Message(text: 'No match found. Try a nearby landmark or area name, or use "Pick on the map" above.', color: colors.textSecondary)
+                          ? Column(children: [
+                              _Message(text: 'No match found. Try a nearby landmark or area name, or drop a pin on the map.', color: colors.textSecondary),
+                              if (widget.addressAt != null)
+                                TextButton.icon(
+                                  key: const ValueKey('address_empty_pick_on_map'),
+                                  onPressed: () => _openMap(atMe: false),
+                                  icon: Icon(Icons.map_outlined, color: colors.primary),
+                                  label: Text('Pick on the map', style: TextStyle(color: colors.primary, fontWeight: FontWeight.w600)),
+                                ),
+                            ])
                           : ListView.separated(
                               itemCount: _results.length,
                               separatorBuilder: (_, __) => Divider(height: 1, color: colors.border),
