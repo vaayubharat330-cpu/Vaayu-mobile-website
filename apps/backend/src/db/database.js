@@ -1376,6 +1376,9 @@ module.exports = {
   recordCustomerFeedback: (tripId, driverId, customerName, rating, tags, notes, pairFuture) => {
     const db = readDb();
     if (!db.feedback) db.feedback = [];
+    if (db.feedback.some(f => f.tripId === tripId && f.driverId === driverId)) {
+      return { success: false, error: { code: 'ALREADY_RATED', message: 'You have already rated this customer for this trip.' } };
+    }
     const entry = {
       id: `FDB_${Date.now()}`,
       tripId,

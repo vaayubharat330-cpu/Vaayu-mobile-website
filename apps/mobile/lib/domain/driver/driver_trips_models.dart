@@ -1,0 +1,112 @@
+/// A driver's recent trips and earnings, as returned by GET /api/driver/earnings.
+/// Wallet trips show what was credited after commission and GST; cash trips show the cash collected.
+double _num(dynamic v) => v is num ? v.toDouble() : double.tryParse(v?.toString() ?? '') ?? 0.0;
+
+class DriverTripRow {
+  final String tripId;
+  final DateTime? completedAt;
+  final String? pickupAddress;
+  final String? dropAddress;
+  final double fare;
+  final bool isCash;
+  /// What the driver earned from this trip; null while a wallet payout is still being credited.
+  final double? earned;
+  final double cashCollected;
+  final bool rated;
+
+  const DriverTripRow({
+    required this.tripId,
+    required this.completedAt,
+    required this.pickupAddress,
+    required this.dropAddress,
+    required this.fare,
+    required this.isCash,
+    required this.earned,
+    required this.cashCollected,
+    this.rated = false,
+  });
+
+  factory DriverTripRow.fromJson(Map<String, dynamic> j) => DriverTripRow(
+        tripId: j['tripId']?.toString() ?? '',
+        completedAt: DateTime.tryParse(j['completedAt']?.toString() ?? '')?.toLocal(),
+        pickupAddress: j['pickupAddress']?.toString(),
+        dropAddress: j['dropAddress']?.toString(),
+        fare: _num(j['fare']),
+        isCash: (j['paymentMethod']?.toString() ?? 'CASH') != 'WALLET',
+        earned: j['earned'] == null ? null : _num(j['earned']),
+        cashCollected: _num(j['cashCollected']),
+        rated: j['rated'] == true,
+      );
+
+  /// Short reference the driver can quote to support.
+  String get shortId => tripId.length <= 6 ? tripId : tripId.substring(tripId.length - 6);
+
+  /// "Cash ₹188" or "Wallet ₹120 earned" / "Wallet, crediting".
+  String get moneyLabel {
+    if (isCash) return 'Cash ₹${cashCollected.toStringAsFixed(0)} collected';
+    if (earned == null) return 'Wallet payment, crediting soon';
+    return 'Wallet ₹${earned!.toStringAsFixed(0)} earned';
+  }
+}
+
+class DriverEarningsDay {
+  final String date;
+  final bool isToday;
+  final int trips;
+  final double walletEarnings;
+  final double cashCollected;
+  final double total;
+  const DriverEarningsDay({required this.date, required this.isToday, required this.trips, required this.walletEarnings, required this.cashCollected, required this.total});
+
+  factory DriverEarningsDay.fromJson(Map<String, dynamic> j) => DriverEarningsDay(
+        date: j['date']?.toString() ?? '',
+        isToday: j['isToday'] == true,
+        trips: (j['trips'] as num?)?.toInt() ?? 0,
+        walletEarnings: _num(j['walletEarnings']),
+        cashCollected: _num(j['cashCollected']),
+        total: _num(j['total']),
+      );
+}
+
+class DriverEarningsSummary {
+  final int days;
+  final int todayTrips;
+  final double todayTotal;
+  final int periodTrips;
+  final double periodWallet;
+  final double periodCash;
+  final double periodTotal;
+  final List<DriverEarningsDay> dayRows;
+  final List<DriverTripRow> trips;
+  final String note;
+
+  const DriverEarningsSummary({
+    required this.days,
+    required this.todayTrips,
+    required this.todayTotal,
+    required this.periodTrips,
+    required this.periodWallet,
+    required this.periodCash,
+    required this.periodTotal,
+    required this.dayRows,
+    required this.trips,
+    required this.note,
+  });
+
+  factory DriverEarningsSummary.fromJson(Map<String, dynamic> j, {int days = 7}) {
+    final today = j['today'] is Map ? Map<String, dynamic>.from(j['today'] as Map) : const <String, dynamic>{};
+    final period = j['period'] is Map ? Map<String, dynamic>.from(j['period'] as Map) : const <String, dynamic>{};
+    return DriverEarningsSummary(
+      days: days,
+      todayTrips: (today['trips'] as num?)?.toInt() ?? 0,
+      todayTotal: _num(today['total']),
+      periodTrips: (period['trips'] as num?)?.toInt() ?? 0,
+      periodWallet: _num(period['walletEarnings']),
+      periodCash: _num(period['cashCollected']),
+      periodTotal: _num(period['total']),
+      dayRows: (j['days'] is List ? j['days'] as List : const []).whereType<Map>().map((e) => DriverEarningsDay.fromJson(Map<String, dynamic>.from(e))).toList(),
+      trips: (j['trips'] is List ? j['trips'] as List : const []).whereType<Map>().map((e) => DriverTripRow.fromJson(Map<String, dynamic>.from(e))).toList(),
+      note: j['note']?.toString() ?? '',
+    );
+  }
+}

@@ -150,6 +150,7 @@ function createWalletService({ paymentService, db }) {
 
     const byDay = new Map(dayList.map(d => [d, { date: d, isToday: d === today, trips: 0, walletEarningsPaise: 0, cashCollectedPaise: 0, pendingTrips: 0 }]));
     const tripRows = [];
+    const ratedTrips = new Set(((db.getDb && db.getDb().feedback) || []).filter(f => String(f.driverId) === String(driverId)).map(f => f.tripId));
     for (const t of trips.sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt)))) {
       const day = byDay.get(istDay(t.completedAt));
       if (!day) continue;
@@ -165,7 +166,8 @@ function createWalletService({ paymentService, db }) {
         pickupAddress: t.pickupAddress || null, dropAddress: t.dropAddress || null,
         fare: rupees(farePaise), paymentMethod: isWallet ? 'WALLET' : 'CASH',
         earned: earnedPaise === null ? null : rupees(earnedPaise),
-        cashCollected: isWallet ? 0 : rupees(farePaise)
+        cashCollected: isWallet ? 0 : rupees(farePaise),
+        rated: ratedTrips.has(t.id)
       });
     }
     const daysOut = dayList.map(d => byDay.get(d)).reverse().map(d => ({
