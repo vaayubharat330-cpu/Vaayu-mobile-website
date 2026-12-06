@@ -1702,6 +1702,21 @@ module.exports = {
     return { success: true, count: createdTrips.length, totalFare: totalBatchFare, trips: createdTrips };
   },
 
+  // A cancelled Business order gives its fare back to the credit line. Safe to call twice: the
+  // trip remembers it was released. Orders that were not booked on credit are left alone.
+  releaseMerchantCredit: (tripId) => {
+    const db = readDb();
+    const trip = (db.trips || []).find(t => t.id === tripId || t.orderId === tripId);
+    if (!trip || trip.paymentMode !== 'POSTPAID_CREDIT_LINE' || trip.creditReleased) return { released: false, amount: 0 };
+    const merchant = (db.merchants || []).find(m => m.id === (trip.merchantId || trip.merchant_id));
+    if (!merchant) return { released: false, amount: 0 };
+    const amount = Number(trip.totalFare) || 0;
+    merchant.creditUsed = Math.max(0, (Number(merchant.creditUsed) || 0) - amount);
+    trip.creditReleased = true;
+    writeDb(db);
+    return { released: true, amount };
+  },
+
   parseCsvOrders: (csvContent = '') => {
     if (typeof csvContent !== 'string') {
       if (Array.isArray(csvContent)) {

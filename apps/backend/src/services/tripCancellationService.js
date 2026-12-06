@@ -47,6 +47,7 @@ function createTripCancellationService({ db, deliveryStateMachine, redisLockMana
     saved.auditTrail.push({ timestamp: new Date().toISOString(), action: source, operatorId: operator.id, operatorRole: operator.role, previousStatus, newStatus: 'CANCELLED', reason: cleanReason });
     if (db.saveTrip) db.saveTrip(saved);
 
+    if (db.releaseMerchantCredit) { try { db.releaseMerchantCredit(orderId); } catch (_) {} }
     let paymentRefund = null;
     if (hasWalletPayment(saved)) {
       try {

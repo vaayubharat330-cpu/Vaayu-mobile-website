@@ -108,6 +108,7 @@ function createOrderRoutes({
           } else if (result.success && nextState === DELIVERY_STATES.CANCELLED) {
             if (dispatchService && dispatchService.clearExistingOffer) { try { await dispatchService.clearExistingOffer(orderId); } catch (_) {} }
             const cancelledTrip = db.getTripById ? db.getTripById(orderId) : null;
+            if (db.releaseMerchantCredit) { try { result.creditRestored = db.releaseMerchantCredit(orderId); } catch (_) {} }
             if (hasLedgerPayment(cancelledTrip)) {
               try {
                 result.paymentRefund = await paymentService.refundTrip({ tripId: orderId, reason: reason || 'Order cancelled', idempotencyKey: `VAAYU:${orderId}:REFUND` });
@@ -193,6 +194,7 @@ function createOrderRoutes({
             db.addCustomerDue?.(trip.customerId, { orderId, rupees: outcome.customerFeeRupees, reason: reasonText });
             db.addDriverAdjustment?.(profile.id, { orderId, rupees: Math.round(outcome.customerFeeRupees * orderPolicy.DRIVER_SHARE_OF_FEE), kind: 'CANCELLATION_COMPENSATION' });
           }
+          if (!outcome.redispatch && db.releaseMerchantCredit) { try { db.releaseMerchantCredit(orderId); } catch (_) {} }
           if (!outcome.redispatch && hasLedgerPayment(trip)) {
             try { result.paymentRefund = await paymentService.refundTrip({ tripId: orderId, reason: reasonText, idempotencyKey: `VAAYU:${orderId}:REFUND` }); } catch (_) {}
           }
@@ -377,6 +379,7 @@ function createOrderRoutes({
               const lockInfo = await redisLockManager.getDriverLock(currentTrip.driver.id);
               if (lockInfo && lockInfo.orderId === orderId) await redisLockManager.releaseDriverLock(currentTrip.driver.id, lockInfo.reservationId);
             }
+            if (db.releaseMerchantCredit) { try { result.creditRestored = db.releaseMerchantCredit(orderId); } catch (_) {} }
             if (hasLedgerPayment(currentTrip)) {
               try {
                 result.paymentRefund = await paymentService.refundTrip({ tripId: orderId, reason: reason || 'Customer Order Cancellation', idempotencyKey: `VAAYU:${orderId}:REFUND` });
