@@ -53,7 +53,6 @@ class SlaMetrics {
   final String tier;
   const SlaMetrics({required this.totalOrders, required this.deliveredOrders, required this.totalBreaches, this.complianceRate, this.onTimePickupRate, this.onTimeDeliveryRate, required this.tier});
 
-  double? _n(dynamic v) => v == null ? null : _num(v);
   factory SlaMetrics.fromJson(Map<String, dynamic> j) => SlaMetrics(
         totalOrders: _num(j['totalOrders']).toInt(),
         deliveredOrders: _num(j['deliveredOrders']).toInt(),
