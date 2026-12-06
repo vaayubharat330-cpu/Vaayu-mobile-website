@@ -7,7 +7,7 @@ const { KycVerificationOrchestrator } = require('../../src/services/kycVerificat
 test('KYC orchestration never promotes OCR-only evidence to VERIFIED', async () => {
   const db = { getDb: () => ({ driver_documents: [] }) };
   const providerRegistry = { verify: async () => ({ state: 'PENDING_PARTNER_ACCESS', provider: null }) };
-  const orchestrator = new KycVerificationOrchestrator({ db, providerRegistry });
+  const orchestrator = new KycVerificationOrchestrator({ db, env: { VAAYU_KYC_MODE: 'assisted' }, providerRegistry });
   const result = await orchestrator.evaluate({
     driverId: 'driver-1', documentId: 'doc-1', documentType: 'RC',
     fields: { vehicleNumber: 'TS09AB1234', ownerName: 'TEST DRIVER' },
@@ -22,7 +22,7 @@ test('KYC orchestration rejects a duplicate before issuer acceptance', async () 
     extractedFields: { vehicleNumber: 'TS09AB1234', ownerName: 'OTHER' },
   }] }) };
   const providerRegistry = { verify: async () => ({ state: 'VERIFIED_MATCH', provider: 'TEST' }) };
-  const orchestrator = new KycVerificationOrchestrator({ db, providerRegistry });
+  const orchestrator = new KycVerificationOrchestrator({ db, env: { VAAYU_KYC_MODE: 'assisted' }, providerRegistry });
   const result = await orchestrator.evaluate({
     driverId: 'driver-new', documentId: 'doc-new', documentType: 'RC',
     fields: { vehicleNumber: 'TS09AB1234', ownerName: 'TEST DRIVER' },
@@ -37,7 +37,7 @@ test('same driving licence may be reused by the same driver across vehicles', as
     extractedFields: { licenseNumber: 'DL1234567890', name: 'TEST DRIVER' },
   }] }) };
   const providerRegistry = { verify: async () => ({ state: 'VERIFIED_MATCH', provider: 'TEST' }) };
-  const orchestrator = new KycVerificationOrchestrator({ db, providerRegistry });
+  const orchestrator = new KycVerificationOrchestrator({ db, env: { VAAYU_KYC_MODE: 'assisted' }, providerRegistry });
   const result = await orchestrator.evaluate({
     driverId: 'driver-1', documentId: 'dl-new', documentType: 'DRIVING_LICENSE',
     fields: { licenseNumber: 'DL1234567890', name: 'TEST DRIVER' },
@@ -50,7 +50,7 @@ test('handwritten content is rejected before any issuer request is made', async 
   const db = { getDb: () => ({ driver_documents: [] }) };
   let providerCalls = 0;
   const providerRegistry = { verify: async () => { providerCalls += 1; return { state: 'VERIFIED_MATCH' }; } };
-  const orchestrator = new KycVerificationOrchestrator({ db, providerRegistry });
+  const orchestrator = new KycVerificationOrchestrator({ db, env: { VAAYU_KYC_MODE: 'assisted' }, providerRegistry });
   const result = await orchestrator.evaluate({
     driverId: 'driver-1', documentId: 'doc-handwritten', documentType: 'RC',
     fields: { vehicleNumber: 'TS09AB1234', ownerName: 'TEST DRIVER' },
@@ -65,7 +65,7 @@ test('screen captures are routed to human review before issuer verification', as
   const db = { getDb: () => ({ driver_documents: [] }) };
   let providerCalls = 0;
   const providerRegistry = { verify: async () => { providerCalls += 1; return { state: 'VERIFIED_MATCH' }; } };
-  const orchestrator = new KycVerificationOrchestrator({ db, providerRegistry });
+  const orchestrator = new KycVerificationOrchestrator({ db, env: { VAAYU_KYC_MODE: 'assisted' }, providerRegistry });
   const result = await orchestrator.evaluate({
     driverId: 'driver-1', documentId: 'doc-screen', documentType: 'DRIVING_LICENSE',
     fields: { licenseNumber: 'DL1234567890', name: 'TEST DRIVER' },

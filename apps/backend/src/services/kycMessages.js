@@ -29,13 +29,30 @@ const MESSAGES = Object.freeze({
   LICENSE_BELONGS_TO_ANOTHER_DRIVER: 'This licence is already registered with another VAAYU account.',
 });
 
-function messagesFor(codes = []) {
+// With nobody reviewing, a message must say what the driver can do, never "a team member will check".
+const AUTONOMOUS_MESSAGES = Object.freeze({
+  UNDERAGE: 'Drivers must be 18 or older. The date of birth on this document does not qualify.',
+  NAME_DIFFERS_FROM_SIGNUP: 'The name on this document differs from the name on your account. Upload a document in your own name, or correct your name on your account.',
+  LOW_CONFIDENCE: 'We could not read this photo clearly. Place the document flat in good light with all four corners visible and take it again.',
+  FACE_MATCH_REQUIRED: 'We could not compare your face clearly. Take the selfie facing the camera in good light, without a cap or sunglasses.',
+  FACE_UNSURE: 'We could not compare your face clearly. Take the selfie facing the camera in good light, without a cap or sunglasses.',
+  FACE_MISMATCH: 'The face did not match the photo on your ID. Retake the selfie, or upload your own ID.',
+  AI_READER_UNAVAILABLE: 'We could not read this file. Upload a clear JPEG or PNG photo of the document.',
+  AUTHORITATIVE_VERIFICATION_UNAVAILABLE: 'We could not read this file. Upload a clear JPEG or PNG photo of the document.',
+  LICENCE_CLASS_MISMATCH: 'The classes on your licence do not cover this vehicle type. Upload a licence that does.',
+  LICENCE_CLASS_UNKNOWN: 'We could not read the vehicle classes on your licence. Take the photo again with the class table in view.',
+  VEHICLE_NUMBER_MISMATCH: 'The vehicle number differs from your other documents. Upload documents for the same vehicle.',
+  SYNTHETIC_OR_EDITED_CONTENT: 'This image looks edited or copied. Upload a fresh photo of the original document.',
+  FRAUD_SIGNAL: 'This image could not be accepted. Upload a fresh photo of the original document.',
+});
+
+function messagesFor(codes = [], { autonomous = false } = {}) {
   const seen = new Set();
   const out = [];
   for (const code of codes) {
     let key = code;
     if (!MESSAGES[key] && /^NAME_MISMATCH_|^DOB_MISMATCH_/.test(code)) key = 'NAME_DIFFERS_FROM_SIGNUP';
-    const text = MESSAGES[key];
+    const text = (autonomous && AUTONOMOUS_MESSAGES[key]) || MESSAGES[key];
     if (text && !seen.has(text)) { seen.add(text); out.push(text); }
   }
   return out;

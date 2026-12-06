@@ -68,6 +68,8 @@ function assess({ documentType, reading, priorDocs = [], registeredName = null, 
       apply(checks.checkAge(fields.dob, now));
       apply(checks.checkNotExpired(fields.validUntil, 'LICENCE', now));
       apply(checks.checkLicenceClass(fields.licenseClasses, vehicleId));
+      if (faceMatch === 'MISMATCH') { out.review.push('FACE_MISMATCH'); push({ code: 'FACE_MATCH', ok: false, level: 'REVIEW', detail: 'The photo on this ID does not match your selfie.' }); }
+      else if (faceMatch === 'MATCH') push({ code: 'FACE_MATCH', ok: true, level: 'INFO', detail: 'The photo on this ID matches your selfie.' });
       break;
     case 'RC':
       apply(checks.checkVehicleNumber(fields.vehicleNumber));
@@ -83,6 +85,8 @@ function assess({ documentType, reading, priorDocs = [], registeredName = null, 
     case 'AADHAAR':
       apply(checks.checkAadhaarLast4(fields.aadhaarLast4));
       if (fields.dob) apply(checks.checkAge(fields.dob, now));
+      if (faceMatch === 'MISMATCH') { out.review.push('FACE_MISMATCH'); push({ code: 'FACE_MATCH', ok: false, level: 'REVIEW', detail: 'The photo on this ID does not match your selfie.' }); }
+      else if (faceMatch === 'MATCH') push({ code: 'FACE_MATCH', ok: true, level: 'INFO', detail: 'The photo on this ID matches your selfie.' });
       break;
     case 'VEHICLE_PHOTO':
       apply(checks.checkVehicleNumber(fields.vehicleNumber));
@@ -95,11 +99,13 @@ function assess({ documentType, reading, priorDocs = [], registeredName = null, 
       } else {
         push({ code: 'SELFIE_ONE_FACE', ok: true, level: 'INFO', detail: 'One face is visible.' });
       }
-      // The AI reader does not identify people. Matching the selfie to the ID photo needs a
-      // face-matching provider (plugged in later); until then a person compares them.
+      // Compared with the photo on the driver's ID by the in-house face check (kycFaceService).
+      // DEFERRED: no ID photo is on file yet; the ID upload is checked against this selfie instead.
       if (faceMatch === 'MATCH') push({ code: 'FACE_MATCH', ok: true, level: 'INFO', detail: 'Selfie matches the ID photo.' });
+      else if (faceMatch === 'DEFERRED') push({ code: 'FACE_MATCH', ok: true, level: 'INFO', detail: 'Your ID photo will be compared with this selfie when you add your ID.' });
       else if (faceMatch === 'MISMATCH') { out.review.push('FACE_MISMATCH'); push({ code: 'FACE_MATCH', ok: false, level: 'REVIEW', detail: 'Selfie does not match the ID photo.' }); }
-      else { out.review.push('FACE_MATCH_REQUIRED'); push({ code: 'FACE_MATCH', ok: false, level: 'REVIEW', detail: 'A person will compare the selfie with the ID photo.' }); }
+      else if (faceMatch === 'UNSURE') { out.review.push('FACE_UNSURE'); push({ code: 'FACE_MATCH', ok: false, level: 'REVIEW', detail: 'The selfie and the ID photo could not be matched clearly.' }); }
+      else { out.review.push('FACE_MATCH_REQUIRED'); push({ code: 'FACE_MATCH', ok: false, level: 'REVIEW', detail: 'The selfie could not be compared with the ID photo.' }); }
       break;
     }
     case 'PERMIT':

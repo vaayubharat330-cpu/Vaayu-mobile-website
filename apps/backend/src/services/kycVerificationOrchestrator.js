@@ -23,6 +23,9 @@ class KycVerificationOrchestrator {
     this.now = now;
   }
 
+  // On by default: no person reviews KYC. VAAYU_KYC_MODE=assisted brings back the human review queue.
+  _autonomous() { return String(this.env.VAAYU_KYC_MODE || 'autonomous').toLowerCase() !== 'assisted'; }
+
   async evaluate({ driverId, documentId, documentType, fields, signals = {}, officialVerification = null, aiAssessment = null }) {
     const capture = evaluateCapture(signals);
 
@@ -39,7 +42,7 @@ class KycVerificationOrchestrator {
         documentType,
         decision: capture.decision === DOCUMENT_CAPTURE_DECISIONS.REJECT ? 'REJECTED'
           : capture.decision === DOCUMENT_CAPTURE_DECISIONS.RETAKE ? 'RETAKE'
-            : 'HUMAN_REVIEW',
+            : (this._autonomous() ? 'RETAKE' : 'HUMAN_REVIEW'),
         reasons: capture.reasons,
         warnings: capture.warnings,
         captureGate: capture,
@@ -71,6 +74,7 @@ class KycVerificationOrchestrator {
     }
 
     const final = decide({
+      autonomous: this._autonomous(),
       signals,
       ai: aiAssessment,
       auditSample: Boolean(aiAssessment && aiAssessment.clear) && this.random() < this._auditRate(),

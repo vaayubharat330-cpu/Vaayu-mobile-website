@@ -2,6 +2,8 @@
 
 const { assess } = require('./kycAiAssessment');
 const { messagesFor } = require('./kycMessages');
+const { faceTemplates: defaultTemplates } = require('./kycFaceTemplates');
+const { similarity, judge } = require('./kycFaceService');
 
 /**
  * One upload through the AI KYC path:
@@ -26,7 +28,7 @@ function driverProfile(db, driverId) {
   return (store.driver_profiles || []).find(d => d.id === driverId || d.userId === driverId) || null;
 }
 
-async function processUpload({ db, orchestrator, reader, driverId, documentId, documentType, imageBytes, mime, legacy = {}, faceMatch = null, now = new Date() }) {
+async function processUpload({ db, orchestrator, reader, driverId, documentId, documentType, imageBytes, mime, legacy = {}, faceMatch: faceMatchGiven = null, templates = defaultTemplates, now = new Date() }) {
   let reading = null;
   let readerError = null;
   if (reader && reader.configured) {
@@ -35,6 +37,20 @@ async function processUpload({ db, orchestrator, reader, driverId, documentId, d
   }
 
   const profile = driverProfile(db, driverId);
+
+  // Face comparison: a selfie against the face on the ID, or an ID against the selfie, whichever came first.
+  let faceMatch = faceMatchGiven;
+  if (reading && reading.faceEmbedding && templates) {
+    const isSelfie = documentType === 'PROFILE_PHOTO';
+    const own = templates.forDriver(driverId);
+    const others = Object.entries(own).filter(([source]) => (isSelfie ? source !== 'PROFILE_PHOTO' : source === 'PROFILE_PHOTO')).map(([, vec]) => vec);
+    if (others.length) {
+      const best = Math.max(...others.map(vec => similarity(reading.faceEmbedding, vec)).filter(Number.isFinite), -1);
+      faceMatch = best < 0 ? 'UNSURE' : judge(best);
+    } else if (isSelfie) {
+      faceMatch = 'DEFERRED';
+    }
+  }
   let aiAssessment = null;
   let fields = legacy.fields || {};
   let signals = legacy.signals || {};
@@ -65,13 +81,17 @@ async function processUpload({ db, orchestrator, reader, driverId, documentId, d
     aiAssessment,
   });
 
+  if (reading && reading.faceEmbedding && templates && ['VERIFIED', 'AI_APPROVED'].includes(verification.decision)) {
+    try { templates.save(driverId, documentType, reading.faceEmbedding); } catch (_) {}
+  }
+
   const reasons = [...new Set([...(verification.reasons || []), ...(aiAssessment ? [...aiAssessment.retake, ...aiAssessment.review, ...aiAssessment.hard] : [])])];
   return {
     verification,
     reading,
     aiAssessment,
     readerError,
-    messages: messagesFor(reasons),
+    messages: messagesFor(reasons, { autonomous: Boolean(orchestrator._autonomous && orchestrator._autonomous()) }),
     reviewAttached: ['HUMAN_REVIEW', 'PENDING_PARTNER_ACCESS'].includes(verification.decision),
   };
 }

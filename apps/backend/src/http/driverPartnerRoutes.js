@@ -8,7 +8,7 @@ const crypto = require('crypto');
 const { validateFields } = require('./helpers');
 const { KycVerificationOrchestrator } = require('../services/kycVerificationOrchestrator');
 const { processUpload } = require('../services/kycUploadPipeline');
-const { documentReader } = require('../services/kycDocumentReader');
+const { documentReader } = require('../services/kycReaderProvider');
 const { KycReviewService } = require('../services/kycReviewService');
 const { recomputeDriverKyc } = require('../services/kycDriverStatus');
 

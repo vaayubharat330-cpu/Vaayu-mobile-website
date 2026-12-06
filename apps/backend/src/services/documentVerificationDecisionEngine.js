@@ -30,7 +30,15 @@ const REJECTION_CODES = Object.freeze({
   FRAUD_SIGNAL: 'FRAUD_SIGNAL',
 });
 
+// Autonomous mode: nobody reviews anything, so every upload must end as VERIFIED, AI_APPROVED,
+// RETAKE (fixable by the driver) or REJECTED (with the reasons). These review codes are things a
+// person used to look at; with no person they simply do not block (the document type cannot be
+// machine-checked, or the sample was only for audit).
+const AUTONOMOUS_IGNORED_REVIEW = new Set(['PERMIT_NEEDS_PERSON', 'UNSUPPORTED_DOCUMENT', 'AUDIT_SAMPLE']);
+const AUTONOMOUS_RETAKE_REVIEW = new Set(['FACE_MATCH_REQUIRED', 'FACE_UNSURE', 'LOW_CONFIDENCE', 'AI_READER_UNAVAILABLE']);
+
 function decide(input = {}) {
+  const autonomous = input.autonomous === true;
   const signals = input.signals || {};
   const issuer = input.issuer || {};
   const conflicts = Array.isArray(input.conflicts) ? input.conflicts : [];
@@ -45,6 +53,12 @@ function decide(input = {}) {
     hardReject.push(...(ai.hard || []));
     retake.push(...(ai.retake || []));
     review.push(...(ai.review || []));
+  }
+  if (autonomous) {
+    for (const code of [...review]) {
+      if (AUTONOMOUS_RETAKE_REVIEW.has(code)) { retake.push(code); review.splice(review.indexOf(code), 1); }
+      else if (AUTONOMOUS_IGNORED_REVIEW.has(code)) review.splice(review.indexOf(code), 1);
+    }
   }
 
   // Handwriting is explicitly a hard fraud/invalid-capture signal for
@@ -75,6 +89,11 @@ function decide(input = {}) {
     return { decision: DECISIONS.RETAKE, reasons: [...new Set(retake.length ? retake : [REJECTION_CODES.DOCUMENT_NOT_DETECTED])], warnings };
   }
 
+  if (autonomous && (review.length || signals.syntheticOrEditedLikely === true || signals.copyLikely === true)) {
+    const reasons = review.length ? review : [REJECTION_CODES.FRAUD_SIGNAL];
+    return { decision: DECISIONS.REJECTED, reasons: [...new Set(reasons)], warnings, automatic: true };
+  }
+
   if (review.length || signals.syntheticOrEditedLikely === true || signals.copyLikely === true) {
     return { decision: DECISIONS.HUMAN_REVIEW, reasons: [...new Set(review.length ? review : [REJECTION_CODES.FRAUD_SIGNAL])], warnings };
   }
@@ -84,9 +103,15 @@ function decide(input = {}) {
   }
 
   // No issuer answer, but every VAAYU check passed. Random audit samples still go to a person.
-  if (ai && ai.clear === true && issuer.state !== 'VERIFIED_REJECTED') {
-    if (input.auditSample === true) return { decision: DECISIONS.HUMAN_REVIEW, reasons: ['AUDIT_SAMPLE'], warnings };
+  const aiClear = ai && (ai.clear === true || (autonomous && !hardReject.length && !retake.length && !review.length));
+  if (aiClear && issuer.state !== 'VERIFIED_REJECTED') {
+    if (input.auditSample === true && !autonomous) return { decision: DECISIONS.HUMAN_REVIEW, reasons: ['AUDIT_SAMPLE'], warnings };
     return { decision: DECISIONS.AI_APPROVED, reasons: [], warnings };
+  }
+
+  if (autonomous) {
+    // Nothing could be read or checked, and there is nobody to hand it to: ask for a better photo.
+    return { decision: DECISIONS.RETAKE, reasons: [REJECTION_CODES.DOCUMENT_NOT_DETECTED], warnings, automatic: true };
   }
 
   if (issuer.state === 'PENDING_PARTNER_ACCESS' || issuer.state === 'UNAVAILABLE' || !issuer.state) {

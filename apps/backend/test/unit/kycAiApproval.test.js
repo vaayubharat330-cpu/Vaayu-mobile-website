@@ -153,7 +153,7 @@ function fakeReader(reading, configured = true) { return { configured, read: asy
 test('pipeline: a clean licence is AI_APPROVED when the sample misses, and reviewed when it hits', async () => {
   const db = fakeDb();
   const reading = goodReading('DRIVING_LICENSE', DL);
-  const make = random => new KycVerificationOrchestrator({ db, random, now: () => NOW, providerRegistry: { verify: async () => ({ state: 'PENDING_PARTNER_ACCESS' }) } });
+  const make = random => new KycVerificationOrchestrator({ db, env: { VAAYU_KYC_MODE: 'assisted' }, random, now: () => NOW, providerRegistry: { verify: async () => ({ state: 'PENDING_PARTNER_ACCESS' }) } });
   const run = orchestrator => processUpload({ db, orchestrator, reader: fakeReader(reading), driverId: 'drv1', documentId: 'd1', documentType: 'DRIVING_LICENSE', imageBytes: bytes, mime: 'image/jpeg', now: NOW });
   const ok = await run(make(() => 0.99));
   assert.equal(ok.verification.decision, 'AI_APPROVED');
@@ -166,7 +166,7 @@ test('pipeline: a clean licence is AI_APPROVED when the sample misses, and revie
 
 test('pipeline: without a configured reader nothing is approved automatically', async () => {
   const db = fakeDb();
-  const orchestrator = new KycVerificationOrchestrator({ db, providerRegistry: { verify: async () => ({ state: 'PENDING_PARTNER_ACCESS' }) } });
+  const orchestrator = new KycVerificationOrchestrator({ db, env: { VAAYU_KYC_MODE: 'assisted' }, providerRegistry: { verify: async () => ({ state: 'PENDING_PARTNER_ACCESS' }) } });
   const result = await processUpload({
     db, orchestrator, reader: fakeReader(null, false), driverId: 'drv1', documentId: 'd2', documentType: 'PAN', imageBytes: bytes, mime: 'image/jpeg',
     legacy: { fields: { panNumber: 'ABCDE1234F', name: 'RAVI KUMAR' }, signals: { documentLike: true, imageQuality: 'PASS' } },
@@ -176,7 +176,7 @@ test('pipeline: without a configured reader nothing is approved automatically', 
 
 test('pipeline: a reader failure falls back to review, never to approval', async () => {
   const db = fakeDb();
-  const orchestrator = new KycVerificationOrchestrator({ db, providerRegistry: { verify: async () => ({ state: 'PENDING_PARTNER_ACCESS' }) } });
+  const orchestrator = new KycVerificationOrchestrator({ db, env: { VAAYU_KYC_MODE: 'assisted' }, providerRegistry: { verify: async () => ({ state: 'PENDING_PARTNER_ACCESS' }) } });
   const failing = { configured: true, read: async () => { throw new Error('boom'); } };
   const result = await processUpload({
     db, orchestrator, reader: failing, driverId: 'drv1', documentId: 'd3', documentType: 'PAN', imageBytes: bytes, mime: 'image/jpeg',
@@ -188,7 +188,7 @@ test('pipeline: a reader failure falls back to review, never to approval', async
 
 test('pipeline: the same PAN on a second account is rejected as a duplicate', async () => {
   const db = fakeDb({ driver_documents: [{ id: 'old', driverId: 'someone-else', docType: 'PAN', extractedFields: { panNumber: 'ABCDE1234F' } }] });
-  const orchestrator = new KycVerificationOrchestrator({ db, providerRegistry: { verify: async () => ({ state: 'PENDING_PARTNER_ACCESS' }) } });
+  const orchestrator = new KycVerificationOrchestrator({ db, env: { VAAYU_KYC_MODE: 'assisted' }, providerRegistry: { verify: async () => ({ state: 'PENDING_PARTNER_ACCESS' }) } });
   const result = await processUpload({
     db, orchestrator, reader: fakeReader(goodReading('PAN', { panNumber: 'ABCDE1234F', name: 'Ravi Kumar' })),
     driverId: 'drv1', documentId: 'd4', documentType: 'PAN', imageBytes: bytes, mime: 'image/jpeg',
