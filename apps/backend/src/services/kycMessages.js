@@ -49,7 +49,10 @@ const AUTONOMOUS_MESSAGES = Object.freeze({
 function messagesFor(codes = [], { autonomous = false } = {}) {
   const seen = new Set();
   const out = [];
+  // When nothing could be read at all, "wrong document" would only confuse the driver: ask for a clear photo.
+  const unreadable = codes.includes('DOCUMENT_NOT_DETECTED');
   for (const code of codes) {
+    if (unreadable && code === 'WRONG_DOCUMENT') continue;
     let key = code;
     if (!MESSAGES[key] && /^NAME_MISMATCH_|^DOB_MISMATCH_/.test(code)) key = 'NAME_DIFFERS_FROM_SIGNUP';
     const text = (autonomous && AUTONOMOUS_MESSAGES[key]) || MESSAGES[key];

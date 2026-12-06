@@ -144,3 +144,11 @@ test('a vehicle photo is accepted only when the number plate is readable and mat
   assert.ok(['RETAKE', 'REJECTED'].includes(noPlate.verification.decision));
   assert.ok(noPlate.messages.length >= 1);
 });
+
+test('an unreadable photo gets one clear "retake" message, not a confusing wrong-document one', () => {
+  const { messagesFor } = require('../../src/services/kycMessages');
+  const out = messagesFor(['DOCUMENT_NOT_DETECTED', 'IMAGE_QUALITY_FAIL', 'WRONG_DOCUMENT'], { autonomous: true });
+  assert.ok(out.length >= 1);
+  assert.ok(!out.some((m) => /not the document you selected/i.test(m)));
+  assert.ok(messagesFor(['WRONG_DOCUMENT'], { autonomous: true }).some((m) => /not the document you selected/i.test(m)));
+});
