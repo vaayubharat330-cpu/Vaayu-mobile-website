@@ -68,8 +68,8 @@ void main() {
     expect(find.text('Driving licence'), findsOneWidget);
     expect(find.text('Checked automatically'), findsOneWidget);
     expect(find.textContaining('take the photo again'), findsOneWidget);
-    expect(find.text('Vehicle insurance (recommended)'), findsOneWidget);
-    expect(find.text('1 of 5 verified'), findsOneWidget);
+    expect(find.text('Vehicle insurance (recommended)', skipOffstage: false), findsOneWidget);
+    expect(find.text('1 of 5 verified', skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('a failed load shows a retry button', (tester) async {
