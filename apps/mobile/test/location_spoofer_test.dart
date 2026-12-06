@@ -129,10 +129,12 @@ void main() {
     expect(spoofer.speedKmh, 60);
     expect(find.text('Driving 8.2 km by road.'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const ValueKey('spoof_pause')));
     await tester.tap(find.byKey(const ValueKey('spoof_pause')));
     await tester.pump();
     expect(spoofer.paused, isTrue);
 
+    await tester.ensureVisible(find.byKey(const ValueKey('spoof_stop')));
     await tester.tap(find.byKey(const ValueKey('spoof_stop')));
     await tester.pump();
     expect(spoofer.active, isFalse);
