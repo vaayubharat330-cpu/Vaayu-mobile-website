@@ -462,8 +462,9 @@
         setIsLoading(true);
         const phoneToUse = authTab === 'SIGNUP' ? signupPhone : loginPhone;
         
-        if (!phoneToUse || phoneToUse.replace(/\D/g, '').length < 10) {
-          setAuthError('Please enter a valid 10-digit mobile number.');
+        const loginByEmail = authTab === 'LOGIN' && String(phoneToUse || '').includes('@');
+        if (loginByEmail ? !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(phoneToUse.trim()) : (!phoneToUse || phoneToUse.replace(/\D/g, '').length < 10)) {
+          setAuthError(authTab === 'LOGIN' ? 'Enter your mobile number or the email on your account.' : 'Please enter a valid 10-digit mobile number.');
           setIsLoading(false);
           return;
         }
@@ -479,7 +480,7 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              phone: phoneToUse,
+              ...(loginByEmail ? { identifier: phoneToUse.trim() } : { phone: phoneToUse }),
               isSignUp: authTab === 'SIGNUP',
               name: signupName,
               email: (authTab === 'SIGNUP' ? signupEmail : loginEmail) || undefined
@@ -521,7 +522,7 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              phone: phoneToUse,
+              ...(authTab === 'LOGIN' && String(phoneToUse || '').includes('@') ? { identifier: phoneToUse.trim() } : { phone: phoneToUse }),
               otp: otpCode,
               isSignUp: authTab === 'SIGNUP',
               name: signupName,
@@ -1386,7 +1387,7 @@
                         <label className="text-xs font-semibold text-slate-400 block mb-1">MOBILE NUMBER</label>
                         <div className="flex">
                           <span className="px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-l-xl text-slate-400 text-sm font-mono flex items-center">+91</span>
-                          <input type="text" value={signupPhone} onChange={(e) => setSignupPhone(e.target.value)} required className="flex-1 bg-slate-950 border border-slate-800 rounded-r-xl px-4 py-2.5 text-white font-mono text-sm focus:outline-none focus:border-cyan-500" placeholder="10-digit mobile number" />
+                          <input type="text" value={signupPhone} onChange={(e) => setSignupPhone(e.target.value)} required className="flex-1 bg-slate-950 border border-slate-800 rounded-r-xl px-4 py-2.5 text-white font-mono text-sm focus:outline-none focus:border-cyan-500" placeholder="Mobile number or email" />
                         </div>
                       </div>
 
@@ -1405,9 +1406,9 @@
                   {authTab === 'LOGIN' && (
                     <form onSubmit={handleSendOtp} className="space-y-4">
                       <div>
-                        <label className="text-xs font-semibold text-slate-400 block mb-1">REGISTERED MOBILE NUMBER</label>
+                        <label className="text-xs font-semibold text-slate-400 block mb-1">REGISTERED MOBILE NUMBER OR EMAIL</label>
                         <div className="flex">
-                          <span className="px-3 py-3 bg-slate-950 border border-slate-800 rounded-l-xl text-slate-400 text-sm font-mono flex items-center">+91</span>
+                          <span className="px-3 py-3 bg-slate-950 border border-slate-800 rounded-l-xl text-slate-400 text-sm font-mono flex items-center">+91 / @</span>
                           <input type="text" value={loginPhone} onChange={(e) => setLoginPhone(e.target.value)} required className="flex-1 bg-slate-950 border border-slate-800 rounded-r-xl px-4 py-3 text-white font-mono text-sm focus:outline-none focus:border-cyan-500" placeholder="10-digit mobile number" />
                         </div>
                       </div>

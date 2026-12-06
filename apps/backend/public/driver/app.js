@@ -383,23 +383,29 @@ async function proceedToOtpStep() {
   }
 
   const phoneInput = document.getElementById('modalLoginPhoneInput') || document.getElementById('loginPhoneInput');
-  const cleanPhone = phoneInput ? phoneInput.value.replace(/\D/g, '').slice(-10) : '';
-  if (cleanPhone.length !== 10) {
-    showToast('Enter your mobile number', 'A 10-digit mobile number is required to sign in.', '⚠️');
+  const typedLogin = phoneInput ? phoneInput.value.trim() : '';
+  const byEmail = typedLogin.includes('@');
+  const cleanPhone = byEmail ? '' : typedLogin.replace(/\D/g, '').slice(-10);
+  if (byEmail ? !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(typedLogin) : cleanPhone.length !== 10) {
+    showToast('Enter your mobile number or email', 'Use the mobile number or the email on your VAAYU account.', '⚠️');
     return;
   }
-  const formattedPhone = `+91 ${cleanPhone.slice(0, 5)} ${cleanPhone.slice(5)}`;
+  const formattedPhone = byEmail ? typedLogin.toLowerCase() : `+91 ${cleanPhone.slice(0, 5)} ${cleanPhone.slice(5)}`;
 
   if (!pendingAuthProfile) {
     pendingAuthProfile = getSavedDriverProfile() || DEFAULT_DRIVER_PROFILE;
   }
-  pendingAuthProfile.phone = formattedPhone;
-  state.phone = formattedPhone;
-  saveState();
+  // Signing in by email: the server finds the account's number; remember what was typed for verification.
+  pendingAuthProfile.loginIdentifier = byEmail ? formattedPhone : '';
+  if (!byEmail) {
+    pendingAuthProfile.phone = formattedPhone;
+    state.phone = formattedPhone;
+    saveState();
+  }
 
   let sentTo = formattedPhone;
   try {
-    const sendData = await requestDriverOtp({ phone: cleanPhone, appType: 'DRIVER' }, document.getElementById('btnProceedToOtp'));
+    const sendData = await requestDriverOtp(byEmail ? { identifier: formattedPhone, appType: 'DRIVER' } : { phone: cleanPhone, appType: 'DRIVER' }, document.getElementById('btnProceedToOtp'));
     if (sendData.maskedEmail) sentTo = sendData.maskedEmail;
   } catch (error) {
     showToast('Could not send OTP', error.message || 'Connect to the VAAYU server and try again.', '⚠️');
@@ -7248,10 +7254,16 @@ function initApplication() {
       try {
         const response = await nativeDriverFetch('/api/auth/verify-otp', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: targetProfile.phone, otp: enteredOtp, appType: 'DRIVER' })
+          body: JSON.stringify({ ...(targetProfile.loginIdentifier ? { identifier: targetProfile.loginIdentifier } : { phone: targetProfile.phone }), otp: enteredOtp, appType: 'DRIVER' })
         });
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.error || 'OTP verification failed.');
+        if (targetProfile.loginIdentifier && result.user?.phone) {
+          targetProfile.phone = result.user.phone;
+          targetProfile.loginIdentifier = '';
+          state.phone = result.user.phone;
+          saveState();
+        }
         if (result.user?.role === 'FLEET_OWNER') {
           enterFleetOnlySession(result);
           showToast('Signed in', `Welcome, ${result.user.name || 'fleet owner'}!`, '🚛');
