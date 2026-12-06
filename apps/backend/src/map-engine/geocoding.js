@@ -471,7 +471,7 @@ class LocationSearchService {
     
     // External Providers
     let externalResults = [];
-    if (intentData.intent === 'HOUSE_ADDRESS' || topLocalScore < 90 || localResults.length < 2 || intentData.explicitCity) {
+    if (intentData.intent === 'HOUSE_ADDRESS' || topLocalScore < 90 || localResults.length < 5 || intentData.explicitCity) {
       externalResults = await this.fetchExternalProviders(qRaw, refLat, refLng, intentData);
       candidatePool.push(...externalResults);
     }
@@ -934,7 +934,7 @@ class LocationSearchService {
         const iTitle = item.title.toLowerCase().replace(/[^a-z0-9]/g, '');
         const titleMatch = (eTitle.length > 4 && iTitle.length > 4) && (eTitle === iTitle || eTitle.startsWith(iTitle) || iTitle.startsWith(eTitle));
 
-        if (distKm <= 0.1 && (titleMatch || existing.type === item.type)) {
+        if ((distKm <= 0.1 && (titleMatch || existing.type === item.type)) || (distKm <= 0.6 && titleMatch)) {
           return true;
         }
 

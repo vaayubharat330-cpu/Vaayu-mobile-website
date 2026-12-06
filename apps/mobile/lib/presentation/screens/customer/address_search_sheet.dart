@@ -283,7 +283,7 @@ class _AddressSearchSheetState extends State<AddressSearchSheet> {
                   : !typed
                       ? _placesList(colors)
                       : _results.isEmpty && !_loading
-                          ? _Message(text: 'No matching places. Try a nearby landmark or area name.', color: colors.textSecondary)
+                          ? _Message(text: 'No match found. Try a nearby landmark or area name, or use "Pick on the map" above.', color: colors.textSecondary)
                           : ListView.separated(
                               itemCount: _results.length,
                               separatorBuilder: (_, __) => Divider(height: 1, color: colors.border),
