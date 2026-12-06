@@ -1001,49 +1001,8 @@ module.exports = {
     const existing = docs.filter(d => d.driverId === driverId);
     if (existing.length > 0) return existing;
 
-    const driver = (db.driver_profiles || []).find(d => d.id === driverId || d.userId === driverId);
-    if (driver && (driver.kycStatus === 'APPROVED' || driver.kycStatus === 'VERIFIED' || driver.kyc_status === 'APPROVED')) {
-      const licenseNum = driver.licenseNumber || 'TS092021004589';
-      const rcNum = driver.vehicleNumber || 'TS09EA1234';
-      return [
-        {
-          id: `DOC_DL_${driver.id}`,
-          driverId: driver.id,
-          docType: 'license',
-          docTitle: 'Driving License',
-          docNumber: licenseNum,
-          status: 'VERIFIED',
-          verifiedAt: driver.createdAt || new Date().toISOString()
-        },
-        {
-          id: `DOC_RC_${driver.id}`,
-          driverId: driver.id,
-          docType: 'rc',
-          docTitle: 'Vehicle RC',
-          docNumber: rcNum,
-          status: 'VERIFIED',
-          verifiedAt: driver.createdAt || new Date().toISOString()
-        },
-        {
-          id: `DOC_AADHAAR_${driver.id}`,
-          driverId: driver.id,
-          docType: 'aadhaar',
-          docTitle: 'Aadhaar Card',
-          docNumber: 'XXXX XXXX 8842',
-          status: 'VERIFIED',
-          verifiedAt: driver.createdAt || new Date().toISOString()
-        },
-        {
-          id: `DOC_PAN_${driver.id}`,
-          driverId: driver.id,
-          docType: 'pan',
-          docTitle: 'PAN Card',
-          docNumber: 'ABCDE1234F',
-          status: 'VERIFIED',
-          verifiedAt: driver.createdAt || new Date().toISOString()
-        }
-      ];
-    }
+    // Only documents that were really uploaded are shown. A driver approved by staff with nothing on file has
+    // an empty list - never invented documents or numbers.
     return [];
   },
 
