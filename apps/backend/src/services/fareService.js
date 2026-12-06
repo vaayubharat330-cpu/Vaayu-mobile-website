@@ -3,6 +3,7 @@ const { calculateRoute } = require('./routingService');
 const { fareCache } = require('./lruCacheService');
 const { zoneService } = require('./zoneService');
 const { checkTripDistance, effectiveCapacityKg } = require('./vehicleLimits');
+const { computeVehicleFare } = require('./pricing/fareRules');
 const { classifyTrip, CITY_ONLY_VEHICLES, OUTSTATION_MIN_KM } = require('./cityGeofence');
 
 async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, helperCount = 0, extraDropsCount = 0, isOutstation = false, intermediateStops = [], waitingTimeMinutes = 0, pickupZone = undefined) {
@@ -28,37 +29,13 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
   const cleanWaitingTime = Math.max(0, parseInt(waitingTimeMinutes || 0, 10));
 
   const estimates = vehicles.map(v => {
-    const baseFare = v.baseFare;
-    const includedKm = v.includedKm;
-    const perKmRate = v.perKmRate;
-    const extraDistance = Math.max(0, route.distanceKm - includedKm);
-    const distanceFare = extraDistance * perKmRate;
-    const timeFare = route.durationMin * v.perMinRate;
-    // Outstation (leaves the city and longer than 75 km): the city fare plus a charge for the
-    // driver's allowance and the empty return run (30% of the distance fare).
-    const driverAllowance = isOutstation ? ((v.id === 'v_2w' || v.id === 'v_mini_3w') ? 250 : ((v.id === 'v_3w' || v.id === 'v_ace') ? 400 : 600)) : 0;
-    const returnTripCharge = isOutstation ? Math.round(distanceFare * 0.3) : 0;
-    const outstationCharge = driverAllowance + returnTripCharge;
-    
-    // Helper calculation: 1 helper = standard fee; 2 helpers = 1.85x fee
-    let helperFee = 0;
-    if (helperCount === 1) helperFee = v.helperCharge;
-    if (helperCount >= 2) helperFee = Math.round(v.helperCharge * 1.85);
-
-    // Extra Drops Fee
-    const extraDropFeePerUnit = (v.id === 'v_2w' || v.id === 'v_mini_3w') ? 30 : ((v.id === 'v_3w' || v.id === 'v_ace') ? 60 : 120);
-    const extraDropsFee = effectiveExtraDrops * extraDropFeePerUnit;
-
-    // Waiting Time Fee (First 5 mins FREE, then ₹3/min for extra waiting time)
-    const freeWaitingMins = 5;
-    const billableWaitingMins = Math.max(0, cleanWaitingTime - freeWaitingMins);
-    const waitingRatePerMin = 3;
-    const waitingFee = billableWaitingMins * waitingRatePerMin;
-
-    const subtotal = baseFare + distanceFare + timeFare + helperFee + extraDropsFee + waitingFee + outstationCharge;
-    const surgeFare = Math.round(subtotal * surgeMultiplier);
     const tollFee = zone?.tollFee || 0;
-    const totalFare = surgeFare + tollFee;
+    // All the fare arithmetic lives in pricing/fareRules.js (one rule set, easy to replace).
+    const fare = computeVehicleFare(v, route, {
+      helperCount, extraDrops: effectiveExtraDrops, waitingMinutes: cleanWaitingTime,
+      isOutstation, surgeMultiplier, tollFee
+    });
+    const totalFare = fare.totalFare;
 
     let distanceCheck = checkTripDistance(v.id, route.distanceKm, { isOutstation, vehicleName: v.name });
     if (CITY_ONLY_VEHICLES.has(v.id) && cityTrip.leavesCity) {
@@ -83,23 +60,23 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
       isOutstation,
       waitingTimeMinutes: cleanWaitingTime,
       fareBreakdown: {
-        baseFare,
-        includedKm,
-        extraDistanceKm: Math.round(extraDistance * 10) / 10,
-        distanceFare: Math.round(distanceFare),
-        timeFare: Math.round(timeFare),
-        driverAllowance,
-        returnTripCharge,
-        outstationCharge,
-        helperFee,
-        extraDropsFee,
-        waitingFee,
+        baseFare: fare.baseFare,
+        includedKm: fare.includedKm,
+        extraDistanceKm: fare.extraDistanceKm,
+        distanceFare: fare.distanceFare,
+        timeFare: fare.timeFare,
+        driverAllowance: fare.driverAllowance,
+        returnTripCharge: fare.returnTripCharge,
+        outstationCharge: fare.outstationCharge,
+        helperFee: fare.helperFee,
+        extraDropsFee: fare.extraDropsFee,
+        waitingFee: fare.waitingFee,
         surgeMultiplier,
         globalSurgeMultiplier,
         zoneSurgeMultiplier: zone ? zone.surgeMultiplier : 1,
         pricingZoneId: zone?.id || null,
-        tollFee,
-        surgeAdjustment: surgeFare - Math.round(subtotal),
+        tollFee: fare.tollFee,
+        surgeAdjustment: fare.surgeAdjustment,
         totalFare
       },
       totalFare,
