@@ -57,6 +57,8 @@ function createTripBookingRoutes({
           if(effKey){const existing=await idempotencyService.findExistingResponse(effKey,{fingerprint:bookingFingerprint});if(existing.found){res.writeHead(existing.statusCode,{'Content-Type':'application/json'});return res.end(typeof existing.body==='string'?existing.body:JSON.stringify(existing.body));}idempotencyOwned=true;}
           const coord=v=>(typeof v==='string'&&v.trim()!==''?Number(v):v);const pLat=coord(data.pickupLat),pLng=coord(data.pickupLng),dLat=coord(data.dropLat),dLng=coord(data.dropLng);
           if(!validateFields(res,[[isLatitude(pLat),'pickupLat must be a valid latitude'],[isLongitude(pLng),'pickupLng must be a valid longitude'],[isLatitude(dLat),'dropLat must be a valid latitude'],[isLongitude(dLng),'dropLng must be a valid longitude']]))return;
+          // A booking must name a vehicle and both addresses: silently defaulting would charge for a vehicle nobody chose.
+          if(!validateFields(res,[[typeof data.vehicleId==='string'&&data.vehicleId.trim()!=='','vehicleId is required - choose a vehicle'],[typeof data.pickupAddress==='string'&&data.pickupAddress.trim()!=='','pickupAddress is required'],[typeof data.dropAddress==='string'&&data.dropAddress.trim()!=='','dropAddress is required']]))return;
           const receiverName=typeof data.receiverName==='string'&&data.receiverName.trim()?data.receiverName.trim().slice(0,80):null;
           const receiverPhoneDigits=data.receiverPhone==null||data.receiverPhone===''?null:String(data.receiverPhone).replace(/\D/g,'').slice(-10);
           if(!validateFields(res,[[receiverPhoneDigits===null||/^[6-9]\d{9}$/.test(receiverPhoneDigits),'receiverPhone must be a valid 10-digit Indian mobile number']]))return;
