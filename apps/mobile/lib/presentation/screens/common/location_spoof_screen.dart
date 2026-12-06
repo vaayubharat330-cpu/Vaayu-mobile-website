@@ -71,7 +71,7 @@ class _LocationSpoofScreenState extends State<LocationSpoofScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Location spoofing')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: SingleChildScrollView(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Card(
           color: s.active ? Colors.amber.withOpacity(0.15) : null,
           child: Padding(
@@ -130,7 +130,7 @@ class _LocationSpoofScreenState extends State<LocationSpoofScreen> {
         const Text('Use a high speed to finish a long drive quickly.', style: TextStyle(fontSize: 12)),
         const SizedBox(height: 10),
         FilledButton(key: const ValueKey('spoof_drive'), onPressed: s.active && !_planning ? _drive : null, child: Text(_planning ? 'Planning route...' : 'Start driving')),
-      ]),
+      ])),
     );
   }
 }
