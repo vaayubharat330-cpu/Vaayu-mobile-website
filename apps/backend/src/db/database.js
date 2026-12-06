@@ -11,9 +11,19 @@ const crypto = require('crypto');
 function istDateKey(date) {
   return new Date((date ? new Date(date) : new Date()).getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 }
-function driverTodayFigures(driver) {
-  if (!driver || driver.todayDate !== istDateKey()) return { trips: 0, earnings: 0 };
-  return { trips: Number(driver.todayTrips || 0), earnings: Number(driver.todayEarnings || 0) };
+function driverTodayFigures(driver, state) {
+  if (!driver) return { trips: 0, earnings: 0 };
+  const today = istDateKey();
+  const data = state || readDb();
+  let trips = 0;
+  let earnings = 0;
+  for (const entry of data.driver_earning_entries || []) {
+    if (entry.driverId === driver.id && istDateKey(entry.completedAt) === today) { trips += 1; earnings += Number(entry.amount) || 0; }
+  }
+  for (const adj of data.driver_adjustments || []) {
+    if (adj.driverId === driver.id && Number(adj.rupees) > 0 && istDateKey(adj.createdAt) === today) earnings += Number(adj.rupees);
+  }
+  return { trips, earnings: Math.round(earnings * 100) / 100 };
 }
 function rollDriverToday(driver) {
   const today = istDateKey();
@@ -425,7 +435,7 @@ module.exports = {
     const db = readDb();
     const owner = db.fleet_owners[0];
     const drivers = db.driver_profiles.filter(d => d.fleetOwnerId === owner.id);
-    const totalEarnings = drivers.reduce((sum, d) => sum + driverTodayFigures(d).earnings, 0);
+    const totalEarnings = drivers.reduce((sum, d) => sum + driverTodayFigures(d, db).earnings, 0);
     const totalTrips = drivers.reduce((sum, d) => sum + d.totalTrips, 0);
 
     return {
