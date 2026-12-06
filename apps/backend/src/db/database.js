@@ -3,6 +3,17 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
+
+// A problem on a live order, money, a damaged or missing parcel, a driver complaint, a call-back request or
+// an explicit priority is HIGH; general questions are NORMAL so support can see what to answer first.
+function supportTicketPriority(t) {
+  if (t && ['HIGH', 'NORMAL', 'LOW'].includes(t.priority)) return t.priority;
+  if (t && t.tripId) return 'HIGH';
+  const category = String((t && t.category) || '').toLowerCase();
+  if (/call back|callback|driver|payment|wallet|payout|earning|refund|parcel|damage|missing|order|safety|sos|escalation|sign-in|account/.test(category)) return 'HIGH';
+  return 'NORMAL';
+}
+
 const DRIVER_BLOCKED_STATUSES = ['SUSPENDED', 'BLOCKED', 'DELETED'];
 /** Staff suspended, blocked or removed this driver. */
 function isDriverAccountBlocked(driver) { return Boolean(driver) && DRIVER_BLOCKED_STATUSES.includes(String(driver.accountStatus || '').toUpperCase()); }
@@ -1997,7 +2008,7 @@ module.exports = {
       subject: ticketData.subject || 'Customer requested live human support agent',
       description: typeof ticketData.description === 'string' && ticketData.description.trim() ? ticketData.description.trim().slice(0, 1000) : null,
       status: 'OPEN',
-      priority: 'HIGH',
+      priority: supportTicketPriority(ticketData),
       assignedAgent: null,
       createdAt: new Date().toISOString()
     };
