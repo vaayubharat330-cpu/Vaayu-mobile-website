@@ -176,7 +176,7 @@ class DriverDutyToggleCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'COMPLETED TRIPS',
+                        'TRIPS TODAY',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
