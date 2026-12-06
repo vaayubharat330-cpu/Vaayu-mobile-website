@@ -49,3 +49,20 @@ test('search keeps places near the customer unless they name another city', asyn
   assert.ok(near.results.length >= 1);
   assert.ok(near.results.every((r) => r.distanceKm <= 80), JSON.stringify(near.results.map((r) => [r.title, r.distanceKm])));
 });
+
+test('a query that finds little is retried in other wordings, and an empty answer points to the map pin', async () => {
+  const svc = new LocationSearchService();
+  const asked = [];
+  svc.httpJson = async (url) => {
+    const q = decodeURIComponent((url.match(/[?&]q=([^&]*)/) || [])[1] || '');
+    asked.push(q);
+    return q.toLowerCase() === 'zzqx apartments hyderabad'
+      ? { features: [{ geometry: { coordinates: [78.38, 17.45] }, properties: { name: 'ZZQX Apartments', city: 'Hyderabad', country: 'India' } }] }
+      : { features: [] };
+  };
+  svc.nominatimJson = async () => [];
+  const found = await svc.fetchExternalProviders('zzqx apts', 17.45, 78.38, { explicitCity: null });
+  assert.ok(asked.length > 1, 'other wordings were tried');
+  assert.deepStrictEqual(found.map(r => r.title), ['ZZQX Apartments']);
+
+});

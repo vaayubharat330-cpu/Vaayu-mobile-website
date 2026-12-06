@@ -349,6 +349,7 @@ const INDIA_BBOX = { minLng: 68.1, minLat: 6.5, maxLng: 97.5, maxLat: 35.7 };
 function isInIndia(lat, lng) {
   return lat >= INDIA_BBOX.minLat && lat <= INDIA_BBOX.maxLat && lng >= INDIA_BBOX.minLng && lng <= INDIA_BBOX.maxLng;
 }
+const EXTERNAL_SEARCH_TIMEOUT_MS = Number(process.env.SEARCH_PROVIDER_TIMEOUT_MS || 2500);
 const SERVICE_SEARCH_RADIUS_KM = Number(process.env.SEARCH_SERVICE_RADIUS_KM || 80);
 const NOMINATIM_BASE_URL = (process.env.NOMINATIM_BASE_URL || 'https://nominatim.openstreetmap.org').replace(/\/+$/, '');
 
@@ -506,6 +507,8 @@ class LocationSearchService {
       intent: intentData.intent,
       explicitCity: intentData.explicitCity || null,
       results: finalResults,
+      // Nothing found even after trying other wordings: say so, so the app can offer the map pin instead of a blank list.
+      ...(finalResults.length === 0 ? { fallback: 'PICK_ON_MAP', message: 'No match found. Try a nearby landmark or area name, or pick the spot on the map.' } : {}),
       responseTimeMs: Date.now() - startTime
     };
 
@@ -772,112 +775,120 @@ class LocationSearchService {
     return results;
   }
 
+  /** Photon (OpenStreetMap search) for one wording of the query. Never throws. */
+  async _photonSearch(q, refLat, refLng, intentData) {
+    const out = [];
+    try {
+      let url = `${PHOTON_BASE_URL}/api/?q=${encodeURIComponent(q)}&limit=10&bbox=${INDIA_BBOX.minLng},${INDIA_BBOX.minLat},${INDIA_BBOX.maxLng},${INDIA_BBOX.maxLat}`;
+      if (!intentData.explicitCity) url += `&lat=${refLat}&lon=${refLng}`;
+      const data = await (this.httpJson || fetchHttpsJson)(url, EXTERNAL_SEARCH_TIMEOUT_MS);
+      for (const feat of (data && Array.isArray(data.features) ? data.features : [])) {
+        const props = feat.properties || {};
+        const coords = feat.geometry ? feat.geometry.coordinates : [refLng, refLat];
+        const lng = parseFloat(coords[0]);
+        const lat = parseFloat(coords[1]);
+        if (isNaN(lat) || isNaN(lng) || !isInIndia(lat, lng)) continue;
+        const title = props.name || props.street || props.housenumber || props.district || props.city || q;
+        const subParts = [props.housenumber, props.street, props.district, props.city, props.state, props.country]
+          .filter(Boolean)
+          .filter(part => part.toLowerCase() !== title.toLowerCase());
+        const subtitle = subParts.length > 0 ? subParts.join(', ') : (props.country || 'India');
+        out.push({
+          id: `photon_${props.osm_id || Math.random().toString(36).substring(7)}`,
+          name: `${title}, ${subtitle}`, title, subtitle, lat, lng,
+          distanceKm: calcHaversine(refLat, refLng, lat, lng),
+          score: 70, source: 'PHOTON', type: props.type || 'POI', confidence: 0.7,
+          confidenceLevel: 'APPROXIMATE', requiresPinConfirmation: false,
+          addressDetails: {
+            houseNumber: props.housenumber || null, street: props.street || null,
+            locality: props.district || props.suburb || null, city: props.city || props.town || null,
+            state: props.state || null, pincode: props.postcode || null, country: props.country || 'India'
+          }
+        });
+      }
+    } catch (e) {
+      console.warn('[LocationSearchService] Photon fetch error:', e.message);
+    }
+    return out;
+  }
+
+  /** Nominatim (OpenStreetMap search) for one wording of the query. Never throws. */
+  async _nominatimSearch(q, refLat, refLng, intentData) {
+    const out = [];
+    try {
+      // Lean towards the customer's area without hiding the rest of India.
+      const box = intentData.explicitCity ? '' : `&viewbox=${(refLng - 0.45).toFixed(4)},${(refLat + 0.45).toFixed(4)},${(refLng + 0.45).toFixed(4)},${(refLat - 0.45).toFixed(4)}`;
+      const url = `${NOMINATIM_BASE_URL}/search?format=json&q=${encodeURIComponent(q)}&addressdetails=1&limit=8&countrycodes=in${box}`;
+      const data = await (this.nominatimJson || fetchNominatimJson)(url, EXTERNAL_SEARCH_TIMEOUT_MS);
+      for (const item of (Array.isArray(data) ? data : [])) {
+        const lat = parseFloat(item.lat);
+        const lng = parseFloat(item.lon);
+        if (isNaN(lat) || isNaN(lng) || !isInIndia(lat, lng)) continue;
+        const { title, subtitle } = parseNameComponents(item.display_name);
+        out.push({
+          id: `nominatim_${item.place_id}`,
+          name: item.display_name, title, subtitle, lat, lng,
+          distanceKm: calcHaversine(refLat, refLng, lat, lng),
+          score: 60, source: 'NOMINATIM', type: item.type || 'POI', confidence: 0.6,
+          confidenceLevel: 'APPROXIMATE', requiresPinConfirmation: false,
+          addressDetails: {
+            houseNumber: item.address?.house_number || null, street: item.address?.road || null,
+            locality: item.address?.suburb || item.address?.neighbourhood || null,
+            city: item.address?.city || item.address?.town || null, state: item.address?.state || null,
+            pincode: item.address?.postcode || null, country: item.address?.country || 'India'
+          }
+        });
+      }
+    } catch (e) {
+      console.warn('[LocationSearchService] Nominatim fetch error:', e.message);
+    }
+    return out;
+  }
+
+  /**
+   * Other wordings to try when the first one finds little: short forms spelled out, the nearest big
+   * city added, and the query with its first or last word dropped ("dlf gachibowli towers" -> "dlf gachibowli").
+   */
+  queryVariants(qRaw, refLat, refLng, intentData) {
+    const norm = this.normalizeQuery(qRaw);
+    const seen = new Set([qRaw.trim().toLowerCase()]);
+    const variants = [];
+    const add = (v) => { const t = String(v || '').replace(/\s+/g, ' ').trim(); if (t.length >= 3 && !seen.has(t.toLowerCase())) { seen.add(t.toLowerCase()); variants.push(t); } };
+    add(norm.expanded);
+    add(norm.cleanRaw);
+    const nearHyderabad = calcHaversine(refLat, refLng, 17.385, 78.4867) <= 80;
+    if (!intentData.explicitCity && nearHyderabad) { add(`${qRaw} Hyderabad`); add(`${norm.expanded} Hyderabad`); }
+    const words = norm.expanded.split(' ').filter(Boolean);
+    if (words.length >= 3) { add(words.slice(0, -1).join(' ')); add(words.slice(1).join(' ')); }
+    return variants.slice(0, 5);
+  }
+
   async fetchExternalProviders(qRaw, refLat, refLng, intentData) {
     return await circuitBreakerService.execute('osm_geocoding', async () => {
-      const externalResults = [];
+      // Both services at once: waiting for one to fail before trying the other made slow searches come back empty.
+      const first = await Promise.all([
+        this._photonSearch(qRaw, refLat, refLng, intentData),
+        this._nominatimSearch(qRaw, refLat, refLng, intentData)
+      ]);
+      let results = [...first[0], ...first[1]];
 
-      try {
-        let photonUrl = `${PHOTON_BASE_URL}/api/?q=${encodeURIComponent(qRaw)}&limit=8&bbox=${INDIA_BBOX.minLng},${INDIA_BBOX.minLat},${INDIA_BBOX.maxLng},${INDIA_BBOX.maxLat}`;
-        if (!intentData.explicitCity) {
-          photonUrl += `&lat=${refLat}&lon=${refLng}`;
-        }
-
-        const photonData = await (this.httpJson || fetchHttpsJson)(photonUrl, 500);
-
-        if (photonData && photonData.features && Array.isArray(photonData.features)) {
-          photonData.features.forEach(feat => {
-            const props = feat.properties || {};
-            const coords = feat.geometry ? feat.geometry.coordinates : [refLng, refLat];
-            const lng = parseFloat(coords[0]);
-            const lat = parseFloat(coords[1]);
-
-            if (isNaN(lat) || isNaN(lng) || !isInIndia(lat, lng)) return;
-
-            const distKm = calcHaversine(refLat, refLng, lat, lng);
-            const title = props.name || props.street || props.housenumber || props.district || props.city || qRaw;
-            
-            const subParts = [props.housenumber, props.street, props.district, props.city, props.state, props.country]
-              .filter(Boolean)
-              .filter(p => p.toLowerCase() !== title.toLowerCase());
-            
-            const subtitle = subParts.length > 0 ? subParts.join(', ') : (props.country || 'India');
-
-            externalResults.push({
-              id: `photon_${props.osm_id || Math.random().toString(36).substring(7)}`,
-              name: `${title}, ${subtitle}`,
-              title,
-              subtitle,
-              lat,
-              lng,
-              distanceKm: distKm,
-              score: 70,
-              source: 'PHOTON',
-              type: props.type || 'POI',
-              confidence: 0.7,
-              confidenceLevel: 'APPROXIMATE',
-              requiresPinConfirmation: false,
-              addressDetails: {
-                houseNumber: props.housenumber || null,
-                street: props.street || null,
-                locality: props.district || props.suburb || null,
-                city: props.city || props.town || null,
-                state: props.state || null,
-                pincode: props.postcode || null,
-                country: props.country || 'India'
-              }
-            });
-          });
-        }
-      } catch (e) {
-        console.warn('[LocationSearchService] Photon fetch error:', e.message);
+      // Little found: try other wordings of the same query, all together.
+      if (results.length < 3) {
+        const variants = this.queryVariants(qRaw, refLat, refLng, intentData);
+        const more = await Promise.all(variants.flatMap(v => [
+          this._photonSearch(v, refLat, refLng, intentData),
+          this._nominatimSearch(v, refLat, refLng, intentData)
+        ]));
+        results = results.concat(...more);
       }
-
-      if (externalResults.length === 0) {
-        try {
-          const nomUrl = `${NOMINATIM_BASE_URL}/search?format=json&q=${encodeURIComponent(qRaw)}&addressdetails=1&limit=5&countrycodes=in`;
-          const nomData = await (this.nominatimJson || fetchNominatimJson)(nomUrl, 1200);
-
-          if (Array.isArray(nomData)) {
-            nomData.forEach(item => {
-              const lat = parseFloat(item.lat);
-              const lng = parseFloat(item.lon);
-              if (isNaN(lat) || isNaN(lng) || !isInIndia(lat, lng)) return;
-
-              const distKm = calcHaversine(refLat, refLng, lat, lng);
-              const { title, subtitle } = parseNameComponents(item.display_name);
-
-              externalResults.push({
-                id: `nominatim_${item.place_id}`,
-                name: item.display_name,
-                title,
-                subtitle,
-                lat,
-                lng,
-                distanceKm: distKm,
-                score: 60,
-                source: 'NOMINATIM',
-                type: item.type || 'POI',
-                confidence: 0.6,
-                confidenceLevel: 'APPROXIMATE',
-                requiresPinConfirmation: false,
-                addressDetails: {
-                  houseNumber: item.address?.house_number || null,
-                  street: item.address?.road || null,
-                  locality: item.address?.suburb || item.address?.neighbourhood || null,
-                  city: item.address?.city || item.address?.town || null,
-                  state: item.address?.state || null,
-                  pincode: item.address?.postcode || null,
-                  country: item.address?.country || 'India'
-                }
-              });
-            });
-          }
-        } catch (e) {
-          console.warn('[LocationSearchService] Nominatim fetch error:', e.message);
-        }
-      }
-
-      return externalResults;
+      // The same place often comes back from several wordings or both services: keep one.
+      const seen = new Set();
+      return results.filter((r) => {
+        const key = `${String(r.title).toLowerCase()}|${r.lat.toFixed(4)}|${r.lng.toFixed(4)}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
     }, async () => []);
   }
 
