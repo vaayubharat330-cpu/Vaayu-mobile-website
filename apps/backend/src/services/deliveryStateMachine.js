@@ -101,7 +101,7 @@ class DeliveryStateMachine {
     const driverState = await driverLocationService.getDriverState(driverId);
     if (!driverState || !driverState.lat || !driverState.lng) return { verified: false, reason: 'Driver location telemetry unavailable' };
     const distanceMeters = Math.round(calcHaversine(driverState.lat, driverState.lng, targetLat, targetLng) * 1000);
-    if (distanceMeters > radiusMeters) return { verified: false, reason: `Geofence validation failed: Driver is ${distanceMeters}m away from target (allowed: ${radiusMeters}m)`, distanceMeters };
+    if (distanceMeters > radiusMeters) return { verified: false, reason: `You are ${distanceMeters >= 1000 ? (distanceMeters / 1000).toFixed(1) + ' km' : distanceMeters + ' m'} from this stop. Get within ${radiusMeters} m of it to continue.`, distanceMeters };
     return { verified: true, distanceMeters };
   }
   async transition(tripId, nextState, actor, options = {}) {

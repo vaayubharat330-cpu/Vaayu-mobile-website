@@ -60,7 +60,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
         final err = widget.controller.activeDeliveryState.errorMessage ?? 'Transition failed';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Action failed: $err'),
+            content: Text(err),
             backgroundColor: Colors.red,
           ),
         );
