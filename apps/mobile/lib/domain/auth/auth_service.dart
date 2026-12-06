@@ -57,6 +57,23 @@ class AuthService {
     return RegExp(r'^[6-9]\d{9}$').hasMatch(ten) ? ten : null;
   }
 
+  static final _emailShape = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$');
+
+  /// Sign-in takes a mobile number or the email on the account; sign-up always needs the mobile number.
+  /// Returns the request fields that identify the account, or throws a plain message.
+  static Map<String, String> loginIdentity(String input, {required bool isSignUp}) {
+    final typed = input.trim();
+    if (!isSignUp && typed.contains('@')) {
+      if (!_emailShape.hasMatch(typed)) throw const ApiException('Enter a valid email address, or your mobile number.');
+      return {'identifier': typed.toLowerCase()};
+    }
+    final clean = cleanPhone(typed);
+    if (clean == null) {
+      throw ApiException(isSignUp ? 'Enter a valid 10-digit mobile number.' : 'Enter your mobile number or the email on your account.');
+    }
+    return {'phone': clean};
+  }
+
   Future<OtpChallenge> sendOtp({
     required String phone,
     required SignInRole role,
@@ -64,10 +81,10 @@ class AuthService {
     String? name,
     String? email,
   }) async {
-    final clean = cleanPhone(phone);
-    if (clean == null) throw const ApiException('Enter a valid 10-digit mobile number.');
+    final identity = loginIdentity(phone, isSignUp: isSignUp);
+    final clean = identity['phone'] ?? '';
     final response = await _apiClient.post('/api/auth/send-otp', body: {
-      'phone': clean,
+      ...identity,
       'appType': role.appType,
       'isSignUp': isSignUp,
       if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
@@ -93,12 +110,11 @@ class AuthService {
     String? name,
     String? email,
   }) async {
-    final clean = cleanPhone(phone);
-    if (clean == null) throw const ApiException('Enter a valid 10-digit mobile number.');
+    final identity = loginIdentity(phone, isSignUp: isSignUp);
     final code = otp.trim();
     if (!RegExp(r'^\d{4,6}$').hasMatch(code)) throw const ApiException('Enter the code you received.');
     final response = await _apiClient.post('/api/auth/verify-otp', body: {
-      'phone': clean,
+      ...identity,
       'otp': code,
       'appType': role.appType,
       'isSignUp': isSignUp,

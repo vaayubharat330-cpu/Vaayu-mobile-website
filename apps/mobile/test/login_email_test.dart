@@ -75,6 +75,24 @@ void main() {
     expect(find.text('Sent to s****@gmail.com'), findsOneWidget);
   });
 
+  testWidgets('sign in accepts the account email instead of a mobile number', (tester) async {
+    await tester.pumpWidget(host(authServiceAnswering()));
+    expect(find.text('Mobile number or email'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('login_phone')), 'Suraj@Gmail.com');
+    await tester.tap(find.byKey(const Key('login_send_code')));
+    await tester.pumpAndSettle();
+    // The server is told the email as the identifier; no mobile number is invented.
+    expect(sentBodies.first['identifier'], 'suraj@gmail.com');
+    expect(sentBodies.first.containsKey('phone'), isFalse);
+  });
+
+  test('sign in identity: email or number, sign up needs the number', () {
+    expect(AuthService.loginIdentity('a@b.com', isSignUp: false), {'identifier': 'a@b.com'});
+    expect(AuthService.loginIdentity('98765 43210', isSignUp: false), {'phone': '9876543210'});
+    expect(() => AuthService.loginIdentity('a@b', isSignUp: false), throwsA(anything));
+    expect(() => AuthService.loginIdentity('a@b.com', isSignUp: true), throwsA(anything));
+  });
+
   testWidgets('a new account asks for an email up front', (tester) async {
     await tester.pumpWidget(host(authServiceAnswering()));
     await tester.tap(find.text('New to VAAYU? Create an account'));

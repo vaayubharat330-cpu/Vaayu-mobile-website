@@ -253,12 +253,13 @@ class _LoginScreenState extends State<LoginScreen> {
         TextField(
           key: const Key('login_phone'),
           controller: _phoneController,
-          keyboardType: TextInputType.phone,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
-          decoration: const InputDecoration(
-            labelText: 'Mobile number',
-            prefixText: '+91 ',
-            border: OutlineInputBorder(),
+          keyboardType: _isSignUp ? TextInputType.phone : TextInputType.emailAddress,
+          autocorrect: false,
+          inputFormatters: _isSignUp ? [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)] : [LengthLimitingTextInputFormatter(80)],
+          decoration: InputDecoration(
+            labelText: _isSignUp ? 'Mobile number' : 'Mobile number or email',
+            prefixText: _isSignUp ? '+91 ' : null,
+            border: const OutlineInputBorder(),
           ),
           onSubmitted: (_) => _busy ? null : _sendCode(),
         ),
@@ -309,6 +310,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ? null
                 : () => setState(() {
                       _isSignUp = !_isSignUp;
+                      if (_phoneController.text.contains('@')) _phoneController.clear();
                       _error = null;
                     }),
             child: Text(_isSignUp ? 'Already have an account? Sign in' : 'New to VAAYU? Create an account'),

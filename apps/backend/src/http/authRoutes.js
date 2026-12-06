@@ -16,6 +16,32 @@ function rejectionMessage(kind, record) {
   return `Your ${kind} was not approved${record.reviewNote ? `: ${record.reviewNote}` : '.'}`;
 }
 
+const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+// Sign-in accepts a mobile number or the email on the account. This finds the account's mobile number
+// from whichever one was typed; sign-up still needs both. Returns null when no account matches.
+function resolveLoginPhone(db, data) {
+  const typed = String(data.phone || data.identifier || data.email || '').trim();
+  if (!typed) return null;
+  if (!typed.includes('@')) {
+    const digits = typed.replace(/\D/g, '');
+    return digits.length >= 10 ? digits.slice(-10) : null;
+  }
+  if (!EMAIL_SHAPE.test(typed)) return null;
+  const wanted = typed.toLowerCase();
+  const sameEmail = (record) => String((record && record.email) || '').trim().toLowerCase() === wanted;
+  const pools = [
+    (db.getDb && db.getDb().users) || [],
+    (db.getFleetOwners ? db.getFleetOwners() : []),
+    (db.getMerchants ? db.getMerchants() : []),
+  ];
+  for (const pool of pools) {
+    const hit = (pool || []).find((r) => sameEmail(r) && String(r.phone || '').replace(/\D/g, '').length >= 10);
+    if (hit) return String(hit.phone).replace(/\D/g, '').slice(-10);
+  }
+  return null;
+}
+
 function createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, parseJsonBody, enforceAuthRateLimit }) {
   return async function handleAuthRoute(req, res, { pathname, parsedUrl }) {
     let handled = false;
@@ -32,19 +58,25 @@ function createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, pa
         const data = parseJsonBody(res, body);
         if (!data) return;
   
-        const { phone, isSignUp, name } = data;
-  
-        if (!phone || phone.replace(/\D/g, '').length < 10) {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          return end(JSON.stringify({ success: false, error: 'Please enter a valid 10-digit mobile number.' }));
+        const { isSignUp, name } = data;
+        const typedEmail = !isSignUp && String(data.phone || data.identifier || '').includes('@');
+        const resolved = isSignUp ? null : resolveLoginPhone(db, data);
+        const phone = isSignUp ? data.phone : (resolved || data.phone);
+
+        if (typedEmail && !resolved) {
+          res.writeHead(404, { 'Content-Type': 'application/json' });
+          return end(JSON.stringify({ success: false, error: 'No account uses that email. Check it, or sign in with your mobile number.' }));
         }
-  
+        if (!phone || String(phone).replace(/\D/g, '').length < 10) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          return end(JSON.stringify({ success: false, error: isSignUp ? 'Please enter a valid 10-digit mobile number.' : 'Please enter your mobile number or the email on your account.' }));
+        }
         if (isSignUp && (!name || name.trim().length < 2)) {
           res.writeHead(400, { 'Content-Type': 'application/json' });
           return end(JSON.stringify({ success: false, error: 'Please enter your full name.' }));
         }
   
-        const cleanPhone = phone.replace(/\D/g, '').slice(-10);
+        const cleanPhone = String(phone).replace(/\D/g, '').slice(-10);
   
         if (isSignUp) {
           const existingUser = db.getUserByPhone(cleanPhone, 'CUSTOMER');
@@ -96,14 +128,15 @@ function createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, pa
         const data = parseJsonBody(res, body);
         if (!data) return;
   
-        const { phone, otp, isSignUp, name, email, city } = data;
+        const { otp, isSignUp, name, email, city } = data;
+        const phone = isSignUp ? data.phone : (resolveLoginPhone(db, data) || data.phone);
   
-        if (!phone || phone.replace(/\D/g, '').length < 10 || !/^\d{6}$/.test(String(otp || ''))) {
+        if (!phone || String(phone).replace(/\D/g, '').length < 10 || !/^\d{6}$/.test(String(otp || ''))) {
           res.writeHead(400, { 'Content-Type': 'application/json' });
           return end(JSON.stringify({ success: false, error: 'Please enter the 6-digit verification code.' }));
         }
   
-        const cleanPhone = phone.replace(/\D/g, '').slice(-10);
+        const cleanPhone = String(phone).replace(/\D/g, '').slice(-10);
         let verifiedChallenge;
         try {
           verifiedChallenge = otpChallenges.verify({ phone: cleanPhone, code: otp });
