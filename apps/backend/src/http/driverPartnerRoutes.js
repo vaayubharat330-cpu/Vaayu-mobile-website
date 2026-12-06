@@ -203,6 +203,7 @@ function createDriverPartnerRoutes({
         data.kycFacts = pipeline.reading ? { licenseClasses: pipeline.reading.fields.licenseClasses || undefined, validUntil: pipeline.reading.fields.validUntil, dob: pipeline.reading.fields.dob } : {};
         data.kycReasons = verification.reasons || [];
         data.kycChecks = verification.aiChecks || [];
+        data.kycMessages = pipeline.messages;
         data.kycReader = pipeline.reading ? pipeline.reading.provider : (pipeline.readerError ? 'READER_FAILED' : null);
 
         if (verification.decision === 'REJECTED' || verification.decision === 'RETAKE') {

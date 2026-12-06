@@ -14,7 +14,8 @@ import '../../../core/theme/vaayu_tokens.dart';
 class DriverKycCameraScreen extends StatefulWidget {
   final ApiClient apiClient;
   final String driverId;
-  const DriverKycCameraScreen({super.key, required this.apiClient, required this.driverId});
+  final String? initialDocument;
+  const DriverKycCameraScreen({super.key, required this.apiClient, required this.driverId, this.initialDocument});
   @override State<DriverKycCameraScreen> createState() => _DriverKycCameraScreenState();
 }
 
@@ -42,7 +43,13 @@ class _DriverKycCameraScreenState extends State<DriverKycCameraScreen> {
   };
 
   @override
-  void initState() { super.initState(); _initializeCamera(); _loadKyc(); }
+  void initState() {
+    super.initState();
+    final initial = widget.initialDocument;
+    if (initial != null && _documentTypes.containsKey(initial)) _selectedDocument = initial;
+    _initializeCamera();
+    _loadKyc();
+  }
   @override
   void dispose() { _camera?.dispose(); _extractor.dispose(); super.dispose(); }
 
@@ -129,11 +136,15 @@ class _DriverKycCameraScreenState extends State<DriverKycCameraScreen> {
       setState(() { _captured = null; _extraction = null; _uploadIntent = null; });
       await _loadKyc();
       if (!mounted) return;
-      if (extractionPersisted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Image processed. Required fields were extracted and securely stored for verification.')));
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Image uploaded, but structured field persistence needs a retry.')));
-      }
+      final verification = responseData['verification'] is Map ? Map<String, dynamic>.from(responseData['verification'] as Map) : <String, dynamic>{};
+      final decision = verification['decision']?.toString() ?? '';
+      final messages = responseData['messages'] is List ? (responseData['messages'] as List).map((e) => e.toString()).toList() : <String>[];
+      final approved = decision == 'VERIFIED' || decision == 'AI_APPROVED';
+      final text = approved
+          ? 'Document verified.'
+          : (messages.isNotEmpty ? messages.first : 'Document received. A team member will review it.');
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(extractionPersisted ? text : '$text (Some details need a retry.)')));
+      if (approved && widget.initialDocument != null && mounted) Navigator.of(context).maybePop();
     } catch (error) {
       if (mounted) _showError('Upload failed: $error');
     } finally { if (mounted) setState(() => _capturing = false); }

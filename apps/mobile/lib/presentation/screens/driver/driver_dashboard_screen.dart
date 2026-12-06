@@ -11,7 +11,7 @@ import '../../state/view_state.dart';
 import 'driver_active_trip_cockpit.dart';
 import 'driver_duty_toggle_card.dart';
 import 'driver_incoming_offer_sheet.dart';
-import 'driver_kyc_camera_screen.dart';
+import 'driver_kyc_status_screen.dart';
 import 'live_camera_share_screen.dart';
 
 class DriverDashboardScreen extends StatefulWidget {
@@ -60,7 +60,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
   void _openKyc() {
     final driverId = widget.controller.profileState.data?.id;
     if (driverId == null || driverId.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Driver profile is still loading.'))); return; }
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriverKycCameraScreen(apiClient: widget.controller.apiClient, driverId: driverId)));
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriverKycStatusScreen(apiClient: widget.controller.apiClient, driverId: driverId)));
   }
 
   void _openLiveCamera(String tripId) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LiveCameraShareScreen(apiClient: widget.controller.apiClient, tripId: tripId)));

@@ -1083,6 +1083,7 @@ module.exports = {
       kycReasons: Array.isArray(docData.kycReasons) ? docData.kycReasons.slice(0, 20) : [],
       kycChecks: Array.isArray(docData.kycChecks) ? docData.kycChecks.slice(0, 30) : [],
       kycReader: docData.kycReader || null,
+      kycMessages: Array.isArray(docData.kycMessages) ? docData.kycMessages.slice(0, 5) : [],
       extractedFields: docData.extractedFields && typeof docData.extractedFields === 'object' ? docData.extractedFields : {},
       kycFacts: docData.kycFacts && typeof docData.kycFacts === 'object' ? JSON.parse(JSON.stringify(docData.kycFacts)) : {},
       verificationId: docData.verificationId || null,
@@ -1110,6 +1111,7 @@ module.exports = {
       if (t.includes('PAN')) return 'pan';
       if (t.includes('SELFIE') || t.includes('PROFILE_PHOTO')) return 'selfie';
       if (t.includes('PERMIT')) return 'permit';
+      if (t.includes('INSURANCE')) return 'insurance';
       if (t.includes('RC')) return 'rc';
       if (t.includes('LICENSE') || t.includes('LICENCE') || t === 'DL') return 'license';
       return null;
@@ -1121,14 +1123,20 @@ module.exports = {
       return String(value);
     };
     const checklist = {};
-    for (const group of ['aadhaar', 'pan', 'selfie', 'rc', 'license', 'permit']) {
+    for (const group of ['aadhaar', 'pan', 'selfie', 'rc', 'license', 'insurance', 'permit']) {
       const mine = docs.filter(d => groupOf(d.docType) === group).sort((x, y) => String(y.uploadedAt).localeCompare(String(x.uploadedAt)));
       const verifiedDoc = mine.find(d => d.status === 'VERIFIED' || d.status === 'APPROVED');
       const withNumber = mine.find(d => d.docNumber);
+      const latest = mine[0] || null;
+      const rejectedLatest = latest && (latest.status === 'REJECTED' || latest.status === 'ACTION_REQUIRED');
       checklist[group] = {
         uploaded: mine.length > 0,
         verified: Boolean(verifiedDoc),
         inReview: mine.length > 0 && !verifiedDoc,
+        // One word the app can show: VERIFIED, IN_REVIEW, ACTION_REQUIRED or MISSING.
+        status: verifiedDoc ? 'VERIFIED' : rejectedLatest ? 'ACTION_REQUIRED' : mine.length > 0 ? 'IN_REVIEW' : 'MISSING',
+        verifiedBy: verifiedDoc ? (verifiedDoc.verifiedBy || null) : null,
+        messages: latest && !verifiedDoc ? (latest.kycMessages || (latest.notes ? [latest.notes] : [])) : [],
         number: mask(group, withNumber ? withNumber.docNumber : null),
       };
     }
