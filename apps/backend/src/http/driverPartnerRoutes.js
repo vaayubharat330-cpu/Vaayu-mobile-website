@@ -40,8 +40,9 @@ function createDriverPartnerRoutes({
         const driverTrips = allTrips.filter(trip => trip.driver && String(trip.driver.id || trip.driver.userId) === String(driver.id));
         const completedTrips = driverTrips.filter(t => t.status === 'DELIVERED');
         const totalTripsCount = Math.max(Number(driver.totalTrips || 0), completedTrips.length);
-        const todayTripsCount = Number(driver.todayTrips ?? (daily_logs.find(l => l.isToday)?.trips ?? completedTrips.length));
-        const todayEarningsVal = Number(driver.todayEarnings ?? (daily_logs.find(l => l.isToday)?.earnings ?? 0));
+        const todayFigures = db.driverTodayFigures ? db.driverTodayFigures(driver) : { trips: Number(driver.todayTrips || 0), earnings: Number(driver.todayEarnings || 0) };
+        const todayTripsCount = todayFigures.trips;
+        const todayEarningsVal = todayFigures.earnings;
         const allFeedback = (db.readDb ? (db.readDb().feedback || []) : []).filter(f => String(f.driverId) === String(driver.id) || String(f.driverId) === String(driver.userId));
         let computedRating = null;
         const ratedFeedback = allFeedback.filter(f => f && f.rating !== null && f.rating !== undefined && f.rating !== '' && Number.isFinite(Number(f.rating)));

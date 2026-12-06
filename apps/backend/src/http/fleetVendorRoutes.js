@@ -24,7 +24,7 @@ function createFleetVendorRoutes({ db, parseJsonBody, validateFields }) {
         verificationStatus: owner.verificationStatus || null,
         totalDrivers: drivers.length,
         onlineDrivers: drivers.filter(driver => driver.status === 'ONLINE').length,
-        earningsToday: drivers.reduce((sum, driver) => sum + (Number(driver.todayEarnings) || 0), 0),
+        earningsToday: drivers.reduce((sum, driver) => sum + (db.driverTodayFigures ? db.driverTodayFigures(driver).earnings : (Number(driver.todayEarnings) || 0)), 0),
         totalTrips: drivers.reduce((sum, driver) => sum + (Number(driver.totalTrips) || 0), 0),
         city: owner.city || null
       };

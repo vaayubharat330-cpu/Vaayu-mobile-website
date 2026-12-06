@@ -6,6 +6,20 @@ const crypto = require('crypto');
 
 // A problem on a live order, money, a damaged or missing parcel, a driver complaint, a call-back request or
 // an explicit priority is HIGH; general questions are NORMAL so support can see what to answer first.
+// "Today" for drivers means today in India. The stored today-counters are only valid for the day they were
+// written; from the next day they read as zero, and the next trip starts them again.
+function istDateKey(date) {
+  return new Date((date ? new Date(date) : new Date()).getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+}
+function driverTodayFigures(driver) {
+  if (!driver || driver.todayDate !== istDateKey()) return { trips: 0, earnings: 0 };
+  return { trips: Number(driver.todayTrips || 0), earnings: Number(driver.todayEarnings || 0) };
+}
+function rollDriverToday(driver) {
+  const today = istDateKey();
+  if (driver.todayDate !== today) { driver.todayDate = today; driver.todayTrips = 0; driver.todayEarnings = 0; }
+}
+
 function supportTicketPriority(t) {
   if (t && ['HIGH', 'NORMAL', 'LOW'].includes(t.priority)) return t.priority;
   if (t && t.tripId) return 'HIGH';
@@ -379,6 +393,8 @@ function getActiveRepository() {
 }
 
 module.exports = {
+  driverTodayFigures,
+  istDateKey,
   isDriverAccountBlocked,
   getDb: readDb,
   saveDb: writeDb,
@@ -409,7 +425,7 @@ module.exports = {
     const db = readDb();
     const owner = db.fleet_owners[0];
     const drivers = db.driver_profiles.filter(d => d.fleetOwnerId === owner.id);
-    const totalEarnings = drivers.reduce((sum, d) => sum + d.todayEarnings, 0);
+    const totalEarnings = drivers.reduce((sum, d) => sum + driverTodayFigures(d).earnings, 0);
     const totalTrips = drivers.reduce((sum, d) => sum + d.totalTrips, 0);
 
     return {
@@ -596,10 +612,10 @@ module.exports = {
           logDate: dateKey,
           dayLabel: days[new Date().getDay()],
           isToday: true,
-          orders: Number(driver.todayTrips || 0),
+          orders: driverTodayFigures(driver).trips,
           hours: hours,
-          earnings: Number(driver.todayEarnings || 0),
-          breakdown: { basePay: Number(driver.todayEarnings || 0), surge: 0, incentive: 0, codCollected: 0 }
+          earnings: driverTodayFigures(driver).earnings,
+          breakdown: { basePay: driverTodayFigures(driver).earnings, surge: 0, incentive: 0, codCollected: 0 }
         };
         db.daily_logs.push(todayLog);
       } else {
@@ -640,6 +656,7 @@ module.exports = {
     const entry = { id: `ADJ_${crypto.randomUUID()}`, driverId: driver.id, orderId, rupees: amount, kind, createdAt: new Date().toISOString() };
     db.driver_adjustments.push(entry);
     driver.pocketBalance = Number(driver.pocketBalance || 0) + amount;
+    rollDriverToday(driver);
     if (amount > 0) driver.todayEarnings = Number(driver.todayEarnings || 0) + amount;
     writeDb(db);
     return { success: true, entry };
@@ -656,6 +673,7 @@ module.exports = {
     const completedAt = new Date().toISOString();
     const entry = { id: `EARN_${crypto.randomUUID()}`, tripId, driverId: driver.id, amount, completedAt };
     db.driver_earning_entries.push(entry);
+    rollDriverToday(driver);
     driver.totalTrips = Number(driver.totalTrips || 0) + 1;
     driver.todayTrips = Number(driver.todayTrips || 0) + 1;
     driver.todayEarnings = Number(driver.todayEarnings || 0) + amount;
