@@ -10,7 +10,9 @@ import '../../state/view_state.dart';
 import '../common/account_screen.dart';
 import 'driver_dashboard_screen.dart';
 import 'driver_earnings_screen.dart';
+import 'driver_fleet_screen.dart';
 import 'driver_trips_screen.dart';
+import '../../../domain/fleet/fleet_service.dart';
 
 /// The driver app after sign-in: Duty (offers and the active trip), Trips, Earnings, Account.
 class DriverAppShell extends StatefulWidget {
@@ -55,6 +57,16 @@ class _DriverAppShellState extends State<DriverAppShell> {
         leading: const Icon(Icons.two_wheeler),
         title: const Text('Vehicle'),
         subtitle: Text(p.vehiclePlate ?? 'Vehicle not added'),
+      ),
+      ListTile(
+        key: const ValueKey('open_my_fleet'),
+        leading: const Icon(Icons.local_shipping_outlined),
+        title: const Text('My Fleet'),
+        subtitle: const Text('Drivers, vehicles and today\'s totals if you own a fleet'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => DriverFleetScreen(service: FleetService(driverClient: widget.controller.apiClient)),
+        )),
       ),
       ListTile(
         leading: const Icon(Icons.star_outline),
