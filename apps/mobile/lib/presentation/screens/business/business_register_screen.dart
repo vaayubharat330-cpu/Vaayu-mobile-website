@@ -83,7 +83,7 @@ class _BusinessRegisterScreenState extends State<BusinessRegisterScreen> {
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
           key: const ValueKey('biz_category'),
-          value: _category,
+          initialValue: _category,
           decoration: const InputDecoration(labelText: 'Type of business', border: OutlineInputBorder()),
           items: [for (final c in businessCategories) DropdownMenuItem(value: c, child: Text(c))],
           onChanged: (v) => setState(() => _category = v ?? _category),

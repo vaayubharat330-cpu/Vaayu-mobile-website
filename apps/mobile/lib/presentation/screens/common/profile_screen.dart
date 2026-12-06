@@ -60,7 +60,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _loading = false;
       });
     } catch (e) {
-      if (mounted) setState(() {
+      if (!mounted) return;
+      setState(() {
         _loading = false;
         _error = 'Could not load your details. Check your connection and try again.';
       });

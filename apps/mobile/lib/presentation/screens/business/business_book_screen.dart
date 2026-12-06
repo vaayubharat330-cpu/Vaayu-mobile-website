@@ -87,7 +87,7 @@ class _BusinessBookScreenState extends State<BusinessBookScreen> {
               TextField(controller: goods, decoration: const InputDecoration(labelText: 'What is being sent', border: OutlineInputBorder())),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                value: vehicle,
+                initialValue: vehicle,
                 decoration: const InputDecoration(labelText: 'Vehicle', border: OutlineInputBorder()),
                 items: [for (final e in fleetVehicleChoices.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
                 onChanged: (v) => setSheet(() => vehicle = v ?? vehicle),

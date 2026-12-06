@@ -73,7 +73,7 @@ class _LocationSpoofScreenState extends State<LocationSpoofScreen> {
       appBar: AppBar(title: const Text('Location spoofing')),
       body: SingleChildScrollView(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Card(
-          color: s.active ? Colors.amber.withOpacity(0.15) : null,
+          color: s.active ? Colors.amber.withValues(alpha: 0.15) : null,
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -116,7 +116,7 @@ class _LocationSpoofScreenState extends State<LocationSpoofScreen> {
         const SizedBox(height: 8),
         DropdownButtonFormField<SpoofPlace>(
           key: const ValueKey('spoof_destination'),
-          value: _destination,
+          initialValue: _destination,
           decoration: const InputDecoration(labelText: 'Drive to', border: OutlineInputBorder()),
           items: [for (final p in spoofPlaces) DropdownMenuItem(value: p, child: Text(p.name))],
           onChanged: (p) => setState(() => _destination = p ?? _destination),

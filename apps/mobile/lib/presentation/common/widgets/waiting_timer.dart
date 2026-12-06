@@ -36,7 +36,7 @@ class WaitingTimer extends StatefulWidget {
   final String activity;
   final DateTime Function() now;
 
-  WaitingTimer({super.key, required this.arrivedAt, required this.vehicleId, this.activity = 'loading', DateTime Function()? now})
+  const WaitingTimer({super.key, required this.arrivedAt, required this.vehicleId, this.activity = 'loading', DateTime Function()? now})
       : now = now ?? DateTime.now;
 
   @override

@@ -245,7 +245,7 @@ class _NewScheduleScreenState extends State<_NewScheduleScreen> {
           OutlinedButton.icon(key: const ValueKey('sched_drop'), icon: const Icon(Icons.place_outlined), label: Text(_drop == null ? 'Choose drop' : _drop!.title), onPressed: () async { final p = await _pick('Drop'); if (p != null) setState(() => _drop = p); }),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
-            value: _vehicle,
+            initialValue: _vehicle,
             decoration: const InputDecoration(labelText: 'Vehicle', border: OutlineInputBorder()),
             items: [for (final e in fleetVehicleChoices.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
             onChanged: (v) => setState(() => _vehicle = v ?? _vehicle),
@@ -310,7 +310,7 @@ class _BusinessTeamScreenState extends State<BusinessTeamScreen> {
               TextField(key: const ValueKey('staff_phone'), controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Mobile number', border: OutlineInputBorder())),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                value: role,
+                initialValue: role,
                 decoration: const InputDecoration(labelText: 'Role', border: OutlineInputBorder()),
                 items: [for (final e in staffRoles.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
                 onChanged: (v) => setSheet(() => role = v ?? role),
@@ -404,7 +404,7 @@ class _BusinessSavingsScreenState extends State<BusinessSavingsScreen> {
         Text('Deliveries per month: ${_trips.round()}'),
         Slider(key: const ValueKey('sav_trips'), value: _trips, min: 5, max: 500, divisions: 99, onChanged: (v) => setState(() => _trips = v)),
         DropdownButtonFormField<String>(
-          value: _vehicle,
+          initialValue: _vehicle,
           decoration: const InputDecoration(labelText: 'Vehicle', border: OutlineInputBorder()),
           items: [for (final e in fleetVehicleChoices.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
           onChanged: (v) => setState(() => _vehicle = v ?? _vehicle),
