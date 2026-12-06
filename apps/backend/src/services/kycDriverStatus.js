@@ -5,7 +5,9 @@
  * document group has a verified document (by AI checks, an issuer, or an admin). Any rejected or
  * action-required document makes it ACTION_REQUIRED; otherwise it stays PENDING.
  */
-const REQUIRED_GROUPS = ['aadhaar', 'pan', 'selfie', 'rc', 'license'];
+// Decided 6 Dec: licence, PAN, a real photo of the vehicle (number plate visible) and the selfie face check.
+// Aadhaar, RC and insurance can still be uploaded but are not required.
+const REQUIRED_GROUPS = ['license', 'pan', 'selfie', 'vehicle'];
 
 function recomputeDriverKyc(db, driverId) {
   if (!db || !driverId || typeof db.getKycSummary !== 'function') return null;

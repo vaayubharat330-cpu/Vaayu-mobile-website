@@ -197,7 +197,7 @@ test('pipeline: the same PAN on a second account is rejected as a duplicate', as
 });
 
 test('driver becomes APPROVED only when every required document group is verified', () => {
-  const groups = { aadhaar: true, pan: true, selfie: true, rc: true, license: false };
+  const groups = { pan: true, selfie: true, vehicle: true, license: false }; // Aadhaar, RC and insurance are not required
   let status = null;
   const db = {
     getKycSummary: () => ({ status: 'PENDING', checklist: Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, { verified: v }])) }),

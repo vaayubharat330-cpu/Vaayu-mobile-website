@@ -129,3 +129,18 @@ test('unsupported files (PDF, HEIC) get a plain retake request', async (t) => {
   assert.equal(r.verification.decision, 'RETAKE');
   assert.equal(r.reviewAttached, false);
 });
+
+test('the required set is licence, PAN, a real vehicle photo and the selfie: no Aadhaar, RC or insurance', async (t) => {
+  const { REQUIRED_GROUPS } = require('../../src/services/kycDriverStatus');
+  assert.deepEqual([...REQUIRED_GROUPS].sort(), ['license', 'pan', 'selfie', 'vehicle']);
+});
+
+test('a vehicle photo is accepted only when the number plate is readable and matches the driver vehicle', async (t) => {
+  t.after(shutdown);
+  const ok = setup();
+  const good = await ok.upload('VEHICLE_PHOTO', 'plate');
+  assert.equal(good.verification.decision, 'AI_APPROVED');
+  const noPlate = await ok.upload('VEHICLE_PHOTO', 'noise');
+  assert.ok(['RETAKE', 'REJECTED'].includes(noPlate.verification.decision));
+  assert.ok(noPlate.messages.length >= 1);
+});

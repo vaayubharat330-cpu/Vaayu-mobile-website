@@ -81,3 +81,11 @@ test('it can be switched off, and other file types are left alone', async () => 
   assert.equal(await off.read({ bytes: Buffer.from('x'), mime: 'image/png' }), null);
   assert.equal(await new LocalOcrDocumentReader().read({ bytes: Buffer.from('x'), mime: 'application/pdf' }), null);
 });
+
+test('plate reading tolerates one extra or look-alike character from the reader', () => {
+  const { plateNumberLoose } = require('../../src/services/kycLocalReader');
+  assert.equal(plateNumberLoose('TSO09EA4589'), 'TS09EA4589');
+  assert.equal(plateNumberLoose('KA 01 AB 1234'), 'KA01AB1234');
+  assert.equal(plateNumberLoose('ZZ09EA4589'), null, 'an unknown state code is not accepted');
+  assert.equal(plateNumberLoose('HELLO WORLD'), null);
+});

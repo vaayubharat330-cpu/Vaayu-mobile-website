@@ -19,29 +19,28 @@ void main() {
       'status': 'PENDING',
       'checklist': {
         'license': _entry('VERIFIED', by: 'AI'),
-        'rc': _entry('ACTION_REQUIRED', messages: ['The vehicle number could not be read correctly. Take the photo again.']),
-        'aadhaar': _entry('IN_REVIEW'),
+        'vehicle': _entry('ACTION_REQUIRED', messages: ['The vehicle number could not be read correctly. Take the photo again.']),
         'pan': _entry('MISSING'),
         'selfie': _entry('IN_REVIEW'),
       },
     });
     expect(c.verifiedCount, 1);
-    expect(c.requiredCount, 5);
+    expect(c.requiredCount, 4);
     expect(c.headline, 'Action needed');
-    final rc = c.items.firstWhere((i) => i.group == 'rc');
-    expect(rc.needsAction, isTrue);
-    expect(rc.messages.single, contains('Take the photo again'));
+    final vehicle = c.items.firstWhere((i) => i.group == 'vehicle');
+    expect(vehicle.needsAction, isTrue);
+    expect(vehicle.messages.single, contains('Take the photo again'));
     expect(c.items.firstWhere((i) => i.group == 'license').verifiedByAi, isTrue);
-    expect(c.items.firstWhere((i) => i.group == 'insurance').required, isFalse);
+    expect(c.items.any((i) => i.group == 'aadhaar' || i.group == 'rc' || i.group == 'insurance'), isFalse);
   });
 
   test('headlines for in-review, upload-more and approved drivers', () {
-    final review = DriverKycChecklist.fromSummary({'checklist': {for (final g in ['license', 'rc', 'aadhaar', 'pan', 'selfie']) g: _entry('IN_REVIEW')}});
+    final review = DriverKycChecklist.fromSummary({'checklist': {for (final g in ['license', 'pan', 'vehicle', 'selfie']) g: _entry('IN_REVIEW')}});
     expect(review.headline, 'Documents in review');
     final missing = DriverKycChecklist.fromSummary({'checklist': {'license': _entry('VERIFIED')}});
     expect(missing.headline, 'Upload your documents');
     expect(missing.subline, contains('1 of 5'));
-    final approved = DriverKycChecklist.fromSummary({'status': 'APPROVED', 'checklist': {for (final g in ['license', 'rc', 'aadhaar', 'pan', 'selfie']) g: _entry('VERIFIED')}});
+    final approved = DriverKycChecklist.fromSummary({'status': 'APPROVED', 'checklist': {for (final g in ['license', 'pan', 'vehicle', 'selfie']) g: _entry('VERIFIED')}});
     expect(approved.headline, 'You are verified');
     expect(approved.subline, contains('All your documents are checked'));
     final byTeam = DriverKycChecklist.fromSummary({'status': 'APPROVED', 'checklist': {'license': _entry('VERIFIED')}});
@@ -56,8 +55,7 @@ void main() {
             'status': 'PENDING',
             'checklist': {
               'license': _entry('VERIFIED', by: 'AI'),
-              'rc': _entry('ACTION_REQUIRED', messages: ['We could not read all the details. Place the document flat in good light and take the photo again.']),
-              'aadhaar': _entry('MISSING'),
+              'vehicle': _entry('ACTION_REQUIRED', messages: ['We could not read all the details. Place the document flat in good light and take the photo again.']),
               'pan': _entry('MISSING'),
               'selfie': _entry('IN_REVIEW'),
             },
@@ -71,8 +69,8 @@ void main() {
     expect(find.text('Driving licence'), findsOneWidget);
     expect(find.text('Checked automatically'), findsOneWidget);
     expect(find.textContaining('take the photo again'), findsOneWidget);
-    expect(find.text('Vehicle insurance (recommended)', skipOffstage: false), findsOneWidget);
-    expect(find.text('1 of 5 verified', skipOffstage: false), findsOneWidget);
+    expect(find.text('Vehicle photo (number plate visible)', skipOffstage: false), findsOneWidget);
+    expect(find.text('1 of 4 verified', skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('a failed load shows a retry button', (tester) async {

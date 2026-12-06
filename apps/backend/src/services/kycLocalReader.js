@@ -100,6 +100,30 @@ function vehicleNumber(text) {
   return null;
 }
 
+const STATE_CODES = new Set('AN AP AR AS BR CH CG DD DL DN GA GJ HP HR JH JK KA KL LA LD MH ML MN MP MZ NL OD OR PB PY RJ SK TN TR TS TG UK UP WB'.split(' '));
+
+/** For plate crops, where the reader may add or drop a character: slide a window over the letters and digits. */
+function plateNumberLoose(text) {
+  const flat = String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  // The original text first, then the text with any single character removed (the reader sometimes adds one).
+  const variants = [flat];
+  for (let i = 0; i < flat.length; i++) variants.push(flat.slice(0, i) + flat.slice(i + 1));
+  for (const candidate of variants) {
+    for (let len = 10; len >= 9; len--) {
+      for (let at = 0; at + len <= candidate.length; at++) {
+        const part = candidate.slice(at, at + len);
+        const state = asLetters(part.slice(0, 2));
+        if (!STATE_CODES.has(state)) continue;
+        const rto = asDigits(part.slice(2, 4));
+        const series = asLetters(part.slice(4, len - 4));
+        const serial = asDigits(part.slice(len - 4));
+        if (/^\d{2}$/.test(rto) && /^[A-Z]{1,3}$/.test(series) && /^\d{4}$/.test(serial)) return `${state}${rto}${series}${serial}`;
+      }
+    }
+  }
+  return null;
+}
+
 function panNumber(text) {
   const re = /\b([A-Z0-9]{5})\s?([A-Z0-9]{4})\s?([A-Z0-9])\b/g;
   const upper = text.toUpperCase();
@@ -197,12 +221,17 @@ async function getWorker() {
   return workerPromise;
 }
 
-async function recognise(bytes) {
+async function recognise(bytes, params = null) {
   // One photo at a time: the engine is single threaded and a burst of uploads should wait, not pile up.
   const run = queue.then(async () => {
     const worker = await getWorker();
-    const result = await worker.recognize(Buffer.from(bytes));
-    return { text: result.data.text || '', confidence: Number(result.data.confidence) || 0 };
+    if (params) await worker.setParameters(params);
+    try {
+      const result = await worker.recognize(Buffer.from(bytes));
+      return { text: result.data.text || '', confidence: Number(result.data.confidence) || 0 };
+    } finally {
+      if (params) await worker.setParameters({ tessedit_pageseg_mode: '3', tessedit_char_whitelist: '' });
+    }
   });
   queue = run.catch(() => {});
   return run;
@@ -235,6 +264,35 @@ class LocalOcrDocumentReader {
     try { return await this.face.analyze(bytes, mime); } catch (_) { return null; }
   }
 
+  // A vehicle photo is read by finding the number plate, enlarging it, and reading just that.
+  async _readVehiclePhoto(bytes, mime) {
+    const plates = require('./kycPlateFinder');
+    let plate = null;
+    let best = 0;
+    try {
+      const image = plates.decode(bytes, mime);
+      const boxes = image ? plates.findPlateBoxes(image) : [];
+      for (const box of boxes) {
+        const crop = plates.cropPng(image, box);
+        const { text, confidence } = await this.ocr(crop, { tessedit_pageseg_mode: '7', tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ' });
+        const found = vehicleNumber(text.replace(/\n/g, ' ')) || plateNumberLoose(text);
+        if (found && confidence >= best) { plate = found; best = confidence; }
+      }
+    } catch (_) { /* fall back to reading the whole photo */ }
+    if (!plate) {
+      const { text, confidence } = await this.ocr(bytes);
+      plate = vehicleNumber(text);
+      best = confidence;
+    }
+    return normalizeReading({
+      documentType: 'VEHICLE_PHOTO',
+      confidence: plate ? Math.max(0.8, Math.min(1, best / 100)) : 0.3,
+      imageQuality: 'PASS',
+      documentLike: true,
+      fields: plate ? { vehicleNumber: plate } : {},
+    }, 'LOCAL_OCR');
+  }
+
   async read({ bytes, mime, expectedType }) {
     if (!this.configured) return null;
     if (!/^image\/(png|jpe?g|webp|bmp)$/i.test(String(mime || ''))) return null; // PDFs and HEIC wait for a later step
@@ -256,11 +314,13 @@ class LocalOcrDocumentReader {
       return reading;
     }
 
+    if (expectedType === 'VEHICLE_PHOTO') return this._readVehiclePhoto(bytes, mime);
+
     const { text, confidence } = await this.ocr(bytes);
     const parsed = parseDocumentText(text, expectedType);
     const found = Object.keys(parsed.fields).length;
     const quality = qualityFrom(confidence, text.replace(/\s/g, '').length);
-    const vehiclePhoto = expectedType === 'VEHICLE_PHOTO';
+    const vehiclePhoto = false;
     const faces = FACE_ON_DOCUMENT.has(parsed.documentType) ? await this._faces(bytes, mime) : null;
     const reading = normalizeReading({
       documentType: vehiclePhoto ? 'VEHICLE_PHOTO' : parsed.documentType,
@@ -272,7 +332,7 @@ class LocalOcrDocumentReader {
       screenCaptureLikely: false,
       syntheticOrEditedLikely: false,
       faceCount: faces ? faces.faceCount : 0,
-      fields: parsed.fields,
+      fields: vehiclePhoto ? (vehicleNumber(text) ? { vehicleNumber: vehicleNumber(text) } : {}) : parsed.fields,
     }, 'LOCAL_OCR');
     if (faces && faces.embedding) reading.faceEmbedding = faces.embedding;
     return reading;
@@ -285,4 +345,4 @@ async function shutdown() {
   workerPromise = null;
 }
 
-module.exports = { LocalOcrDocumentReader, parseDocumentText, findDates, licenceNumber, vehicleNumber, panNumber, shutdown };
+module.exports = { LocalOcrDocumentReader, parseDocumentText, findDates, licenceNumber, vehicleNumber, plateNumberLoose, panNumber, shutdown };

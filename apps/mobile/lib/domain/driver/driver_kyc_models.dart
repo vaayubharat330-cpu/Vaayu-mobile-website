@@ -40,11 +40,9 @@ class DriverKycChecklist {
 
   static const _groups = <List<Object>>[
     ['license', 'DRIVING_LICENSE', 'Driving licence', true],
-    ['rc', 'RC', 'Vehicle RC', true],
-    ['aadhaar', 'AADHAAR', 'Aadhaar', true],
     ['pan', 'PAN', 'PAN card', true],
-    ['selfie', 'PROFILE_PHOTO', 'Selfie', true],
-    ['insurance', 'INSURANCE', 'Vehicle insurance', false],
+    ['vehicle', 'VEHICLE_PHOTO', 'Vehicle photo (number plate visible)', true],
+    ['selfie', 'PROFILE_PHOTO', 'Selfie (face check)', true],
   ];
 
   factory DriverKycChecklist.fromSummary(Map<String, dynamic>? summary) {
