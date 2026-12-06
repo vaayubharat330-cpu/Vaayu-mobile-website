@@ -24,6 +24,8 @@ import 'domain/customer/customer_trip_service.dart';
 import 'domain/driver/driver_partner_service.dart';
 import 'domain/telemetry/telemetry_publisher.dart';
 import 'domain/telemetry/driver_location_sender.dart';
+import 'domain/maps/location_spoofer.dart';
+import 'domain/maps/map_service.dart';
 import 'presentation/screens/driver/driver_application_screen.dart';
 import 'presentation/navigation/app_router.dart';
 import 'presentation/state/customer_trip_controller.dart';
@@ -232,8 +234,13 @@ class VaayuContainer {
     final driverCtrl = DriverPartnerController(
       driverService: driverService,
       projectionStore: projStore,
-      locationSender: DriverLocationSender(publisher: telemetryPub),
+      locationSender: DriverLocationSender(publisher: telemetryPub, gps: SpoofableGpsSource()),
     );
+
+    // Pretend-GPS for testing maps: development builds only; a release build never turns it on.
+    LocationSpoofer.instance
+      ..enabled = config.isDevelopment
+      ..routeProvider = (fromLat, fromLng, toLat, toLng) => MapService(apiClient: client).route(fromLat, fromLng, toLat, toLng);
 
     final appRouter = AppRouter(initialSession: sessionMgr.currentSession);
     sessionMgr.sessionStream.listen((session) {

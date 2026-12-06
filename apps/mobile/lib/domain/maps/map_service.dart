@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+
+import 'location_spoofer.dart';
 import '../../core/network/api_client.dart';
 import '../customer/customer_models.dart';
 import 'live_eta.dart';
@@ -157,6 +159,9 @@ class MapService {
 
   /// The phone's current position. Asks for permission if needed; throws [LocationUnavailable] with a reason.
   static Future<(double, double)> myPosition() async {
+    // Development builds can pretend to be somewhere else (Account > Location spoofing).
+    final spoofed = LocationSpoofer.instance;
+    if (spoofed.active) return (spoofed.current!.lat, spoofed.current!.lng);
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw const LocationUnavailable('Location is turned off on this phone. Turn it on, or pick the place on the map.');
     }

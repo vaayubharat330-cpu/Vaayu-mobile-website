@@ -1,3 +1,5 @@
+import '../../../domain/maps/location_spoofer.dart';
+import 'location_spoof_screen.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/models/auth_session.dart';
@@ -108,6 +110,20 @@ class AccountScreen extends StatelessWidget {
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => SupportScreen(service: supportService!, isDriver: s?.role == 'DRIVER'),
                 )),
+              ),
+            ),
+          ],
+          if (LocationSpoofer.instance.enabled) ...[
+            const SizedBox(height: VaayuSpacing.md),
+            VaayuCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                key: const Key('account_location_spoofing'),
+                leading: const Icon(Icons.wrong_location_outlined),
+                title: const Text('Location spoofing'),
+                subtitle: const Text('Pretend to be somewhere else, or drive a route (development builds only)'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LocationSpoofScreen(spoofer: LocationSpoofer.instance))),
               ),
             ),
           ],
