@@ -25,6 +25,25 @@ abstract class GpsSource {
   Stream<GpsFix> positions();
 }
 
+/// On Android the position stream runs as a foreground service with a visible notification, so
+/// location keeps flowing while the driver has Google Maps in front. Without it Android stops the
+/// updates a short while after the app leaves the screen and the customer's truck freezes.
+LocationSettings dutyLocationSettings(TargetPlatform platform) {
+  if (platform == TargetPlatform.android) {
+    return AndroidSettings(
+      accuracy: LocationAccuracy.high,
+      distanceFilter: 0,
+      foregroundNotificationConfig: const ForegroundNotificationConfig(
+        notificationTitle: 'VAAYU Partner is on duty',
+        notificationText: 'Sharing your location so you get trips and customers can track you.',
+        enableWakeLock: true,
+        setOngoing: true,
+      ),
+    );
+  }
+  return const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 0);
+}
+
 class DeviceGpsSource implements GpsSource {
   @override
   Future<LocationAccess> ensureAccess() async {
@@ -37,9 +56,8 @@ class DeviceGpsSource implements GpsSource {
   }
 
   @override
-  Stream<GpsFix> positions() => Geolocator.getPositionStream(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 0),
-      ).map((p) => GpsFix(p.latitude, p.longitude, heading: p.heading, speed: p.speed, accuracy: p.accuracy));
+  Stream<GpsFix> positions() => Geolocator.getPositionStream(locationSettings: dutyLocationSettings(defaultTargetPlatform))
+      .map((p) => GpsFix(p.latitude, p.longitude, heading: p.heading, speed: p.speed, accuracy: p.accuracy));
 }
 
 class DriverLocationSender {

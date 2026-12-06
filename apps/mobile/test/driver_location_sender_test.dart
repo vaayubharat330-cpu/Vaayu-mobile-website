@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:vaayu_mobile/core/network/api_client.dart';
 import 'package:vaayu_mobile/core/network/idempotency_manager.dart';
 import 'package:vaayu_mobile/core/security/secure_storage_service.dart';
@@ -75,6 +77,15 @@ void main() {
     expect(sender.isRunning, isFalse);
     expect(sender.status.value, contains('Allow location'));
     expect(requests, isEmpty);
+  });
+
+  test('on Android the duty location runs as a foreground service so it survives the maps app', () {
+    final android = dutyLocationSettings(TargetPlatform.android);
+    expect(android, isA<AndroidSettings>());
+    final config = (android as AndroidSettings).foregroundNotificationConfig;
+    expect(config, isNotNull);
+    expect(config!.setOngoing, isTrue);
+    expect(dutyLocationSettings(TargetPlatform.iOS), isNot(isA<AndroidSettings>()));
   });
 }
 
