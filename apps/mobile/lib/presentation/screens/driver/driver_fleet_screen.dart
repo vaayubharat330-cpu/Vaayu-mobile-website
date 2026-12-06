@@ -37,7 +37,8 @@ class _DriverFleetScreenState extends State<DriverFleetScreen> {
       setState(() { _overview = o; _loading = false; });
     } catch (e) {
       if (!mounted) return;
-      setState(() { _error = e.toString(); _notRegistered = e is FleetUnavailable && e.notRegistered; _loading = false; });
+      final none = e is FleetUnavailable && e.notRegistered;
+      setState(() { _error = none ? null : e.toString(); _notRegistered = none; _loading = false; });
     }
   }
 

@@ -7,6 +7,7 @@ import '../../../domain/support/support_service.dart';
 import '../../../domain/wallet/wallet_service.dart';
 import '../../state/driver_partner_controller.dart';
 import '../../state/view_state.dart';
+import '../../common/vehicle_icons.dart';
 import '../common/account_screen.dart';
 import 'driver_dashboard_screen.dart';
 import 'driver_earnings_screen.dart';
@@ -54,7 +55,7 @@ class _DriverAppShellState extends State<DriverAppShell> {
     if (p == null) return const [];
     return [
       ListTile(
-        leading: const Icon(Icons.two_wheeler),
+        leading: Icon(vehicleIconFor(p.vehicleId)),
         title: const Text('Vehicle'),
         subtitle: Text(p.vehiclePlate ?? 'Vehicle not added'),
       ),
