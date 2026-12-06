@@ -60,7 +60,7 @@ void main() {
 
     expect(find.text('₹308'), findsOneWidget);
     expect(find.text('₹700'), findsOneWidget);
-    expect(find.text('Last 7 days'), findsOneWidget);
+    expect(find.text('Fares, last 7 days'), findsOneWidget);
     expect(find.textContaining('Cyber Towers, Madhapur'), findsOneWidget);
     expect(find.textContaining('Wallet payment, crediting soon'), findsOneWidget);
 

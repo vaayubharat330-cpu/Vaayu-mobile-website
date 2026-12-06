@@ -128,9 +128,9 @@ class _DriverTripsScreenState extends State<DriverTripsScreen> {
                   child: ListView(padding: const EdgeInsets.all(VaayuSpacing.md), children: [
                     if (s != null) ...[
                       Row(children: [
-                        Expanded(child: _stat(colors, 'Today', _money(s.todayTotal), '${s.todayTrips} ${s.todayTrips == 1 ? 'trip' : 'trips'}', key: const ValueKey('trips_today'))),
+                        Expanded(child: _stat(colors, 'Fares today', _money(s.todayTotal), '${s.todayTrips} ${s.todayTrips == 1 ? 'trip' : 'trips'}', key: const ValueKey('trips_today'))),
                         const SizedBox(width: VaayuSpacing.sm),
-                        Expanded(child: _stat(colors, 'Last ${s.days} days', _money(s.periodTotal), '${s.periodTrips} ${s.periodTrips == 1 ? 'trip' : 'trips'}', key: const ValueKey('trips_period'))),
+                        Expanded(child: _stat(colors, 'Fares, last ${s.days} days', _money(s.periodTotal), '${s.periodTrips} ${s.periodTrips == 1 ? 'trip' : 'trips'}', key: const ValueKey('trips_period'))),
                       ]),
                       const SizedBox(height: VaayuSpacing.sm),
                       SegmentedButton<int>(
