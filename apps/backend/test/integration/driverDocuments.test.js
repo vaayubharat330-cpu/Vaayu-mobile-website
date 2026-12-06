@@ -1,5 +1,5 @@
 'use strict';
-// Driver KYC documents on the live server: an upload with no OCR provider waits for review (never "verified"),
+// Driver KYC documents on the live server: an unreadable photo is answered at once with a retake request (never "verified"),
 // the checklist reflects what was really uploaded, and no placeholder document numbers appear anywhere.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -58,35 +58,32 @@ test('Driver documents: uploads wait for review, checklist is real, no invented 
   assert.equal(docs.data.kyc_summary.all_owner_docs_verified, false);
 
   // An upload without a photo is refused.
-  assert.equal((await request('POST', '/api/documents/upload', driverToken, { doc_type: 'aadhaar_front' })).status, 400);
+  assert.equal((await request('POST', '/api/documents/upload', driverToken, { doc_type: 'PAN' })).status, 400);
 
-  // Real photos: accepted, but with no OCR provider they wait for review.
+  // Unreadable photos (a flat grey square is not a document): the driver is asked for a clear photo straight away.
+  // Nothing is stored, nothing is "verified", and the checklist stays honest.
   let seed = 1;
-  for (const type of ['aadhaar_front', 'pan_front', 'owner_selfie']) {
+  for (const type of ['DRIVING_LICENSE', 'PAN', 'VEHICLE_PHOTO', 'PROFILE_PHOTO']) {
     const up = await request('POST', '/api/documents/upload', driverToken, { doc_type: type, image_data: pngDataUrl(seed++) });
-    assert.ok([200, 202].includes(up.status), `${type}: ${up.status} ${JSON.stringify(up.data)}`);
-    assert.equal(up.data.success, true);
-    assert.notEqual(up.data.verification.decision, 'VERIFIED', `${type} cannot be verified without a document check`);
-    assert.equal(up.data.document.status, 'PENDING_REVIEW');
+    assert.ok([409, 422].includes(up.status), `${type}: expected a retake/reject, got ${up.status} ${JSON.stringify(up.data)}`);
+    assert.equal(up.data.success, false);
+    assert.ok(['RETAKE', 'REJECTED'].includes(up.data.status), `${type}: ${JSON.stringify(up.data)}`);
+    assert.ok(typeof up.data.error === 'string' && up.data.error.length > 10, `${type} needs a plain message for the driver`);
   }
 
   docs = await request('GET', '/api/documents', driverToken);
-  const { checklist, steps } = docs.data.kyc_summary;
-  for (const group of ['aadhaar', 'pan', 'selfie']) {
-    assert.equal(checklist[group].uploaded, true, group);
-    assert.equal(checklist[group].inReview, true, group);
+  const { checklist } = docs.data.kyc_summary;
+  for (const group of ['license', 'pan', 'selfie', 'vehicle']) {
+    assert.equal(checklist[group].uploaded, false, group);
     assert.equal(checklist[group].verified, false, group);
+    assert.equal(checklist[group].number, null, group);
   }
-  assert.equal(checklist.license.uploaded, false);
-  assert.equal(steps[0].uploaded_count, 3);
-  assert.equal(steps[0].verified_count, 0);
-  assert.equal(docs.data.documents.length, 3);
+  assert.equal(docs.data.documents.length, 0);
   const blob = JSON.stringify(docs.data);
   for (const p of PLACEHOLDERS) assert.ok(!blob.includes(p), `placeholder "${p}" must not appear`);
 
-  // Asking for review is honest about what happens.
+  // Asking for a check never claims success when nothing was uploaded.
   const review = await request('POST', '/api/documents/ai-auto-verify', driverToken, { category: 'owner' });
-  assert.equal(review.data.status, 'PENDING_REVIEW');
   assert.doesNotMatch(JSON.stringify(review.data), /verified successfully/i);
 
   // Vehicle details for an unknown driver are refused, not "saved".

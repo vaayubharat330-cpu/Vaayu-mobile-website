@@ -39,7 +39,7 @@ void main() {
     expect(review.headline, 'Documents in review');
     final missing = DriverKycChecklist.fromSummary({'checklist': {'license': _entry('VERIFIED')}});
     expect(missing.headline, 'Upload your documents');
-    expect(missing.subline, contains('1 of 5'));
+    expect(missing.subline, contains('1 of 4'));
     final approved = DriverKycChecklist.fromSummary({'status': 'APPROVED', 'checklist': {for (final g in ['license', 'pan', 'vehicle', 'selfie']) g: _entry('VERIFIED')}});
     expect(approved.headline, 'You are verified');
     expect(approved.subline, contains('All your documents are checked'));
