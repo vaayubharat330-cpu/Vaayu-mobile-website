@@ -9,8 +9,12 @@ const fs = require('node:fs');
 const backend = path.join(__dirname, '..', '..');
 process.env.VAAYU_DATA_FILE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'vaayu-email-otp-')), 'store.json');
 process.env.OTP_HASH_SECRET = 'unit-test-otp-pepper-that-is-at-least-32-chars!';
-delete process.env.MSG91_AUTH_KEY;
-delete process.env.OTP_DELIVERY_WEBHOOK_URL;
+// Hermetic: a developer's .env (production, OTP console) must not change what this test sees.
+process.env.NODE_ENV = 'test';
+process.env.VAAYU_OTP_CONSOLE = 'false';
+process.env.VAAYU_OTP_EMAIL = 'true';
+process.env.MSG91_AUTH_KEY = '';
+process.env.OTP_DELIVERY_WEBHOOK_URL = '';
 process.env.SMTP_USER = 'vaayu.test@gmail.com';
 process.env.SMTP_PASS = 'app-password-123';
 process.env.SMTP_HOST = '127.0.0.1';

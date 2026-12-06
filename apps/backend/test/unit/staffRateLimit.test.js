@@ -1,6 +1,9 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
+// Hermetic: a developer's .env (OTP console / QA limits) must not change the production limits under test.
+process.env.NODE_ENV = 'test';
+process.env.VAAYU_OTP_CONSOLE = 'false';
 const RedisRateLimiterModule = require('../../src/services/redisRateLimiter');
 const RedisRateLimiter = RedisRateLimiterModule.RedisRateLimiter || RedisRateLimiterModule;
 
