@@ -4,7 +4,9 @@ const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
-const envPath = fs.existsSync(path.resolve(__dirname, '../.env'))
+const envPath = process.env.VAAYU_ENV_FILE && fs.existsSync(process.env.VAAYU_ENV_FILE)
+  ? process.env.VAAYU_ENV_FILE
+  : fs.existsSync(path.resolve(__dirname, '../.env'))
   ? path.resolve(__dirname, '../.env')
   : path.resolve(process.cwd(), '.env');
 require('dotenv').config({ path: envPath });
