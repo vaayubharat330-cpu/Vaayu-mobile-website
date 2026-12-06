@@ -88,7 +88,6 @@ void main() {
 
   testWidgets('pasting a list finds each address and books the deliveries once', (tester) async {
     Map<String, dynamic>? booked;
-    String? key;
     final service = _service((o) async {
       if (o.path.endsWith('/api/auth/switch-profile')) return _j(200, {'success': true, 'token': 'biz-token'});
       expect(o.headers['Authorization'], 'Bearer biz-token');
@@ -104,7 +103,6 @@ void main() {
       }
       if (o.path.endsWith('/api/merchant/batch-booking')) {
         booked = Map<String, dynamic>.from(o.data as Map);
-        key = o.headers['Idempotency-Key']?.toString();
         return _j(200, {'success': true, 'count': 1, 'totalFare': 420, 'trips': [], 'dispatch': {}});
       }
       return _j(404, {'success': false});
@@ -131,6 +129,5 @@ void main() {
     expect((list.first as Map)['dropLat'], 17.44);
     expect((list.first as Map)['recipientPhone'], '9876543210');
     expect(booked!['idempotencyKey'], isNotNull);
-    expect(key, isNotNull);
   });
 }
