@@ -112,6 +112,10 @@ function checkInternalUniqueness({ db, driverId, documentType, fields, currentDo
     const existingDriverId = String(existing.driverId || existing.driver_id || '');
     const sameDriver = existingDriverId && existingDriverId === String(driverId);
     const existingType = String(existing.docType || existing.documentType || '').toUpperCase();
+    // Identity is unique within a document type (an RC's vehicle number is compared with other RCs, not with
+    // this driver's insurance), and a driver replacing their own earlier upload of the same type is not a duplicate.
+    if (existingType && existingType !== String(documentType || '').toUpperCase()) continue;
+    if (sameDriver && existingType && existingType === String(documentType || '').toUpperCase()) continue;
 
     for (const key of rules.globallyUnique) {
       const value = normalized[key];

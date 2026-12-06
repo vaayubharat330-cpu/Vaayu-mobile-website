@@ -1075,8 +1075,16 @@ module.exports = {
         const f = docData.extractedFields || {};
         return f.panNumber || f.licenseNumber || f.vehicleNumber || f.permitNumber || (f.aadhaarLast4 ? `XXXXXXXX${f.aadhaarLast4}` : null) || null;
       })(),
-      // VERIFIED only when the automatic check really passed; everything else waits for an admin.
-      status: docData.kycStatus === 'VERIFIED' ? 'VERIFIED' : 'PENDING_REVIEW',
+      // VERIFIED only when a check really passed (an issuer, or VAAYU's AI checks); everything else waits for an admin.
+      status: (docData.kycStatus === 'VERIFIED' || docData.kycStatus === 'AI_APPROVED') ? 'VERIFIED' : 'PENDING_REVIEW',
+      verifiedBy: docData.kycStatus === 'VERIFIED' ? 'ISSUER' : docData.kycStatus === 'AI_APPROVED' ? 'AI' : null,
+      needsIssuerRecheck: docData.kycStatus === 'AI_APPROVED',
+      kycDecision: docData.kycStatus || null,
+      kycReasons: Array.isArray(docData.kycReasons) ? docData.kycReasons.slice(0, 20) : [],
+      kycChecks: Array.isArray(docData.kycChecks) ? docData.kycChecks.slice(0, 30) : [],
+      kycReader: docData.kycReader || null,
+      extractedFields: docData.extractedFields && typeof docData.extractedFields === 'object' ? docData.extractedFields : {},
+      kycFacts: docData.kycFacts && typeof docData.kycFacts === 'object' ? JSON.parse(JSON.stringify(docData.kycFacts)) : {},
       verificationId: docData.verificationId || null,
       confidenceScore: null,
       ocrResult: docData.ocr_data || docData.ocrData || {},

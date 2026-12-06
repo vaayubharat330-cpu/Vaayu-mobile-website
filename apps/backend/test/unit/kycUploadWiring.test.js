@@ -11,7 +11,8 @@ const source = fs.readFileSync(routePath, 'utf8');
 test('document upload is wired to the KYC verification orchestrator', () => {
   assert.match(source, /KycVerificationOrchestrator/);
   assert.match(source, /new KycVerificationOrchestrator\(\{ db \}\)/);
-  assert.match(source, /kycOrchestrator\.evaluate\(/);
+  assert.match(source, /processUpload\(\{/);
+  assert.match(source, /orchestrator: kycOrchestrator/);
   assert.match(source, /documentType = String\(data\.document_type \|\| data\.doc_type/);
   assert.match(source, /data\.kycVerification = verification/);
   assert.match(source, /data\.kycStatus = verification\.decision/);

@@ -15,13 +15,15 @@ const { decide } = require('./documentVerificationDecisionEngine');
  * No OCR result is ever treated as authenticity proof.
  */
 class KycVerificationOrchestrator {
-  constructor({ db, providerRegistry = null, now = () => new Date() } = {}) {
+  constructor({ db, providerRegistry = null, now = () => new Date(), random = Math.random, env = process.env } = {}) {
+    this.random = random;
+    this.env = env;
     this.db = db;
     this.providerRegistry = providerRegistry || buildDefaultProviderRegistry();
     this.now = now;
   }
 
-  async evaluate({ driverId, documentId, documentType, fields, signals = {}, officialVerification = null }) {
+  async evaluate({ driverId, documentId, documentType, fields, signals = {}, officialVerification = null, aiAssessment = null }) {
     const capture = evaluateCapture(signals);
 
     // Do not spend issuer/API quota on an obviously invalid capture. This also
@@ -70,6 +72,8 @@ class KycVerificationOrchestrator {
 
     const final = decide({
       signals,
+      ai: aiAssessment,
+      auditSample: Boolean(aiAssessment && aiAssessment.clear) && this.random() < this._auditRate(),
       conflicts: [
         ...internal.uniquenessConflicts.map(conflict => ({
           type: conflict.code === 'IDENTITY_ALREADY_REGISTERED' || conflict.code === 'LICENSE_BELONGS_TO_ANOTHER_DRIVER' ? 'DUPLICATE' : 'CONFLICT',
@@ -100,8 +104,15 @@ class KycVerificationOrchestrator {
       uniquenessConflicts: internal.uniquenessConflicts,
       consistency: internal.consistency,
       issuerVerification: issuer || { state: 'PENDING_PARTNER_ACCESS' },
+      aiChecks: aiAssessment ? aiAssessment.checks : [],
       evaluatedAt: this.now().toISOString(),
     };
+  }
+
+  // Share of clear AI approvals that a person re-checks anyway (default 10%).
+  _auditRate() {
+    const pct = Number(this.env.KYC_AI_AUDIT_SAMPLE_PCT);
+    return (Number.isFinite(pct) && pct >= 0 && pct <= 100 ? pct : 10) / 100;
   }
 }
 

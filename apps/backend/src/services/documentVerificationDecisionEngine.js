@@ -10,6 +10,8 @@
 
 const DECISIONS = Object.freeze({
   VERIFIED: 'VERIFIED',
+  // Cleared by VAAYU's own AI checks, with no issuer (DigiLocker/VAHAN/Sarathi) confirmation yet.
+  AI_APPROVED: 'AI_APPROVED',
   REJECTED: 'REJECTED',
   RETAKE: 'RETAKE',
   HUMAN_REVIEW: 'HUMAN_REVIEW',
@@ -38,6 +40,12 @@ function decide(input = {}) {
   const hardReject = [];
   const retake = [];
   const review = [];
+  const ai = input.ai && typeof input.ai === 'object' ? input.ai : null;
+  if (ai) {
+    hardReject.push(...(ai.hard || []));
+    retake.push(...(ai.retake || []));
+    review.push(...(ai.review || []));
+  }
 
   // Handwriting is explicitly a hard fraud/invalid-capture signal for
   // identity/vehicle documents. A handwritten number is not an acceptable
@@ -73,6 +81,12 @@ function decide(input = {}) {
 
   if (issuer.state === 'VERIFIED_MATCH') {
     return { decision: DECISIONS.VERIFIED, reasons: [], warnings };
+  }
+
+  // No issuer answer, but every VAAYU check passed. Random audit samples still go to a person.
+  if (ai && ai.clear === true && issuer.state !== 'VERIFIED_REJECTED') {
+    if (input.auditSample === true) return { decision: DECISIONS.HUMAN_REVIEW, reasons: ['AUDIT_SAMPLE'], warnings };
+    return { decision: DECISIONS.AI_APPROVED, reasons: [], warnings };
   }
 
   if (issuer.state === 'PENDING_PARTNER_ACCESS' || issuer.state === 'UNAVAILABLE' || !issuer.state) {

@@ -7,6 +7,10 @@ const path = require('path');
 const crypto = require('crypto');
 const { validateFields } = require('./helpers');
 const { KycVerificationOrchestrator } = require('../services/kycVerificationOrchestrator');
+const { processUpload } = require('../services/kycUploadPipeline');
+const { documentReader } = require('../services/kycDocumentReader');
+const { KycReviewService } = require('../services/kycReviewService');
+const { recomputeDriverKyc } = require('../services/kycDriverStatus');
 
 // Same folders as before the move: this file sits one level deeper than server_production.js, so resolve from the backend root.
 const BACKEND_ROOT = path.resolve(__dirname, '..', '..');
@@ -21,6 +25,7 @@ function createDriverPartnerRoutes({
   enforceSecurityChecks, enforceDriverAccess, parseJsonBody
 }) {
   const kycOrchestrator = new KycVerificationOrchestrator({ db });
+  const kycReviews = new KycReviewService({ db });
 
   return async function handleDriverPartnerRoute(req, res, { pathname, parsedUrl }) {
     if ((pathname === '/api/driver' || pathname === '/api/driver/profile') && req.method === 'GET') {
@@ -183,30 +188,49 @@ function createDriverPartnerRoutes({
 
         const documentType = String(data.document_type || data.doc_type || '').trim().toUpperCase();
         if (!documentType) { try { fs.unlinkSync(path.join(PRIVATE_DRIVER_DOCUMENTS, `${uploadId}.${extension}`)); } catch (_) {} res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: 'document_type is required for KYC verification.' })); }
-        const verification = await kycOrchestrator.evaluate({
-          driverId: data.driver_id,
-          documentId: uploadId,
-          documentType,
-          fields: ocrResult.fields || data.fields || {},
-          signals: data.capture_signals || {},
-          officialVerification: data.official_verification || null,
+        const pipeline = await processUpload({
+          db, orchestrator: kycOrchestrator, reader: documentReader,
+          driverId: data.driver_id, documentId: uploadId, documentType,
+          imageBytes, mime: `image/${imageMatch[1]}`,
+          legacy: { fields: ocrResult.fields || data.fields || {}, signals: data.capture_signals || {}, officialVerification: data.official_verification || null },
         });
+        const verification = pipeline.verification;
+        data.doc_type = documentType;
         data.kycVerification = verification;
         data.kycStatus = verification.decision;
         data.verificationId = verification.verificationId;
         data.extractedFields = verification.normalizedFields || {};
+        data.kycFacts = pipeline.reading ? { licenseClasses: pipeline.reading.fields.licenseClasses || undefined, validUntil: pipeline.reading.fields.validUntil, dob: pipeline.reading.fields.dob } : {};
+        data.kycReasons = verification.reasons || [];
+        data.kycChecks = verification.aiChecks || [];
+        data.kycReader = pipeline.reading ? pipeline.reading.provider : (pipeline.readerError ? 'READER_FAILED' : null);
 
         if (verification.decision === 'REJECTED' || verification.decision === 'RETAKE') {
           try { fs.unlinkSync(path.join(PRIVATE_DRIVER_DOCUMENTS, `${uploadId}.${extension}`)); } catch (_) {}
           const status = verification.decision === 'RETAKE' ? 422 : 409;
           res.writeHead(status, { 'Content-Type': 'application/json' });
-          return res.end(JSON.stringify({ success: false, status: verification.decision, verification }));
+          return res.end(JSON.stringify({ success: false, status: verification.decision, error: pipeline.messages[0] || 'This document could not be accepted. Please take the photo again.', messages: pipeline.messages, verification }));
         }
 
         const doc = db.saveDriverDocument ? db.saveDriverDocument(data) : {};
+        if (pipeline.reviewAttached) {
+          try { kycReviews.createCase({ driverId: data.driver_id, documentId: doc.id || uploadId, verificationId: verification.verificationId, decision: verification.decision, reasons: verification.reasons || [] }); }
+          catch (error) { console.error('KYC review case could not be created:', error.message); }
+        }
+        const driverKyc = recomputeDriverKyc(db, data.driver_id);
         const summary = db.getKycSummary ? db.getKycSummary(data.driver_id) : {};
-        res.writeHead(verification.decision === 'HUMAN_REVIEW' || verification.decision === 'PENDING_PARTNER_ACCESS' ? 202 : 200, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify({ success: true, message: verification.decision === 'VERIFIED' ? 'Document verified.' : 'Document securely uploaded and verification state recorded.', verification: { id: verification.verificationId, decision: verification.decision, reasons: verification.reasons, warnings: verification.warnings, issuerVerification: verification.issuerVerification }, ocr: { configured: ocrResult.configured, provider: ocrResult.provider, status: ocrResult.status }, document: doc, kyc_summary: summary }));
+        const approved = verification.decision === 'VERIFIED' || verification.decision === 'AI_APPROVED';
+        res.writeHead(approved ? 200 : 202, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({
+          success: true,
+          message: approved ? 'Document verified.' : 'Document received. A team member will review it.',
+          messages: pipeline.messages,
+          verification: { id: verification.verificationId, decision: verification.decision, reasons: verification.reasons, warnings: verification.warnings, issuerVerification: verification.issuerVerification, checks: verification.aiChecks || [] },
+          ocr: { configured: ocrResult.configured, provider: ocrResult.provider, status: ocrResult.status },
+          ai_reader: { configured: Boolean(documentReader.configured), used: Boolean(pipeline.reading) },
+          driver_kyc_status: driverKyc && driverKyc.status,
+          document: doc, kyc_summary: summary,
+        }));
       });
       return true;
     }
