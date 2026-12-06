@@ -117,7 +117,8 @@ void main() {
     await tester.ensureVisible(find.byKey(const ValueKey('spoof_drive')));
     await tester.tap(find.byKey(const ValueKey('spoof_speed_60')));
     await tester.tap(find.byKey(const ValueKey('spoof_drive')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
     expect(spoofer.mode, SpoofMode.driving);
     expect(spoofer.speedKmh, 60);
     expect(find.text('Driving 8.2 km by road.'), findsOneWidget);
@@ -146,6 +147,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('spoof_set_custom')));
     await tester.pump();
     expect(spoofer.active, isTrue);
+    spoofer.stop(); // the one-second ticker must not outlive the test
   });
 
   test('"use my location" on the booking screen follows the spoofed position', () async {
