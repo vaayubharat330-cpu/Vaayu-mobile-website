@@ -1,6 +1,8 @@
 const fs = require('fs');
 const path = require('path');
-const envPath = fs.existsSync(path.resolve(__dirname, '../../../.env'))
+const envPath = process.env.VAAYU_ENV_FILE && fs.existsSync(process.env.VAAYU_ENV_FILE)
+  ? process.env.VAAYU_ENV_FILE
+  : fs.existsSync(path.resolve(__dirname, '../../../.env'))
   ? path.resolve(__dirname, '../../../.env')
   : fs.existsSync(path.resolve(__dirname, '../../.env'))
     ? path.resolve(__dirname, '../../.env')
