@@ -139,6 +139,7 @@ class LocationSpoofer extends ChangeNotifier {
     _current = GpsFix(lat, lng, heading: _current?.heading ?? 0, speed: 0, accuracy: 5);
     _startTicker();
     _emit();
+    notifyListeners();
   }
 
   /// Drive along [line] to a destination at [speedKmh], then stand still there.
@@ -154,6 +155,7 @@ class LocationSpoofer extends ChangeNotifier {
     _current = _walker!.at(0, speedMps: this.speedKmh / 3.6);
     _startTicker();
     _emit();
+    notifyListeners();
   }
 
   /// Plans a road route from where the spoofed position is now and starts driving. Falls back to a straight
