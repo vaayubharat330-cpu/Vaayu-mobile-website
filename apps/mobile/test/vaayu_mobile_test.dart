@@ -1042,9 +1042,9 @@ void phaseCTests() {
               builder: (context, setState) {
                 return VehicleTierSelector(
                   vehicles: const [
-                    VehicleOption(id: 'v_2w', name: 'VAAYU Express (2W)', capacityKg: 20, description: 'Documents and small parcels'),
-                    VehicleOption(id: 'v_3w', name: 'VAAYU Auto (3W)', capacityKg: 500),
-                    VehicleOption(id: 'v_ace', name: 'VAAYU Ace (Tata Ace 7ft)', capacityKg: 750),
+                    VehicleOption(id: 'v_2w', name: 'Vaayu Express (2W)', capacityKg: 20, description: 'Documents and small parcels'),
+                    VehicleOption(id: 'v_3w', name: 'Vaayu Auto (3W)', capacityKg: 500),
+                    VehicleOption(id: 'v_ace', name: 'Vaayu Ace (Tata Ace 7ft)', capacityKg: 750),
                   ],
                   selectedVehicleId: selected,
                   estimatedFares: const {'v_2w': 85.0, 'v_3w': 140.0, 'v_ace': 320.0},

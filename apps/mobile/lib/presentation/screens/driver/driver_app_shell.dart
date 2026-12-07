@@ -127,10 +127,10 @@ class _DriverAppShellState extends State<DriverAppShell> {
             selectedIndex: _index,
             onDestinationSelected: _select,
             destinations: [
-              NavigationDestination(icon: Icon(Icons.power_settings_new), label: tr('Duty')),
-              NavigationDestination(icon: Icon(Icons.local_shipping_outlined), selectedIcon: Icon(Icons.local_shipping), label: tr('Trips')),
-              NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: tr('Earnings')),
-              NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: tr('Account')),
+              NavigationDestination(icon: const Icon(Icons.power_settings_new), label: tr('Duty')),
+              NavigationDestination(icon: const Icon(Icons.local_shipping_outlined), selectedIcon: const Icon(Icons.local_shipping), label: tr('Trips')),
+              NavigationDestination(icon: const Icon(Icons.account_balance_wallet_outlined), selectedIcon: const Icon(Icons.account_balance_wallet), label: tr('Earnings')),
+              NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: tr('Account')),
             ],
           ),
         );

@@ -253,7 +253,7 @@ class _AddressSearchSheetState extends State<AddressSearchSheet> {
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   hintText: tr('Area, street, landmark or building'),
-                  prefixIcon: Icon(Icons.search),
+                  prefixIcon: const Icon(Icons.search),
                 ),
                 onChanged: _onChanged,
                 onSubmitted: _runSearch,

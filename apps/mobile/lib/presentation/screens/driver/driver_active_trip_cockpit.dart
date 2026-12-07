@@ -178,12 +178,12 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
-              child: Text(tr('Why can\'t you deliver?'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+              child: Text(tr('Why can\'t you deliver?'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             ),
             Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text(tr('Call the receiver first. The parcel goes back to the sender, who pays a return charge.'), style: TextStyle(fontSize: 12)),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(tr('Call the receiver first. The parcel goes back to the sender, who pays a return charge.'), style: const TextStyle(fontSize: 12)),
             ),
             for (final r in returnReasons)
               ListTile(
@@ -1009,11 +1009,11 @@ class _ProofSheetState extends State<_ProofSheet> {
       padding: EdgeInsets.fromLTRB(20, 4, 20, MediaQuery.of(context).viewInsets.bottom + 20),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(tr('Proof of delivery'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          Text(tr('Proof of delivery'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          Text(tr('Optional, but it protects you if the receiver says it did not arrive.'), style: TextStyle(fontSize: 12)),
+          Text(tr('Optional, but it protects you if the receiver says it did not arrive.'), style: const TextStyle(fontSize: 12)),
           const SizedBox(height: 12),
-          TextField(key: const Key('proof_receiver'), controller: _name, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('Who received it? (optional)'), border: OutlineInputBorder())),
+          TextField(key: const Key('proof_receiver'), controller: _name, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('Who received it? (optional)'), border: const OutlineInputBorder())),
           const SizedBox(height: 10),
           OutlinedButton.icon(key: const Key('proof_photo'), onPressed: _take, icon: Icon(_photo == null ? Icons.photo_camera_outlined : Icons.check_circle_outline), label: Text(_photo == null ? 'Take a photo of the parcel' : 'Photo added (tap to retake)')),
           const SizedBox(height: 14),

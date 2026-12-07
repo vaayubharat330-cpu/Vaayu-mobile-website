@@ -411,7 +411,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(tr('Vaayu can\'t carry'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              Text(tr('Vaayu can\'t carry'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               const SizedBox(height: VaayuSpacing.sm),
               for (final item in prohibitedItems)
                 Padding(
@@ -427,7 +427,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 ),
               const SizedBox(height: VaayuSpacing.sm),
               Text(tr('A driver can refuse a parcel that holds any of these. The order is then cancelled and a cancellation fee applies.'),
-                  style: TextStyle(fontSize: 12)),
+                  style: const TextStyle(fontSize: 12)),
             ],
           ),
         ),
