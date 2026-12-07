@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../../core/theme/vaayu_theme.dart';
+import '../../../core/theme/vaayu_colors.dart';
 import '../../../core/theme/vaayu_tokens.dart';
 import '../../../domain/customer/customer_models.dart';
 import '../../common/widgets/vaayu_button.dart';
@@ -79,6 +80,10 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
     };
   }
   bool _isBooking = false;
+
+  /// The booking is a short flow, one question per screen: route, people, parcel, vehicle, review.
+  int _step = 0;
+  static const List<String> _stepTitles = ['Where to?', 'Who is involved?', 'What are you sending?', 'Choose a vehicle', 'Review and book'];
 
   /// Optional description of the parcel; the server refuses one that names a banned item.
   final TextEditingController _goodsNotesController = TextEditingController();
@@ -429,6 +434,56 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
     );
   }
 
+  /// Why the current step cannot continue yet, or null when it can.
+  String? _stepHint(String? blockedReason) {
+    switch (_step) {
+      case 0:
+        return (_pickup == null || _dropoff == null) ? 'Choose the pickup and drop addresses to continue.' : null;
+      case 1:
+        if (!_iAmSender && normalizeIndianMobile(_senderPhoneController.text) == null) return 'Enter the sender\'s 10-digit mobile number.';
+        if (!_iAmReceiver && normalizeIndianMobile(_receiverPhoneController.text) == null) return 'Enter the receiver\'s 10-digit mobile number.';
+        return null;
+      case 2:
+        return (_weightKg == null || _goodsType == null || !_declaredNoProhibited) ? '' : null;
+      case 3:
+        if (_selectedVehicleId == null || blockedReason != null) return '';
+        if (_later && (_schedDate == null || _schedSlot == null || !isSlotBookable(_schedDate!, _schedSlot!))) {
+          return 'Choose a date and time slot at least 45 minutes from now, or book now.';
+        }
+        return null;
+      default:
+        return (_weightKg != null && _goodsType != null && _declaredNoProhibited && blockedReason == null) ? null : '';
+    }
+  }
+
+  /// The last screen: everything that will be booked, with a way back to change each part.
+  Widget _reviewCard(VaayuColors colors, FareEstimateResult? estimate) {
+    Widget row(String label, String value, int step) => InkWell(
+          onTap: () => setState(() => _step = step),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(width: 84, child: Text(label, style: TextStyle(color: colors.textSecondary, fontSize: 13))),
+              Expanded(child: Text(value, style: TextStyle(color: colors.textPrimary, fontSize: 14, fontWeight: FontWeight.w600))),
+              Icon(Icons.edit_outlined, size: 16, color: colors.textSecondary),
+            ]),
+          ),
+        );
+    final stops = _stops.isEmpty ? '' : '\n${_stops.length} extra stop${_stops.length == 1 ? '' : 's'}';
+    return VaayuCard(
+      key: const ValueKey('booking_review_card'),
+      child: Column(children: [
+        row('Pickup', _pickup?.address ?? '', 0),
+        row('Drop', '${_dropoff?.address ?? ''}$stops', 0),
+        row('Sender', _iAmSender ? 'You' : '${_senderNameController.text.trim().isEmpty ? 'Sender' : _senderNameController.text.trim()} · ${_senderPhoneController.text.trim()}', 1),
+        row('Receiver', _iAmReceiver ? 'You' : '${_receiverNameController.text.trim().isEmpty ? 'Receiver' : _receiverNameController.text.trim()} · ${_receiverPhoneController.text.trim()}', 1),
+        row('Parcel', '${_goodsType ?? ''}${_weightKg == null ? '' : ' · up to ${_weightKg! >= 1000 ? '${(_weightKg! / 1000).toStringAsFixed(1)} t' : '${_weightKg!.toStringAsFixed(0)} kg'}'}', 2),
+        row('Vehicle', '${_selectedVehicleName ?? ''}${_helpers == 0 ? '' : ' · $_helpers helper${_helpers == 1 ? '' : 's'}'}', 3),
+        row('When', _later && _schedDate != null ? '$_schedDate · $_schedSlot' : 'Now', 3),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = VaayuTheme.colorsOf(context);
@@ -462,12 +517,14 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (_offers.isNotEmpty) ...[
+              _StepHeader(step: _step, titles: _stepTitles),
+              const SizedBox(height: VaayuSpacing.md),
+              if (_step == 0 && _offers.isNotEmpty) ...[
                 OfferStrip(offers: _offers, onOpened: widget.controller.offerOpened),
                 const SizedBox(height: VaayuSpacing.md),
               ],
               // 1. Pickup & Destination Spatial Route Card
-              VaayuCard(
+              if (_step == 0) VaayuCard(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -510,7 +567,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 ),
               ),
 
-              if (_pickup != null && _dropoff != null) ...[
+              if (_step == 0 && _pickup != null && _dropoff != null) ...[
                 const SizedBox(height: VaayuSpacing.sm),
                 for (var i = 0; i < _stops.length; i++)
                   Padding(
@@ -574,7 +631,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                   ),
               ],
 
-              if (_pickup != null || _dropoff != null || _me != null || _nearby.isNotEmpty) ...[
+              if (_step == 0 && (_pickup != null || _dropoff != null || _me != null || _nearby.isNotEmpty)) ...[
                 const SizedBox(height: VaayuSpacing.md),
                 VaayuTripMap(
                   key: const ValueKey('booking_route_map'),
@@ -604,6 +661,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
               const SizedBox(height: VaayuSpacing.md),
 
               // 3. Parcel weight: decides which vehicles can take it.
+              if (_step == 2) ...[
               Text('How heavy is it?', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textPrimary)),
               const SizedBox(height: VaayuSpacing.sm),
               Wrap(
@@ -620,9 +678,10 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 ],
               ),
               const SizedBox(height: VaayuSpacing.md),
+              ],
 
               // 3. Vehicle Tier Selection
-              if (_loadingVehicles)
+              if (_step == 3) if (_loadingVehicles)
                 const Padding(
                   padding: EdgeInsets.all(VaayuSpacing.md),
                   child: Center(child: CircularProgressIndicator()),
@@ -654,7 +713,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
 
               const SizedBox(height: VaayuSpacing.md),
 
-              if (_readyToPrice) ...[
+              if (_step == 3 && _readyToPrice) ...[
                 Row(
                   key: const Key('booking_helpers_row'),
                   children: [
@@ -680,7 +739,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
               ],
 
               // 4. Server Estimate Summary Card
-              if (_readyToPrice && estimate != null && estimate.success && selectedBlockedReason == null)
+              if (_step >= 3) if (_readyToPrice && estimate != null && estimate.success && selectedBlockedReason == null)
                 VaayuCard(
                   backgroundColor: colors.surface,
                   child: Row(
@@ -792,9 +851,14 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                   style: TextStyle(fontSize: 13, color: colors.textSecondary),
                 ),
 
+              if (_step == 4) ...[
+                const SizedBox(height: VaayuSpacing.md),
+                _reviewCard(colors, estimate),
+              ],
               const SizedBox(height: VaayuSpacing.lg),
 
               // 4b. What is in the parcel.
+              if (_step == 2) ...[
               Text('What are you sending?', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textPrimary)),
               const SizedBox(height: VaayuSpacing.sm),
               Wrap(
@@ -853,8 +917,10 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 ),
               ),
               const SizedBox(height: VaayuSpacing.lg),
+              ],
 
               // 5. Receiver
+              if (_step == 1) ...[
               VaayuCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -954,10 +1020,10 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 ),
               ),
 
-              const SizedBox(height: VaayuSpacing.md),
+              ],
 
               // 5b. When: now or a later slot
-              VaayuCard(
+              if (_step == 3) VaayuCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -1015,38 +1081,61 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
 
               const SizedBox(height: VaayuSpacing.lg),
 
-              // 6. Booking Action Button
-              if (_readyToPrice && estimate != null && estimate.isOutstation) ...[
+              // 6. Notices and the step buttons
+              if (_step == 4 && _readyToPrice && estimate != null && estimate.isOutstation) ...[
                 Text('Outstation trip: it leaves Hyderabad and is over 75 km, so an outstation charge is included.',
                     key: const Key('booking_outstation_note'), style: TextStyle(color: colors.warning, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
-              if (_readyToPrice && estimate != null && estimate.previousCancellationFee > 0) ...[
+              if (_step >= 3 && _readyToPrice && estimate != null && estimate.previousCancellationFee > 0) ...[
                 Text('An unpaid cancellation fee of ₹${estimate.previousCancellationFee.toStringAsFixed(0)} from an earlier order will be added to this booking.',
                     key: const Key('booking_previous_fee_note'), style: TextStyle(color: colors.warning, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
-              if (_weightKg == null) ...[
+              if (_step == 2 && _weightKg == null) ...[
                 Text('Choose how heavy the parcel is to book.', key: const Key('booking_weight_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
-              if (_goodsType == null) ...[
+              if (_step == 2 && _goodsType == null) ...[
                 Text('Choose what you are sending to book.', key: const Key('booking_goods_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
-              if (!_declaredNoProhibited) ...[
+              if (_step == 2 && !_declaredNoProhibited) ...[
                 Text('Confirm the parcel has no prohibited items to book.', key: const Key('booking_declaration_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
-              if (selectedBlockedReason != null) ...[
+              if (_step >= 3 && selectedBlockedReason != null) ...[
                 Text(selectedBlockedReason, key: const Key('booking_vehicle_blocked'), style: TextStyle(color: colors.danger, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
-              VaayuButton(
-                label: 'Book delivery',
-                leadingIcon: Icons.local_shipping_outlined,
-                isLoading: _isBooking,
-                onPressed: selectedBlockedReason == null && _weightKg != null && _goodsType != null && _declaredNoProhibited ? _handleBookRide : null,
+              if (_stepHint(selectedBlockedReason) case final hint? when hint.isNotEmpty) ...[
+                Text(hint, key: const Key('booking_step_hint'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
+                const SizedBox(height: VaayuSpacing.sm),
+              ],
+              Row(
+                children: [
+                  if (_step > 0) ...[
+                    Expanded(
+                      child: VaayuButton(
+                        key: const Key('booking_back'),
+                        label: 'Back',
+                        variant: VaayuButtonVariant.outlined,
+                        onPressed: _isBooking ? null : () => setState(() => _step--),
+                      ),
+                    ),
+                    const SizedBox(width: VaayuSpacing.sm),
+                  ],
+                  Expanded(
+                    flex: 2,
+                    child: VaayuButton(
+                      key: Key(_step == 4 ? 'booking_book' : 'booking_next'),
+                      label: _step == 4 ? 'Book delivery' : 'Continue',
+                      leadingIcon: _step == 4 ? Icons.local_shipping_outlined : null,
+                      isLoading: _isBooking,
+                      onPressed: _stepHint(selectedBlockedReason) == null ? (_step == 4 ? _handleBookRide : () => setState(() => _step++)) : null,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -1089,6 +1178,38 @@ class _AddressRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "Step 2 of 5" with a progress bar and the question for this step.
+class _StepHeader extends StatelessWidget {
+  final int step;
+  final List<String> titles;
+  const _StepHeader({required this.step, required this.titles});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = VaayuTheme.colorsOf(context);
+    final theme = Theme.of(context).textTheme;
+    return Column(
+      key: const ValueKey('booking_step_header'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Step ${step + 1} of ${titles.length}', style: theme.labelMedium),
+        const SizedBox(height: 4),
+        Text(titles[step], style: theme.headlineMedium),
+        const SizedBox(height: VaayuSpacing.sm),
+        ClipRRect(
+          borderRadius: VaayuRadius.pillBorder,
+          child: LinearProgressIndicator(
+            value: (step + 1) / titles.length,
+            minHeight: 6,
+            backgroundColor: colors.divider,
+            valueColor: AlwaysStoppedAnimation<Color>(colors.cta),
+          ),
+        ),
+      ],
     );
   }
 }
