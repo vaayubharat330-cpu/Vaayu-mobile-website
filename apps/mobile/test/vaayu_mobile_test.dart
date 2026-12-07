@@ -898,16 +898,19 @@ void phaseCTests() {
 
       final darkColors = darkTheme.extension<VaayuColors>();
       expect(darkColors, isNotNull);
-      expect(darkColors!.primary, const Color(0xFF00C853)); // Electric Emerald
-      expect(darkColors.secondary, const Color(0xFF00E5FF)); // Electric Cyan
-      expect(darkColors.surface, const Color(0xFF1E1E1E)); // Deep Carbon surface
-      expect(darkColors.background, const Color(0xFF121212)); // Dark Slate
+      expect(darkColors!.primary, const Color(0xFFFFFFFF)); // white on Vaayu Navy
+      expect(darkColors.cta, const Color(0xFFFE8006)); // Vaayu Orange
+      expect(darkColors.surface, const Color(0xFF0D2D58)); // navy surface
+      expect(darkColors.background, const Color(0xFF082346)); // Vaayu Navy
 
       final lightTheme = VaayuTheme.light();
       expect(lightTheme.brightness, Brightness.light);
       final lightColors = lightTheme.extension<VaayuColors>();
       expect(lightColors, isNotNull);
-      expect(lightColors!.primary, const Color(0xFF00893A)); // High-contrast Emerald
+      expect(lightColors!.primary, const Color(0xFF082346)); // Vaayu Navy
+      expect(lightColors.background, const Color(0xFFF2F5FA)); // Cloud
+      expect(lightColors.border, const Color(0xFF1B3A66)); // Navy Light
+      expect(VaayuTheme.driverLight().extension<VaayuColors>()!.header, const Color(0xFF5A6A82)); // Slate
       expect(lightColors.surface, const Color(0xFFFFFFFF));
 
       // Geometric Tokens
