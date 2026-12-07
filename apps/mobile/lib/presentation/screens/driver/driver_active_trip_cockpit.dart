@@ -258,8 +258,11 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
         final wasReturned = projection.wasReturned;
         final isCancelled = (status == 'CANCELLED' || status == 'FAILED') && !wasReturned;
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(VaayuSpacing.md),
+        return Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(VaayuSpacing.md, VaayuSpacing.md, VaayuSpacing.md, VaayuSpacing.sm),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -293,6 +296,13 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                   ),
                 ],
               ),
+
+              const SizedBox(height: VaayuSpacing.md),
+              Text(_phaseTitle(status, isReturning), key: const Key('driver_phase_title'), style: Theme.of(context).textTheme.headlineMedium),
+              if (_phaseHint(status, isReturning) case final hint?) ...[
+                const SizedBox(height: 4),
+                Text(hint, style: TextStyle(fontSize: 14, color: colors.textSecondary)),
+              ],
 
               if (!isCompleted && !isCancelled && !wasReturned) ...[
                 const SizedBox(height: VaayuSpacing.sm),
@@ -614,16 +624,6 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
 
               const SizedBox(height: VaayuSpacing.lg),
 
-              // 5. Dynamic Milestone Progression Action CTA
-              AnimatedSwitcher(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 250),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                child: _buildMilestoneAction(status),
-              ),
-
               // 6. Delivered Summary Receipt
               if (isCompleted)
                 VaayuCard(
@@ -822,9 +822,52 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                 ),
             ],
           ),
+              ),
+            ),
+            // 5. The one action for this stage stays pinned under the scrolling screen.
+            if (!isCompleted && !isCancelled && !wasReturned)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(VaayuSpacing.md, 0, VaayuSpacing.md, VaayuSpacing.md),
+                child: AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 250),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  child: _buildMilestoneAction(status),
+                ),
+              ),
+          ],
         );
       },
     );
+  }
+
+  static String _phaseTitle(String status, bool returning) {
+    if (returning) return 'Take the parcel back';
+    return switch (status) {
+      'DRIVER_ACCEPTED' => 'Go to the pickup',
+      'DRIVER_ARRIVING' => 'On the way to pickup',
+      'DRIVER_AT_PICKUP' => 'At the pickup',
+      'PICKUP_CONFIRMED' => 'Parcel collected',
+      'IN_TRANSIT' || 'PICKED_UP' => 'Delivering',
+      'DRIVER_AT_DROPOFF' => 'At the drop',
+      'DELIVERED' || 'COMPLETED' => 'Trip complete',
+      'FAILED' => 'Parcel returned',
+      'CANCELLED' => 'Order cancelled',
+      _ => 'Your trip',
+    };
+  }
+
+  static String? _phaseHint(String status, bool returning) {
+    if (returning) return null;
+    return switch (status) {
+      'DRIVER_ACCEPTED' => 'Start the trip when you leave for the pickup.',
+      'DRIVER_ARRIVING' => 'Tap Arrived when you reach the pickup point.',
+      'DRIVER_AT_PICKUP' => 'Ask the sender for the pickup code.',
+      'PICKUP_CONFIRMED' => 'Start the trip to the drop.',
+      'IN_TRANSIT' || 'PICKED_UP' => 'Tap Arrived when you reach the drop.',
+      'DRIVER_AT_DROPOFF' => 'Ask the receiver for the delivery code.',
+      _ => null,
+    };
   }
 
   Future<void> _openDriverCancelSheet() async {
