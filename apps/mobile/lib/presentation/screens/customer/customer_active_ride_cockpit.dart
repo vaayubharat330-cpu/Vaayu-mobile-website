@@ -419,7 +419,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
               ],
 
               if (!isCompleted && !isCancelled && !projection.isReturning && !projection.wasReturned) ...[
-                if (projection.pickupOtp != null && !projection.isPickupDone)
+                if (!isSearching && projection.pickupOtp != null && !projection.isPickupDone)
                   _HandoverCodeBanner(
                     key: const ValueKey('pickup_code_banner'),
                     label: 'PICKUP CODE',
