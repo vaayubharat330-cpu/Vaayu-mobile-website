@@ -1,0 +1,43 @@
+/* Vaayu brand layer for the web portals (admin, merchant, customer, driver, public tracking).
+ * Loaded after tailwind.css and portal.css so it wins on equal specificity.
+ * Navy #082346 / Orange #FE8006 / Navy Light #1B3A66 / Deep Orange #B05804 / Cloud #F2F5FA / Slate #5A6A82.
+ * Orange fills carry navy labels; orange text is only used on dark navy, Deep Orange on light. */
+:root {
+  --vaayu-navy: #082346; --vaayu-navy-deep: #061a36; --vaayu-orange: #FE8006;
+  --vaayu-navy-light: #1B3A66; --vaayu-deep-orange: #B05804; --vaayu-cloud: #F2F5FA; --vaayu-slate: #5A6A82;
+}
+body, button, input, select, textarea { font-family: 'Noto Sans', system-ui, -apple-system, 'Segoe UI', sans-serif !important; }
+h1, h2, h3, h4, .font-display, .font-black { font-family: 'Montserrat', 'Noto Sans', system-ui, sans-serif; }
+
+/* Surfaces: dark slate -> brand navy */
+.bg-slate-950 { background-color: var(--vaayu-navy-deep); }
+.bg-slate-900 { background-color: var(--vaayu-navy); }
+.bg-slate-800 { background-color: var(--vaayu-navy-light); }
+.border-slate-950, .border-slate-900 { border-color: var(--vaayu-navy); }
+.border-slate-800, .border-slate-700 { border-color: var(--vaayu-navy-light); }
+.from-slate-950 { --tw-gradient-from: var(--vaayu-navy-deep) var(--tw-gradient-from-position); --tw-gradient-to: rgb(6 26 54 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+.from-slate-900 { --tw-gradient-from: var(--vaayu-navy) var(--tw-gradient-from-position); --tw-gradient-to: rgb(8 35 70 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+.to-slate-950 { --tw-gradient-to: var(--vaayu-navy-deep) var(--tw-gradient-to-position); }
+.to-slate-900 { --tw-gradient-to: var(--vaayu-navy) var(--tw-gradient-to-position); }
+/* Light panels */
+.bg-slate-100, .from-slate-50, .to-slate-100 { --tw-bg-opacity: 1; }
+.bg-slate-100 { background-color: var(--vaayu-cloud); }
+.text-slate-500, .text-slate-600 { color: var(--vaayu-slate); }
+
+/* Accent: amber / cyan / sky / orange / blue -> brand orange */
+.bg-amber-400, .bg-amber-500, .bg-cyan-500, .bg-sky-500, .bg-sky-600, .bg-blue-500, .bg-orange-500, .bg-indigo-500 { background-color: var(--vaayu-orange); color: var(--vaayu-navy); }
+.bg-amber-100 { background-color: #FFE9D2; }
+.bg-amber-950, .bg-sky-950 { background-color: #3A1F06; }
+.from-amber-500, .from-cyan-500, .from-cyan-600, .from-sky-600 { --tw-gradient-from: var(--vaayu-orange) var(--tw-gradient-from-position); --tw-gradient-to: rgb(254 128 6 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+.to-amber-500, .to-amber-600, .to-cyan-400, .to-cyan-500, .to-sky-500, .to-sky-600, .to-blue-500, .to-blue-600, .to-orange-600 { --tw-gradient-to: #E26F00 var(--tw-gradient-to-position); }
+.text-amber-200, .text-amber-300, .text-amber-400, .text-amber-500, .text-cyan-300, .text-cyan-400, .text-sky-300, .text-sky-400, .text-orange-400, .text-blue-400, .text-indigo-400 { color: var(--vaayu-orange); }
+.text-amber-600, .text-amber-700 { color: var(--vaayu-deep-orange); }
+.border-amber-300, .border-amber-400, .border-amber-500, .border-cyan-400, .border-cyan-500, .border-sky-500 { border-color: var(--vaayu-orange); }
+.border-amber-200, .border-sky-300 { border-color: #FFD3A6; }
+/* Text sitting on an orange fill stays navy */
+.bg-amber-400 *, .bg-amber-500 *, .bg-cyan-500 *, .bg-sky-500 *, .bg-sky-600 *, .bg-blue-500 * { color: inherit; }
+
+/* Map and scrollbars */
+.leaflet-container { background: var(--vaayu-navy-deep) !important; }
+.custom-scrollbar::-webkit-scrollbar-track { background: var(--vaayu-navy); }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: var(--vaayu-navy-light); }
