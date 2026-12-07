@@ -83,6 +83,8 @@ void main() {
     expect(find.text('Saved places'), findsWidgets);
     expect(find.byKey(const Key('saved_empty')), findsOneWidget);
 
+    // A fresh app, so the screen pushed above is gone.
+    await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(MaterialApp(home: AccountScreen(session: session('DRIVER'), onSignOut: () async {})));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('account_saved_places')), findsNothing);
