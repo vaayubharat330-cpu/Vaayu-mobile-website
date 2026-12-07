@@ -512,8 +512,11 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
           }
         }
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(VaayuSpacing.md),
+        return Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(VaayuSpacing.md, VaayuSpacing.md, VaayuSpacing.md, VaayuSpacing.sm),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1081,6 +1084,17 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
 
               const SizedBox(height: VaayuSpacing.lg),
 
+            ],
+          ),
+              ),
+            ),
+            // The notices and buttons stay pinned under the scrolling step.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(VaayuSpacing.md, 0, VaayuSpacing.md, VaayuSpacing.md),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
               // 6. Notices and the step buttons
               if (_step == 4 && _readyToPrice && estimate != null && estimate.isOutstation) ...[
                 Text('Outstation trip: it leaves Hyderabad and is over 75 km, so an outstation charge is included.',
@@ -1137,8 +1151,10 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                   ),
                 ],
               ),
-            ],
-          ),
+                ],
+              ),
+            ),
+          ],
         );
       },
     );

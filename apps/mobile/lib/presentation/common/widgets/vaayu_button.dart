@@ -42,8 +42,8 @@ class VaayuButton extends StatelessWidget {
 
     final (Color bgColor, Color fgColor, BorderSide? border) = switch (variant) {
       VaayuButtonVariant.primary => (
-          effectiveEnabled ? colors.cta : colors.surfaceElevated,
-          effectiveEnabled ? colors.onCta : colors.textTertiary,
+          effectiveEnabled ? colors.cta : colors.divider,
+          effectiveEnabled ? colors.onCta : colors.textSecondary,
           null,
         ),
       VaayuButtonVariant.secondary => (
