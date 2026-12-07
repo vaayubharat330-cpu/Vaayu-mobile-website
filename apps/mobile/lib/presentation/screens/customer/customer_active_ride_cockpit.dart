@@ -256,6 +256,48 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                 const SizedBox(height: VaayuSpacing.md),
               ],
 
+              if (!isCompleted && !isCancelled && !projection.isReturning && !projection.wasReturned) ...[
+                if (!isSearching && projection.pickupOtp != null && !projection.isPickupDone)
+                  _HandoverCodeBanner(
+                    key: const ValueKey('pickup_code_banner'),
+                    label: 'PICKUP CODE',
+                    hint: 'Give this to the driver when they collect the parcel',
+                    code: projection.pickupOtp!,
+                  ),
+                for (final st in projection.stops.where((x) => !x.done && x.code != null))
+                  if (st.contactPhone != null)
+                    Padding(
+                      key: ValueKey('stop_code_note_${st.id}'),
+                      padding: const EdgeInsets.only(bottom: VaayuSpacing.md),
+                      child: Text('The code for ${st.isPickup ? 'pickup' : 'drop'} at ${st.address} was sent to ${_maskPhone(st.contactPhone!)}. They give it to the driver there.', style: TextStyle(fontSize: 13, color: colors.textSecondary)),
+                    )
+                  else
+                    _HandoverCodeBanner(
+                      key: ValueKey('stop_code_banner_${st.id}'),
+                      label: 'STOP CODE',
+                      hint: '${st.isPickup ? 'Pickup' : 'Drop'} at ${st.address}. Give this to the driver there',
+                      code: st.code!,
+                    ),
+                if (projection.deliveryOtp != null)
+                  _HandoverCodeBanner(
+                    key: const ValueKey('delivery_code_banner'),
+                    label: 'DELIVERY CODE',
+                    hint: 'Give this to the driver only when the parcel reaches you',
+                    code: projection.deliveryOtp!,
+                    emphasised: projection.isPickupDone,
+                  )
+                else if (projection.receiverPhone != null)
+                  Padding(
+                    key: const ValueKey('receiver_code_note'),
+                    padding: const EdgeInsets.only(bottom: VaayuSpacing.md),
+                    child: Text(
+                      'The delivery code was sent to ${projection.receiverName ?? 'the receiver'} '
+                      '(${_maskPhone(projection.receiverPhone!)}). They give it to the driver at drop-off.',
+                      style: TextStyle(fontSize: 12, color: colors.textSecondary),
+                    ),
+                  ),
+              ],
+
               if (isDriverAssigned || isInTransit || projection.isReturning) ...[
                 // Driver Profile Card
                 VaayuCard(
@@ -416,48 +458,6 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                     );
                   },
                 ),
-              ],
-
-              if (!isCompleted && !isCancelled && !projection.isReturning && !projection.wasReturned) ...[
-                if (!isSearching && projection.pickupOtp != null && !projection.isPickupDone)
-                  _HandoverCodeBanner(
-                    key: const ValueKey('pickup_code_banner'),
-                    label: 'PICKUP CODE',
-                    hint: 'Give this to the driver when they collect the parcel',
-                    code: projection.pickupOtp!,
-                  ),
-                for (final st in projection.stops.where((x) => !x.done && x.code != null))
-                  if (st.contactPhone != null)
-                    Padding(
-                      key: ValueKey('stop_code_note_${st.id}'),
-                      padding: const EdgeInsets.only(bottom: VaayuSpacing.md),
-                      child: Text('The code for ${st.isPickup ? 'pickup' : 'drop'} at ${st.address} was sent to ${_maskPhone(st.contactPhone!)}. They give it to the driver there.', style: TextStyle(fontSize: 13, color: colors.textSecondary)),
-                    )
-                  else
-                    _HandoverCodeBanner(
-                      key: ValueKey('stop_code_banner_${st.id}'),
-                      label: 'STOP CODE',
-                      hint: '${st.isPickup ? 'Pickup' : 'Drop'} at ${st.address}. Give this to the driver there',
-                      code: st.code!,
-                    ),
-                if (projection.deliveryOtp != null)
-                  _HandoverCodeBanner(
-                    key: const ValueKey('delivery_code_banner'),
-                    label: 'DELIVERY CODE',
-                    hint: 'Give this to the driver only when the parcel reaches you',
-                    code: projection.deliveryOtp!,
-                    emphasised: projection.isPickupDone,
-                  )
-                else if (projection.receiverPhone != null)
-                  Padding(
-                    key: const ValueKey('receiver_code_note'),
-                    padding: const EdgeInsets.only(bottom: VaayuSpacing.md),
-                    child: Text(
-                      'The delivery code was sent to ${projection.receiverName ?? 'the receiver'} '
-                      '(${_maskPhone(projection.receiverPhone!)}). They give it to the driver at drop-off.',
-                      style: TextStyle(fontSize: 12, color: colors.textSecondary),
-                    ),
-                  ),
               ],
 
               // 5. In-Transit View
