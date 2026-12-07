@@ -10,6 +10,9 @@ import '../maps/map_canvas.dart';
 class VaayuTripMap extends StatefulWidget {
   final GeoPoint? pickup;
   final GeoPoint? drop;
+
+  /// Extra stops between pickup and drop, in order. `true` marks a pickup, `false` a drop.
+  final List<(GeoPoint, bool)> stops;
   final GeoPoint? driver;
   final double driverHeading;
 
@@ -36,6 +39,7 @@ class VaayuTripMap extends StatefulWidget {
     super.key,
     this.pickup,
     this.drop,
+    this.stops = const [],
     this.driver,
     this.driverHeading = 0,
     this.route = const [],
@@ -62,6 +66,7 @@ class _VaayuTripMapState extends State<VaayuTripMap> {
     if (widget.driver != null && route.length >= 2) return [widget.driver!, ...route];
     final order = [
       if (widget.pickup != null) widget.pickup!,
+      for (final s in widget.stops) s.$1,
       if (widget.drop != null) widget.drop!,
       if (widget.driver != null) widget.driver!,
       ...route,
@@ -133,6 +138,8 @@ class _VaayuTripMapState extends State<VaayuTripMap> {
               if (widget.me != null) MapPin(id: 'me', at: widget.me!, kind: MapPinKind.me, testKey: 'map_pin_me'),
               if (widget.pickup != null)
                 MapPin(id: 'pickup', at: widget.pickup!, kind: MapPinKind.pickup, testKey: 'map_pin_pickup', highlighted: widget.driverAtPickup),
+              for (var i = 0; i < widget.stops.length; i++)
+                MapPin(id: 'stop_$i', at: widget.stops[i].$1, kind: widget.stops[i].$2 ? MapPinKind.pickup : MapPinKind.drop, testKey: 'map_pin_stop_$i'),
               if (widget.drop != null) MapPin(id: 'drop', at: widget.drop!, kind: MapPinKind.drop, testKey: 'map_pin_drop'),
               if (widget.driver != null)
                 MapPin(id: 'driver', at: widget.driver!, kind: MapPinKind.vehicle, heading: widget.driverHeading, testKey: 'map_pin_driver'),

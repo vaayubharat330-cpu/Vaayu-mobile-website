@@ -80,9 +80,9 @@ class CustomerTripController {
       _tripService.searchPlaces(query, nearLat: nearLat, nearLng: nearLng);
 
   /// Road route for the map. Null when it can't be worked out; the map then shows just the pins.
-  Future<RouteLine?> routeBetween(double fromLat, double fromLng, double toLat, double toLng, {String? vehicleId}) async {
+  Future<RouteLine?> routeBetween(double fromLat, double fromLng, double toLat, double toLng, {String? vehicleId, List<(double, double)> via = const []}) async {
     try {
-      return await _tripService.routeBetween(fromLat, fromLng, toLat, toLng, vehicleId: vehicleId);
+      return await _tripService.routeBetween(fromLat, fromLng, toLat, toLng, vehicleId: vehicleId, via: via);
     } catch (_) {
       return null;
     }

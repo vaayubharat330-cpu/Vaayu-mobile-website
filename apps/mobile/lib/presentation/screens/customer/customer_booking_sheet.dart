@@ -254,8 +254,9 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       ),
     );
     if (place == null || !mounted) return;
-    setState(() => _stops.add(TripStopInput(isPickup: false, address: place.address, lat: place.lat, lng: place.lng)));
+    setState(() { _stops.add(TripStopInput(isPickup: false, address: place.address, lat: place.lat, lng: place.lng)); _route = null; });
     _fetchEstimate();
+    _loadRoute();
   }
 
   /// Road route between the chosen addresses, drawn on the preview map.
@@ -265,7 +266,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
     final p = _pickup, d = _dropoff;
     if (p == null || d == null) return;
     final id = ++_routeReq;
-    final route = await widget.controller.routeBetween(p.lat, p.lng, d.lat, d.lng, vehicleId: _selectedVehicleId);
+    final route = await widget.controller.routeBetween(p.lat, p.lng, d.lat, d.lng, vehicleId: _selectedVehicleId, via: [for (final s in _stops) (s.lat, s.lng)]);
     if (!mounted || id != _routeReq) return;
     setState(() => _route = route);
   }
@@ -490,7 +491,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                             key: ValueKey('stop_remove_$i'),
                             tooltip: 'Remove stop',
                             icon: const Icon(Icons.close),
-                            onPressed: () { setState(() => _stops.removeAt(i)); _fetchEstimate(); },
+                            onPressed: () { setState(() { _stops.removeAt(i); _route = null; }); _fetchEstimate(); _loadRoute(); },
                           ),
                         ],
                       ),
@@ -519,6 +520,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                   key: const ValueKey('booking_route_map'),
                   pickup: _pickup == null ? null : (_pickup!.lat, _pickup!.lng),
                   drop: _dropoff == null ? null : (_dropoff!.lat, _dropoff!.lng),
+                  stops: [for (final s in _stops) ((s.lat, s.lng), s.isPickup)],
                   route: _route?.points ?? const [],
                   nearby: _nearby,
                   me: _pickup == null ? _me : null,

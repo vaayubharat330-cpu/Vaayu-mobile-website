@@ -63,8 +63,9 @@ class MapService {
   MapService({required ApiClient apiClient}) : _apiClient = apiClient;
 
   /// The road route from one point to another. Null if the server has no route.
-  Future<RouteLine?> route(double fromLat, double fromLng, double toLat, double toLng, {String? vehicleId}) async {
+  Future<RouteLine?> route(double fromLat, double fromLng, double toLat, double toLng, {String? vehicleId, List<(double, double)> via = const []}) async {
     final response = await _apiClient.post('/api/routing/calculate', body: {
+      if (via.isNotEmpty) 'intermediateStops': [for (final v in via) {'lat': v.$1, 'lng': v.$2}],
       'pickupLat': fromLat,
       'pickupLng': fromLng,
       'dropLat': toLat,

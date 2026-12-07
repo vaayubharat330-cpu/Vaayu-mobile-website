@@ -262,8 +262,8 @@ class CustomerTripService {
   late final MapService maps = MapService(apiClient: _apiClient);
 
   /// The road route between two points, or null if none could be worked out.
-  Future<RouteLine?> routeBetween(double fromLat, double fromLng, double toLat, double toLng, {String? vehicleId}) =>
-      maps.route(fromLat, fromLng, toLat, toLng, vehicleId: vehicleId);
+  Future<RouteLine?> routeBetween(double fromLat, double fromLng, double toLat, double toLng, {String? vehicleId, List<(double, double)> via = const []}) =>
+      maps.route(fromLat, fromLng, toLat, toLng, vehicleId: vehicleId, via: via);
 
   /// The address at a point the customer pinned on the map.
   Future<PlaceResult?> addressAt(double lat, double lng) => maps.addressAt(lat, lng);
