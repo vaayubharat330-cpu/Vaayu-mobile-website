@@ -155,7 +155,7 @@
                   {quotes.list.map(v => (
                     <div key={v.vehicleId} className="vx-g-quote">
                       <span className="vx-g-icon">{v.icon}</span>
-                      <div className="vx-g-quote-text"><strong>{v.vehicleName}</strong><small>Up to {v.capacityKg} kg • {v.etaMinutes} min away</small></div>
+                      <div className="vx-g-quote-text"><strong>{String(v.vehicleName || "").replace(/VAAYU/g, "Vaayu")}</strong><small>Up to {v.capacityKg} kg • {v.etaMinutes} min away</small></div>
                       <div className="vx-g-quote-price"><strong>₹{v.totalFare}</strong><button type="button" className="vx-g-btn" onClick={() => book(v.vehicleId)}>Book</button></div>
                     </div>
                   ))}
@@ -2834,7 +2834,7 @@
                                     {v.icon}
                                   </div>
                                   <div>
-                                    <h4 className="font-bold text-white text-sm">{v.vehicleName}</h4>
+                                    <h4 className="font-bold text-white text-sm">{String(v.vehicleName || "").replace(/VAAYU/g, "Vaayu")}</h4>
                                     <p className="text-xs text-slate-400">Cap: <strong className="text-slate-200">{v.capacityKg} kg</strong> • {v.dimensions}</p>
                                     <span className="text-[10px] text-cyan-400 font-mono">ETA: {v.etaMinutes} mins away</span>
                                   </div>
