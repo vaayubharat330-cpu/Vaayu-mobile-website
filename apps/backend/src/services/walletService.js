@@ -176,6 +176,7 @@ function createWalletService({ paymentService, db }) {
         earned: earnedPaise === null ? null : rupees(earnedPaise),
         cashCollected: isWallet ? 0 : rupees(farePaise),
         tip: rupees(tipPaise),
+        customerRating: Number(t.customerRating && t.customerRating.rating) || null,
         rated: ratedTrips.has(t.id)
       });
     }

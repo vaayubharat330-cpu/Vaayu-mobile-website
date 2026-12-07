@@ -382,6 +382,8 @@ class TripHistoryItem {
   final DateTime? createdAt;
   /// What the customer tipped the driver after delivery (rupees); null when no tip was sent.
   final double? tipAmount;
+  /// Stars (1 to 5) the customer gave the driver; null when not rated yet.
+  final int? myRating;
 
   const TripHistoryItem({
     required this.tripId,
@@ -396,6 +398,7 @@ class TripHistoryItem {
     this.distanceKm,
     this.createdAt,
     this.tipAmount,
+    this.myRating,
   });
 
   /// A delivered trip with a driver can still be tipped, once.
@@ -422,6 +425,7 @@ class TripHistoryItem {
       distanceKm: num_(json['distanceKm']),
       createdAt: created == null ? null : DateTime.tryParse(created)?.toLocal(),
       tipAmount: json['tip'] is Map && num_(json['tip']['amountPaise']) != null ? num_(json['tip']['amountPaise'])! / 100 : null,
+      myRating: json['customerRating'] is Map ? (num_(json['customerRating']['rating'])?.toInt()) : (json['customerRating'] is num ? (json['customerRating'] as num).toInt() : null),
     );
   }
 }

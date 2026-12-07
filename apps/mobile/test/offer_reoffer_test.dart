@@ -22,8 +22,8 @@ void main() {
     await tester.pumpWidget(_host(_offer(DateTime.now().subtract(const Duration(seconds: 5)))));
     // An already-expired offer at first build falls back to the full window; force it to expired:
     await tester.pumpWidget(_host(_offer(DateTime.now().subtract(const Duration(seconds: 40)))));
-    expect(find.text('OFFER EXPIRED'), findsOneWidget);
+    expect(find.text('Offer expired'), findsOneWidget);
     await tester.pumpWidget(_host(_offer(DateTime.now().add(const Duration(seconds: 28)))));
-    expect(find.text('NEW RIDE OFFER'), findsOneWidget);
+    expect(find.text('New delivery request'), findsOneWidget);
   });
 }

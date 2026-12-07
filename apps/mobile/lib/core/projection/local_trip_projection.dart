@@ -95,6 +95,8 @@ class LocalTripProjection {
   /// The customer's own rating of the driver (1 to 5) once given, and the tip sent, in rupees.
   final int? customerRating;
   final double? tipRupees;
+  /// Secret that opens the public live-tracking page. Only the booking customer's copy has it.
+  final String? trackingToken;
   final DateTime updatedAt;
   final bool isOptimistic;
 
@@ -139,6 +141,7 @@ class LocalTripProjection {
     this.cancellation,
     this.customerRating,
     this.tipRupees,
+    this.trackingToken,
     required this.updatedAt,
     this.isOptimistic = false,
   });
@@ -195,6 +198,7 @@ class LocalTripProjection {
     Object? etaMinutes = _unset,
     int? customerRating,
     double? tipRupees,
+    String? trackingToken,
     bool? isOptimistic,
     DateTime? updatedAt,
   }) {
@@ -239,6 +243,7 @@ class LocalTripProjection {
       cancellation: cancellation,
       customerRating: customerRating ?? this.customerRating,
       tipRupees: tipRupees ?? this.tipRupees,
+      trackingToken: trackingToken ?? this.trackingToken,
       updatedAt: updatedAt ?? this.updatedAt,
       isOptimistic: isOptimistic ?? this.isOptimistic,
     );
@@ -285,6 +290,7 @@ class LocalTripProjection {
         'cancellation': cancellation,
         'customerRating': customerRating,
         'tipRupees': tipRupees,
+        'trackingToken': trackingToken,
         'updatedAt': updatedAt.toIso8601String(),
         'isOptimistic': isOptimistic,
       };
@@ -336,6 +342,7 @@ class LocalTripProjection {
       cancellation: json['cancellation'] is Map ? Map<String, dynamic>.from(json['cancellation'] as Map) : null,
       customerRating: (json['customerRating'] as num?)?.toInt(),
       tipRupees: (json['tipRupees'] as num?)?.toDouble(),
+      trackingToken: json['trackingToken'] is String && (json['trackingToken'] as String).isNotEmpty ? json['trackingToken'] as String : null,
       updatedAt: DateTime.parse(json['updatedAt'] as String),
       isOptimistic: json['isOptimistic'] as bool? ?? false,
     );
@@ -403,6 +410,7 @@ class LocalTripProjection {
       cancellation: json['cancellation'] is Map ? Map<String, dynamic>.from(json['cancellation'] as Map) : fallback?.cancellation,
       customerRating: _ratingOf(json['customerRating']) ?? fallback?.customerRating,
       tipRupees: _tipOf(json) ?? fallback?.tipRupees,
+      trackingToken: (json['trackingToken'] is String && (json['trackingToken'] as String).isNotEmpty ? json['trackingToken'] as String : null) ?? fallback?.trackingToken,
       updatedAt: (updated != null ? DateTime.tryParse(updated) : null) ?? DateTime.now(),
     );
   }

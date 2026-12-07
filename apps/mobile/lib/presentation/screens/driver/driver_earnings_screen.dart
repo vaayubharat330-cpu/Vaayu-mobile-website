@@ -84,6 +84,20 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(title: const Text('Earnings')),
+      // The one action of this screen stays at the bottom, always in reach.
+      bottomNavigationBar: wallet == null
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: VaayuButton(
+                  key: const Key('driver_wallet_withdraw'),
+                  label: 'Withdraw to UPI',
+                  leadingIcon: Icons.account_balance,
+                  onPressed: wallet.withdrawable >= wallet.payoutMin ? _openWithdraw : null,
+                ),
+              ),
+            ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: _loading
@@ -109,7 +123,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                           const SizedBox(height: VaayuSpacing.xs),
                           Text('₹${wallet.withdrawable.toStringAsFixed(2)}',
                               key: const Key('driver_wallet_withdrawable'),
-                              style: textTheme.headlineMedium
+                              style: textTheme.displaySmall
                                   ?.copyWith(color: colors.textPrimary, fontWeight: FontWeight.w800)),
                           if (wallet.heldForPayout > 0)
                             Padding(
@@ -123,13 +137,6 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                               child: Text('Test mode: approved withdrawals are not sent to a real bank yet.',
                                   style: textTheme.bodySmall?.copyWith(color: colors.warning)),
                             ),
-                          const SizedBox(height: VaayuSpacing.md),
-                          VaayuButton(
-                            key: const Key('driver_wallet_withdraw'),
-                            label: 'Withdraw to UPI',
-                            leadingIcon: Icons.account_balance,
-                            onPressed: wallet.withdrawable >= wallet.payoutMin ? _openWithdraw : null,
-                          ),
                           if (wallet.withdrawable < wallet.payoutMin)
                             Padding(
                               padding: const EdgeInsets.only(top: VaayuSpacing.sm),

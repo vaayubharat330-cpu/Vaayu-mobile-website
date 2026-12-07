@@ -20,6 +20,7 @@ import '../../common/widgets/metric_chip.dart';
 import '../../state/customer_trip_controller.dart';
 import '../../state/view_state.dart';
 import 'delivered_feedback_card.dart';
+import 'share_tracking_button.dart';
 import '../../../domain/customer/customer_models.dart';
 
 /// Customer Active Ride Cockpit.
@@ -140,6 +141,14 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                     ),
                   )),
                 ),
+                if (projection.trackingToken != null) ...[
+                  const SizedBox(height: VaayuSpacing.sm),
+                  ShareTrackingButton(
+                    apiClient: controller.apiClient,
+                    token: projection.trackingToken!,
+                    receiverName: null,
+                  ),
+                ],
               ],
 
               const SizedBox(height: VaayuSpacing.md),

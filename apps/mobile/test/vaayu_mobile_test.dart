@@ -1548,7 +1548,7 @@ void phaseCTests() {
       );
       await tester.pump();
 
-      expect(find.text('NEW RIDE OFFER'), findsOneWidget);
+      expect(find.text('New delivery request'), findsOneWidget);
       expect(find.text('₹185.00'), findsOneWidget);
       expect(find.text('12.5 km'), findsOneWidget);
       expect(find.text('Charminar Gate 1, Hyderabad'), findsOneWidget);
@@ -1580,7 +1580,7 @@ void phaseCTests() {
       );
       await tester.pump();
 
-      expect(find.text('OFFER EXPIRED'), findsOneWidget);
+      expect(find.text('Offer expired'), findsOneWidget);
       expect(find.text('EXPIRED'), findsOneWidget);
     });
 

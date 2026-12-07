@@ -207,6 +207,10 @@ class _OrderCard extends StatelessWidget {
               style: textTheme.bodySmall?.copyWith(color: colors.textTertiary),
             ),
           ],
+          if (item.myRating != null) ...[
+            const SizedBox(height: VaayuSpacing.xs),
+            Text('You rated ${'★' * item.myRating!}${'☆' * (5 - item.myRating!)}', key: ValueKey('rated_${item.tripId}'), style: textTheme.bodySmall?.copyWith(color: colors.textSecondary)),
+          ],
           if (item.tipAmount != null) ...[
             const SizedBox(height: VaayuSpacing.xs),
             Text('You tipped ₹${item.tipAmount!.toStringAsFixed(0)}', key: ValueKey('tipped_${item.tripId}'), style: textTheme.bodySmall?.copyWith(color: colors.success)),

@@ -15,6 +15,8 @@ class DriverTripRow {
   final bool rated;
   /// A tip the customer added after delivery; the driver gets all of it.
   final double tip;
+  /// Stars (1 to 5) the customer gave this driver for the trip; null when not rated.
+  final int? customerRating;
 
   const DriverTripRow({
     required this.tripId,
@@ -27,6 +29,7 @@ class DriverTripRow {
     required this.cashCollected,
     this.rated = false,
     this.tip = 0,
+    this.customerRating,
   });
 
   factory DriverTripRow.fromJson(Map<String, dynamic> j) => DriverTripRow(
@@ -40,6 +43,7 @@ class DriverTripRow {
         cashCollected: _num(j['cashCollected']),
         rated: j['rated'] == true,
         tip: _num(j['tip']),
+        customerRating: j['customerRating'] is num ? (j['customerRating'] as num).toInt() : null,
       );
 
   /// What Vaayu kept from a wallet trip (commission and GST): the fare minus what was credited.

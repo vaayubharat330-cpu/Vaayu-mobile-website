@@ -72,6 +72,7 @@ class _DriverTripsScreenState extends State<DriverTripsScreen> {
             _kv(colors, trip.isCash ? 'Cash you collected' : 'Credited to you', trip.isCash ? _money(trip.cashCollected) : (trip.earned == null ? 'Crediting soon' : _money(trip.earned!))),
             if (trip.deduction != null) _kv(colors, 'Vaayu commission and GST', '− ${_money(trip.deduction!)}'),
             if (trip.tip > 0) _kv(colors, 'Tip from the customer', _money(trip.tip)),
+            if (trip.customerRating != null) _kv(colors, 'Customer rated you', '${'★' * trip.customerRating!}${'☆' * (5 - trip.customerRating!)}'),
             if (!trip.isCash) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Wallet trips are credited after Vaayu commission and GST.', style: TextStyle(color: colors.textSecondary, fontSize: 12))),
             const Divider(height: 24),
             if (trip.rated || _ratedNow.contains(trip.tripId))

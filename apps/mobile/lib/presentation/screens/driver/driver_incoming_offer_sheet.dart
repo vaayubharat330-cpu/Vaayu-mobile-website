@@ -119,122 +119,95 @@ class _DriverIncomingOfferSheetState extends State<DriverIncomingOfferSheet> {
     final colors = VaayuTheme.colorsOf(context);
     final isExpired = _remainingSeconds <= 0;
     final progress = (_remainingSeconds / _totalDurationSeconds).clamp(0.0, 1.0);
+    final offer = widget.offer;
+    final pickupKm = widget.driverAt == null
+        ? null
+        : _kmBetween(widget.driverAt!, (offer.pickupLat, offer.pickupLng));
+    final low = _remainingSeconds <= 10;
+
+    Widget label(String t) => Text(t,
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: colors.textTertiary));
+    Widget address(String t) => Text(t,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textPrimary));
 
     return VaayuCard(
       elevation: VaayuElevation.high,
       backgroundColor: colors.surfaceElevated,
-      borderColor: isExpired
-          ? colors.border
-          : colors.primary.withValues(alpha: 0.6),
+      borderColor: isExpired ? colors.border : colors.primary.withValues(alpha: 0.6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Header with Circular Expiration Timer
+          // One decision: what you earn, how far, and how long you have to answer.
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: isExpired
-                          ? colors.surface
-                          : colors.primary.withValues(alpha: 0.15),
-                      borderRadius: VaayuRadius.smBorder,
-                    ),
-                    child: Text(
-                      isExpired ? 'OFFER EXPIRED' : 'NEW RIDE OFFER',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.0,
-                        color: isExpired ? colors.textTertiary : colors.primary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: VaayuSpacing.xs),
-                  MetricChip(
-                    icon: Icons.confirmation_number_outlined,
-                    value: widget.offer.orderId.length > 8
-                        ? '...${widget.offer.orderId.substring(widget.offer.orderId.length - 6)}'
-                        : widget.offer.orderId,
-                  ),
-                ],
-              ),
-              // Circular Countdown Ring
-              SizedBox(
-                width: 38,
-                height: 38,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    TweenAnimationBuilder<double>(
-                      duration: MediaQuery.disableAnimationsOf(context) || !widget.enableTimer
-                          ? Duration.zero
-                          : const Duration(seconds: 1),
-                      curve: Curves.linear,
-                      tween: Tween<double>(begin: progress, end: progress),
-                      builder: (context, animatedProgress, child) {
-                        return CircularProgressIndicator(
-                          value: animatedProgress,
-                          strokeWidth: 3,
-                          backgroundColor: colors.surface,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            _remainingSeconds > 10 ? colors.primary : colors.danger,
-                          ),
-                        );
-                      },
-                    ),
-                    Text(
-                      '${_remainingSeconds}s',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: _remainingSeconds > 10
-                            ? colors.textPrimary
-                            : colors.danger,
-                      ),
-                    ),
-                  ],
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isExpired ? colors.surface : colors.primary.withValues(alpha: 0.15),
+                  borderRadius: VaayuRadius.smBorder,
                 ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: VaayuSpacing.md),
-
-          // 2. Earnings and Distance Row
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                '₹${widget.offer.estimatedFare.toStringAsFixed(2)}',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w900,
-                  color: colors.primary,
-                ),
-              ),
-              const SizedBox(width: VaayuSpacing.sm),
-              Text(
-                'Guaranteed Net Fare',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: colors.textSecondary,
+                child: Text(
+                  isExpired ? 'Offer expired' : 'New delivery request',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: isExpired ? colors.textTertiary : colors.primary,
+                  ),
                 ),
               ),
               const Spacer(),
               MetricChip(
-                icon: Icons.route,
-                value: '${widget.offer.distanceKm.toStringAsFixed(1)} km',
-                accentColor: colors.secondary,
+                icon: Icons.confirmation_number_outlined,
+                value: offer.orderId.length > 8 ? '...${offer.orderId.substring(offer.orderId.length - 6)}' : offer.orderId,
               ),
             ],
           ),
-
+          const SizedBox(height: VaayuSpacing.md),
+          Text(
+            '₹${offer.estimatedFare.toStringAsFixed(2)}',
+            style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: colors.primary),
+          ),
+          Text(
+            'You earn (guaranteed net fare)',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.textSecondary),
+          ),
+          const SizedBox(height: VaayuSpacing.sm),
+          Wrap(
+            spacing: VaayuSpacing.xs,
+            runSpacing: VaayuSpacing.xs,
+            children: [
+              MetricChip(icon: Icons.route, value: '${offer.distanceKm.toStringAsFixed(1)} km trip', accentColor: colors.secondary),
+              if (pickupKm != null)
+                MetricChip(icon: Icons.near_me_outlined, value: '${pickupKm.toStringAsFixed(1)} km to pickup'),
+            ],
+          ),
+          const SizedBox(height: VaayuSpacing.sm),
+          // The time left, as a bar across the card: it empties from right to left.
+          Semantics(
+            label: '$_remainingSeconds seconds left to answer',
+            child: Row(
+              children: [
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 6,
+                      backgroundColor: colors.surface,
+                      valueColor: AlwaysStoppedAnimation<Color>(low ? colors.danger : colors.primary),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: VaayuSpacing.sm),
+                Text(
+                  '${_remainingSeconds}s',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: low ? colors.danger : colors.textPrimary),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: VaayuSpacing.md),
           // Accept / Decline sit right under the fare so a driver can answer before the timer runs out,
           // without scrolling past the map.
@@ -262,43 +235,16 @@ class _DriverIncomingOfferSheetState extends State<DriverIncomingOfferSheet> {
               ),
             ],
           ),
-
           const SizedBox(height: VaayuSpacing.md),
           const Divider(),
           const SizedBox(height: VaayuSpacing.sm),
-
-          if (widget.loadRoute != null) ...[
-            LiveTripMap(
-              tripId: widget.offer.orderId,
-              pickup: (widget.offer.pickupLat, widget.offer.pickupLng),
-              drop: (widget.offer.dropLat, widget.offer.dropLng),
-              driver: widget.driverAt,
-              loadRoute: widget.loadRoute!,
-              height: 170,
-            ),
-            if (widget.driverAt != null) ...[
-              const SizedBox(height: VaayuSpacing.xs),
-              Text(
-                'Pickup is ${_kmBetween(widget.driverAt!, (widget.offer.pickupLat, widget.offer.pickupLng)).toStringAsFixed(1)} km from you (straight line)',
-                key: const Key('offer_pickup_distance'),
-                style: TextStyle(fontSize: 12, color: colors.textSecondary),
-              ),
-            ],
-            const SizedBox(height: VaayuSpacing.sm),
-          ],
-
-          // 3. Waypoint Route Timeline
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Column(
                 children: [
                   Icon(Icons.trip_origin, color: colors.primary, size: 18),
-                  Container(
-                    width: 2,
-                    height: 28,
-                    color: colors.border,
-                  ),
+                  Container(width: 2, height: 34, color: colors.border),
                   Icon(Icons.location_on, color: colors.secondary, size: 18),
                 ],
               ),
@@ -307,56 +253,21 @@ class _DriverIncomingOfferSheetState extends State<DriverIncomingOfferSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'PICKUP',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
-                        color: colors.textTertiary,
-                      ),
-                    ),
-                    Text(
-                      widget.offer.pickupAddress.isNotEmpty
-                          ? widget.offer.pickupAddress
-                          : 'Pickup Point (${widget.offer.pickupLat.toStringAsFixed(4)}, ${widget.offer.pickupLng.toStringAsFixed(4)})',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      'DESTINATION',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
-                        color: colors.textTertiary,
-                      ),
-                    ),
-                    Text(
-                      widget.offer.dropAddress.isNotEmpty
-                          ? widget.offer.dropAddress
-                          : 'Dropoff Point (${widget.offer.dropLat.toStringAsFixed(4)}, ${widget.offer.dropLng.toStringAsFixed(4)})',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: colors.textPrimary,
-                      ),
-                    ),
+                    label('PICKUP'),
+                    address(offer.pickupAddress.isNotEmpty
+                        ? offer.pickupAddress
+                        : 'Pickup Point (${offer.pickupLat.toStringAsFixed(4)}, ${offer.pickupLng.toStringAsFixed(4)})'),
+                    const SizedBox(height: 12),
+                    label('DROP'),
+                    address(offer.dropAddress.isNotEmpty
+                        ? offer.dropAddress
+                        : 'Dropoff Point (${offer.dropLat.toStringAsFixed(4)}, ${offer.dropLng.toStringAsFixed(4)})'),
                   ],
                 ),
               ),
             ],
           ),
-
-          if (widget.offer.parcelSummary != null) ...[
+          if (offer.parcelSummary != null) ...[
             const SizedBox(height: VaayuSpacing.md),
             Row(
               children: [
@@ -364,7 +275,7 @@ class _DriverIncomingOfferSheetState extends State<DriverIncomingOfferSheet> {
                 const SizedBox(width: VaayuSpacing.sm),
                 Expanded(
                   child: Text(
-                    'Parcel: ${widget.offer.parcelSummary}',
+                    'Parcel: ${offer.parcelSummary}',
                     key: const Key('offer_parcel'),
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: colors.textPrimary),
                   ),
@@ -372,7 +283,7 @@ class _DriverIncomingOfferSheetState extends State<DriverIncomingOfferSheet> {
               ],
             ),
           ],
-          if (widget.offer.goodsDeclared) ...[
+          if (offer.goodsDeclared) ...[
             const SizedBox(height: VaayuSpacing.xs),
             Row(
               children: [
@@ -388,7 +299,25 @@ class _DriverIncomingOfferSheetState extends State<DriverIncomingOfferSheet> {
               ],
             ),
           ],
-
+          if (widget.loadRoute != null) ...[
+            const SizedBox(height: VaayuSpacing.md),
+            LiveTripMap(
+              tripId: offer.orderId,
+              pickup: (offer.pickupLat, offer.pickupLng),
+              drop: (offer.dropLat, offer.dropLng),
+              driver: widget.driverAt,
+              loadRoute: widget.loadRoute!,
+              height: 170,
+            ),
+            if (pickupKm != null) ...[
+              const SizedBox(height: VaayuSpacing.xs),
+              Text(
+                'Pickup is ${pickupKm.toStringAsFixed(1)} km from you (straight line)',
+                key: const Key('offer_pickup_distance'),
+                style: TextStyle(fontSize: 12, color: colors.textSecondary),
+              ),
+            ],
+          ],
         ],
       ),
     );
