@@ -1762,8 +1762,8 @@ void phaseCTests() {
       // Update projection to DELIVERED
       tripStore.applyUpdate(initialProj.copyWith(status: 'DELIVERED', version: 7));
       await tester.pumpAndSettle();
-      expect(find.text('Trip Completed & Reconciled'), findsOneWidget);
-      expect(find.text('RETURN TO DUTY RADAR'), findsOneWidget);
+      expect(find.text('Trip completed'), findsOneWidget);
+      expect(find.text('Back to duty'), findsOneWidget);
 
       // Tapping dismiss resets active trip
       await tester.tap(find.byKey(const Key('btn_dismiss_delivery')));

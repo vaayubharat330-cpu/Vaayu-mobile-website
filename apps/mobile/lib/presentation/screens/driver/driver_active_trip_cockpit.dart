@@ -634,7 +634,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                       Icon(Icons.check_circle, color: colors.success, size: 44),
                       const SizedBox(height: VaayuSpacing.sm),
                       Text(
-                        'Trip Completed & Reconciled',
+                        'Trip completed',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
@@ -681,7 +681,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                       const SizedBox(height: VaayuSpacing.lg),
                       VaayuButton(
                         key: const Key('btn_dismiss_delivery'),
-                        label: 'RETURN TO DUTY RADAR',
+                        label: 'Back to duty',
                         onPressed: () => widget.controller.finishActiveDelivery(),
                       ),
                     ],
