@@ -219,7 +219,7 @@ class _DriverFleetScreenState extends State<DriverFleetScreen> {
                         key: ValueKey('fleet_driver_${d.id}'),
                         child: ListTile(
                           title: Text(d.name),
-                          subtitle: Text('${d.vehicleName ?? d.vehicleId ?? 'Vehicle not assigned'}${d.vehicleNumber != null ? ' • ${d.vehicleNumber}' : ''}\n${d.isOnline ? 'Online' : 'Offline'} • ${d.kycApproved ? 'KYC approved' : 'KYC pending'} • ₹${d.todayEarnings.toStringAsFixed(0)} today'),
+                          subtitle: Text('${d.vehicleName ?? fleetVehicleChoices[d.vehicleId] ?? d.vehicleId ?? 'Vehicle not assigned'}${d.vehicleNumber != null ? ' • ${d.vehicleNumber}' : ''}\n${d.isOnline ? 'Online' : 'Offline'} • ${d.kycApproved ? 'KYC approved' : 'KYC pending'} • ₹${d.todayEarnings.toStringAsFixed(0)} today'),
                           isThreeLine: true,
                           trailing: TextButton(key: ValueKey('assign_btn_${d.id}'), onPressed: () => _assign(d), child: const Text('Assign')),
                         ),
