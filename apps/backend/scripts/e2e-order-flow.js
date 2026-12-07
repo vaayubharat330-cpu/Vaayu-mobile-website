@@ -138,6 +138,26 @@ const key = (s) => `e2e-${s}-${stamp}-${rnd()}`;
     const fare = Number(view.data.trip.totalFare || view.data.trip.fare);
     check('customer wallet charged exactly the fare', Math.abs((2000 - bal) - fare) < 0.01, { balance: bal, fare, wallet: w });
   }
+  // A wallet customer tips the driver: all of it reaches his earnings, once, and he sees it.
+  if (payment === 'WALLET') {
+    const dBefore = Number((await call('GET', '/api/driver/wallet', driver)).data.wallet.withdrawable);
+    const cBefore = Number((await call('GET', '/api/customer/wallet', customer)).data.wallet.balance);
+    const tip = await call('POST', '/api/customer/trips/tip', customer, { trip_id: orderId, amount: 30 });
+    check('tip accepted', tip.status === 200 && tip.data.success === true, tip.data);
+    const dAfter = Number((await call('GET', '/api/driver/wallet', driver)).data.wallet.withdrawable);
+    const cAfter = Number((await call('GET', '/api/customer/wallet', customer)).data.wallet.balance);
+    check('driver earnings rose by the whole tip', Math.abs(dAfter - dBefore - 30) < 0.01, { dBefore, dAfter });
+    check('customer wallet fell by the tip', Math.abs(cBefore - cAfter - 30) < 0.01, { cBefore, cAfter });
+    const again = await call('POST', '/api/customer/trips/tip', customer, { trip_id: orderId, amount: 30 });
+    check('same tip again changes nothing', again.status === 200 && again.data.idempotentReplay === true && Math.abs(Number((await call('GET', '/api/driver/wallet', driver)).data.wallet.withdrawable) - dAfter) < 0.01, again.data);
+    check('a different second tip is refused', (await call('POST', '/api/customer/trips/tip', customer, { trip_id: orderId, amount: 50 })).status === 409);
+    const earn = await call('GET', '/api/driver/earnings?days=7', driver);
+    const row = (earn.data.earnings.trips || []).find(t => t.tripId === orderId);
+    check('driver Trips shows the tip', row && row.tip === 30 && earn.data.earnings.today.tips === 30, row);
+    const histAfter = await call('GET', '/api/trips/history?status=COMPLETED', customer);
+    const mine = (histAfter.data.trips || []).find(t => t.id === orderId);
+    check('customer history carries the tip', mine && mine.tip && mine.tip.amountPaise === 3000, mine && mine.tip);
+  }
   const adminTrip = await call('GET', `/api/admin/trips/${orderId}`, admin);
   const adminAll = adminTrip.status < 300 ? adminTrip : await call('GET', '/api/admin/trips?status=DELIVERED', admin);
   check('admin sees the delivered order', JSON.stringify(adminAll.data).includes(orderId), { http: adminAll.status, body: adminAll.data });
