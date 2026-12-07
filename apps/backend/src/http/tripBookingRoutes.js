@@ -28,6 +28,8 @@ function createTripBookingRoutes({
         const rateCheck = await redisRateLimiter.checkRateLimit(req, res, 'public:map');
         if (rateCheck.error && process.env.NODE_ENV === 'production') { res.writeHead(503, {'Content-Type':'application/json'}); return res.end(JSON.stringify({success:false,error:'Security rate limiting is unavailable.'})); }
         if (!rateCheck.allowed) { res.writeHead(429, {'Content-Type':'application/json'}); return res.end(JSON.stringify({success:false,error:rateCheck.message || 'Too many requests. Try again later.'})); }
+        // A signed-in customer's token is read here so any unpaid cancellation fee shows in the estimate.
+        if (req.headers.authorization) { if (!await enforceSecurityChecks(req, res, { routeName: 'trips:estimate' })) return; }
         if (data.vehicleId === 'v_17ft' && !isAdminFeatureEnabled('enable17ftTruck')) { res.writeHead(403, {'Content-Type':'application/json'}); return res.end(JSON.stringify({success:false,error:'The 17ft truck category is currently disabled.'})); }
         const pLat=Number(data.pickupLat),pLng=Number(data.pickupLng),dLat=Number(data.dropLat),dLng=Number(data.dropLng);
         if ([[pLat,pLng],[dLat,dLng]].some(([lat,lng])=>!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)) { res.writeHead(400, {'Content-Type':'application/json'}); return res.end(JSON.stringify({success:false,error:'Valid pickup and drop coordinates are required.'})); }

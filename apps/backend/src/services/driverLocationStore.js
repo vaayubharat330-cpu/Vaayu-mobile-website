@@ -24,7 +24,7 @@ class InMemoryDriverLocationStore extends DriverLocationStore {
     super();
     this.activeDrivers = new Map();
     this.locationHistory = new Map();
-    this.MAX_HISTORY_PER_DRIVER = 500;
+    this.MAX_HISTORY_PER_DRIVER = 2000; // 4 s pings: about 2 hours, enough to total a long approach for the cancellation fee
   }
 
   async clearDriverLocation(driverId) {
@@ -246,7 +246,7 @@ class RedisDriverLocationStore extends DriverLocationStore {
     if (!this.redis) return;
     const key = `driver:history:${driverId}`;
     await this.redis.rpush(key, JSON.stringify(point));
-    await this.redis.ltrim(key, -500, -1);
+    await this.redis.ltrim(key, -2000, -1);
   }
 
   async getDriverHistory(driverId, tripId = null) {
