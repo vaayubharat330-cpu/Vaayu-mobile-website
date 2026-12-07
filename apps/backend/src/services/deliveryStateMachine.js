@@ -7,6 +7,7 @@ const { metricsService } = require('./metricsService');
 const { logger } = require('./logger');
 const { DELIVERY_STATES } = require('./deliveryStates');
 const orderPolicy = require('./orderPolicy');
+const { nextPendingStop } = require('./tripStops');
 
 const DRIVER_BUSY_STATES = new Set([DELIVERY_STATES.DRIVER_ACCEPTED, DELIVERY_STATES.DRIVER_ARRIVING, DELIVERY_STATES.DRIVER_AT_PICKUP, DELIVERY_STATES.PICKUP_CONFIRMED, DELIVERY_STATES.IN_TRANSIT, DELIVERY_STATES.DRIVER_AT_DROPOFF, DELIVERY_STATES.RETURNING_TO_SENDER]);
 const TRIP_FINISHED_STATES = new Set([DELIVERY_STATES.DELIVERED, DELIVERY_STATES.CANCELLED, DELIVERY_STATES.FAILED]);
@@ -104,6 +105,34 @@ class DeliveryStateMachine {
     if (distanceMeters > radiusMeters) return { verified: false, reason: `You are ${distanceMeters >= 1000 ? (distanceMeters / 1000).toFixed(1) + ' km' : distanceMeters + ' m'} from this stop. Get within ${radiusMeters} m of it to continue.`, distanceMeters };
     return { verified: true, distanceMeters };
   }
+  /** The driver is at the next extra stop: confirm it. Stops are done in order, only after pickup, and only at the place. */
+  async completeStop(tripId, stopId, actor, metadata = {}) {
+    const actorType = actor?.type || 'SYSTEM'; const actorId = actor?.id || 'SYSTEM';
+    return this.withTripLock(tripId, async () => {
+      const trip = db.getTripById(tripId);
+      if (!trip) return { success: false, error: { code: 'ORDER_NOT_FOUND', message: `Trip ${tripId} not found` } };
+      if (actorType === 'DRIVER' && !driverOwnsTrip(trip, actorId)) return { success: false, error: { code: 'UNAUTHORIZED_TRANSITION', message: 'This order is not assigned to you.' } };
+      if (actorType !== 'DRIVER' && actorType !== 'ADMIN') return { success: false, error: { code: 'UNAUTHORIZED_TRANSITION', message: 'Only the driver can confirm a stop.' } };
+      if (![DELIVERY_STATES.PICKUP_CONFIRMED, DELIVERY_STATES.IN_TRANSIT].includes(trip.status)) return { success: false, error: { code: 'INVALID_STATE_TRANSITION', message: 'Extra stops are done after the parcel is picked up and before the final drop.' } };
+      const stops = Array.isArray(trip.intermediateStops) ? trip.intermediateStops : [];
+      const stop = stops.find(x => x.id === stopId);
+      if (!stop) return { success: false, error: { code: 'STOP_NOT_FOUND', message: 'That stop is not on this order.' } };
+      if (stop.status === 'DONE') return { success: true, trip: { ...trip, deliveryOtp: undefined }, duplicate: true };
+      const next = nextPendingStop(trip);
+      if (!next || next.id !== stop.id) return { success: false, error: { code: 'STOP_OUT_OF_ORDER', message: `Do the stops in order. Next: ${next ? next.address : 'none'}.` } };
+      if (actorType === 'DRIVER') {
+        const gf = await this.verifyGeofence(trip.driver?.id || actorId, stop.lat, stop.lng, this.DROPOFF_GEOFENCE_RADIUS_METERS);
+        if (!gf.verified) return { success: false, error: { code: 'GEOFENCE_VALIDATION_FAILED', message: gf.reason } };
+      }
+      stop.status = 'DONE'; stop.doneAt = new Date().toISOString();
+      trip.milestones = { ...(trip.milestones || {}), [`STOP_${stop.id}`]: stop.doneAt };
+      trip.version = (trip.version || 1) + 1;
+      db.saveTrip(trip);
+      try { const payload = { tripId, stopId: stop.id, intermediateStops: trip.intermediateStops }; await websocketService.broadcastToRoom(`trip:${tripId}`, 'delivery:stop_done', payload); if (trip.customerId) await websocketService.broadcastToRoom(`customer:${trip.customerId}`, 'delivery:stop_done', payload); } catch (_) { /* live update is best effort */ }
+      const out = { ...trip }; delete out.deliveryOtp;
+      return { success: true, trip: out };
+    });
+  }
   async transition(tripId, nextState, actor, options = {}) {
     const { idempotencyKey = null, reason = null, otp = null, expectedVersion = null, metadata = {}, proof = null } = options;
     const actorType = actor?.type || 'SYSTEM'; const actorId = actor?.id || 'SYSTEM';
@@ -131,6 +160,7 @@ class DeliveryStateMachine {
       if (expectedVersion !== null && expectedVersion !== currentVersion) return { success: false, error: { code: 'CONCURRENCY_CONFLICT', message: `Version conflict: Expected version ${expectedVersion}, found ${currentVersion}` } };
       if (nextState === DELIVERY_STATES.DRIVER_AT_PICKUP && actorType === 'DRIVER') { const gf = await this.verifyGeofence(trip.driver?.id || actorId, trip.pickupLat, trip.pickupLng, this.PICKUP_GEOFENCE_RADIUS_METERS); if (!gf.verified) return { success: false, error: { code: 'GEOFENCE_VALIDATION_FAILED', message: gf.reason } }; }
       if (nextState === DELIVERY_STATES.PICKUP_CONFIRMED && (!otp || !trip.pickupOtp || String(otp).trim() !== String(trip.pickupOtp).trim())) return { success: false, error: { code: 'OTP_VERIFICATION_FAILED', message: 'Invalid Goods Pickup Verification OTP' } };
+      if (nextState === DELIVERY_STATES.DRIVER_AT_DROPOFF && actorType === 'DRIVER') { const left = nextPendingStop(trip); if (left) return { success: false, error: { code: 'STOPS_PENDING', message: `Finish your extra stops first. Next: ${left.type === 'PICKUP' ? 'pick up at' : 'drop at'} ${left.address}.` } }; }
       if (nextState === DELIVERY_STATES.DRIVER_AT_DROPOFF && actorType === 'DRIVER') { const gf = await this.verifyGeofence(trip.driver?.id || actorId, trip.dropLat, trip.dropLng, this.DROPOFF_GEOFENCE_RADIUS_METERS); if (!gf.verified) return { success: false, error: { code: 'GEOFENCE_VALIDATION_FAILED', message: gf.reason } }; }
       if (nextState === DELIVERY_STATES.RETURNING_TO_SENDER) { const chk = orderPolicy.returnStartCheck(trip, { reasonCode: reason }); if (!chk.ok) return { success: false, error: { code: chk.waitLeftSec ? 'RETURN_WAIT_REQUIRED' : 'RETURN_NOT_ALLOWED', message: chk.error, waitLeftSec: chk.waitLeftSec || 0 } }; }
       if (currentState === DELIVERY_STATES.RETURNING_TO_SENDER && nextState === DELIVERY_STATES.FAILED && actorType === 'DRIVER') {

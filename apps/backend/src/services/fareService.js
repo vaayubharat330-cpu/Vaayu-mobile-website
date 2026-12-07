@@ -25,7 +25,8 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
   const cityTrip = classifyTrip(pickupLat, pickupLng, dropLat, dropLng, route.distanceKm, intermediateStops);
   isOutstation = cityTrip.outstationCharged;
 
-  const effectiveExtraDrops = Math.max(extraDropsCount, intermediateStops.length);
+  // Extra stops (pickup or drop) cost nothing themselves: the route through them is what is priced.
+  const effectiveExtraDrops = Math.max(0, extraDropsCount);
   const cleanWaitingTime = Math.max(0, parseInt(waitingTimeMinutes || 0, 10));
 
   const estimates = vehicles.map(v => {
