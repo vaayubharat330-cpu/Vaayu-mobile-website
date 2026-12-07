@@ -516,6 +516,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
           children: [
             Expanded(
               child: SingleChildScrollView(
+              key: ValueKey('booking_scroll_$_step'),
           padding: const EdgeInsets.fromLTRB(VaayuSpacing.md, VaayuSpacing.md, VaayuSpacing.md, VaayuSpacing.sm),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
