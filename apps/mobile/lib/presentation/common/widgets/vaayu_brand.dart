@@ -90,18 +90,18 @@ class VaayuSplash extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      key: const ValueKey('vaayu_splash'),
+    return const Scaffold(
+      key: ValueKey('vaayu_splash'),
       body: SafeArea(
         child: Column(
           children: [
-            const Spacer(flex: 5),
-            const VaayuWordmark(height: 64),
-            const SizedBox(height: 28),
-            const SizedBox(width: 120, child: LinearProgressIndicator(minHeight: 3)),
-            const Spacer(flex: 4),
-            const MadeInBharath(),
-            const SizedBox(height: 24),
+            Spacer(flex: 5),
+            VaayuWordmark(height: 64),
+            SizedBox(height: 28),
+            SizedBox(width: 120, child: LinearProgressIndicator(minHeight: 3)),
+            Spacer(flex: 4),
+            MadeInBharath(),
+            SizedBox(height: 24),
           ],
         ),
       ),
