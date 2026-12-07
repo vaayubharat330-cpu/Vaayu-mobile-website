@@ -95,13 +95,12 @@ class _OsmMapCanvasState extends State<OsmMapCanvas> {
       ),
       children: [
         if (osmTilesEnabled)
-          // OpenStreetMap's own tiles (CARTO's free tiles only work inside a web browser), darkened to match the
+          // OpenStreetMap's own tiles (CARTO's free tiles only work inside a web browser), shown in its normal light style, which matches the
           // app. Fine for testing; a launch needs a paid tile plan (see the later list).
           TileLayer(
             urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
             userAgentPackageName: 'in.vaayu.app',
             maxZoom: 19,
-            tileBuilder: darkModeTileBuilder,
           ),
         if (c.lines.any((l) => l.points.length >= 2))
           PolylineLayer(polylines: [

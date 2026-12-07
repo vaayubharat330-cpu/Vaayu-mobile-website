@@ -35,15 +35,6 @@ class VehicleTierSelector extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Choose a vehicle',
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: colors.textPrimary,
-          ),
-        ),
-        const SizedBox(height: VaayuSpacing.sm),
         ...vehicles.map((tier) {
           final isSelected = tier.id == selectedVehicleId;
           final blockedReason = unavailable[tier.id];
