@@ -47,6 +47,13 @@ const CUSTOMER_CANCEL_RULES = {
   v_17ft: { baseRupees: 60, perKm: 18, capRupees: 300 },
 };
 const DEFAULT_CUSTOMER_CANCEL = { baseRupees: 25, perKm: 10, capRupees: 100 };
+/** A cancelled order never charged the earlier fee it was carrying: put that fee back as owed. Returns how many. */
+function reopenDuesCollectedOn(dues, orderId) {
+  let n = 0;
+  for (const due of Array.isArray(dues) ? dues : []) if (orderId && due.collectedOnOrderId === orderId) { due.collectedOnOrderId = null; n += 1; }
+  return n;
+}
+
 /** Great-circle distance in km. */
 function haversineKm(lat1, lng1, lat2, lng2) {
   const r = (d) => (Number(d) * Math.PI) / 180;
@@ -255,6 +262,6 @@ function returnPlan(trip, reasonCode, now = new Date()) {
 module.exports = {
   CANCEL_FEE_CAP, CANCEL_FEE_RATE, FREE_CANCEL_AFTER_ACCEPT_MS, MAX_SURGE_MULTIPLIER, DRIVER_SHARE_OF_FEE,
   WAITING_RULES, CUSTOMER_CANCEL_REASONS, DRIVER_CANCEL_REASONS,
-  CUSTOMER_CANCEL_RULES, haversineKm, cancellationFee, customerCancellationFee, customerCancelRule, driverIsLate, customerCancellationQuote, waitingCharge, driverCancellationOutcome, clampSurge, waitingRule,
+  CUSTOMER_CANCEL_RULES, reopenDuesCollectedOn, haversineKm, cancellationFee, customerCancellationFee, customerCancelRule, driverIsLate, customerCancellationQuote, waitingCharge, driverCancellationOutcome, clampSurge, waitingRule,
   RETURN_MIN_WAIT_MS, RETURN_REASONS, returnCharge, returnStartCheck, returnPlan, isCashTrip,
 };

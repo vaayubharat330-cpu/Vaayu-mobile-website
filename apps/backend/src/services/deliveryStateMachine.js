@@ -163,6 +163,8 @@ class DeliveryStateMachine {
         if (!databaseStore.customer_dues) databaseStore.customer_dues = [];
         if (!databaseStore.customer_dues.some(d => d.orderId === tripId && d.customerId === trip.customerId)) databaseStore.customer_dues.push({ id: `DUE_${require('crypto').randomUUID()}`, customerId: trip.customerId, orderId: tripId, rupees: Math.round(trip.returnToSender.addedToNextBooking), reason: 'Return charge (parcel returned to sender)', createdAt: updatedAt, collectedOnOrderId: null });
       }
+      // A cancelled order never charged the earlier cancellation fee it was carrying: that fee is owed again on the next booking.
+      if (nextState === DELIVERY_STATES.CANCELLED) orderPolicy.reopenDuesCollectedOn(databaseStore.customer_dues, tripId);
       const auditLogRecord = { id: `AUDIT_${Date.now()}_${Math.floor(Math.random() * 1000)}`, orderId: tripId, fromState: currentState, toState: nextState, actorType, actorId, version: newVersion, idempotencyKey, reason: reason || null, timestamp: Date.now(), isoTime: updatedAt, metadata };
       if (!databaseStore.delivery_audit_logs) databaseStore.delivery_audit_logs = []; databaseStore.delivery_audit_logs.push(auditLogRecord); db.saveDb(databaseStore);
       try { await db.waitForCommit(); } catch (error) { logger.error('delivery_transition_persistence_failed', `Order ${tripId} transition was not durably committed`, { orderId: tripId, fromState: currentState, toState: nextState, version: newVersion, error: error.message }); return { success: false, error: { code: 'PERSISTENCE_COMMIT_FAILED', message: 'Delivery state transition could not be durably committed. Retry the same command.' } }; }

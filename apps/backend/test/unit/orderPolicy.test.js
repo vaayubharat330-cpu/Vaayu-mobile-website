@@ -110,3 +110,11 @@ test('driver not responding or asking for more money: the customer pays nothing'
     assert.ok(P.CUSTOMER_CANCEL_REASONS.find((r) => r.code === code).review, code);
   }
 });
+
+test('a cancelled order gives back the earlier cancellation fee it was carrying', () => {
+  const dues = [{ id: 'a', collectedOnOrderId: 'ORD1' }, { id: 'b', collectedOnOrderId: 'ORD2' }, { id: 'c', collectedOnOrderId: null }];
+  assert.equal(P.reopenDuesCollectedOn(dues, 'ORD1'), 1);
+  assert.equal(dues[0].collectedOnOrderId, null);
+  assert.equal(dues[1].collectedOnOrderId, 'ORD2', 'fees on other orders stay collected');
+  assert.equal(P.reopenDuesCollectedOn(undefined, 'ORD1'), 0);
+});
