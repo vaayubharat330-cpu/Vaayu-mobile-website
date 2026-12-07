@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vaayu_mobile/presentation/common/widgets/vaayu_button.dart';
 import 'package:vaayu_mobile/core/network/api_client.dart';
 import 'package:vaayu_mobile/core/network/idempotency_manager.dart';
 import 'package:vaayu_mobile/core/persistence/local_persistence_service.dart';
@@ -96,14 +97,40 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> next(WidgetTester tester) async {
+    await tester.ensureVisible(find.byKey(const Key('booking_next')));
+    await tester.tap(find.byKey(const Key('booking_next')));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> fillParcel(WidgetTester tester, {String weight = 'weight_15'}) async {
+    for (final k in [weight, 'goods_Documents', 'prohibited_declaration']) {
+      await tester.ensureVisible(find.byKey(ValueKey(k)));
+      await tester.tap(find.byKey(ValueKey(k)));
+      await tester.pumpAndSettle();
+    }
+  }
+
+  /// Both addresses, then through people and parcel to the vehicle step.
+  Future<void> toVehicles(WidgetTester tester, {String weight = 'weight_15'}) async {
+    await pick(tester, const ValueKey('pickup_address_row'), 'charminar');
+    await pick(tester, const ValueKey('drop_address_row'), 'kukatpally');
+    await next(tester);
+    await next(tester);
+    await fillParcel(tester, weight: weight);
+    await next(tester);
+  }
+
   testWidgets('starts empty, lists the server vehicles, and prices only after both addresses are chosen', (tester) async {
     await tester.pumpWidget(host(controllerAgainst()));
     await tester.pumpAndSettle();
 
     expect(find.text('Where should the driver collect the parcel?'), findsOneWidget);
     expect(find.text('Where should it be delivered?'), findsOneWidget);
-    expect(find.text('VAAYU Express (2W)'), findsOneWidget);
-    expect(find.text('Up to 750 kg • Home shifting'), findsOneWidget);
+    expect(find.byKey(const ValueKey('booking_step_header')), findsOneWidget);
+    expect(find.text('Step 1 of 5'), findsOneWidget);
+    expect(tester.widget<VaayuButton>(find.byKey(const Key('booking_next'))).onPressed, isNull,
+        reason: 'cannot continue without addresses');
     expect(find.textContaining('Charminar'), findsNothing);
     expect(requests.where((r) => r.path.endsWith('/api/trips/estimate')), isEmpty);
 
@@ -113,6 +140,13 @@ void main() {
 
     await pick(tester, const ValueKey('drop_address_row'), 'kukatpally');
     expect(find.text('KPHB Colony, Kukatpally, Hyderabad'), findsOneWidget);
+    await next(tester);
+    await next(tester);
+    await fillParcel(tester);
+    await next(tester);
+    expect(find.text('Step 4 of 5'), findsOneWidget);
+    expect(find.text('VAAYU Express (2W)'), findsOneWidget);
+    expect(find.text('Up to 750 kg • Home shifting'), findsOneWidget);
 
     final estimate = requests.lastWhere((r) => r.path.endsWith('/api/trips/estimate'));
     final body = Map<String, dynamic>.from(estimate.data as Map);
@@ -123,8 +157,7 @@ void main() {
   testWidgets('when the default bike cannot do the trip, the next vehicle that can is chosen and priced', (tester) async {
     await tester.pumpWidget(host(controllerAgainst(bikeBlocked: true)));
     await tester.pumpAndSettle();
-    await pick(tester, const ValueKey('pickup_address_row'), 'charminar');
-    await pick(tester, const ValueKey('drop_address_row'), 'kukatpally');
+    await toVehicles(tester);
     await tester.pumpAndSettle();
 
     final last = requests.lastWhere((r) => r.path.endsWith('/api/trips/estimate'));
@@ -137,14 +170,15 @@ void main() {
   testWidgets('a parcel heavier than a bike can carry moves the choice to a vehicle that can', (tester) async {
     await tester.pumpWidget(host(controllerAgainst()));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('booking_weight_needed')), findsOneWidget);
     await pick(tester, const ValueKey('pickup_address_row'), 'charminar');
     await pick(tester, const ValueKey('drop_address_row'), 'kukatpally');
+    await next(tester);
+    await next(tester);
+    expect(find.byKey(const Key('booking_weight_needed')), findsOneWidget);
 
-    await tester.ensureVisible(find.byKey(const ValueKey('weight_100')));
-    await tester.tap(find.byKey(const ValueKey('weight_100')));
-    await tester.pumpAndSettle();
+    await fillParcel(tester, weight: 'weight_100');
     expect(find.byKey(const Key('booking_weight_needed')), findsNothing);
+    await next(tester);
     expect(find.textContaining('carries up to 20 kg'), findsOneWidget, reason: 'the bike card says why it is greyed out');
     final last = requests.lastWhere((r) => r.path.endsWith('/api/trips/estimate'));
     expect(Map<String, dynamic>.from(last.data as Map)['vehicleId'], 'v_ace');
@@ -155,15 +189,19 @@ void main() {
     await tester.pumpAndSettle();
     await pick(tester, const ValueKey('pickup_address_row'), 'charminar');
     await pick(tester, const ValueKey('drop_address_row'), 'kukatpally');
+    await next(tester);
+    await next(tester);
     await tester.ensureVisible(find.byKey(const ValueKey('weight_15')));
     await tester.tap(find.byKey(const ValueKey('weight_15')));
     await tester.pumpAndSettle();
-    expect(find.text('for VAAYU Express (2W)'), findsOneWidget);
     expect(find.byKey(const Key('booking_goods_needed')), findsOneWidget);
     await tester.ensureVisible(find.byKey(const ValueKey('goods_Electronics')));
     await tester.tap(find.byKey(const ValueKey('goods_Electronics')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('booking_goods_needed')), findsNothing);
+    await fillParcel(tester);
+    await next(tester);
+    expect(find.text('for VAAYU Express (2W)'), findsOneWidget);
   });
 
   testWidgets('booking waits for the no-prohibited-items tick, and the banned list opens', (tester) async {
@@ -171,6 +209,8 @@ void main() {
     await tester.pumpAndSettle();
     await pick(tester, const ValueKey('pickup_address_row'), 'charminar');
     await pick(tester, const ValueKey('drop_address_row'), 'kukatpally');
+    await next(tester);
+    await next(tester);
     await tester.ensureVisible(find.byKey(const ValueKey('weight_15')));
     await tester.tap(find.byKey(const ValueKey('weight_15')));
     await tester.ensureVisible(find.byKey(const ValueKey('goods_Documents')));
@@ -195,8 +235,7 @@ void main() {
     final c = controllerAgainst();
     await tester.pumpWidget(host(c));
     await tester.pumpAndSettle();
-    await pick(tester, const ValueKey('pickup_address_row'), 'charminar');
-    await pick(tester, const ValueKey('drop_address_row'), 'kukatpally');
+    await toVehicles(tester);
     expect(find.text('₹212'), findsWidgets);
 
     // The customer finishes that booking and opens a fresh sheet with empty addresses.
@@ -221,8 +260,7 @@ void main() {
     await tester.pumpWidget(host(c));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('booking_helpers_row')), findsNothing);
-    await pick(tester, const ValueKey('pickup_address_row'), 'charminar');
-    await pick(tester, const ValueKey('drop_address_row'), 'kukatpally');
+    await toVehicles(tester);
     await tester.ensureVisible(find.byKey(const Key('booking_helpers_row')));
     expect(find.byKey(const Key('booking_helpers_row')), findsOneWidget);
     expect(estimateBodies.last['helperCount'], 0);

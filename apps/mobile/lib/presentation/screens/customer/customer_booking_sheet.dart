@@ -681,7 +681,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
               ],
 
               // 3. Vehicle Tier Selection
-              if (_step == 3) if (_loadingVehicles)
+              if (_step == 3 && _loadingVehicles)
                 const Padding(
                   padding: EdgeInsets.all(VaayuSpacing.md),
                   child: Center(child: CircularProgressIndicator()),
@@ -696,7 +696,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                     ],
                   ),
                 )
-              else
+              else if (_step == 3)
               VehicleTierSelector(
                 vehicles: _vehicles,
                 selectedVehicleId: _selectedVehicleId,
