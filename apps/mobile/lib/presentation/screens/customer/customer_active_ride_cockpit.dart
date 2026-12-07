@@ -529,11 +529,38 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                       ),
                       const SizedBox(height: VaayuSpacing.md),
                       const Divider(),
+                      for (final st in projection.stops)
+                        Padding(
+                          key: ValueKey('receipt_stop_${st.id}'),
+                          padding: const EdgeInsets.only(top: VaayuSpacing.sm),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(st.isPickup ? Icons.radio_button_checked : Icons.place, size: 18, color: colors.textSecondary),
+                              const SizedBox(width: VaayuSpacing.xs),
+                              Expanded(child: Text(st.address, style: TextStyle(fontSize: 13, color: colors.textPrimary))),
+                            ],
+                          ),
+                        ),
+                      if ((projection.driverName ?? '').isNotEmpty)
+                        Padding(
+                          key: const ValueKey('receipt_driver'),
+                          padding: const EdgeInsets.only(top: VaayuSpacing.sm),
+                          child: Row(
+                            children: [
+                              Icon(Icons.person_outline, size: 18, color: colors.textSecondary),
+                              const SizedBox(width: VaayuSpacing.xs),
+                              Text('Delivered by ${projection.driverName}', style: TextStyle(fontSize: 13, color: colors.textPrimary)),
+                            ],
+                          ),
+                        ),
+                      const SizedBox(height: VaayuSpacing.sm),
+                      const Divider(),
                       const SizedBox(height: VaayuSpacing.sm),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Settled Fare Total', style: TextStyle(fontSize: 14, color: colors.textSecondary)),
+                          Text('Total paid', style: TextStyle(fontSize: 14, color: colors.textSecondary)),
                           Text(
                             '₹${projection.totalFare.toStringAsFixed(2)}',
                             style: TextStyle(
