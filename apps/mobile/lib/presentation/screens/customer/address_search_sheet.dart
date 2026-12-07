@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../core/i18n/tr_text.dart';
 import '../../../core/theme/vaayu_colors.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';

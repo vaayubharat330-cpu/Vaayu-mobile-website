@@ -3,7 +3,8 @@
 /// with direct operator command CTAs.
 library operations_incident_wall;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../core/i18n/tr_text.dart';
 import '../../../core/theme/vaayu_colors.dart';
 import '../../../core/theme/vaayu_tokens.dart';
 import '../../../domain/operations/operations_models.dart';

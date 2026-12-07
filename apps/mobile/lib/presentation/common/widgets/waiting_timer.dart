@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../core/i18n/tr_text.dart';
 
 /// Free loading/unloading time per vehicle, then a per-minute charge (same table as the server).
 class WaitingRule {

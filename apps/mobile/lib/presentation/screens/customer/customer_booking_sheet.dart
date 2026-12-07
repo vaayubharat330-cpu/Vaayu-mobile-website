@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../core/i18n/tr_text.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_colors.dart';
 import '../../../core/theme/vaayu_tokens.dart';

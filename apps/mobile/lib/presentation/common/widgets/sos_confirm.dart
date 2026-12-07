@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../core/i18n/tr_text.dart';
 
 /// Asks before raising an SOS (a stray tap must not alarm the team), sends it, and says plainly
 /// whether it reached Vaayu. On failure it points to 112 / 108, which always work.

@@ -1,7 +1,8 @@
 import '../../../domain/chat/trip_chat_service.dart';
 import '../common/trip_chat_screen.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../core/i18n/tr_text.dart';
 import '../../../domain/maps/geo.dart';
 import '../../../domain/telemetry/driver_location_sender.dart';
 import '../../common/widgets/sos_confirm.dart';

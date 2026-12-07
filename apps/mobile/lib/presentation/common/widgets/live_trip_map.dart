@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' show Platform;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../core/i18n/tr_text.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../domain/maps/geo.dart';
 import '../../../domain/maps/live_eta.dart';

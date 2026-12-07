@@ -2,7 +2,8 @@
 /// Displays fleet size, online/offline breakdown, utilization, and filter tabs.
 library operations_fleet_status_bar;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../core/i18n/tr_text.dart';
 import '../../../core/theme/vaayu_colors.dart';
 import '../../../core/theme/vaayu_tokens.dart';
 import '../../../domain/operations/operations_models.dart';

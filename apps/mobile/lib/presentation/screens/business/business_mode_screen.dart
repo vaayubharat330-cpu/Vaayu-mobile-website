@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../core/i18n/tr_text.dart';
 
 import '../../../domain/business/business_service.dart';
 import '../../../domain/customer/customer_models.dart';

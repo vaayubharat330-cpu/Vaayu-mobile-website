@@ -43,12 +43,31 @@ class AppLanguage {
   }
 
   /// [text] in the chosen language, or [text] itself when there is no translation.
+  // Texts that carry a number or a name: matched by shape, the captured parts are kept as they are.
+  static final List<(RegExp, String, String)> _patterns = [
+    (RegExp(r'^Step (\d+) of (\d+)$'), 'चरण \$1 / \$2', 'దశ \$1 / \$2'),
+    (RegExp(r'^No (.+) free near the pickup right now\. You can still book; we keep looking\.$'), 'पिकअप के पास अभी कोई \$1 खाली नहीं है। आप फिर भी बुक कर सकते हैं; हम खोजते रहेंगे।', 'పికప్ దగ్గర ప్రస్తుతం ఖాళీ \$1 లేదు. మీరు ఇప్పటికీ బుక్ చేయవచ్చు; మేము వెతుకుతూనే ఉంటాం.'),
+  ];
+
+  static String? _byPattern(String text, int column) {
+    for (final p in _patterns) {
+      final m = p.$1.firstMatch(text);
+      if (m == null) continue;
+      var out = column == 0 ? p.$2 : p.$3;
+      for (var i = 1; i <= m.groupCount; i++) {
+        out = out.replaceAll('\$$i', m.group(i) ?? '');
+      }
+      return out;
+    }
+    return null;
+  }
+
   static String translate(String text) {
     switch (code.value) {
       case 'hi':
-        return stringsHi[text] ?? text;
+        return stringsHi[text] ?? _byPattern(text, 0) ?? text;
       case 'te':
-        return stringsTe[text] ?? text;
+        return stringsTe[text] ?? _byPattern(text, 1) ?? text;
       default:
         return text;
     }

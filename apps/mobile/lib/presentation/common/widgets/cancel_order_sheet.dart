@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../core/i18n/tr_text.dart';
 
 /// One reason the person can pick when cancelling. [code] matches the server's reason codes.
 class CancelReason {

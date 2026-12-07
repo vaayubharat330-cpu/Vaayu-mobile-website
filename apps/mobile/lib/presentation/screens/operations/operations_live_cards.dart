@@ -1,7 +1,8 @@
 /// Live Fleet & Active Trip Cards for Vaayu Operations Cockpit.
 library operations_live_cards;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../core/i18n/tr_text.dart';
 import '../../../core/theme/vaayu_colors.dart';
 import '../../../core/theme/vaayu_tokens.dart';
 import '../../../domain/operations/operations_models.dart';

@@ -1,6 +1,7 @@
 import '../../../domain/maps/location_spoofer.dart';
 import 'location_spoof_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../core/i18n/tr_text.dart';
 
 import '../../../core/models/auth_session.dart';
 import '../../../core/theme/vaayu_theme.dart';

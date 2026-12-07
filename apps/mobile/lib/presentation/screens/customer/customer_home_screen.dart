@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../core/i18n/tr_text.dart';
 import '../../../core/projection/driver_location_store.dart';
 import '../../../core/projection/local_trip_projection.dart';
 import '../../../core/theme/vaayu_theme.dart';

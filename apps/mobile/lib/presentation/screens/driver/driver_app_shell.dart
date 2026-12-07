@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../core/i18n/tr_text.dart';
 
 import '../../../core/models/auth_session.dart';
 import '../../../core/websocket/websocket_client.dart';

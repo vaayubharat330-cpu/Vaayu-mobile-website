@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../core/i18n/tr_text.dart';
 
 import '../../../domain/fleet/fleet_service.dart' show fleetVehicleChoices;
 import '../../../domain/support/support_service.dart';

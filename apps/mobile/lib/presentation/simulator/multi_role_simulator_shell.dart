@@ -5,7 +5,8 @@ library multi_role_simulator_shell;
 
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../core/i18n/tr_text.dart';
 import '../../core/config/diagnostic_helpers.dart';
 import '../../core/models/auth_session.dart';
 import '../../core/projection/driver_location_store.dart';

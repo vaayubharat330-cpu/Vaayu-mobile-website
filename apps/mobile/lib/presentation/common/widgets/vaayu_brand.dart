@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../core/i18n/tr_text.dart';
 
 /// The Vaayu logo files from the brand guide. Use them as supplied: never recolour, stretch or
 /// re-space them. Wordmark: headers, sign-in. Full logo: where there is room for the descriptor.
