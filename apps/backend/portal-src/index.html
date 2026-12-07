@@ -126,7 +126,7 @@
       const field = (name, label, value) => (
         <div className="vx-g-field">
           <label>{label}</label>
-          <input data-testid={`guest-${name}`} value={value.address} onChange={e => search(name, e.target.value)} placeholder={name === 'pickup' ? 'Where should we pick up?' : 'Where should we deliver?'} autoComplete="off" />
+          <input type="text" data-testid={`guest-${name}`} value={value.address} onChange={e => search(name, e.target.value)} placeholder={name === 'pickup' ? 'Where should we pick up?' : 'Where should we deliver?'} autoComplete="off" />
           {results.field === name && results.items.length > 0 && (
             <ul className="vx-g-suggest">
               {results.items.map((it, i) => (<li key={i}><button type="button" onClick={() => choose(name, it)}>{it.name}</button></li>))}

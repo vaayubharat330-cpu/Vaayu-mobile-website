@@ -51,6 +51,7 @@ for (const surface of surfaces) {
 
 test('customer sign-in: the form can be filled and submitted with the keyboard alone', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByTestId('guest-login').click(); // the customer page opens on the guest home
   await page.waitForTimeout(1500);
   const field = page.locator('input[type="tel"], input[inputmode="numeric"], input[type="text"]').first();
   await field.focus();
