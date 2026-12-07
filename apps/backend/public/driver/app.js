@@ -1,5 +1,5 @@
 /**
- * 🚚 VAAYU Driver Partner App - Integration Contract Implementation
+ * 🚚 Vaayu Driver Partner App - Integration Contract Implementation
  * Conforms 100% to the Technical Specification Blueprint:
  * - DriverStatus: "OFFLINE" | "ONLINE" | "ON_TRIP"
  * - TripStatus: "SEARCHING" | "ACCEPTED" | "ARRIVED_AT_PICKUP" | "IN_TRANSIT" | "COMPLETED" | "CANCELLED"
@@ -85,14 +85,14 @@ window.fetch = (input, init = {}) => {
 const VEHICLE_CATALOG = {
   v_ace: {
     id: 'v_ace',
-    name: 'VAAYU Ace (Tata Ace 7ft)',
+    name: 'Vaayu Ace (Tata Ace 7ft)',
     type: 'Mini Truck',
     plate: 'TS 09 EA 4589',
     icon: '🚚'
   },
   v_bolero: {
     id: 'v_bolero',
-    name: 'VAAYU Bolero (8ft Pickup)',
+    name: 'Vaayu Bolero (8ft Pickup)',
     type: 'Pickup Truck',
     plate: 'TS 09 EB 8812',
     icon: '🚛'
@@ -217,17 +217,17 @@ if (!state.dailyLogs) state.dailyLogs = [];
 // ==========================================
 const HERO_CAROUSEL_SLIDES = {
   en: [
-    { headline: 'Drive & Earn', subtext: 'Join the VAAYU partner network' },
+    { headline: 'Drive & Earn', subtext: 'Join the Vaayu partner network' },
     { headline: 'Payouts to UPI', subtext: 'Request a payout from your earnings; our team reviews it' },
     { headline: 'Transparent Fares', subtext: 'Guaranteed trip rates shown before accepting' }
   ],
   hi: [
-    { headline: 'ड्राइव करें और कमाएं', subtext: 'VAAYU पार्टनर नेटवर्क से जुड़ें' },
+    { headline: 'ड्राइव करें और कमाएं', subtext: 'Vaayu पार्टनर नेटवर्क से जुड़ें' },
     { headline: 'दैनिक त्वरित भुगतान', subtext: 'प्रत्येक शिफ्ट के बाद सीधे UPI ट्रांसफर' },
     { headline: 'पारदर्शी किराया', subtext: 'स्वीकार करने से पहले यात्रा का स्पष्ट किराया देखें' }
   ],
   te: [
-    { headline: 'డ్రైవ్ చేయండి & సంపాదించండి', subtext: 'VAAYU పార్టనర్ నెట్‌వర్క్‌లో చేరండి' },
+    { headline: 'డ్రైవ్ చేయండి & సంపాదించండి', subtext: 'Vaayu పార్టనర్ నెట్‌వర్క్‌లో చేరండి' },
     { headline: 'రోజువారీ తక్షణ చెల్లింపులు', subtext: 'ప్రతి షిఫ్ట్ తర్వాత నేరుగా UPI బదిలీ' },
     { headline: 'పారదర్శక ఛార్జీలు', subtext: 'ఆర్డర్ అంగీకరించే ముందే స్పష్టమైన ఛార్జీలను చూడండి' }
   ]
@@ -387,7 +387,7 @@ async function proceedToOtpStep() {
   const byEmail = typedLogin.includes('@');
   const cleanPhone = byEmail ? '' : typedLogin.replace(/\D/g, '').slice(-10);
   if (byEmail ? !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(typedLogin) : cleanPhone.length !== 10) {
-    showToast('Enter your mobile number or email', 'Use the mobile number or the email on your VAAYU account.', '⚠️');
+    showToast('Enter your mobile number or email', 'Use the mobile number or the email on your Vaayu account.', '⚠️');
     return;
   }
   const formattedPhone = byEmail ? typedLogin.toLowerCase() : `+91 ${cleanPhone.slice(0, 5)} ${cleanPhone.slice(5)}`;
@@ -408,7 +408,7 @@ async function proceedToOtpStep() {
     const sendData = await requestDriverOtp(byEmail ? { identifier: formattedPhone, appType: 'DRIVER' } : { phone: cleanPhone, appType: 'DRIVER' }, document.getElementById('btnProceedToOtp'));
     if (sendData.maskedEmail) sentTo = sendData.maskedEmail;
   } catch (error) {
-    showToast('Could not send OTP', error.message || 'Connect to the VAAYU server and try again.', '⚠️');
+    showToast('Could not send OTP', error.message || 'Connect to the Vaayu server and try again.', '⚠️');
     return;
   }
 
@@ -827,10 +827,10 @@ function initDriverRegistration() {
       if (!response.ok || !result.success) throw new Error(result.error?.message || result.error || 'Could not register the fleet.');
       if (result.user?.role === 'FLEET_OWNER') {
         enterFleetOnlySession(result);
-        showToast('Fleet registered', `${comp} is in review by the VAAYU team.`, '🚛');
+        showToast('Fleet registered', `${comp} is in review by the Vaayu team.`, '🚛');
       } else {
-        // This number already drives with VAAYU: sign in as a driver and register the fleet from My Fleet.
-        throw new Error('This number already has a VAAYU account. Sign in, then open My Fleet to register your fleet.');
+        // This number already drives with Vaayu: sign in as a driver and register the fleet from My Fleet.
+        throw new Error('This number already has a Vaayu account. Sign in, then open My Fleet to register your fleet.');
       }
     } catch (error) {
       err.textContent = error.message || 'Could not register the fleet.';
@@ -1901,7 +1901,7 @@ function initSocketConnection() {
           handleTripCancelledByTeam(envelope.data || {});
         } else if (envelope.event === 'cancel_request_reviewed') {
           const d = envelope.data || {};
-          if (!d.approved) showToast('Cancel request declined', d.notes || 'Please continue the trip or call the VAAYU team.', '⚠️');
+          if (!d.approved) showToast('Cancel request declined', d.notes || 'Please continue the trip or call the Vaayu team.', '⚠️');
         } else if (envelope.event === 'emergency_assignment') {
           console.log('🚨 Received emergency assignment:', envelope.data);
           showToast('Emergency Assignment 🚨', envelope.data.message || 'Emergency assignment received!', '🚨');
@@ -1915,7 +1915,7 @@ function initSocketConnection() {
   }
 }
 
-// The VAAYU team cancelled the trip this driver is on (for example after approving a cancel request).
+// The Vaayu team cancelled the trip this driver is on (for example after approving a cancel request).
 function handleTripCancelledByTeam(data) {
   if (!currentTrip || String(currentTrip.tripId) !== String(data.orderId)) return;
   currentTrip = null;
@@ -1928,7 +1928,7 @@ function handleTripCancelledByTeam(data) {
   }
   renderActiveTripUI();
   syncUI();
-  showToast('Trip cancelled', `Order ${data.orderId} was cancelled by the VAAYU team. ${data.reason || ''}`.trim(), '🚫');
+  showToast('Trip cancelled', `Order ${data.orderId} was cancelled by the Vaayu team. ${data.reason || ''}`.trim(), '🚫');
 }
 
 function updateGatewayStatus(connected, text) {
@@ -2090,7 +2090,7 @@ async function drawMapRoute(points, color = '#1B3A66') {
     if (quality) {
       quality.textContent = result.route.isDegraded
         ? 'Approximate offline route'
-        : `Road route · ${result.route.provider || 'VAAYU Maps'}`;
+        : `Road route · ${result.route.provider || 'Vaayu Maps'}`;
       quality.className = result.route.isDegraded ? 'text-amber-300' : 'text-emerald-300';
     }
     return result.route;
@@ -2321,7 +2321,7 @@ function handleIncomingTripRequest(data) {
   audioSynth.playOrderAlert();
 
   // Populate Alert Modal per Technical Blueprint
-  document.getElementById('alertBrandPill').innerText = data.vehicleName || 'VAAYU EXPRESS';
+  document.getElementById('alertBrandPill').innerText = data.vehicleName || 'Vaayu EXPRESS';
   document.getElementById('alertFareAmount').innerText = `₹${Number(data.estimatedEarnings || 0).toFixed(2)}`;
   document.getElementById('alertTotalDist').innerText = `${data.distanceKm} km`;
   document.getElementById('alertPickupTitle').innerText = data.pickupAddress.split(',')[0];
@@ -3107,7 +3107,7 @@ window.skipCustomerFeedback = skipCustomerFeedback;
 // ==========================================
 // 7. POCKET & WITHDRAWAL CONTROLLER
 // ==========================================
-const CASH_SETTLEMENT_NOT_READY = 'Settling collected cash with VAAYU is not set up yet. It comes together with the commission rules. Until then, your cash trips are listed under Earnings.';
+const CASH_SETTLEMENT_NOT_READY = 'Settling collected cash with Vaayu is not set up yet. It comes together with the commission rules. Until then, your cash trips are listed under Earnings.';
 
 function openPayoutModal() {
   const modal = document.getElementById('payoutModal');
@@ -3598,7 +3598,7 @@ function updateKycUIFromSummary(summary, documents) {
       : `${summary.steps[0].verified_count}/${summary.steps[0].total_count} verified`;
   }
   const settingsKycSub = document.getElementById('settingsKycSub');
-  if (settingsKycSub) settingsKycSub.innerText = summary.status === 'APPROVED' ? 'Approved by VAAYU' : 'Documents waiting for review';
+  if (settingsKycSub) settingsKycSub.innerText = summary.status === 'APPROVED' ? 'Approved by Vaayu' : 'Documents waiting for review';
   const headerBadge = document.getElementById('kycStatusHeaderBadgeText');
   if (headerBadge) headerBadge.innerText = summary.status === 'APPROVED' ? 'Approved' : 'In review';
 
@@ -4471,7 +4471,7 @@ async function processDocumentUpload(imageData) {
   if (overlay) overlay.classList.remove('hidden');
   if (progressBar) progressBar.style.width = '40%';
   if (statusTitle) statusTitle.innerText = 'Uploading securely...';
-  if (statusDesc) statusDesc.innerText = 'Sending the photo to VAAYU for checking.';
+  if (statusDesc) statusDesc.innerText = 'Sending the photo to Vaayu for checking.';
 
   const ownerName = document.getElementById('ownerNameInput')?.value || state.driverName || '';
   let outcome;
@@ -4485,7 +4485,7 @@ async function processDocumentUpload(imageData) {
     outcome = describeDocumentResult(res, result);
   } catch (err) {
     console.error('Document upload failed:', err);
-    outcome = { ok: false, title: 'Upload failed', text: 'Could not reach VAAYU. Check your connection and try again. Nothing was saved.', icon: '⚠️' };
+    outcome = { ok: false, title: 'Upload failed', text: 'Could not reach Vaayu. Check your connection and try again. Nothing was saved.', icon: '⚠️' };
   }
   if (progressBar) progressBar.style.width = '100%';
   if (overlay) overlay.classList.add('hidden');
@@ -4820,7 +4820,7 @@ function syncUI() {
       linkedPayoutAccountLabel.className = 'text-xs font-mono font-bold text-slate-200 truncate max-w-[130px]';
       linkedPayoutStatusBadge.innerText = '✓';
       linkedPayoutStatusBadge.className = 'w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center text-xs font-bold';
-      linkedPayoutSubtitle.innerText = 'UPI • reviewed by VAAYU';
+      linkedPayoutSubtitle.innerText = 'UPI • reviewed by Vaayu';
     } else {
       linkedPayoutAccountLabel.innerText = 'Not Connected';
       linkedPayoutAccountLabel.className = 'text-xs font-mono font-bold text-slate-400';
@@ -5061,7 +5061,7 @@ function syncPartnerCareMenuUI() {
               </div>
               <span class="text-[9px] text-rose-400 font-mono font-bold">Select Specific Issue</span>
             </div>
-            <p class="text-[10px] text-slate-400">Choose your issue below and record a short video. The VAAYU team reviews it before the order is cancelled:</p>
+            <p class="text-[10px] text-slate-400">Choose your issue below and record a short video. The Vaayu team reviews it before the order is cancelled:</p>
             <div class="space-y-1.5">
               <!-- 1. Vehicle Breakdown -->
               <button data-on="click" data-action="handleCancelIssueSelect" data-args='["vehicle_breakdown"]' type="button" class="w-full p-2.5 rounded-xl bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-rose-500/60 text-left flex items-center justify-between transition active:scale-98 cursor-pointer">
@@ -5223,7 +5223,7 @@ function handlePartnerMenuSelect(option) {
         1. 🚗💥 <strong>1. Vehicle Breakdown</strong> (Tyre puncture, engine failure, accident)<br>
         2. 📞⏳ <strong>2. Customer Not Answering Call</strong> (Unreachable after 3 calls &amp; 5m wait)<br>
         3. 📦⚠️ <strong>3. Parcel Issue</strong> (Damaged box, leakage, load mismatch)<br><br>
-        <em>You will record a short video of the issue. If you have already accepted the order, the VAAYU team reviews it and the order stays with you until they reply.</em>
+        <em>You will record a short video of the issue. If you have already accepted the order, the Vaayu team reviews it and the order stays with you until they reply.</em>
       `, false);
     }, 200);
   } else if (option === 'main_menu') {
@@ -5268,7 +5268,7 @@ function handleCancelIssueSelect(issueKey) {
   setTimeout(() => {
     appendChatBubble(`
       <strong>📹 Mandatory Video Proof Required for ${issueLabel}:</strong><br>
-      Please record a 3 to 15-second video proof showing the <strong>${proofPrompt}</strong> so the VAAYU team can review it.<br>
+      Please record a 3 to 15-second video proof showing the <strong>${proofPrompt}</strong> so the Vaayu team can review it.<br>
       Opening video recorder now...
     `, false);
 
@@ -5768,7 +5768,7 @@ async function submitOrderRejection() {
   if (currentRejectionReason === 'customer_issue') reasonTitle = '2. Customer Not Answering Call';
   else if (currentRejectionReason === 'package_issue') reasonTitle = '3. Parcel Issue';
 
-  // After accepting, this is only a request: the trip stays with the driver until the VAAYU team replies.
+  // After accepting, this is only a request: the trip stays with the driver until the Vaayu team replies.
   if (data && data.kind === 'CANCEL_REQUEST') {
     closeOrderRejectionModal();
     if (submitBtn) submitBtn.removeAttribute('disabled');
@@ -5776,7 +5776,7 @@ async function submitOrderRejection() {
     if (btnIcon) btnIcon.innerText = '🎥';
     if (typeof appendChatBubble === 'function') {
       appendChatBubble(`
-        ⏳ <strong>Cancel request sent to the VAAYU team.</strong><br>
+        ⏳ <strong>Cancel request sent to the Vaayu team.</strong><br>
         • <strong>Order:</strong> #${orderId}<br>
         • <strong>Reason:</strong> ${reasonTitle}<br>
         • The trip is still yours until they reply. ${currentTripStatus === 'PICKUP_CONFIRMED' || currentTripStatus === 'IN_TRANSIT' || currentTripStatus === 'DRIVER_AT_DROPOFF' ? 'Keep the parcel safe.' : 'Stay where you are if you can.'}<br>
@@ -5784,7 +5784,7 @@ async function submitOrderRejection() {
     }
     partnerCareState = 'main';
     if (typeof syncPartnerCareMenuUI === 'function') syncPartnerCareMenuUI();
-    showToast('Cancel request sent', 'The VAAYU team will review your video. The trip stays with you until they reply.', '⏳');
+    showToast('Cancel request sent', 'The Vaayu team will review your video. The trip stays with you until they reply.', '⏳');
     return;
   }
 
@@ -5980,10 +5980,10 @@ async function triggerSosBroadcast(serviceName) {
     try { audioSynth.playOrderAlert(); } catch (e) {}
   }
   if (!vaayuDriverToken) {
-    showToast('Not signed in', 'Sign in so the VAAYU team can be alerted. For police or ambulance, call 112 or 108.', '⚠️');
+    showToast('Not signed in', 'Sign in so the Vaayu team can be alerted. For police or ambulance, call 112 or 108.', '⚠️');
     return;
   }
-  showToast('🚨 Sending SOS…', 'Alerting the VAAYU operations team with your location.', '🚨');
+  showToast('🚨 Sending SOS…', 'Alerting the Vaayu operations team with your location.', '🚨');
   try {
     const { lat, lng } = await currentSosPosition();
     const response = await fetch('/api/safety/sos-trigger', {
@@ -5993,7 +5993,7 @@ async function triggerSosBroadcast(serviceName) {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.success) throw new Error(result.error?.message || result.error || 'SOS could not be sent.');
-    showToast('🚨 SOS sent', 'The VAAYU operations team has your location. For police or ambulance, call 112 or 108.', '🚨');
+    showToast('🚨 SOS sent', 'The Vaayu operations team has your location. For police or ambulance, call 112 or 108.', '🚨');
   } catch (error) {
     showToast('SOS not sent', `${error.message} Call 112 for police or 108 for an ambulance.`, '⚠️');
   }
@@ -6142,18 +6142,18 @@ function sendSupportChatMessage(customText) {
 
   // Instant helpful response for other topics
   setTimeout(() => {
-    let reply = "Thanks for your message. Sign in so it reaches the VAAYU team, or use Request a call back.";
+    let reply = "Thanks for your message. Sign in so it reaches the Vaayu team, or use Request a call back.";
     
     if (lower.includes('reject') || lower.includes('breakdown') || lower.includes('cancel') || lower.includes('emergency')) {
       if (hasActive) {
         reply = `<strong>📋 Active Order Cancellation:</strong><br>To ask to cancel, tap <strong>"2. Cancel Order"</strong> in the menu above and select your specific issue (Vehicle Breakdown, Customer Not Answering, or Parcel Issue) to record video proof.`;
       } else {
-        reply = `<strong>🚗 Vehicle Breakdown:</strong><br>You have no active delivery right now. Tap <strong>Request a call back</strong> and the VAAYU team will call you.`;
+        reply = `<strong>🚗 Vehicle Breakdown:</strong><br>You have no active delivery right now. Tap <strong>Request a call back</strong> and the Vaayu team will call you.`;
       }
     } else if (lower.includes('customer') || lower.includes('call') || lower.includes('reach') || lower.includes('pick') || lower.includes('answering')) {
-      reply = `<strong>📞 Customer Unreachable:</strong><br>1. Attempt calling the customer 3 times from your order screen.<br>2. Wait 5 minutes at the pickup or drop location.<br>3. Select <strong>'2. Cancel Order' &gt; '2. Customer Not Answering Call'</strong> to send a short video. The VAAYU team reviews it.`;
+      reply = `<strong>📞 Customer Unreachable:</strong><br>1. Attempt calling the customer 3 times from your order screen.<br>2. Wait 5 minutes at the pickup or drop location.<br>3. Select <strong>'2. Cancel Order' &gt; '2. Customer Not Answering Call'</strong> to send a short video. The Vaayu team reviews it.`;
     } else if (lower.includes('store') || lower.includes('delay') || lower.includes('wait') || lower.includes('dark store')) {
-      reply = `<strong>⏱️ Store Delay &gt; 15 mins:</strong><br>• Waiting time is not paid extra yet.<br>• If a store keeps you waiting, tap <strong>Request a call back</strong> and the VAAYU team will follow up.`;
+      reply = `<strong>⏱️ Store Delay &gt; 15 mins:</strong><br>• Waiting time is not paid extra yet.<br>• If a store keeps you waiting, tap <strong>Request a call back</strong> and the Vaayu team will follow up.`;
     } else if (lower.includes('payout') || lower.includes('bank') || lower.includes('wallet') || lower.includes('money') || lower.includes('utr')) {
       reply = `<strong>💳 Payouts:</strong><br>• Tap <strong>Request payout</strong> in Pocket. The amount is held from your earnings and our team reviews it.<br>• You can follow each request's status in Pocket.<br>• Need help with a payout? Tap <strong>Request a call back</strong>.`;
     }
@@ -6270,12 +6270,12 @@ function initApplication() {
           </span>
           <label class="flex items-center gap-1 text-[9px] text-slate-400">Assign
             <select aria-label="Assign vehicle for ${safe(d.name)}" data-on="change" data-action="reassignFleetVehicle" data-args='${safe(JSON.stringify([String(d.id), '@value']))}' class="max-w-28 bg-slate-800 text-slate-100 border border-slate-700 rounded-lg px-1.5 py-1 text-[9px]">
-              ${[['v_2w','VAAYU Express 2W'],['v_3w','VAAYU Auto Cargo'],['v_ace','VAAYU Ace'],['v_pickup_8ft','VAAYU Pickup 8ft'],['v_pickup_9ft','VAAYU Pickup 9ft'],['v_14ft','VAAYU 14ft Truck']].map(([id,label]) => `<option value="${id}" ${d.vehicleId === id ? 'selected' : ''}>${label}</option>`).join('')}
+              ${[['v_2w','Vaayu Express 2W'],['v_3w','Vaayu Auto Cargo'],['v_ace','Vaayu Ace'],['v_pickup_8ft','Vaayu Pickup 8ft'],['v_pickup_9ft','Vaayu Pickup 9ft'],['v_14ft','Vaayu 14ft Truck']].map(([id,label]) => `<option value="${id}" ${d.vehicleId === id ? 'selected' : ''}>${label}</option>`).join('')}
             </select>
           </label>
         </div>
       </div>
-    `).join('') : '<p class="p-3 text-slate-400">No drivers are linked to this fleet yet. The VAAYU team links drivers to your fleet.</p>';
+    `).join('') : '<p class="p-3 text-slate-400">No drivers are linked to this fleet yet. The Vaayu team links drivers to your fleet.</p>';
   }
 
   async function refreshFleetOwnerData() {
@@ -6333,7 +6333,7 @@ function initApplication() {
     } catch (error) {
       if (message) message.textContent = error.message || 'Unable to connect to fleet service.';
       if (error.notApproved) {
-        // Rejected by the VAAYU team: show the reason instead of the fleet or the registration form.
+        // Rejected by the Vaayu team: show the reason instead of the fleet or the registration form.
         if (content) content.classList.add('hidden');
         if (authCard) authCard.classList.remove('hidden');
         document.getElementById('fleetSelfRegisterFields')?.classList.add('hidden');
@@ -6359,7 +6359,7 @@ function initApplication() {
       try { sessionStorage.setItem('vaayu_fleet_token', result.token); } catch (_) {}
       if (message) message.textContent = '';
       updateFleetSwitchAvailability(true);
-      showToast('Fleet registered', `${result.fleetOwner.companyName} is in review by the VAAYU team.`, '🚛');
+      showToast('Fleet registered', `${result.fleetOwner.companyName} is in review by the Vaayu team.`, '🚛');
       await refreshFleetOwnerData();
     } catch (error) {
       if (message) message.textContent = error.message || 'Could not register the fleet.';
@@ -6723,7 +6723,7 @@ function initApplication() {
     });
   }
 
-  // Cash (COD) settlement with VAAYU depends on the commission rules, which come later. Until then these buttons
+  // Cash (COD) settlement with Vaayu depends on the commission rules, which come later. Until then these buttons
   // say so instead of pretending a deposit happened.
   const btnDepositExcess = document.getElementById('btnDepositExcess');
   const btnDepositFull = document.getElementById('btnDepositFull');

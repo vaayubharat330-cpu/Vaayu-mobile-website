@@ -155,7 +155,7 @@
                   {quotes.list.map(v => (
                     <div key={v.vehicleId} className="vx-g-quote">
                       <span className="vx-g-icon">{v.icon}</span>
-                      <div className="vx-g-quote-text"><strong>{String(v.vehicleName || "").replace(/VAAYU/g, "Vaayu")}</strong><small>Up to {v.capacityKg} kg • {v.etaMinutes} min away</small></div>
+                      <div className="vx-g-quote-text"><strong>{String(v.vehicleName || "").replace(/Vaayu/g, "Vaayu")}</strong><small>Up to {v.capacityKg} kg • {v.etaMinutes} min away</small></div>
                       <div className="vx-g-quote-price"><strong>₹{v.totalFare}</strong><button type="button" className="vx-g-btn" onClick={() => book(v.vehicleId)}>Book</button></div>
                     </div>
                   ))}
@@ -1014,7 +1014,7 @@
         const totalPayable = (selectedEst ? selectedEst.totalFare : 0) + driverTip;
 
         if (paymentMethod === 'WALLET' && walletBalance < totalPayable) {
-          alert(`⚠️ Insufficient Wallet Balance!\n\nYour VAAYU Wallet balance is ₹${walletBalance}, but total payable trip amount is ₹${totalPayable}.\n\nPlease top up your wallet by ₹${totalPayable - walletBalance} or switch to UPI / Cash.`);
+          alert(`⚠️ Insufficient Wallet Balance!\n\nYour Vaayu Wallet balance is ₹${walletBalance}, but total payable trip amount is ₹${totalPayable}.\n\nPlease top up your wallet by ₹${totalPayable - walletBalance} or switch to UPI / Cash.`);
           return;
         }
 
@@ -1108,7 +1108,7 @@
           setTripHistory(items => items.map(item => item.id === updated.id ? updated : item));
           setActiveTrip(current => current && current.id === updated.id ? updated : current);
           const paidByWallet = String(trip.paymentInfo?.paymentMethod || trip.paymentMethod || '').toUpperCase() === 'WALLET' || trip.paymentInfo?.provider === 'VAAYU_WALLET';
-          if (paidByWallet) { fetchWallet(); alert(`Booking cancelled. ₹${trip.totalFare} has been returned to your VAAYU wallet.`); }
+          if (paidByWallet) { fetchWallet(); alert(`Booking cancelled. ₹${trip.totalFare} has been returned to your Vaayu wallet.`); }
           else alert('Booking cancelled.');
         } catch (e) {
           alert(e.message || 'This booking could not be cancelled.');
@@ -1159,9 +1159,9 @@
         const trackUrl = activeTrip.trackingToken ? `${window.location.origin}/public-track.html?token=${encodeURIComponent(activeTrip.trackingToken)}` : null;
         const name = activeTrip.receiverName || receiverName;
         const lines = [
-          `Hi${name ? ` ${name}` : ''}, a VAAYU ${activeTrip.vehicleName || 'delivery vehicle'}${driver.vehicleNumber ? ` (${driver.vehicleNumber})` : ''} is bringing you a parcel.`,
+          `Hi${name ? ` ${name}` : ''}, a Vaayu ${activeTrip.vehicleName || 'delivery vehicle'}${driver.vehicleNumber ? ` (${driver.vehicleNumber})` : ''} is bringing you a parcel.`,
           trackUrl ? `Track it live: ${trackUrl}` : null,
-          `To get your delivery code, sign in to VAAYU with this phone number and open "Parcels for me". Give the code to the driver only when the parcel is in your hands.`
+          `To get your delivery code, sign in to Vaayu with this phone number and open "Parcels for me". Give the code to the driver only when the parcel is in your hands.`
         ].filter(Boolean);
         window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(lines.join('\n'))}`, '_blank');
       }
@@ -1330,7 +1330,7 @@
                           iconSize: [32, 32],
                           iconAnchor: [16, 16]
                         })
-                      }).addTo(mapInstance.current).bindPopup(`<strong>${d.vehicleName || 'VAAYU vehicle'}</strong>`);
+                      }).addTo(mapInstance.current).bindPopup(`<strong>${d.vehicleName || 'Vaayu vehicle'}</strong>`);
                       stopMarkersRef.current.push(nm);
                     });
                   })
@@ -1479,7 +1479,7 @@
                 <div className="w-16 h-16 bg-gradient-to-tr from-cyan-500 to-blue-600 rounded-2xl flex items-center justify-center font-black text-slate-950 text-3xl shadow-cyan-500/30 shadow-xl mx-auto">
                   ⚡
                 </div>
-                <h1 className="text-3xl font-black text-white tracking-wider">VAAYU</h1>
+                <h1 className="text-3xl font-black text-white tracking-wider">Vaayu</h1>
                 <p className="text-xs text-slate-400">Customer Goods Transport & Truck Booking</p>
                 <p className="text-[11px] text-cyan-400 font-medium">Hyderabad & Custom Locations</p>
               </div>
@@ -1651,7 +1651,7 @@
                 ⚡
               </div>
               <div>
-                <h1 className="text-xl font-black text-white leading-none">VAAYU</h1>
+                <h1 className="text-xl font-black text-white leading-none">Vaayu</h1>
                 <p className="text-[10px] text-cyan-400 font-semibold tracking-wide">Customer Logistics App</p>
               </div>
             </div>
@@ -1707,7 +1707,7 @@
             {/* WALLET MINI WIDGET IN SIDEBAR */}
             <div className="p-4 mx-4 mt-4 bg-gradient-to-br from-cyan-500/10 to-blue-500/10 border border-cyan-500/30 rounded-2xl flex justify-between items-center">
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">VAAYU Wallet Balance</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Vaayu Wallet Balance</p>
                 <p className="text-lg font-black text-emerald-400 font-mono">₹{walletBalance.toLocaleString()}</p>
               </div>
               <button data-testid="nav-WALLET" onClick={() => { setCurrentView('WALLET'); setIsSidebarOpen(false); }} className="px-3 py-1.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs rounded-xl transition shadow">
@@ -1744,7 +1744,7 @@
 
               <button data-testid="nav-WALLET" onClick={() => { setCurrentView('WALLET'); setIsSidebarOpen(false); }} className={`w-full p-3 rounded-xl text-left font-bold text-xs flex items-center space-x-3 transition ${currentView === 'WALLET' ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800'}`}>
                 <i className="fa-solid fa-wallet text-base w-6"></i>
-                <span>VAAYU Wallet & UPI</span>
+                <span>Vaayu Wallet & UPI</span>
               </button>
 
               <button data-testid="nav-SETTINGS" onClick={() => { setCurrentView('SETTINGS'); setIsSidebarOpen(false); }} className={`w-full p-3 rounded-xl text-left font-bold text-xs flex items-center space-x-3 transition ${currentView === 'SETTINGS' ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800'}`}>
@@ -1766,7 +1766,7 @@
                 <span>Logout</span>
               </button>
               <div className="text-center text-[10px] text-slate-500 space-y-0.5">
-                <p className="font-bold text-slate-400">VAAYU Logistics v2.4</p>
+                <p className="font-bold text-slate-400">Vaayu Logistics v2.4</p>
                 <p>Hyderabad • Telangana • India</p>
               </div>
             </div>
@@ -1825,7 +1825,7 @@
                             <div>
                               {activeTrip.driver ? (
                                 <>
-                                  <p className="text-sm font-bold text-white">{activeTrip.driver.name || 'VAAYU partner'}</p>
+                                  <p className="text-sm font-bold text-white">{activeTrip.driver.name || 'Vaayu partner'}</p>
                                   <p className="text-xs text-slate-400">{activeTrip.driver.vehicleNumber || ''} ({activeTrip.vehicleName})</p>
                                   <p className="text-xs text-amber-400 font-semibold mt-0.5">
                                     {Number(activeTrip.driver.rating) > 0 ? <><i className="fa-solid fa-star"></i> {Number(activeTrip.driver.rating).toFixed(1)} rating</> : 'New partner'}
@@ -1899,7 +1899,7 @@
                               {!delivered && !activeTrip.deliveryOtp && (
                                 <div className="p-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 text-[11px] text-slate-300 space-y-1">
                                   <p className="font-bold text-emerald-400">Delivery code is with the receiver</p>
-                                  <p>{activeTrip.receiverName || 'The receiver'}{receiverMasked ? ` (${receiverMasked})` : ''} sees it by signing in to VAAYU with their phone number and opening "Parcels for me". The driver hands over the parcel only after they read it out.</p>
+                                  <p>{activeTrip.receiverName || 'The receiver'}{receiverMasked ? ` (${receiverMasked})` : ''} sees it by signing in to Vaayu with their phone number and opening "Parcels for me". The driver hands over the parcel only after they read it out.</p>
                                 </div>
                               )}
                               {delivered && window.VaayuDeliveryProof && React.createElement(window.VaayuDeliveryProof, { trip: activeTrip })}
@@ -1994,7 +1994,7 @@
                         {/* 1. HERO GREETING HEADER BANNER */}
                         <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-950 p-5 rounded-3xl border border-slate-800 shadow-2xl flex justify-between items-center">
                           <div>
-                            <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-widest block">VAAYU LOGISTICS PLATFORM</span>
+                            <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-widest block">Vaayu LOGISTICS PLATFORM</span>
                             <h2 className="text-xl sm:text-2xl font-black text-white mt-0.5">Hello, {currentUser.name} 👋</h2>
                             <p className="text-xs text-slate-400">Where would you like to transport your goods today?</p>
                           </div>
@@ -2130,7 +2130,7 @@
                               </h3>
                             </div>
                             <span className="px-3 py-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-mono font-bold rounded-xl">
-                              📡 {nearbyVehiclesCount !== null ? `${nearbyVehiclesCount} VAAYU Vehicle${nearbyVehiclesCount === 1 ? '' : 's'} Active Nearby` : 'Live Fleet Radar Active'}
+                              📡 {nearbyVehiclesCount !== null ? `${nearbyVehiclesCount} Vaayu Vehicle${nearbyVehiclesCount === 1 ? '' : 's'} Active Nearby` : 'Live Fleet Radar Active'}
                             </span>
                           </div>
 
@@ -2271,7 +2271,7 @@
                                 🛺
                               </div>
                               <div>
-                                <h4 className="font-bold text-white text-sm">VAAYU Auto 3W</h4>
+                                <h4 className="font-bold text-white text-sm">Vaayu Auto 3W</h4>
                                 <p className="text-[11px] text-slate-400">Standard Commercial</p>
                               </div>
                               <div className="flex justify-between items-center pt-1 text-[11px]">
@@ -2286,7 +2286,7 @@
                                 🚚
                               </div>
                               <div>
-                                <h4 className="font-bold text-white text-sm">VAAYU Ace (7ft)</h4>
+                                <h4 className="font-bold text-white text-sm">Vaayu Ace (7ft)</h4>
                                 <p className="text-[11px] text-slate-400">House Shifting & Goods</p>
                               </div>
                               <div className="flex justify-between items-center pt-1 text-[11px]">
@@ -2834,7 +2834,7 @@
                                     {v.icon}
                                   </div>
                                   <div>
-                                    <h4 className="font-bold text-white text-sm">{String(v.vehicleName || "").replace(/VAAYU/g, "Vaayu")}</h4>
+                                    <h4 className="font-bold text-white text-sm">{String(v.vehicleName || "").replace(/Vaayu/g, "Vaayu")}</h4>
                                     <p className="text-xs text-slate-400">Cap: <strong className="text-slate-200">{v.capacityKg} kg</strong> • {v.dimensions}</p>
                                     <span className="text-[10px] text-cyan-400 font-mono">ETA: {v.etaMinutes} mins away</span>
                                   </div>
@@ -3162,7 +3162,7 @@
 
                           {/* CONFIRM BOOKING FINAL CTA */}
                           <button onClick={handleCreateBooking} className="w-full py-4 bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-slate-950 font-black rounded-2xl text-base shadow-lg shadow-cyan-500/25 transition mt-3">
-                            ⚡ CONFIRM & ASSIGN VAAYU DRIVER
+                            ⚡ CONFIRM & ASSIGN Vaayu DRIVER
                           </button>
                         </div>
 
@@ -3231,7 +3231,7 @@
                             <p className="text-slate-400"><strong className="text-slate-200">Drop:</strong> {t.dropAddress}</p>
                           </div>
                           <div className="space-y-1.5">
-                            <p className="text-slate-400"><strong className="text-slate-200">Driver:</strong> {t.driver ? t.driver.name : 'VAAYU Partner'} ({t.driver ? t.driver.phone : 'Unassigned'})</p>
+                            <p className="text-slate-400"><strong className="text-slate-200">Driver:</strong> {t.driver ? t.driver.name : 'Vaayu Partner'} ({t.driver ? t.driver.phone : 'Unassigned'})</p>
                             {t.receiverName && <p className="text-slate-400"><strong className="text-slate-200">Receiver:</strong> {t.receiverName} {maskPhone(t.receiverPhone)}</p>}
                             <p className="text-slate-400"><strong className="text-slate-200">Total Fare:</strong> <span className="font-mono text-emerald-400 font-bold text-sm">₹{t.totalFare}</span></p>
                           </div>
@@ -3394,7 +3394,7 @@
               </div>
             )}
 
-            {/* VIEW 4: VAAYU WALLET & PAYMENTS */}
+            {/* VIEW 4: Vaayu WALLET & PAYMENTS */}
             {currentView === 'WALLET' && (
               <div className="max-w-4xl mx-auto space-y-6">
                 
@@ -3402,7 +3402,7 @@
                 <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-950 p-8 rounded-3xl border border-cyan-500/30 shadow-2xl relative overflow-hidden space-y-6">
                   <div className="flex justify-between items-start">
                     <div>
-                      <span className="text-xs font-bold text-slate-400 uppercase tracking-widest block">VAAYU CUSTOMER LOGISTICS WALLET</span>
+                      <span className="text-xs font-bold text-slate-400 uppercase tracking-widest block">Vaayu CUSTOMER LOGISTICS WALLET</span>
                       <h2 className="text-4xl font-black text-emerald-400 font-mono mt-1">₹{walletBalance.toLocaleString()}</h2>
                       <p className="text-xs text-cyan-400 font-medium mt-1">Instant 1-Tap Payment for Goods Transport</p>
                     </div>
@@ -3457,7 +3457,7 @@
                     {!walletInfo && <p className="text-slate-500">Loading…</p>}
                     {walletInfo && walletInfo.transactions.length === 0 && <p className="text-slate-500">No wallet activity yet.</p>}
                     {walletInfo && walletInfo.transactions.map(tx => {
-                      const label = ({ CUSTOMER_TOPUP: 'Money added', TRIP_ESCROW: 'Trip fare held', TRIP_REFUND: 'Trip fare refunded', ESCROW_EXPIRY: 'Trip fare released', TRIP_ADJUSTMENT: 'Trip adjustment', GOODWILL_CREDIT: 'Credit from VAAYU support' })[tx.type] || tx.description || 'Wallet entry';
+                      const label = ({ CUSTOMER_TOPUP: 'Money added', TRIP_ESCROW: 'Trip fare held', TRIP_REFUND: 'Trip fare refunded', ESCROW_EXPIRY: 'Trip fare released', TRIP_ADJUSTMENT: 'Trip adjustment', GOODWILL_CREDIT: 'Credit from Vaayu support' })[tx.type] || tx.description || 'Wallet entry';
                       const credit = tx.amountPaise > 0;
                       return (
                         <div key={tx.entryId} className="p-3 bg-slate-950 rounded-xl border border-slate-800/80 flex justify-between items-center">
@@ -3496,7 +3496,7 @@
                     <div key={d.id} className="p-4 bg-slate-900 rounded-2xl border border-slate-800 space-y-3 text-xs">
                       <div className="flex justify-between items-start">
                         <div>
-                          <p className="font-bold text-white text-sm">From {d.senderName || 'a VAAYU customer'}</p>
+                          <p className="font-bold text-white text-sm">From {d.senderName || 'a Vaayu customer'}</p>
                           <p className="text-slate-500 font-mono">{d.id} · {String(d.status).replace(/_/g, ' ')}</p>
                         </div>
                         {d.trackingToken && !done && (
@@ -3626,7 +3626,7 @@
                         <p className="text-[11px] text-slate-500">{t.category}{t.tripId ? ` · ${t.tripId}` : ''} · {new Date(t.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>
                         {(t.replies || []).map((r, i) => (
                           <div key={i} className="p-2.5 bg-slate-900 rounded-lg border border-slate-800 text-xs text-slate-300">
-                            <span className="font-bold text-cyan-400">VAAYU support: </span>{r.reply}
+                            <span className="font-bold text-cyan-400">Vaayu support: </span>{r.reply}
                           </div>
                         ))}
                       </div>
@@ -3639,12 +3639,12 @@
 
                     <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
                       <h4 className="text-xs font-bold text-cyan-400">🔑 How do the pickup and delivery codes work?</h4>
-                      <p className="text-xs text-slate-300">Every booking has two 4-digit codes. The sender gives the pickup code to the driver when handing over the parcel. The receiver gives the delivery code to the driver only after checking the parcel has arrived safely. If you named a different receiver, they see the delivery code in their own VAAYU account under "Parcels for me".</p>
+                      <p className="text-xs text-slate-300">Every booking has two 4-digit codes. The sender gives the pickup code to the driver when handing over the parcel. The receiver gives the delivery code to the driver only after checking the parcel has arrived safely. If you named a different receiver, they see the delivery code in their own Vaayu account under "Parcels for me".</p>
                     </div>
 
                     <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
                       <h4 className="text-xs font-bold text-cyan-400">🛺 What is the maximum load capacity of Tata Ace?</h4>
-                      <p className="text-xs text-slate-300">VAAYU Ace (Tata Ace 7ft) has a payload limit of 750 kg and deck dimensions of 7ft x 4.8ft x 4.8ft.</p>
+                      <p className="text-xs text-slate-300">Vaayu Ace (Tata Ace 7ft) has a payload limit of 750 kg and deck dimensions of 7ft x 4.8ft x 4.8ft.</p>
                     </div>
                   </div>
 
@@ -3660,14 +3660,14 @@
               <div className="max-w-md w-full bg-slate-900 p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-4">
                 <div className="flex justify-between items-center border-b border-slate-800 pb-3">
                   <h3 className="font-bold text-white text-base flex items-center">
-                    <i className="fa-solid fa-comments text-cyan-400 mr-2"></i> VAAYU Support Assistant
+                    <i className="fa-solid fa-comments text-cyan-400 mr-2"></i> Vaayu Support Assistant
                   </h3>
                   <button onClick={() => setShowSupportModal(false)} className="text-slate-400 hover:text-white font-bold text-lg">✕</button>
                 </div>
                 <div className="space-y-3 text-xs">
                   <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-slate-300">
                     <p className="font-bold text-cyan-400 mb-1">Support Agent:</p>
-                    How can we assist you with order #{activeTrip ? activeTrip.id : 'VAAYU'}?
+                    How can we assist you with order #{activeTrip ? activeTrip.id : 'Vaayu'}?
                   </div>
                   <div className="grid grid-cols-1 gap-2 pt-2">
                     <button onClick={async () => {
@@ -3810,7 +3810,7 @@
                 <div id="invoice-sheet" className="p-5 bg-slate-950 rounded-2xl border border-slate-800 space-y-4 text-xs">
                   <div className="flex justify-between items-start border-b border-slate-800 pb-3">
                     <div>
-                      <h2 className="text-lg font-black text-cyan-400">VAAYU LOGISTICS PVT LTD</h2>
+                      <h2 className="text-lg font-black text-cyan-400">Vaayu LOGISTICS PVT LTD</h2>
                       <p className="text-[10px] text-slate-400">GSTIN: 36AABCV1234F1Z9 • SAC Code: 996511</p>
                       <p className="text-[10px] text-slate-400">Hyderabad, Telangana, India</p>
                     </div>
@@ -3984,7 +3984,7 @@
                 </div>
 
                 <div>
-                  <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest block mb-1">VAAYU SECURE CALL MASKING</span>
+                  <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest block mb-1">Vaayu SECURE CALL MASKING</span>
                   <h3 className="text-lg font-black text-white">
                     Calling {activeTrip?.driver?.name || 'your driver'}
                   </h3>

@@ -67,10 +67,10 @@
     const defaultSavedLocations = [];
 
     const initialVehicles = [
-      { id: 'v_ace', name: 'VAAYU Ace (Tata Ace 7ft)', cap: '750 kg', icon: '🚚', fare: 350, desc: 'Suitable for furniture, boxes & retail goods' },
-      { id: 'v_pickup_8ft', name: 'VAAYU Pickup (8ft Bolero)', cap: '1200 kg', icon: '🚛', fare: 450, desc: 'Heavy hardware, construction materials & machinery' },
-      { id: 'v_3w', name: 'VAAYU 3W Auto (Piaggio Ape)', cap: '500 kg', icon: '🛺', fare: 250, desc: 'Express commercial deliveries & Kirana restock' },
-      { id: 'v_14ft', name: 'VAAYU 14ft Truck (3.5T)', cap: '3500 kg', icon: '🚛', fare: 850, desc: 'Full bulk warehouse transfers & heavy industrial loads' }
+      { id: 'v_ace', name: 'Vaayu Ace (Tata Ace 7ft)', cap: '750 kg', icon: '🚚', fare: 350, desc: 'Suitable for furniture, boxes & retail goods' },
+      { id: 'v_pickup_8ft', name: 'Vaayu Pickup (8ft Bolero)', cap: '1200 kg', icon: '🚛', fare: 450, desc: 'Heavy hardware, construction materials & machinery' },
+      { id: 'v_3w', name: 'Vaayu 3W Auto (Piaggio Ape)', cap: '500 kg', icon: '🛺', fare: 250, desc: 'Express commercial deliveries & Kirana restock' },
+      { id: 'v_14ft', name: 'Vaayu 14ft Truck (3.5T)', cap: '3500 kg', icon: '🚛', fare: 850, desc: 'Full bulk warehouse transfers & heavy industrial loads' }
     ];
 
     function formatHumanStatus(status) {
@@ -790,7 +790,7 @@
           if (res.ok && data.success) {
             fetchSchedules();
             setMerchantActionError('');
-            setScheduleSavedBanner('Schedule saved. VAAYU scheduler will automatically dispatch shipments on schedule.');
+            setScheduleSavedBanner('Schedule saved. Vaayu scheduler will automatically dispatch shipments on schedule.');
             window.setTimeout(() => setScheduleSavedBanner(''), 5000);
           } else {
             throw new Error(data.error || 'Schedule could not be saved.');
@@ -854,7 +854,7 @@
             <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-6">
               <div className="text-center space-y-2">
                 <div className="w-16 h-16 bg-gradient-to-tr from-amber-500 to-amber-600 rounded-3xl mx-auto flex items-center justify-center text-3xl font-black text-slate-950">🏢</div>
-                <h1 className="text-2xl font-black text-white tracking-tight">VAAYU Business</h1>
+                <h1 className="text-2xl font-black text-white tracking-tight">Vaayu Business</h1>
                 <p className="text-[11px] text-slate-400">Your business profile, on the same sign-in as your personal deliveries.</p>
               </div>
 
@@ -936,7 +936,7 @@
               </div>
               <div>
                 <h1 className="text-lg font-black text-white tracking-tight flex items-center space-x-2">
-                  <span>VAAYU Enterprise</span>
+                  <span>Vaayu Enterprise</span>
                   <span className="text-[10px] bg-amber-500/10 text-amber-400 font-bold px-2 py-0.5 rounded-full border border-amber-500/30">OPERATIONS</span>
                 </h1>
                 <p className="text-xs text-slate-400 font-semibold">{merchant.businessName}</p>
@@ -1704,10 +1704,10 @@
                     <div>
                       <label className="text-slate-400 font-bold block mb-2 uppercase text-[10px]">VEHICLE TYPE</label>
                       <select value={schedVehicle} onChange={(e) => setSchedVehicle(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3 text-white font-bold">
-                        <option value="v_ace">VAAYU Ace (Tata Ace 7ft)</option>
-                        <option value="v_pickup_8ft">VAAYU Pickup (8ft Bolero)</option>
-                        <option value="v_3w">VAAYU Auto (Piaggio Ape)</option>
-                        <option value="v_14ft">VAAYU 14ft Truck (3.5T)</option>
+                        <option value="v_ace">Vaayu Ace (Tata Ace 7ft)</option>
+                        <option value="v_pickup_8ft">Vaayu Pickup (8ft Bolero)</option>
+                        <option value="v_3w">Vaayu Auto (Piaggio Ape)</option>
+                        <option value="v_14ft">Vaayu 14ft Truck (3.5T)</option>
                       </select>
                     </div>
                   </div>
@@ -1804,7 +1804,7 @@
                       <div className="space-y-2">
                         <div>
                           <div className="flex justify-between text-[11px] mb-1">
-                            <span className="text-slate-300">🚚 VAAYU Ace (Tata Ace)</span>
+                            <span className="text-slate-300">🚚 Vaayu Ace (Tata Ace)</span>
                             <span className="font-mono text-amber-400 font-bold">64 Dispatches (45%)</span>
                           </div>
                           <div className="w-full bg-slate-900 rounded-full h-2">

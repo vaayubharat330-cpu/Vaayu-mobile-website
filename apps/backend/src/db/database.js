@@ -138,7 +138,7 @@ const defaultData = {
     },
     {
       id: 'v_14ft',
-      name: 'VAAYU 14ft Truck (3.5T)',
+      name: 'Vaayu 14ft Truck (3.5T)',
       code: 'V_14FT',
       capacityKg: 3500,
       dimensions: '14ft x 6ft x 6ft',
@@ -152,7 +152,7 @@ const defaultData = {
     },
     {
       id: 'v_17ft',
-      name: 'VAAYU 17ft Heavy Truck (5T)',
+      name: 'Vaayu 17ft Heavy Truck (5T)',
       code: 'V_17FT',
       capacityKg: 5000,
       dimensions: '17ft x 7ft x 7ft',
@@ -421,7 +421,12 @@ module.exports = {
   createUser: (userData) => getActiveRepository().createUser(userData),
   getCustomers: () => getActiveRepository().getCustomers(),
   getDrivers: () => getActiveRepository().getDrivers(),
-  getVehicles: () => getActiveRepository().getVehicles(),
+  // The brand is written "Vaayu" in every name people read, whatever an older stored row says.
+  getVehicles: () => {
+    const fix = (list) => (Array.isArray(list) ? list.map((v) => (v && typeof v.name === 'string' ? { ...v, name: v.name.replace(/VAAYU/g, 'Vaayu') } : v)) : list);
+    const found = getActiveRepository().getVehicles();
+    return found && typeof found.then === 'function' ? found.then(fix) : fix(found);
+  },
   getTrips: () => getActiveRepository().getTrips(),
   getTripById: (tripId) => getActiveRepository().getTripById(tripId),
   createTrip: (tripData) => getActiveRepository().createTrip(tripData),
