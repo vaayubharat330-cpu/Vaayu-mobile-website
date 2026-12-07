@@ -1550,7 +1550,7 @@ void phaseCTests() {
 
       expect(find.text('New delivery request'), findsOneWidget);
       expect(find.text('₹185.00'), findsOneWidget);
-      expect(find.text('12.5 km'), findsOneWidget);
+      expect(find.text('12.5 km trip'), findsOneWidget);
       expect(find.text('Charminar Gate 1, Hyderabad'), findsOneWidget);
       expect(find.text('Cyber Towers, Hitec City'), findsOneWidget);
       expect(find.text('25s'), findsOneWidget);
