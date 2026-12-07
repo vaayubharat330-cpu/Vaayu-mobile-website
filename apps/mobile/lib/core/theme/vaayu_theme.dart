@@ -139,6 +139,16 @@ class VaayuTheme {
         contentTextStyle: textTheme.bodyMedium?.copyWith(color: Colors.white),
         behavior: SnackBarBehavior.floating,
       ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.selected) ? colors.primary : colors.surface),
+          foregroundColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.selected) ? colors.onPrimary : colors.textPrimary),
+          side: WidgetStatePropertyAll(BorderSide(color: colors.border)),
+          textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
+        ),
+      ),
       dividerTheme: DividerThemeData(color: colors.divider, thickness: 1, space: 1),
     );
   }

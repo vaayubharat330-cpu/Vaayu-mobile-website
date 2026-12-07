@@ -5,6 +5,7 @@ import '../../../core/theme/vaayu_tokens.dart';
 import '../../../core/websocket/websocket_client.dart';
 import '../../../domain/driver/driver_models.dart';
 import '../../common/widgets/status_badge.dart';
+import '../../common/widgets/vaayu_brand.dart';
 import '../../common/widgets/vaayu_card.dart';
 import '../../state/driver_partner_controller.dart';
 import '../../state/view_state.dart';
@@ -70,7 +71,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
     final colors = VaayuTheme.colorsOf(context);
     return Scaffold(
       appBar: AppBar(
-        title: Row(children: [Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: colors.primary, borderRadius: VaayuRadius.smBorder), child: Text('VAAYU', style: TextStyle(color: colors.onPrimary, fontWeight: FontWeight.w900, fontSize: 14, letterSpacing: 1.5))), const SizedBox(width: VaayuSpacing.sm), Text('Driver Cockpit', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: colors.textPrimary))]),
+        title: Row(children: [const VaayuMonogram(size: 24, reversed: true), const SizedBox(width: VaayuSpacing.sm), Text('Driver Cockpit', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: colors.onHeader))]),
         actions: [
           StreamBuilder<WebSocketStatus>(stream: widget.webSocketClient.statusStream, initialData: widget.webSocketClient.status, builder: (context, snapshot) { final status = snapshot.data ?? widget.webSocketClient.status; return Padding(padding: const EdgeInsets.only(right: VaayuSpacing.xs), child: Center(child: StatusBadge.connection(isConnected: status == WebSocketStatus.connected, isReconnecting: status == WebSocketStatus.reconnecting || status == WebSocketStatus.connecting))); }),
           IconButton(icon: Icon(Icons.verified_user_outlined, color: colors.textSecondary), tooltip: 'KYC & documents', onPressed: _openKyc),

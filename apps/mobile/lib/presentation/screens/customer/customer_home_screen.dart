@@ -5,6 +5,7 @@ import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';
 import '../../../core/websocket/websocket_client.dart';
 import '../../common/widgets/status_badge.dart';
+import '../../common/widgets/vaayu_brand.dart';
 import '../../state/customer_trip_controller.dart';
 import '../../state/view_state.dart';
 import 'customer_booking_sheet.dart';
@@ -36,30 +37,11 @@ class CustomerHomeScreen extends StatelessWidget {
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: colors.primary,
-                borderRadius: VaayuRadius.smBorder,
-              ),
-              child: Text(
-                'VAAYU',
-                style: TextStyle(
-                  color: colors.onPrimary,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 14,
-                  letterSpacing: 1.5,
-                ),
-              ),
-            ),
+            const VaayuWordmark(height: 26),
             const SizedBox(width: VaayuSpacing.sm),
             Text(
               'Send a parcel',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: colors.textPrimary,
-              ),
+              style: Theme.of(context).textTheme.titleMedium,
             ),
           ],
         ),

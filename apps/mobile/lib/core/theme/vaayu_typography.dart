@@ -1,4 +1,3 @@
-import 'dart:ui' show FontVariation;
 import 'package:flutter/material.dart';
 
 /// Vaayu type system (brand guide v1.0): Montserrat for headlines, Noto Sans for everything the

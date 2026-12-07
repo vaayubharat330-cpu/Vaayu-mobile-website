@@ -7,6 +7,7 @@ import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';
 import '../../../core/network/api_error.dart';
 import '../../../domain/auth/auth_service.dart';
+import '../../common/widgets/vaayu_brand.dart';
 import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
 
@@ -178,10 +179,13 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(_role == SignInRole.driver && widget.fixedRole != null ? 'VAAYU Partner' : 'VAAYU',
-                      textAlign: TextAlign.center,
-                      style: textTheme.headlineMedium?.copyWith(
-                          color: colors.primary, fontWeight: FontWeight.w800, letterSpacing: 2)),
+                  const Center(child: VaayuWordmark(height: 56)),
+                  if (_role == SignInRole.driver && widget.fixedRole != null) ...[
+                    const SizedBox(height: VaayuSpacing.xs),
+                    Text('Partner',
+                        textAlign: TextAlign.center,
+                        style: textTheme.titleMedium?.copyWith(color: colors.secondary)),
+                  ],
                   const SizedBox(height: VaayuSpacing.xs),
                   Text(_role == SignInRole.driver && widget.fixedRole != null ? 'Deliver parcels and earn' : 'Parcels across the city',
                       textAlign: TextAlign.center,
