@@ -39,6 +39,7 @@ void main() {
   testWidgets('no schedules shows the empty message; saving without addresses is refused and sends nothing', (tester) async {
     var posts = 0;
     final service = _service((o) async {
+      if (o.path.endsWith('/api/auth/switch-profile')) return _j(200, {'success': true, 'token': 'biz-token'});
       if (o.method == 'POST') posts++;
       return _j(200, {'success': true, 'schedules': []});
     });
@@ -56,6 +57,7 @@ void main() {
   testWidgets('a repeating schedule with no days chosen is refused', (tester) async {
     var posts = 0;
     final service = _service((o) async {
+      if (o.path.endsWith('/api/auth/switch-profile')) return _j(200, {'success': true, 'token': 'biz-token'});
       if (o.method == 'POST') posts++;
       return _j(200, {'success': true, 'schedules': []});
     });
@@ -86,6 +88,7 @@ void main() {
     var cancelled = false;
     String? cancelBody;
     final service = _service((o) async {
+      if (o.path.endsWith('/api/auth/switch-profile')) return _j(200, {'success': true, 'token': 'biz-token'});
       if (o.path.endsWith('/api/merchant/schedules/cancel')) {
         cancelled = true;
         cancelBody = jsonEncode(o.data);
