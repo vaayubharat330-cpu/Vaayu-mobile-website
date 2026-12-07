@@ -31,7 +31,7 @@ module.exports = defineConfig({
     : [['list']],
   use: {
     baseURL,
-    browserName: 'chromium',
+    browserName: process.env.PLAYWRIGHT_BROWSER || 'chromium',
     headless: true,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
