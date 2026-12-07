@@ -988,7 +988,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                       else ...[
                         DropdownButtonFormField<String>(
                           key: const ValueKey('when_date'),
-                          value: _schedDate,
+                          initialValue: _schedDate,
                           decoration: const InputDecoration(labelText: 'Date'),
                           items: [for (final d in bookableDates()) DropdownMenuItem(value: d, child: Text(d))],
                           onChanged: (d) => setState(() {
@@ -999,8 +999,8 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                         ),
                         const SizedBox(height: VaayuSpacing.sm),
                         DropdownButtonFormField<String>(
-                          key: const ValueKey('when_slot'),
-                          value: _schedSlot,
+                          key: ValueKey('when_slot_$_schedDate'),
+                          initialValue: _schedSlot,
                           decoration: const InputDecoration(labelText: 'Time slot'),
                           items: [for (final t in bookableSlots(_schedDate!)) DropdownMenuItem(value: t, child: Text(t))],
                           onChanged: (t) => setState(() => _schedSlot = t),
