@@ -7,7 +7,7 @@ Future<ReferralInfo> _load() async => const ReferralInfo(code: 'VPAB12CD', appli
 
 void main() {
   testWidgets('referral screen shows the code and counts', (tester) async {
-    await tester.pumpWidget(MaterialApp(home: DriverReferralScreen(load: _load)));
+    await tester.pumpWidget(const MaterialApp(home: DriverReferralScreen(load: _load)));
     await tester.pumpAndSettle();
     expect(find.text('VPAB12CD'), findsOneWidget);
     expect(find.text('3 applied · 1 approved'), findsOneWidget);
