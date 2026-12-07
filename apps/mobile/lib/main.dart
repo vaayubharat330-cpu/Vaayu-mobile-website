@@ -1231,9 +1231,10 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
       title: widget.appTitle,
       debugShowCheckedModeBanner: false,
       navigatorKey: _navigatorKey,
-      theme: VaayuTheme.light(),
+      // Brand guide v1.0: the customer app is Cloud with navy; the driver app is Cloud with a Slate header.
+      theme: widget.appRole == SignInRole.driver ? VaayuTheme.driverLight() : VaayuTheme.light(),
       darkTheme: VaayuTheme.dark(),
-      themeMode: ThemeMode.dark,
+      themeMode: ThemeMode.light,
       home: _home(),
     );
   }

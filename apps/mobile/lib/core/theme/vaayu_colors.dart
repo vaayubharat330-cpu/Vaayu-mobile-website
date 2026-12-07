@@ -7,6 +7,12 @@ class VaayuColors extends ThemeExtension<VaayuColors> {
   final Color onPrimary;
   final Color secondary;
   final Color onSecondary;
+  /// Call-to-action fill (Vaayu Orange) and its label colour (Vaayu Navy): brand rule, never white on orange.
+  final Color cta;
+  final Color onCta;
+  /// Header bar colours (Slate in the driver app, Navy in the customer app).
+  final Color header;
+  final Color onHeader;
   final Color surface;
   final Color surfaceElevated;
   final Color background;
@@ -28,6 +34,10 @@ class VaayuColors extends ThemeExtension<VaayuColors> {
     required this.onPrimary,
     required this.secondary,
     required this.onSecondary,
+    required this.cta,
+    required this.onCta,
+    required this.header,
+    required this.onHeader,
     required this.surface,
     required this.surfaceElevated,
     required this.background,
@@ -45,51 +55,91 @@ class VaayuColors extends ThemeExtension<VaayuColors> {
     required this.divider,
   });
 
-  /// Dark mode palette (Default: Deep Carbon surfaces with Electric Emerald & Cyan accents)
+  /// Dark palette: Vaayu Navy surfaces, white text, orange calls to action.
   static const dark = VaayuColors(
-    primary: Color(0xFF00C853), // Electric Emerald
-    onPrimary: Color(0xFF000000),
-    secondary: Color(0xFF00E5FF), // Electric Cyan
-    onSecondary: Color(0xFF000000),
-    surface: Color(0xFF1E1E1E), // Deep Carbon surface
-    surfaceElevated: Color(0xFF2A2A2A), // Elevated card/sheet surface
-    background: Color(0xFF121212), // Dark Slate base background
+    primary: Color(0xFFFFFFFF),
+    onPrimary: Color(0xFF082346),
+    secondary: Color(0xFFFE8006), // Vaayu Orange (fine on navy: 6.2:1)
+    onSecondary: Color(0xFF082346),
+    cta: Color(0xFFFE8006),
+    onCta: Color(0xFF082346),
+    header: Color(0xFF082346),
+    onHeader: Color(0xFFFFFFFF),
+    surface: Color(0xFF0D2D58),
+    surfaceElevated: Color(0xFF1B3A66), // Navy Light
+    background: Color(0xFF082346), // Vaayu Navy
     onBackground: Color(0xFFFFFFFF),
-    success: Color(0xFF00E676),
-    onSuccess: Color(0xFF000000),
-    warning: Color(0xFFFFD600), // High visibility amber
-    onWarning: Color(0xFF000000),
-    danger: Color(0xFFFF5252), // High contrast coral red
-    onDanger: Color(0xFFFFFFFF),
-    textPrimary: Color(0xFFF5F5F5),
-    textSecondary: Color(0xFFB8C4CE), // Enhanced cool silver slate (7.5:1 contrast)
-    textTertiary: Color(0xFF8E9BA8), // High legibility muted label (5.2:1 contrast, WCAG AA compliant)
-    border: Color(0xFF383E46), // Crisp dark-mode boundary definition
-    divider: Color(0xFF2C3238),
+    success: Color(0xFF4CD08A),
+    onSuccess: Color(0xFF082346),
+    warning: Color(0xFFFE8006),
+    onWarning: Color(0xFF082346),
+    danger: Color(0xFFFF8A80),
+    onDanger: Color(0xFF082346),
+    textPrimary: Color(0xFFFFFFFF),
+    textSecondary: Color(0xFFC9D4E4),
+    textTertiary: Color(0xFFA9B8CE),
+    border: Color(0xFF3A5A8C),
+    divider: Color(0xFF1B3A66),
   );
 
-  /// Light mode palette (High-contrast crisp white surfaces and neutral slate grays)
+  /// Light palette (customer app): Cloud background, white cards, Navy Light borders,
+  /// navy text, Slate secondary text, orange calls to action with navy labels.
   static const light = VaayuColors(
-    primary: Color(0xFF00893A), // Deep emerald for AAA text/surface contrast
+    primary: Color(0xFF082346), // Vaayu Navy
     onPrimary: Color(0xFFFFFFFF),
-    secondary: Color(0xFF00838F), // Deep cyan
+    secondary: Color(0xFFB05804), // Deep Orange: the only orange allowed for text on light (4.5:1+)
     onSecondary: Color(0xFFFFFFFF),
+    cta: Color(0xFFFE8006), // Vaayu Orange
+    onCta: Color(0xFF082346),
+    header: Color(0xFFF2F5FA), // Cloud, same as the page
+    onHeader: Color(0xFF082346),
     surface: Color(0xFFFFFFFF),
-    surfaceElevated: Color(0xFFF7F9FC),
-    background: Color(0xFFF0F4F8),
-    onBackground: Color(0xFF121212),
-    success: Color(0xFF00893A),
+    surfaceElevated: Color(0xFFFFFFFF),
+    background: Color(0xFFF2F5FA), // Cloud
+    onBackground: Color(0xFF082346),
+    success: Color(0xFF1B7F3B),
     onSuccess: Color(0xFFFFFFFF),
-    warning: Color(0xFFF57F17),
+    warning: Color(0xFFB05804),
     onWarning: Color(0xFFFFFFFF),
-    danger: Color(0xFFD32F2F),
+    danger: Color(0xFFC62828),
     onDanger: Color(0xFFFFFFFF),
-    textPrimary: Color(0xFF1A1A1A),
-    textSecondary: Color(0xFF5A6672),
-    textTertiary: Color(0xFF7E8B96),
-    border: Color(0xFFE0E0E0),
-    divider: Color(0xFFEEEEEE),
+    textPrimary: Color(0xFF082346),
+    textSecondary: Color(0xFF5A6A82), // Slate
+    textTertiary: Color(0xFF5A6A82),
+    border: Color(0xFF1B3A66), // Navy Light
+    divider: Color(0xFFD9E0EB),
   );
+
+  /// Driver light palette (Vaayu Partner): Cloud base, Slate header and cards.
+  /// Anything a driver must read at a glance goes on Cloud or white in navy (14:1), not on Slate.
+  static const driverLight = VaayuColors(
+    primary: Color(0xFF082346),
+    onPrimary: Color(0xFFFFFFFF),
+    secondary: Color(0xFFB05804),
+    onSecondary: Color(0xFFFFFFFF),
+    cta: Color(0xFFFE8006),
+    onCta: Color(0xFF082346),
+    header: Color(0xFF5A6A82), // Slate
+    onHeader: Color(0xFFFFFFFF),
+    surface: Color(0xFFFFFFFF),
+    surfaceElevated: Color(0xFFFFFFFF),
+    background: Color(0xFFF2F5FA),
+    onBackground: Color(0xFF082346),
+    success: Color(0xFF1B7F3B),
+    onSuccess: Color(0xFFFFFFFF),
+    warning: Color(0xFFB05804),
+    onWarning: Color(0xFFFFFFFF),
+    danger: Color(0xFFC62828),
+    onDanger: Color(0xFFFFFFFF),
+    textPrimary: Color(0xFF082346),
+    textSecondary: Color(0xFF5A6A82),
+    textTertiary: Color(0xFF5A6A82),
+    border: Color(0xFFC3CCDA),
+    divider: Color(0xFFD9E0EB),
+  );
+
+  /// True for the dark palette (orange is allowed as text/accents on navy).
+  bool get isDarkSurface => background.computeLuminance() < 0.2;
 
   @override
   ThemeExtension<VaayuColors> copyWith({
@@ -97,6 +147,10 @@ class VaayuColors extends ThemeExtension<VaayuColors> {
     Color? onPrimary,
     Color? secondary,
     Color? onSecondary,
+    Color? cta,
+    Color? onCta,
+    Color? header,
+    Color? onHeader,
     Color? surface,
     Color? surfaceElevated,
     Color? background,
@@ -118,6 +172,10 @@ class VaayuColors extends ThemeExtension<VaayuColors> {
       onPrimary: onPrimary ?? this.onPrimary,
       secondary: secondary ?? this.secondary,
       onSecondary: onSecondary ?? this.onSecondary,
+      cta: cta ?? this.cta,
+      onCta: onCta ?? this.onCta,
+      header: header ?? this.header,
+      onHeader: onHeader ?? this.onHeader,
       surface: surface ?? this.surface,
       surfaceElevated: surfaceElevated ?? this.surfaceElevated,
       background: background ?? this.background,
@@ -144,6 +202,10 @@ class VaayuColors extends ThemeExtension<VaayuColors> {
       onPrimary: Color.lerp(onPrimary, other.onPrimary, t)!,
       secondary: Color.lerp(secondary, other.secondary, t)!,
       onSecondary: Color.lerp(onSecondary, other.onSecondary, t)!,
+      cta: Color.lerp(cta, other.cta, t)!,
+      onCta: Color.lerp(onCta, other.onCta, t)!,
+      header: Color.lerp(header, other.header, t)!,
+      onHeader: Color.lerp(onHeader, other.onHeader, t)!,
       surface: Color.lerp(surface, other.surface, t)!,
       surfaceElevated: Color.lerp(surfaceElevated, other.surfaceElevated, t)!,
       background: Color.lerp(background, other.background, t)!,
