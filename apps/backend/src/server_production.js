@@ -159,7 +159,10 @@ const helmetHandler = securityHeaders({
       'connect-src': ["'self'", 'https:', 'wss:', 'ws:'],
       'worker-src': ["'self'", 'blob:'],
       'child-src': ["'self'", 'blob:'],
-      'frame-ancestors': ["'none'"]
+      'frame-ancestors': ["'none'"],
+      // Only a production site is served over https. In development/test (plain http) this rule makes
+      // Safari/WebKit turn every script and stylesheet request into https and fail.
+      'upgrade-insecure-requests': process.env.NODE_ENV === 'production' ? [] : null
     }
   },
   strictTransportSecurity: process.env.NODE_ENV === 'production',
