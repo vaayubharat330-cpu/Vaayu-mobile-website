@@ -2069,7 +2069,7 @@ let dropMarker = null;
 let routeLine = null;
 let routeRenderSequence = 0;
 
-async function drawMapRoute(points, color = '#10b981') {
+async function drawMapRoute(points, color = '#1B3A66') {
   if (!map || !window.VaayuMapEngine) return null;
   const sequence = ++routeRenderSequence;
   if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
@@ -2180,7 +2180,7 @@ function drawOrderRoute(pickupCoords, dropCoords) {
   pickupMarker = L.marker(pickupCoords, { icon: pickupIcon }).addTo(map).bindPopup('🟢 Pickup Location');
   dropMarker = L.marker(dropCoords, { icon: dropIcon }).addTo(map).bindPopup('🔴 Delivery Destination');
 
-  drawMapRoute([[driverLat, driverLng], pickupCoords, dropCoords], '#10b981');
+  drawMapRoute([[driverLat, driverLng], pickupCoords, dropCoords], '#1B3A66');
 }
 
 let activeWaypointMarkers = [];
@@ -2253,7 +2253,7 @@ function drawDestinationRoute(startCoords, dropCoords) {
   });
   dropMarker = L.marker(dropCoords, { icon: dropIcon }).addTo(map);
 
-  drawMapRoute([startCoords, dropCoords], '#00f5a0').then(route => {
+  drawMapRoute([startCoords, dropCoords], '#FE8006').then(route => {
     const routeSummary = document.getElementById('navEtaDistance');
     if (routeSummary && route) routeSummary.innerText = `${route.distanceKm} km • ${route.durationMin} min${route.isDegraded ? ' · estimate' : ''}`;
   });
@@ -3874,7 +3874,7 @@ function highlightSelectedCityUI(cityName) {
     const radioEl = document.getElementById(`cityRadio_${idKey}`);
     if (radioEl) {
       if (c === cityName) {
-        radioEl.className = 'w-5 h-5 rounded-full border-2 border-emerald-400 bg-emerald-400 flex items-center justify-center text-slate-950 text-xs font-black shadow-[0_0_8px_#34d399]';
+        radioEl.className = 'w-5 h-5 rounded-full border-2 border-emerald-400 bg-emerald-400 flex items-center justify-center text-slate-950 text-xs font-black shadow-[0_0_8px_#1B3A66]';
         radioEl.innerText = '✓';
       } else {
         radioEl.className = 'w-5 h-5 rounded-full border-2 border-slate-600 bg-slate-950 flex items-center justify-center';
@@ -3918,7 +3918,7 @@ function selectVehicleCategory(cat) {
   });
 
   const activeBtnClass = 'flex flex-col items-center justify-center p-3 rounded-2xl border-2 border-emerald-400 bg-gradient-to-b from-emerald-950/60 to-slate-900 text-white transition active:scale-95 cursor-pointer shadow-lg shadow-emerald-500/15 relative';
-  const activeDotClass = 'w-3.5 h-3.5 rounded-full border-2 border-emerald-400 bg-emerald-400 flex items-center justify-center mt-1.5 shadow-[0_0_8px_#34d399]';
+  const activeDotClass = 'w-3.5 h-3.5 rounded-full border-2 border-emerald-400 bg-emerald-400 flex items-center justify-center mt-1.5 shadow-[0_0_8px_#1B3A66]';
   const activeDotInner = '<span class="w-1.5 h-1.5 rounded-full bg-slate-950"></span>';
 
   if (cat === 'truck') {
@@ -4056,7 +4056,7 @@ function highlightSelectedFuelUI(fuel) {
     const radioEl = document.getElementById(`fuelRadio_${f}`);
     if (radioEl) {
       if (f === fuel) {
-        radioEl.className = 'w-5 h-5 rounded-full border-2 border-emerald-400 bg-emerald-400 flex items-center justify-center text-slate-950 text-xs font-black shadow-[0_0_8px_#34d399]';
+        radioEl.className = 'w-5 h-5 rounded-full border-2 border-emerald-400 bg-emerald-400 flex items-center justify-center text-slate-950 text-xs font-black shadow-[0_0_8px_#1B3A66]';
         radioEl.innerText = '✓';
       } else {
         radioEl.className = 'w-5 h-5 rounded-full border-2 border-slate-600 bg-slate-950 flex items-center justify-center';

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VAAYU Enterprise Portal — Operations & Booking</title>
+  <title>Vaayu Enterprise Portal — Operations & Booking</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -24,12 +24,16 @@
   <style>
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: #0f172a; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #082346; }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
-    .leaflet-container { background: #090d16 !important; font-family: inherit; }
+    .leaflet-container { background: #061a36 !important; font-family: inherit; }
   </style>
+  <link rel="stylesheet" href="/built/tailwind.css">
+  <link rel="stylesheet" href="/built/portal.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/brand.css"><link rel="icon" type="image/png" href="/brand/icon.png">
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between">
+<body class="vx-light bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between">
+<div class="vx-brandbar"><img src="/brand/logo.png" alt="Vaayu"><span class="vx-tag">Business Portal</span></div>
 
   <div id="merchant-root"></div>
 
@@ -428,7 +432,7 @@
               // Render Saved Business Locations
               savedLocations.forEach(loc => {
                 const locIcon = L.divIcon({
-                  html: `<div style="font-size:18px; background:#0f172a; padding:4px; border-radius:8px; border:1px solid #f59e0b;">${loc.icon}</div>`,
+                  html: `<div style="font-size:18px; background:#082346; padding:4px; border-radius:8px; border:1px solid #FE8006;">${loc.icon}</div>`,
                   className: 'saved-loc-pin'
                 });
                 L.marker([loc.lat, loc.lng], { icon: locIcon }).addTo(map).bindPopup(`<b>${loc.name}</b><br/>${loc.address}`);
@@ -456,7 +460,7 @@
                 L.marker(drop, { icon: dropIcon }).addTo(map).bindPopup('Drop: ' + (route.dropAddress || route.id));
 
                 window.VaayuMapEngine.drawRoute(map, [pickup, drop], {
-                  color: idx % 2 === 0 ? '#f59e0b' : '#10b981', weight: 4, fitBounds: false
+                  color: idx % 2 === 0 ? '#FE8006' : '#1B3A66', weight: 4, fitBounds: false
                 }).catch(() => {});
 
                 if (route.driver && Number.isFinite(Number(route.driver.currentLat)) && Number.isFinite(Number(route.driver.currentLng))) {
@@ -496,7 +500,7 @@
               window.VaayuMapEngine.drawRoute(map, [
                 [pickupCoords.lat, pickupCoords.lng],
                 [dropCoords.lat, dropCoords.lng]
-              ], { color: '#f59e0b', weight: 4, padding: [30, 30] }).catch(() => {});
+              ], { color: '#FE8006', weight: 4, padding: [30, 30] }).catch(() => {});
               bookingMapRef.current = map;
             }
           }, 100);
@@ -543,7 +547,7 @@
               }
               if (hasPickup && hasDrop) {
                 window.VaayuMapEngine.drawRoute(map, [pickup, drop], {
-                  color: '#f59e0b', fitBounds: false, weight: 4
+                  color: '#FE8006', fitBounds: false, weight: 4
                 }).catch(() => {});
               }
               if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [24, 24] });

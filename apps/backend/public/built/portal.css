@@ -52,9 +52,9 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
 
 body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: #0f172a; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #082346; }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
-    .leaflet-container { background: #090d16 !important; font-family: inherit; }
+    .leaflet-container { background: #061a36 !important; font-family: inherit; }
 
-body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #090d16; }
-    .leaflet-container { background: #090d16 !important; font-family: inherit; }
+body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #061a36; }
+    .leaflet-container { background: #061a36 !important; font-family: inherit; }

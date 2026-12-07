@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#06b6d4">
+  <meta name="theme-color" content="#FE8006">
   <link rel="manifest" href="/manifest.json">
-  <title>VAAYU — Customer Goods Transport & Truck Booking</title>
+  <title>Vaayu — Customer Goods Transport & Truck Booking</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -40,8 +40,12 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .clean-leaflet-icon { background: transparent !important; border: none !important; box-shadow: none !important; }
   </style>
+  <link rel="stylesheet" href="/built/tailwind.css">
+  <link rel="stylesheet" href="/built/portal.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/brand.css"><link rel="icon" type="image/png" href="/brand/icon.png">
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen">
+<body class="vx-light bg-slate-950 text-slate-100 min-h-screen">
+<div class="vx-brandbar"><img src="/brand/logo.png" alt="Vaayu"><span class="vx-tag">Customer</span></div>
 
   <div id="root"></div>
 
@@ -75,10 +79,104 @@
       return Number.isFinite(start) && start >= Date.now() + 45 * 60000 && start <= Date.now() + 7 * 86400000;
     }
 
+    // Guest home: people can look around, search places and see prices before they sign in
+    // (the same way Uber, Ola and Porter work). Signing in is asked for only when they press Book.
+    function GuestHome({ onLogin, onSignup, onBook }) {
+      const [pickup, setPickup] = useState({ address: '', lat: null, lng: null });
+      const [drop, setDrop] = useState({ address: '', lat: null, lng: null });
+      const [results, setResults] = useState({ field: null, items: [] });
+      const [quotes, setQuotes] = useState(null);
+      const [busy, setBusy] = useState(false);
+      const [error, setError] = useState('');
+      const timer = useRef(null);
+
+      function search(field, text) {
+        (field === 'pickup' ? setPickup : setDrop)({ address: text, lat: null, lng: null });
+        setQuotes(null); setError('');
+        clearTimeout(timer.current);
+        if (text.trim().length < 2) { setResults({ field, items: [] }); return; }
+        timer.current = setTimeout(() => {
+          fetch(`/api/geocoding/search?q=${encodeURIComponent(text.trim())}`)
+            .then(r => r.json())
+            .then(d => setResults({ field, items: d.success ? (d.results || []).slice(0, 5) : [] }))
+            .catch(() => {});
+        }, 300);
+      }
+      function choose(field, item) {
+        (field === 'pickup' ? setPickup : setDrop)({ address: item.name, lat: item.lat, lng: item.lng });
+        setResults({ field: null, items: [] });
+        setQuotes(null);
+      }
+      async function seePrices() {
+        if (pickup.lat == null || drop.lat == null) { setError('Choose the pickup and drop from the suggestions.'); return; }
+        setBusy(true); setError('');
+        try {
+          const res = await fetch('/api/trips/estimate', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pickupLat: pickup.lat, pickupLng: pickup.lng, dropLat: drop.lat, dropLng: drop.lng, intermediateStops: [], helperCount: 0, extraDropsCount: 0, waitingTimeMinutes: 0, isOutstation: false })
+          });
+          const data = await res.json();
+          if (data.success) setQuotes({ list: data.estimates || [], distanceKm: data.distanceKm, durationMin: data.durationMin });
+          else setError(data.error || 'Could not get prices right now.');
+        } catch (e) { setError('Could not get prices right now.'); }
+        setBusy(false);
+      }
+      function book(vehicleId) { onBook({ pickup, drop, vehicleId }); }
+
+      const field = (name, label, value) => (
+        <div className="vx-g-field">
+          <label>{label}</label>
+          <input data-testid={`guest-${name}`} value={value.address} onChange={e => search(name, e.target.value)} placeholder={name === 'pickup' ? 'Where should we pick up?' : 'Where should we deliver?'} autoComplete="off" />
+          {results.field === name && results.items.length > 0 && (
+            <ul className="vx-g-suggest">
+              {results.items.map((it, i) => (<li key={i}><button type="button" onClick={() => choose(name, it)}>{it.name}</button></li>))}
+            </ul>
+          )}
+        </div>
+      );
+
+      return (
+        <div className="vx-g-page" data-testid="guest-home">
+          <header className="vx-g-top">
+            <button type="button" className="vx-g-link" data-testid="guest-login" onClick={onLogin}>Log in</button>
+            <button type="button" className="vx-g-btn" data-testid="guest-signup" onClick={onSignup}>Sign up</button>
+          </header>
+          <main className="vx-g-main">
+            <section className="vx-g-card">
+              <h1>Send anything across Hyderabad</h1>
+              <p className="vx-g-sub">Bikes, autos and Tata Ace trucks. See the price first, sign in only when you book.</p>
+              {field('pickup', 'Pickup', pickup)}
+              {field('drop', 'Drop', drop)}
+              {error && <p className="vx-g-error" data-testid="guest-error">{error}</p>}
+              <button type="button" className="vx-g-btn vx-g-wide" data-testid="guest-see-prices" onClick={seePrices} disabled={busy}>{busy ? 'Checking prices…' : 'See prices'}</button>
+              {quotes && (
+                <div className="vx-g-quotes" data-testid="guest-quotes">
+                  <p className="vx-g-sub">{quotes.distanceKm} km • about {quotes.durationMin} min</p>
+                  {quotes.list.map(v => (
+                    <div key={v.vehicleId} className="vx-g-quote">
+                      <span className="vx-g-icon">{v.icon}</span>
+                      <div className="vx-g-quote-text"><strong>{v.vehicleName}</strong><small>Up to {v.capacityKg} kg • {v.etaMinutes} min away</small></div>
+                      <div className="vx-g-quote-price"><strong>₹{v.totalFare}</strong><button type="button" className="vx-g-btn" onClick={() => book(v.vehicleId)}>Book</button></div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+            <section className="vx-g-steps">
+              <div><b>1</b><h3>Tell us the route</h3><p>Pickup and drop, with up to several stops.</p></div>
+              <div><b>2</b><h3>Pick a vehicle</h3><p>Clear price up front, paid from your wallet.</p></div>
+              <div><b>3</b><h3>Track it live</h3><p>Share the link so the receiver can follow along.</p></div>
+            </section>
+          </main>
+        </div>
+      );
+    }
+
     function CustomerApp() {
       // User Auth State (Starts at Signup/Login screen when not logged in)
       const [currentUser, setCurrentUser] = useState(null);
       const [authTab, setAuthTab] = useState('SIGNUP'); // 'SIGNUP' | 'LOGIN'
+      const [showAuth, setShowAuth] = useState(() => /[?&]profile=business/.test(window.location.search) || Boolean(sessionStorage.getItem('vaayu_customer_token')));
       const [authStep, setAuthStep] = useState('PHONE'); // 'PHONE' | 'OTP'
       
       // Sign Up, Login & OTP Form States
@@ -557,6 +655,7 @@
         sessionStorage.removeItem('vaayu_customer_token');
         sessionStorage.removeItem('vaayu_merchant_token');
         setCurrentUser(null);
+        setShowAuth(false);
         setActiveTrip(null);
         setAuthError('');
         setIsSidebarOpen(false);
@@ -1242,7 +1341,7 @@
               pickupMarkerRef.current = L.marker([pickupCoords.lat, pickupCoords.lng], {
                 draggable: true,
                 icon: L.divIcon({
-                  html: '<div style="background:#10b981; width:20px; height:20px; border-radius:50%; border:3px solid #ffffff; box-shadow:0 0 12px rgba(16,185,129,0.9), 0 3px 6px rgba(0,0,0,0.5);"></div>',
+                  html: '<div style="background:#1B3A66; width:20px; height:20px; border-radius:50%; border:3px solid #ffffff; box-shadow:0 0 12px rgba(16,185,129,0.9), 0 3px 6px rgba(0,0,0,0.5);"></div>',
                   className: 'clean-leaflet-icon',
                   iconSize: [20, 20],
                   iconAnchor: [10, 10]
@@ -1262,7 +1361,7 @@
                 const stopM = L.marker([stop.lat, stop.lng], {
                   draggable: true,
                   icon: L.divIcon({
-                    html: `<div style="background:#f59e0b; width:18px; height:18px; border-radius:50%; border:3px solid #ffffff; box-shadow:0 0 10px rgba(245,158,11,0.9), 0 3px 6px rgba(0,0,0,0.5);"></div>`,
+                    html: `<div style="background:#FE8006; width:18px; height:18px; border-radius:50%; border:3px solid #ffffff; box-shadow:0 0 10px rgba(245,158,11,0.9), 0 3px 6px rgba(0,0,0,0.5);"></div>`,
                     className: 'clean-leaflet-icon',
                     iconSize: [18, 18],
                     iconAnchor: [9, 9]
@@ -1340,9 +1439,33 @@
 
         if (points && points.length) {
           polylineRef.current = window.VaayuMapEngine.renderGeometry(mapInstance.current, points, {
-            color: '#06b6d4', isDegraded, weight: 5, padding: [50, 50]
+            color: '#FE8006', isDegraded, weight: 5, padding: [50, 50]
           });
         }
+      }
+
+      // After signing in, carry over the route the person looked up as a guest.
+      useEffect(() => {
+        if (!currentUser) return;
+        try {
+          const raw = sessionStorage.getItem('vaayu_guest_trip');
+          if (!raw) return;
+          sessionStorage.removeItem('vaayu_guest_trip');
+          const g = JSON.parse(raw);
+          if (g.pickup && g.pickup.lat != null) { setPickupAddress(g.pickup.address); setPickupCoords({ lat: g.pickup.lat, lng: g.pickup.lng }); }
+          if (g.drop && g.drop.lat != null) { setDropAddress(g.drop.address); setDropCoords({ lat: g.drop.lat, lng: g.drop.lng }); }
+        } catch (e) {}
+      }, [currentUser]);
+
+      // 0. GUEST HOME: browse and price first; sign in when booking
+      if (!currentUser && !showAuth) {
+        return (
+          <GuestHome
+            onLogin={() => { setAuthTab('LOGIN'); setShowAuth(true); }}
+            onSignup={() => { setAuthTab('SIGNUP'); setShowAuth(true); }}
+            onBook={(g) => { try { sessionStorage.setItem('vaayu_guest_trip', JSON.stringify(g)); } catch (e) {} setAuthTab('SIGNUP'); setShowAuth(true); }}
+          />
+        );
       }
 
       // 1. ONBOARDING LOGIN / SIGN UP WITH OTP
@@ -1351,6 +1474,7 @@
           <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
             <div className="max-w-md w-full bg-slate-900 p-8 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
               
+              <button type="button" data-testid="auth-back" onClick={() => setShowAuth(false)} className="text-xs font-bold text-slate-400 hover:text-white">← Back to home</button>
               <div className="text-center space-y-2">
                 <div className="w-16 h-16 bg-gradient-to-tr from-cyan-500 to-blue-600 rounded-2xl flex items-center justify-center font-black text-slate-950 text-3xl shadow-cyan-500/30 shadow-xl mx-auto">
                   ⚡

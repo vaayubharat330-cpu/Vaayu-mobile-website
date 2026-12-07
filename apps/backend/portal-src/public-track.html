@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VAAYU Live Delivery Tracking</title>
+  <title>Vaayu Live Delivery Tracking</title>
   
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -21,11 +21,15 @@
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
   <style>
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #090d16; }
-    .leaflet-container { background: #090d16 !important; font-family: inherit; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #061a36; }
+    .leaflet-container { background: #061a36 !important; font-family: inherit; }
   </style>
+  <link rel="stylesheet" href="/built/tailwind.css">
+  <link rel="stylesheet" href="/built/portal.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/brand.css"><link rel="icon" type="image/png" href="/brand/icon.png">
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between">
+<body class="vx-light bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between">
+<div class="vx-brandbar"><img src="/brand/logo.png" alt="Vaayu"><span class="vx-tag">Live tracking</span></div>
 
   <div id="public-track-root"></div>
 
@@ -123,7 +127,7 @@
 
             if (driverHasLocation) {
               const truckIcon = L.divIcon({
-                html: '<div style="font-size:28px; filter: drop-shadow(0 0 10px #f59e0b);">🚚</div>',
+                html: '<div style="font-size:28px; filter: drop-shadow(0 0 10px #FE8006);">🚚</div>',
                 className: 'truck-pin'
               });
               markersRef.current.driver = L.marker(driver, { icon: truckIcon }).addTo(map).bindPopup(`<b>Live Driver: ${trip.driverName || 'Assigned Captain'}</b>`);
@@ -131,7 +135,7 @@
 
             if (window.VaayuMapEngine) {
               window.VaayuMapEngine.drawRoute(map, [pickup, drop], {
-                color: '#f59e0b', weight: 5, fitBounds: false
+                color: '#FE8006', weight: 5, fitBounds: false
               }).catch(() => {});
             }
             map.fitBounds(driverHasLocation ? [pickup, driver, drop] : [pickup, drop], { padding: [24, 24] });
@@ -145,7 +149,7 @@
             markersRef.current.driver.setLatLng(driver);
           } else {
             const truckIcon = L.divIcon({
-              html: '<div style="font-size:28px; filter: drop-shadow(0 0 10px #f59e0b);">🚚</div>',
+              html: '<div style="font-size:28px; filter: drop-shadow(0 0 10px #FE8006);">🚚</div>',
               className: 'truck-pin'
             });
             markersRef.current.driver = L.marker(driver, { icon: truckIcon }).addTo(mapRef.current).bindPopup(`<b>Live Driver: ${trip.driverName || 'Assigned Captain'}</b>`);

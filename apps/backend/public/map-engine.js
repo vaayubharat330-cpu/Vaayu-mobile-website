@@ -131,8 +131,8 @@
                 const btn = buttons[k];
                 if (!btn) return;
                 const active = k === currentKey;
-                btn.style.background = active ? '#06b6d4' : 'transparent';
-                btn.style.color = active ? '#020617' : '#cbd5e1';
+                btn.style.background = active ? '#FE8006' : 'transparent';
+                btn.style.color = active ? '#061a36' : '#cbd5e1';
               });
             };
             keys.forEach(k => {
@@ -196,7 +196,7 @@
 
   function renderGeometry(map, points, options = {}) {
     if (!map || !global.L || !Array.isArray(points) || points.length < 2) return null;
-    const color = options.isDegraded ? (options.degradedColor || '#f59e0b') : (options.color || '#10b981');
+    const color = options.isDegraded ? (options.degradedColor || '#FE8006') : (options.color || '#1B3A66');
     const line = global.L.polyline(points, {
       color,
       weight: options.weight || 5,
