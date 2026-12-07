@@ -690,6 +690,15 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 13, color: colors.textSecondary),
                       ),
+                      if (projection.cancelDriverShareRupees > 0) ...[
+                        const SizedBox(height: VaayuSpacing.sm),
+                        Text(
+                          'You earn ₹${projection.cancelDriverShareRupees.toStringAsFixed(0)} for the distance you drove.',
+                          key: const Key('driver_trip_cancel_comp'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: colors.success),
+                        ),
+                      ],
                       const SizedBox(height: VaayuSpacing.lg),
                       VaayuButton(
                         key: const Key('btn_dismiss_cancelled'),
