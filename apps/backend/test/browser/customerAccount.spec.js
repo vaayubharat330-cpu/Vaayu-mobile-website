@@ -95,7 +95,7 @@ test('customer account: addresses, profile, settings, scheduled booking, cancel,
   await page.getByTestId('history-cancel').first().click();
   await expect.poll(() => dialogs.length).toBe(2);
   page.off('dialog', onDialog);
-  expect(dialogs[1]).toContain('returned to your VAAYU wallet');
+  expect(dialogs[1]).toContain('returned to your Vaayu wallet');
   await expect(page.getByTestId('history-status').first()).toHaveText(/cancelled/i);
   const wallet = await (await request.get('/api/customer/wallet', { headers: auth })).json();
   expect(wallet.wallet.balance).toBe(1500);
