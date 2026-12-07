@@ -96,7 +96,7 @@
   function attachBaseLayer(map, options = {}) {
     if (!map || !global.L) return null;
     ensureMapStyles();
-    const defaultStyle = options.style && LAYER_STYLES[options.style] ? options.style : 'dark';
+    const defaultStyle = options.style && LAYER_STYLES[options.style] ? options.style : (global.document && global.document.body && global.document.body.classList.contains('vx-light') && LAYER_STYLES.street ? 'street' : 'dark');
     let currentKey = defaultStyle;
     let currentLayer = buildLayerForStyle(currentKey).addTo(map);
     map._vaayuBaseLayer = currentLayer;

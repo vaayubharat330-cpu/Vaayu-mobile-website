@@ -1444,6 +1444,9 @@
         }
       }
 
+      // The static logo bar is for guests and the sign-in card; the signed-in app has its own header.
+      useEffect(() => { document.body.classList.toggle('vx-in', Boolean(currentUser)); }, [currentUser]);
+
       // After signing in, carry over the route the person looked up as a guest.
       useEffect(() => {
         if (!currentUser) return;
@@ -1477,7 +1480,7 @@
               <button type="button" data-testid="auth-back" onClick={() => setShowAuth(false)} className="text-xs font-bold text-slate-400 hover:text-white">← Back to home</button>
               <div className="text-center space-y-2">
                 <div className="w-16 h-16 bg-gradient-to-tr from-cyan-500 to-blue-600 rounded-2xl flex items-center justify-center font-black text-slate-950 text-3xl shadow-cyan-500/30 shadow-xl mx-auto">
-                  ⚡
+                  <img src="/brand/monogram.png" alt="" className="h-9 w-auto" />
                 </div>
                 <h1 className="text-3xl font-black text-white tracking-wider">Vaayu</h1>
                 <p className="text-xs text-slate-400">Customer Goods Transport & Truck Booking</p>
@@ -1648,7 +1651,7 @@
             {/* LOGO ON LEFT */}
             <div className="flex items-center space-x-2.5 cursor-pointer" onClick={() => { setCurrentView('BOOKING'); setBookingStep('HOME'); }}>
               <div className="w-9 h-9 bg-cyan-500 rounded-xl flex items-center justify-center font-black text-slate-950 text-lg shadow-cyan-500/30 shadow-lg">
-                ⚡
+                <img src="/brand/monogram.png" alt="" className="h-6 w-auto" />
               </div>
               <div>
                 <h1 className="text-xl font-black text-white leading-none">Vaayu</h1>
@@ -2062,7 +2065,7 @@
 
                             {/* DROP ADDRESS INPUT */}
                             <div className="lg:col-span-4 relative">
-                              <label className="text-[10px] font-bold text-rose-400 uppercase block mb-1">DESTINATION DROP</label>
+                              <label className="text-[10px] font-bold text-amber-400 uppercase block mb-1">DESTINATION DROP</label>
                               <input 
                                 type="text" 
                                 value={dropAddress} 
@@ -2533,7 +2536,7 @@
                               {/* DROP ADDRESS FIELD */}
                               <div className="relative">
                                 <div className="flex items-center justify-between mb-1">
-                                  <span className="text-[10px] font-bold text-rose-400 uppercase tracking-wider">DESTINATION DROP</span>
+                                  <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">DESTINATION DROP</span>
                                   {dropAddress && (
                                     <span className="flex items-center gap-3">
                                       <button type="button" data-testid="save-drop-place" onClick={() => handleSaveCurrentPlace('DROP')} title="Save this drop to your addresses" className="text-[10px] text-cyan-400 hover:text-cyan-300 font-bold">
