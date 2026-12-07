@@ -142,6 +142,7 @@ void main() {
     await pump(tester, rated: 5);
     expect(find.text('How was your delivery with Ravi?'), findsNothing);
     expect(find.text('Say thanks with a tip'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
     await pump(tester, rated: 4, tipped: 20);
     await tester.pump();
     expect(find.byKey(const ValueKey('delivered_feedback_done')), findsOneWidget);
