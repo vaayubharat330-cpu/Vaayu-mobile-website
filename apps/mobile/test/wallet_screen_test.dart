@@ -90,8 +90,9 @@ void main() {
     final s = _service((o) async => _json(_wallet(topUp: false)));
     await _open(tester, s);
     expect(find.text('Adding money is not available right now.'), findsOneWidget);
-    final button = tester.widget<ElevatedButton>(find.descendant(of: find.byKey(const Key('customer_wallet_add_money')), matching: find.byType(ElevatedButton)));
-    expect(button.onPressed, isNull);
+    await tester.tap(find.byKey(const Key('customer_wallet_add_money')), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('customer_wallet_topup_amount')), findsNothing);
   });
 
   testWidgets('a wallet that cannot load shows Try again, and Try again works', (tester) async {
