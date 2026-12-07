@@ -83,3 +83,28 @@ class MadeInBharath extends StatelessWidget {
     );
   }
 }
+
+/// The screen shown while the app starts: the wordmark, a thin progress bar and the line from the guide.
+class VaayuSplash extends StatelessWidget {
+  const VaayuSplash({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      key: const ValueKey('vaayu_splash'),
+      body: SafeArea(
+        child: Column(
+          children: [
+            const Spacer(flex: 5),
+            const VaayuWordmark(height: 64),
+            const SizedBox(height: 28),
+            const SizedBox(width: 120, child: LinearProgressIndicator(minHeight: 3)),
+            const Spacer(flex: 4),
+            const MadeInBharath(),
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+}

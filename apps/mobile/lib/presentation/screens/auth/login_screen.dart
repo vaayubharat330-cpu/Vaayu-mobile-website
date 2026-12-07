@@ -195,6 +195,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     padding: const EdgeInsets.all(VaayuSpacing.lg),
                     child: _challenge == null ? _buildPhoneStep(context) : _buildOtpStep(context),
                   ),
+                  const SizedBox(height: VaayuSpacing.lg),
+                  const MadeInBharath(),
                   if (_error != null) ...[
                     const SizedBox(height: VaayuSpacing.md),
                     Text(_error!,

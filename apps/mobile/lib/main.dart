@@ -32,6 +32,7 @@ import 'presentation/navigation/app_router.dart';
 import 'presentation/state/customer_trip_controller.dart';
 import 'presentation/state/driver_partner_controller.dart';
 import 'core/theme/vaayu_theme.dart';
+import 'presentation/common/widgets/vaayu_brand.dart';
 import 'domain/operations/operations_service.dart';
 import 'presentation/state/operations_controller.dart';
 import 'domain/simulator/scenario_runner.dart';
@@ -1148,7 +1149,7 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
       );
     }
     if (container == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const VaayuSplash();
     }
 
     final session = _session;
