@@ -79,3 +79,15 @@ body.vx-light { background-color: var(--vaayu-cloud); color: var(--vaayu-navy); 
 .vx-light .leaflet-container { background: var(--vaayu-cloud) !important; }
 .vx-light .custom-scrollbar::-webkit-scrollbar-track { background: var(--vaayu-cloud); }
 .vx-light .custom-scrollbar::-webkit-scrollbar-thumb { background: #B8C5DB; }
+
+/* Driver portal: its green call-to-action accents become brand orange (status tints stay green). */
+.vx-driver .from-emerald-400, .vx-driver .from-emerald-500, .vx-driver .from-emerald-600, .vx-driver .from-vaayu-500, .vx-driver .from-vaayu-600,
+.vx-driver .hover\:from-emerald-400:hover, .vx-driver .hover\:from-emerald-300:hover, .vx-driver .hover\:from-vaayu-500:hover { --tw-gradient-from: #FE8006 var(--tw-gradient-from-position); --tw-gradient-to: rgb(254 128 6 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+.vx-driver .via-teal-400, .vx-driver .via-teal-500, .vx-driver .via-emerald-400, .vx-driver .via-emerald-600, .vx-driver .via-vaayu-600 { --tw-gradient-stops: var(--tw-gradient-from), #FE8006 var(--tw-gradient-via-position), var(--tw-gradient-to); }
+.vx-driver .to-teal-300, .vx-driver .to-teal-400, .vx-driver .to-teal-600, .vx-driver .to-emerald-400, .vx-driver .to-emerald-600, .vx-driver .to-vaayu-500,
+.vx-driver .hover\:to-teal-400:hover, .vx-driver .hover\:to-teal-500:hover, .vx-driver .hover\:to-emerald-500:hover, .vx-driver .hover\:to-teal-200:hover, .vx-driver .hover\:to-vaayu-500:hover { --tw-gradient-to: #E26F00 var(--tw-gradient-to-position); }
+.vx-driver .bg-emerald-400, .vx-driver .bg-emerald-500, .vx-driver .bg-emerald-600, .vx-driver .bg-vaayu-500, .vx-driver .bg-vaayu-600, .vx-driver .hover\:bg-emerald-500:hover, .vx-driver .hover\:bg-vaayu-500:hover { background-color: #FE8006; color: #082346; }
+.vx-driver .peer:checked ~ .peer-checked\:bg-vaayu-500, .vx-driver .peer:checked ~ .peer-checked\:bg-vaayu-600, .vx-driver .peer:checked ~ .peer-checked\:bg-emerald-500 { background-color: #FE8006; }
+.vx-driver .text-vaayu-300, .vx-driver .text-vaayu-400 { color: var(--vaayu-deep-orange); }
+.vx-driver .bg-vaayu-500\/10, .vx-driver .bg-vaayu-500\/20, .vx-driver .from-vaayu-500\/20 { background-color: rgba(254,128,6,.12); }
+.vx-driver .border-vaayu-500\/30, .vx-driver .border-vaayu-500\/40 { border-color: rgba(254,128,6,.45); }
