@@ -7,7 +7,7 @@ const { metricsService } = require('./metricsService');
 const { logger } = require('./logger');
 const { DELIVERY_STATES } = require('./deliveryStates');
 const orderPolicy = require('./orderPolicy');
-const { nextPendingStop } = require('./tripStops');
+const { nextPendingStop, MAX_CODE_TRIES } = require('./tripStops');
 
 const DRIVER_BUSY_STATES = new Set([DELIVERY_STATES.DRIVER_ACCEPTED, DELIVERY_STATES.DRIVER_ARRIVING, DELIVERY_STATES.DRIVER_AT_PICKUP, DELIVERY_STATES.PICKUP_CONFIRMED, DELIVERY_STATES.IN_TRANSIT, DELIVERY_STATES.DRIVER_AT_DROPOFF, DELIVERY_STATES.RETURNING_TO_SENDER]);
 const TRIP_FINISHED_STATES = new Set([DELIVERY_STATES.DELIVERED, DELIVERY_STATES.CANCELLED, DELIVERY_STATES.FAILED]);
@@ -106,7 +106,7 @@ class DeliveryStateMachine {
     return { verified: true, distanceMeters };
   }
   /** The driver is at the next extra stop: confirm it. Stops are done in order, only after pickup, and only at the place. */
-  async completeStop(tripId, stopId, actor, metadata = {}) {
+  async completeStop(tripId, stopId, actor, metadata = {}, otp = null) {
     const actorType = actor?.type || 'SYSTEM'; const actorId = actor?.id || 'SYSTEM';
     return this.withTripLock(tripId, async () => {
       const trip = db.getTripById(tripId);
@@ -124,12 +124,19 @@ class DeliveryStateMachine {
         const gf = await this.verifyGeofence(trip.driver?.id || actorId, stop.lat, stop.lng, this.DROPOFF_GEOFENCE_RADIUS_METERS);
         if (!gf.verified) return { success: false, error: { code: 'GEOFENCE_VALIDATION_FAILED', message: gf.reason } };
       }
+      if (stop.stopOtp) {
+        if ((stop.otpTries || 0) >= MAX_CODE_TRIES) return { success: false, error: { code: 'OTP_LOCKED', message: 'Too many wrong codes for this stop. Ask support for help.' } };
+        if (!otp || String(otp).trim() !== String(stop.stopOtp).trim()) {
+          stop.otpTries = (stop.otpTries || 0) + 1; db.saveTrip(trip);
+          return { success: false, error: { code: 'OTP_VERIFICATION_FAILED', message: 'Wrong stop code. Ask the person at this stop for the 4-digit code.' } };
+        }
+      }
       stop.status = 'DONE'; stop.doneAt = new Date().toISOString();
       trip.milestones = { ...(trip.milestones || {}), [`STOP_${stop.id}`]: stop.doneAt };
       trip.version = (trip.version || 1) + 1;
       db.saveTrip(trip);
-      try { const payload = { tripId, stopId: stop.id, intermediateStops: trip.intermediateStops }; await websocketService.broadcastToRoom(`trip:${tripId}`, 'delivery:stop_done', payload); if (trip.customerId) await websocketService.broadcastToRoom(`customer:${trip.customerId}`, 'delivery:stop_done', payload); } catch (_) { /* live update is best effort */ }
-      const out = { ...trip }; delete out.deliveryOtp;
+      try { const payload = { tripId, stopId: stop.id, intermediateStops: stops.map(({ stopOtp, ...rest }) => rest) }; await websocketService.broadcastToRoom(`trip:${tripId}`, 'delivery:stop_done', payload); if (trip.customerId) await websocketService.broadcastToRoom(`customer:${trip.customerId}`, 'delivery:stop_done', payload); } catch (_) { /* live update is best effort */ }
+      const out = { ...trip, intermediateStops: stops.map(({ stopOtp, ...rest }) => rest) }; delete out.deliveryOtp;
       return { success: true, trip: out };
     });
   }

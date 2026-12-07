@@ -487,6 +487,17 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                             selected: {_stops[i].isPickup},
                             onSelectionChanged: (v) { setState(() => _stops[i] = _stops[i].copyWith(isPickup: v.first)); _fetchEstimate(); },
                           ),
+                          SizedBox(
+                            width: 120,
+                            child: TextFormField(
+                              key: ValueKey('stop_phone_$i'),
+                              initialValue: _stops[i].contactPhone,
+                              keyboardType: TextInputType.phone,
+                              maxLength: 10,
+                              decoration: const InputDecoration(isDense: true, counterText: '', hintText: 'Their mobile', helperText: 'Gets the code'),
+                              onChanged: (v) => _stops[i] = v.trim().isEmpty ? _stops[i].copyWith(clearPhone: true) : _stops[i].copyWith(contactPhone: v.trim()),
+                            ),
+                          ),
                           IconButton(
                             key: ValueKey('stop_remove_$i'),
                             tooltip: 'Remove stop',
@@ -510,7 +521,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 if (_stops.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: VaayuSpacing.xs),
-                    child: Text('Stops cost nothing. The price follows the whole route.', style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                    child: Text('Stops cost nothing. The price follows the whole route. Each stop has a 4-digit code: it goes to the mobile you enter, or you hold it.', style: TextStyle(fontSize: 12, color: colors.textSecondary)),
                   ),
               ],
 

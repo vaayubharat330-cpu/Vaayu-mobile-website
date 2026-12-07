@@ -4,10 +4,13 @@
 // The price follows the total route (pickup, every stop in order, final drop); stops themselves cost nothing.
 // The final drop keeps its own delivery code. Stops are confirmed by the driver being at the place.
 
+const crypto = require('crypto');
+
 const MAX_STOPS = 3;
+const MAX_CODE_TRIES = 5;
 const TYPES = new Set(['PICKUP', 'DROP']);
 
-function normalizeStops(raw) {
+function normalizeStops(raw, { withCodes = false } = {}) {
   if (raw === undefined || raw === null || (Array.isArray(raw) && raw.length === 0)) return { ok: true, stops: [] };
   if (!Array.isArray(raw)) return { ok: false, error: 'Extra stops must be a list.' };
   if (raw.length > MAX_STOPS) return { ok: false, error: `You can add up to ${MAX_STOPS} extra stops.` };
@@ -21,6 +24,8 @@ function normalizeStops(raw) {
     }
     const type = String(s.type || 'DROP').toUpperCase();
     if (!TYPES.has(type)) return { ok: false, error: `Extra stop ${i + 1} must be a pickup or a drop.` };
+    const phoneRaw = s.contactPhone == null ? '' : String(s.contactPhone).replace(/\D/g, '').slice(-10);
+    if (phoneRaw && !/^[6-9]\d{9}$/.test(phoneRaw)) return { ok: false, error: `Extra stop ${i + 1}: the contact mobile number is not valid.` };
     stops.push({
       id: `S${i + 1}`,
       type,
@@ -28,6 +33,9 @@ function normalizeStops(raw) {
       lat, lng,
       status: s.status === 'DONE' ? 'DONE' : 'PENDING',
       doneAt: s.doneAt || null,
+      contactPhone: phoneRaw || null,
+      // The code the person at this stop gives the driver. Never shown to the driver (see tripSecretRedaction).
+      ...(withCodes ? { stopOtp: crypto.randomInt(1000, 10000).toString() } : {}),
     });
   }
   return { ok: true, stops };
@@ -38,4 +46,4 @@ function nextPendingStop(trip) {
   return (Array.isArray(trip && trip.intermediateStops) ? trip.intermediateStops : []).find(s => s && s.status !== 'DONE') || null;
 }
 
-module.exports = { MAX_STOPS, normalizeStops, nextPendingStop };
+module.exports = { MAX_STOPS, MAX_CODE_TRIES, normalizeStops, nextPendingStop };

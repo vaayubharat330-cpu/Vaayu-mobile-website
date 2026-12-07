@@ -2,6 +2,7 @@
 // Extra stops: up to 3, each a pickup or a drop, done in order at the place, and the final drop waits for them.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { redactTripSecrets } = require('../../src/security/tripSecretRedaction');
 const { normalizeStops, nextPendingStop, MAX_STOPS } = require('../../src/services/tripStops');
 const db = require('../../src/db/database');
 const { driverLocationService } = require('../../src/services/driverLocationService');
@@ -23,7 +24,9 @@ test('normalize: none is fine, up to 3, type PICKUP or DROP, needs a real place'
 });
 
 test('driver confirms stops in order, at the place, after pickup; the final drop waits for them', async () => {
-  const stops = normalizeStops([{ lat: 17.40, lng: 78.40, address: 'A', type: 'PICKUP' }, { lat: 17.45, lng: 78.45, address: 'B', type: 'DROP' }]).stops;
+  const stops = normalizeStops([{ lat: 17.40, lng: 78.40, address: 'A', type: 'PICKUP' }, { lat: 17.45, lng: 78.45, address: 'B', type: 'DROP' }], { withCodes: true }).stops
+  const [c1, c2] = stops.map(x => x.stopOtp);
+  assert.match(c1, /^\d{4}$/);;
   let trip = { id: 'T_STOP', status: DELIVERY_STATES.IN_TRANSIT, driver: { id: 'D1' }, intermediateStops: stops, dropLat: 17.5, dropLng: 78.5, version: 3, customerId: 'C1' };
   const saved = [];
   const origLock = redisLockManager.acquireTripLock, origRel = redisLockManager.releaseTripLock;
@@ -51,7 +54,11 @@ test('driver confirms stops in order, at the place, after pickup; the final drop
     assert.equal((await deliveryStateMachine.completeStop('T_STOP', 'S9', driver)).error.code, 'STOP_NOT_FOUND');
     assert.equal((await deliveryStateMachine.completeStop('T_STOP', 'S1', { type: 'CUSTOMER', id: 'C1' })).error.code, 'UNAUTHORIZED_TRANSITION');
     // First stop done; repeating it changes nothing.
-    const one = await deliveryStateMachine.completeStop('T_STOP', 'S1', driver);
+    // Wrong or missing code is refused and counted; the right one passes.
+    assert.equal((await deliveryStateMachine.completeStop('T_STOP', 'S1', driver, {}, null)).error.code, 'OTP_VERIFICATION_FAILED');
+    assert.equal((await deliveryStateMachine.completeStop('T_STOP', 'S1', driver, {}, c1 === '0000' ? '1111' : '0000')).error.code, 'OTP_VERIFICATION_FAILED');
+    assert.equal(trip.intermediateStops[0].otpTries, 2);
+    const one = await deliveryStateMachine.completeStop('T_STOP', 'S1', driver, {}, c1);
     assert.equal(one.success, true);
     assert.equal(one.trip.deliveryOtp, undefined, 'the delivery code is never returned to the driver');
     assert.equal(trip.intermediateStops[0].status, 'DONE');
@@ -60,7 +67,7 @@ test('driver confirms stops in order, at the place, after pickup; the final drop
     assert.equal(saved.length, before);
     // Second stop, then the drop is allowed.
     here = { lat: 17.45, lng: 78.45 };
-    assert.equal((await deliveryStateMachine.completeStop('T_STOP', 'S2', driver)).success, true);
+    assert.equal((await deliveryStateMachine.completeStop('T_STOP', 'S2', driver, {}, c2)).success, true);
     assert.equal(nextPendingStop(trip), null);
     // Not yet picked up: stops cannot be done.
     trip = { ...trip, status: DELIVERY_STATES.DRIVER_AT_PICKUP, intermediateStops: normalizeStops([{ lat: 17.45, lng: 78.45 }]).stops };
@@ -69,4 +76,21 @@ test('driver confirms stops in order, at the place, after pickup; the final drop
     redisLockManager.acquireTripLock = origLock; redisLockManager.releaseTripLock = origRel;
     db.getTripById = origGet; db.saveTrip = origSave; driverLocationService.getDriverState = origState;
   }
+});
+
+test('stop codes: locked after 5 wrong tries; only the booking customer ever sees them', async () => {
+  const stops = normalizeStops([{ lat: 17.4, lng: 78.4, contactPhone: '+91 98765 43210' }], { withCodes: true }).stops;
+  assert.equal(stops[0].contactPhone, '9876543210');
+  assert.equal(normalizeStops([{ lat: 17.4, lng: 78.4, contactPhone: '12345' }]).ok, false);
+  const trip = { id: 'T_R', customerId: 'C1', driver: { id: 'D1' }, intermediateStops: stops, pickupOtp: '1111', deliveryOtp: '2222' };
+  const owner = redactTripSecrets(trip, { id: 'C1', role: 'CUSTOMER', phone: '9000000001' });
+  assert.equal(owner.intermediateStops[0].stopOtp, stops[0].stopOtp);
+  for (const viewer of [{ id: 'D1', role: 'DRIVER' }, { id: 'C2', role: 'CUSTOMER', phone: '9000000002' }, null]) {
+    const seen = JSON.stringify(redactTripSecrets(trip, viewer));
+    assert.equal(seen.includes(stops[0].stopOtp) && stops[0].stopOtp !== '1111' && stops[0].stopOtp !== '2222', false, 'code leaked to ' + JSON.stringify(viewer));
+    assert.equal(seen.includes('stopOtp'), false);
+  }
+  assert.equal(redactTripSecrets(trip, { id: 'A1', role: 'ADMIN' }).intermediateStops[0].stopOtp, '****');
+  // the stops array on its own (a broadcast) is also covered
+  assert.equal(JSON.stringify(redactTripSecrets({ intermediateStops: stops }, { id: 'D1', role: 'DRIVER' })).includes('stopOtp'), false);
 });

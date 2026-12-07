@@ -16,7 +16,23 @@ const ADMIN_ROLES = new Set(['ADMIN', 'SUPER_ADMIN', 'OPS_ADMIN', 'FINANCE_ADMIN
 const MASK = '****';
 const MAX_DEPTH = 8;
 
+// Each extra stop carries its own code (`stopOtp`); only the booking customer sees them, admins see them masked.
+function hasStopCodes(obj) {
+  return Array.isArray(obj.intermediateStops) && obj.intermediateStops.some(s => s && s.stopOtp !== undefined);
+}
+
+function redactStopCodes(copy, mode) {
+  if (!hasStopCodes(copy) || mode === 'keep') return;
+  copy.intermediateStops = copy.intermediateStops.map(s => {
+    if (!s || s.stopOtp === undefined) return s;
+    const next = { ...s };
+    if (mode === 'mask') next.stopOtp = MASK; else delete next.stopOtp;
+    return next;
+  });
+}
+
 function hasSecretField(obj) {
+  if (hasStopCodes(obj)) return true;
   for (const field of SECRET_FIELDS) {
     if (Object.prototype.hasOwnProperty.call(obj, field)) return true;
   }
@@ -64,15 +80,18 @@ function redactObject(trip, user) {
     if (copy.status === 'DRIVER_ASSIGNED') copy.driver = null;
     if (!owner) delete copy.pickupOtp;
     if (!receiver && !(owner && senderIsReceiver(trip))) delete copy.deliveryOtp;
+    redactStopCodes(copy, owner ? 'keep' : 'delete');
     return copy;
   }
   if (user && ADMIN_ROLES.has(user.role)) {
     for (const field of OTP_FIELDS) {
       if (copy[field] !== undefined && copy[field] !== null) copy[field] = MASK;
     }
+    redactStopCodes(copy, 'mask');
     return copy;
   }
   for (const field of SECRET_FIELDS) delete copy[field];
+  redactStopCodes(copy, 'delete');
   return copy;
 }
 
@@ -109,7 +128,7 @@ function redactTripSecrets(value, user, depth = 0, seen = new WeakSet()) {
 // Redacts a serialised JSON body. Non-JSON or unparsable bodies pass through untouched.
 function redactJsonBody(body, user) {
   const text = Buffer.isBuffer(body) ? body.toString('utf8') : body;
-  if (typeof text !== 'string' || !/pickupOtp|deliveryOtp|trackingToken/.test(text)) return body;
+  if (typeof text !== 'string' || !/pickupOtp|deliveryOtp|trackingToken|stopOtp/.test(text)) return body;
   let parsed;
   try { parsed = JSON.parse(text); } catch (_) { return body; }
   const redacted = redactTripSecrets(parsed, user);

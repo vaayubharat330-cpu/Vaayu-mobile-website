@@ -69,7 +69,7 @@ function createTripBookingRoutes({
           if(!validateFields(res,[[receiverPhoneDigits===null||/^[6-9]\d{9}$/.test(receiverPhoneDigits),'receiverPhone must be a valid 10-digit Indian mobile number']]))return;
           const receiverPhone=receiverPhoneDigits;
           const vehicleId=data.vehicleId||'v_ace',helperCount=parseInt(data.helperCount||0,10),extraDropsCount=parseInt(data.extraDropsCount||0,10),waitingTimeMinutes=isAdminFeatureEnabled('enableWaitingTimeBilling')?parseInt(data.waitingTimeMinutes||0,10):0,driverTip=Math.max(0,parseInt(data.driverTip||0,10));
-          const stopCheck=tripStops.normalizeStops(data.intermediateStops);if(!stopCheck.ok){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,error:stopCheck.error}));}
+          const stopCheck=tripStops.normalizeStops(data.intermediateStops,{withCodes:true});if(!stopCheck.ok){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,error:stopCheck.error}));}
           const intermediateStops=stopCheck.stops;
           const goodsCategory=data.goodsCategory?String(data.goodsCategory).slice(0,80):null,isFragile=Boolean(data.isFragile),goodsNotes=data.goodsNotes||'',dispatchMode=String(data.dispatchMode||'NOW').toUpperCase()==='SCHEDULED'?'SCHEDULED':'NOW';
           // Prohibited goods: the customer's declaration, and the goods description itself.
@@ -119,6 +119,7 @@ function createTripBookingRoutes({
           await db.waitForCommit();
           tripPersisted=true;
           if(previousCancellationFee>0&&db.markCustomerDuesCollected)db.markCustomerDuesCollected(customerId,newTrip.id);if(previousCancellationFee>0){try{await db.waitForCommit();await driverAdjustmentSettlement.settleCollectedDues({db,paymentService,onOrderId:newTrip.id});}catch(_){}}
+          try{for(const st of intermediateStops){if(st.contactPhone&&st.stopOtp)otpService.recordDeliveryOtp(st.contactPhone,st.stopOtp,newTrip.id,'TRIP_STOP');}}catch(_){ }
           try{const otpRecipientPhone=newTrip.receiverPhone||req.user?.phone||newTrip.customerPhone||null;otpService.recordDeliveryOtp(otpRecipientPhone,deliveryOtp,newTrip.id,'TRIP_DELIVERY');}catch(_){ }
           metricsService.increment('orders_created_total');logger.info('order_created',`New trip order created ${newTrip.id}`,{orderId:newTrip.id,customerId:newTrip.customerId});
           const dispatchRes=customerScheduleService.isHeldForSchedule(newTrip)?{success:true,status:'SCHEDULED',scheduledFor,dispatchAt,message:`Scheduled for ${scheduledDate} ${scheduledTimeSlot}. Drivers are contacted ${customerScheduleService.DISPATCH_LEAD_MIN} minutes before the slot.`}:await dispatchService.findAndOfferDriver(newTrip.id);const createdTrip=db.getTripById(newTrip.id);

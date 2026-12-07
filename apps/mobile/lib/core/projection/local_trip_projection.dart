@@ -16,9 +16,13 @@ class TripStop {
   final double lat;
   final double lng;
   final bool done;
-  const TripStop({required this.id, required this.isPickup, required this.address, required this.lat, required this.lng, this.done = false});
 
-  Map<String, dynamic> toJson() => {'id': id, 'type': isPickup ? 'PICKUP' : 'DROP', 'address': address, 'lat': lat, 'lng': lng, 'status': done ? 'DONE' : 'PENDING'};
+  /// The code the person at this stop gives the driver. Only the booking customer's copy has it.
+  final String? code;
+  final String? contactPhone;
+  const TripStop({required this.id, required this.isPickup, required this.address, required this.lat, required this.lng, this.done = false, this.code, this.contactPhone});
+
+  Map<String, dynamic> toJson() => {'id': id, 'type': isPickup ? 'PICKUP' : 'DROP', 'address': address, 'lat': lat, 'lng': lng, 'status': done ? 'DONE' : 'PENDING', if (code != null) 'stopOtp': code, if (contactPhone != null) 'contactPhone': contactPhone};
 
   static List<TripStop> listFrom(dynamic raw) {
     if (raw is! List) return const [];
@@ -32,6 +36,8 @@ class TripStop {
             lat: (e['lat'] as num).toDouble(),
             lng: (e['lng'] as num).toDouble(),
             done: '${e['status']}'.toUpperCase() == 'DONE',
+            code: e['stopOtp'] is String && (e['stopOtp'] as String).isNotEmpty && e['stopOtp'] != '****' ? e['stopOtp'] as String : null,
+            contactPhone: e['contactPhone'] is String && (e['contactPhone'] as String).isNotEmpty ? e['contactPhone'] as String : null,
           ),
     ];
   }

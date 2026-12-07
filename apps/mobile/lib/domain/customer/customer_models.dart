@@ -8,11 +8,21 @@ class TripStopInput {
   final String address;
   final double lat;
   final double lng;
-  const TripStopInput({required this.isPickup, required this.address, required this.lat, required this.lng});
 
-  TripStopInput copyWith({bool? isPickup}) => TripStopInput(isPickup: isPickup ?? this.isPickup, address: address, lat: lat, lng: lng);
+  /// Mobile of the person at this stop. The stop's code goes to them; blank means the customer holds it.
+  final String? contactPhone;
+  const TripStopInput({required this.isPickup, required this.address, required this.lat, required this.lng, this.contactPhone});
 
-  Map<String, dynamic> toJson() => {'type': isPickup ? 'PICKUP' : 'DROP', 'address': address, 'lat': lat, 'lng': lng};
+  TripStopInput copyWith({bool? isPickup, String? contactPhone, bool clearPhone = false}) =>
+      TripStopInput(isPickup: isPickup ?? this.isPickup, address: address, lat: lat, lng: lng, contactPhone: clearPhone ? null : (contactPhone ?? this.contactPhone));
+
+  Map<String, dynamic> toJson() => {
+        'type': isPickup ? 'PICKUP' : 'DROP',
+        'address': address,
+        'lat': lat,
+        'lng': lng,
+        if (contactPhone != null && contactPhone!.trim().isNotEmpty) 'contactPhone': contactPhone!.trim(),
+      };
 
   /// Most extra stops one order can have (the server enforces the same).
   static const int max = 3;

@@ -95,6 +95,23 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
     );
   }
 
+  /// An extra stop: the person there gives the driver the stop's 4-digit code.
+  void _handleStopCodeFlow(TripStop stop) {
+    DriverOtpVerificationDialog.show(
+      context,
+      title: 'Stop code',
+      subtitle: stop.isPickup
+          ? 'Ask the person at this stop for the 4-digit code, then confirm the pickup.'
+          : 'Ask the person at this stop for the 4-digit code, then confirm the drop.',
+      actionLabel: stop.isPickup ? 'Confirm pickup' : 'Confirm drop',
+      onVerify: (otp) async {
+        final ok = await widget.controller.advanceState(action: 'stop-done', otp: otp, metadata: {'stopId': stop.id});
+        if (!ok) throw Exception(widget.controller.activeDeliveryState.errorMessage ?? 'Wrong stop code.');
+        return true;
+      },
+    );
+  }
+
   /// Drop: the RECEIVER holds the delivery code (the sender holds it only when they
   /// are also the receiver). Payment settlement runs on the server after a valid code.
   Future<void> _handleCompleteTripFlow() async {
@@ -376,7 +393,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                           key: const Key('stop_done_button'),
                           label: next.isPickup ? 'Picked up here' : 'Dropped here',
                           isLoading: _isActionInProgress,
-                          onPressed: _isActionInProgress ? null : () => _advanceAction('stop-done', metadata: {'stopId': next.id}),
+                          onPressed: _isActionInProgress ? null : () => _handleStopCodeFlow(next),
                         ),
                       ],
                     );

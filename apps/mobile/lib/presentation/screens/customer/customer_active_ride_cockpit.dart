@@ -278,6 +278,20 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                     hint: 'Give this to the driver when they collect the parcel',
                     code: projection.pickupOtp!,
                   ),
+                for (final st in projection.stops.where((x) => !x.done && x.code != null))
+                  if (st.contactPhone != null)
+                    Padding(
+                      key: ValueKey('stop_code_note_${st.id}'),
+                      padding: const EdgeInsets.only(bottom: VaayuSpacing.md),
+                      child: Text('The code for ${st.isPickup ? 'pickup' : 'drop'} at ${st.address} was sent to ${_maskPhone(st.contactPhone!)}. They give it to the driver there.', style: TextStyle(fontSize: 13, color: colors.textSecondary)),
+                    )
+                  else
+                    _HandoverCodeBanner(
+                      key: ValueKey('stop_code_banner_${st.id}'),
+                      label: 'STOP CODE',
+                      hint: '${st.isPickup ? 'Pickup' : 'Drop'} at ${st.address}. Give this to the driver there',
+                      code: st.code!,
+                    ),
                 if (projection.deliveryOtp != null)
                   _HandoverCodeBanner(
                     key: const ValueKey('delivery_code_banner'),
