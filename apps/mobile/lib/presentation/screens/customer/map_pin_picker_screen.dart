@@ -142,8 +142,19 @@ class _MapPinPickerScreenState extends State<MapPinPickerScreen> {
                 child: AnimatedScale(
                   scale: _moving ? 1.15 : 1,
                   duration: const Duration(milliseconds: 150),
-                  child: Icon(Icons.location_on, key: const Key('pin_picker_pin'), size: 48, color: colors.danger,
-                      shadows: const [Shadow(blurRadius: 6, color: Colors.black)]),
+                  child: Stack(key: const Key('pin_picker_pin'), alignment: Alignment.topCenter, children: [
+                    Icon(Icons.location_on, size: 52, color: colors.primary, shadows: const [Shadow(blurRadius: 4, color: Colors.black26)]),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Container(
+                        width: 18,
+                        height: 18,
+                        padding: const EdgeInsets.all(2),
+                        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                        child: Image.asset('assets/brand/monogram.png', fit: BoxFit.contain, excludeFromSemantics: true),
+                      ),
+                    ),
+                  ]),
                 ),
               ),
             ),
@@ -156,6 +167,8 @@ class _MapPinPickerScreenState extends State<MapPinPickerScreen> {
               heroTag: 'pin_picker_my_location',
               tooltip: 'Go to my location',
               onPressed: _goToMe,
+              backgroundColor: colors.surface,
+              foregroundColor: colors.primary,
               child: const Icon(Icons.my_location),
             ),
           ),
