@@ -96,6 +96,8 @@ test.describe('Customer interactive journey certification', () => {
     const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
     expect(response?.status()).toBe(200);
     await expect(page).toHaveTitle(/VAAYU/i);
+    // The customer page opens on the guest home; signing in starts from Sign up.
+    await page.getByTestId('guest-signup').click();
 
     const inputsBeforeAuth = await visibleInputs(page);
     expect(inputsBeforeAuth.length, 'Customer page rendered no interactive form controls').toBeGreaterThan(0);
