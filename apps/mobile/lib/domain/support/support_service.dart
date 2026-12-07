@@ -1,7 +1,7 @@
 import '../../core/network/api_client.dart';
 import '../../core/network/api_error.dart';
 
-/// One reply from the VAAYU support team on a help request.
+/// One reply from the Vaayu support team on a help request.
 class SupportReply {
   final String text;
   final DateTime? at;

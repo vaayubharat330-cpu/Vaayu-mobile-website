@@ -1,4 +1,4 @@
-/// E4.4: Operator Intervention Dialog for VAAYU Operations Cockpit.
+/// E4.4: Operator Intervention Dialog for Vaayu Operations Cockpit.
 /// Allows operators to safely command driver assignment, re-dispatch, or cancel overrides.
 library operations_intervention_dialog;
 

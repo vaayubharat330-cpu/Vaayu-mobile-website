@@ -23,7 +23,7 @@ class DriverApplication {
   String city = 'Hyderabad';
   String vehicleId = '';
   String licenseNumber = '';
-  /// Code of the driver who suggested VAAYU (optional).
+  /// Code of the driver who suggested Vaayu (optional).
   String referralCode = '';
   String vehicleNumber = '';
   bool ownVehicle = true;

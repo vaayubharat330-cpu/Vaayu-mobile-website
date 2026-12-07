@@ -1,4 +1,4 @@
-/// Standardized Authentication and Session Exception Model for VAAYU Mobile
+/// Standardized Authentication and Session Exception Model for Vaayu Mobile
 class AuthException implements Exception {
   final String code;
   final String message;

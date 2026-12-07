@@ -1,4 +1,4 @@
-/// VAAYU Partner: the driver and fleet-owner app. Build with `--flavor driver -t lib/main_driver.dart`.
+/// Vaayu Partner: the driver and fleet-owner app. Build with `--flavor driver -t lib/main_driver.dart`.
 library main_driver;
 
 import 'package:flutter/material.dart';

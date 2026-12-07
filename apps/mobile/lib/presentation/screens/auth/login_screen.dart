@@ -180,6 +180,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Center(child: VaayuWordmark(height: 56)),
+                  const SizedBox(height: VaayuSpacing.md),
                   if (_role == SignInRole.driver && widget.fixedRole != null) ...[
                     const SizedBox(height: VaayuSpacing.xs),
                     Text('Partner',
@@ -308,7 +309,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       });
                     }
                   },
-            child: const Text('New driver? Apply to drive with VAAYU'),
+            child: const Text('New driver? Apply to drive with Vaayu'),
           )
         else
           TextButton(
@@ -319,7 +320,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       if (_phoneController.text.contains('@')) _phoneController.clear();
                       _error = null;
                     }),
-            child: Text(_isSignUp ? 'Already have an account? Sign in' : 'New to VAAYU? Create an account'),
+            child: Text(_isSignUp ? 'Already have an account? Sign in' : 'New to Vaayu? Create an account'),
           ),
       ],
     );

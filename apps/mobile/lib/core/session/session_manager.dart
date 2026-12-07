@@ -14,7 +14,7 @@ enum SessionStatus {
   restoring,
 }
 
-/// Core Session Manager for VAAYU Mobile Client
+/// Core Session Manager for Vaayu Mobile Client
 /// Responsible for:
 /// - Secure credential persistence & wiping
 /// - Cold start session restoration

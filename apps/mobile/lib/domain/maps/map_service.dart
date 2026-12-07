@@ -169,7 +169,7 @@ class MapService {
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
     if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-      throw const LocationUnavailable('VAAYU is not allowed to read your location. Allow it in settings, or pick the place on the map.');
+      throw const LocationUnavailable('Vaayu is not allowed to read your location. Allow it in settings, or pick the place on the map.');
     }
     final pos = await Geolocator.getPositionStream(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high))
         .first

@@ -1,6 +1,6 @@
 import '../../core/network/api_client.dart';
 
-/// An offer from a VAAYU partner shown on the booking screen.
+/// An offer from a Vaayu partner shown on the booking screen.
 class Offer {
   final String id;
   final String title;

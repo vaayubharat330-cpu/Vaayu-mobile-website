@@ -70,7 +70,7 @@ class _DriverFleetScreenState extends State<DriverFleetScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('Register your fleet', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: colors.textPrimary)),
           const SizedBox(height: 6),
-          Text('Own several vehicles? Register them under this same mobile number. You can start while VAAYU reviews the fleet.', style: TextStyle(color: colors.textSecondary)),
+          Text('Own several vehicles? Register them under this same mobile number. You can start while Vaayu reviews the fleet.', style: TextStyle(color: colors.textSecondary)),
           const SizedBox(height: 14),
           TextField(key: const ValueKey('fleet_company'), controller: _company, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Fleet or company name', border: OutlineInputBorder())),
           const SizedBox(height: 10),
@@ -135,7 +135,7 @@ class _DriverFleetScreenState extends State<DriverFleetScreen> {
               TextField(key: const ValueKey('add_driver_plate'), controller: plate, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Vehicle number (optional)', hintText: 'TS09EA4589')),
               if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!, key: const ValueKey('add_driver_error'), style: const TextStyle(color: Colors.red, fontSize: 12))),
               const SizedBox(height: 8),
-              const Text('The driver signs in with this number, uploads their documents, and VAAYU approves them before they can go online.', style: TextStyle(fontSize: 11)),
+              const Text('The driver signs in with this number, uploads their documents, and Vaayu approves them before they can go online.', style: TextStyle(fontSize: 11)),
             ]),
           ),
           actions: [
@@ -213,7 +213,7 @@ class _DriverFleetScreenState extends State<DriverFleetScreen> {
                     Text('Drivers', style: TextStyle(fontWeight: FontWeight.w700, color: colors.textPrimary)),
                     const SizedBox(height: 8),
                     if (o.drivers.isEmpty)
-                      Text('No drivers are linked to this fleet yet. The VAAYU team links drivers to your fleet.', key: const ValueKey('fleet_no_drivers'), style: TextStyle(color: colors.textSecondary)),
+                      Text('No drivers are linked to this fleet yet. The Vaayu team links drivers to your fleet.', key: const ValueKey('fleet_no_drivers'), style: TextStyle(color: colors.textSecondary)),
                     for (final d in o.drivers)
                       Card(
                         key: ValueKey('fleet_driver_${d.id}'),

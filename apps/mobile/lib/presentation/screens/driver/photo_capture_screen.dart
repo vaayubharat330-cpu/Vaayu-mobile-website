@@ -53,7 +53,7 @@ class _PhotoCaptureScreenState extends State<PhotoCaptureScreen> {
       }
       setState(() => _camera = controller);
     } catch (e) {
-      if (mounted) setState(() => _error = 'The camera could not be started. Allow camera access for VAAYU Partner and try again.');
+      if (mounted) setState(() => _error = 'The camera could not be started. Allow camera access for Vaayu Partner and try again.');
     }
   }
 

@@ -5,7 +5,7 @@ class ReferralInfo {
   final String code;
   final int applied;
   final int approved;
-  /// What the reward is, once VAAYU has set it. Null until then.
+  /// What the reward is, once Vaayu has set it. Null until then.
   final String? rewardText;
   const ReferralInfo({required this.code, required this.applied, required this.approved, this.rewardText});
 
@@ -16,7 +16,7 @@ class ReferralInfo {
         rewardText: j['rewardText'] is String && (j['rewardText'] as String).isNotEmpty ? j['rewardText'] as String : null,
       );
 
-  String get shareText => 'Drive with VAAYU Partner and earn on every delivery. When you apply, enter my code $code.';
+  String get shareText => 'Drive with Vaayu Partner and earn on every delivery. When you apply, enter my code $code.';
 }
 
 class ReferralService {

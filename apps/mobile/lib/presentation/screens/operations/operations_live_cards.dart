@@ -1,4 +1,4 @@
-/// Live Fleet & Active Trip Cards for VAAYU Operations Cockpit.
+/// Live Fleet & Active Trip Cards for Vaayu Operations Cockpit.
 library operations_live_cards;
 
 import 'package:flutter/material.dart';

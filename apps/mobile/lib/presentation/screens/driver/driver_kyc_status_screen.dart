@@ -100,7 +100,7 @@ class _DriverKycStatusScreenState extends State<DriverKycStatusScreen> {
                           ),
                         )),
                     const SizedBox(height: VaayuSpacing.sm),
-                    Text('Your documents are used only to verify you as a VAAYU partner and are stored securely.', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+                    Text('Your documents are used only to verify you as a Vaayu partner and are stored securely.', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
                   ]),
                 ),
     );

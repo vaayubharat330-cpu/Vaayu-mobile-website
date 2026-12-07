@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../domain/driver/referral_service.dart';
 
-/// Refer and earn: the driver's own code to give friends who want to drive with VAAYU.
+/// Refer and earn: the driver's own code to give friends who want to drive with Vaayu.
 class DriverReferralScreen extends StatefulWidget {
   final Future<ReferralInfo> Function() load;
   const DriverReferralScreen({super.key, required this.load});
@@ -50,7 +50,7 @@ class _DriverReferralScreenState extends State<DriverReferralScreen> {
             : info == null
                 ? const Center(child: CircularProgressIndicator())
                 : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Text('Bring a friend to drive with VAAYU. They enter your code when they apply.', style: TextStyle(color: colors.textSecondary, height: 1.4)),
+                    Text('Bring a friend to drive with Vaayu. They enter your code when they apply.', style: TextStyle(color: colors.textSecondary, height: 1.4)),
                     const SizedBox(height: 20),
                     Container(
                       padding: const EdgeInsets.symmetric(vertical: 20),
@@ -75,7 +75,7 @@ class _DriverReferralScreenState extends State<DriverReferralScreen> {
                     const SizedBox(height: 20),
                     Text('${info.applied} applied · ${info.approved} approved', key: const Key('referral_counts'), style: TextStyle(fontWeight: FontWeight.w700, color: colors.textPrimary)),
                     const SizedBox(height: 6),
-                    Text(info.rewardText ?? 'The reward amount will be announced by VAAYU. Referrals made now are recorded.', style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                    Text(info.rewardText ?? 'The reward amount will be announced by Vaayu. Referrals made now are recorded.', style: TextStyle(fontSize: 12, color: colors.textSecondary)),
                   ]),
       ),
     );

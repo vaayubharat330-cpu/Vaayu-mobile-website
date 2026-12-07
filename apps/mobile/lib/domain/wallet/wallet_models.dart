@@ -39,7 +39,7 @@ class WalletTransaction {
       case 'TRIP_ADJUSTMENT':
         return 'Trip adjustment';
       case 'GOODWILL_CREDIT':
-        return 'Credit from VAAYU support';
+        return 'Credit from Vaayu support';
       case 'TRIP_SETTLEMENT':
         return 'Trip earnings';
       case 'DRIVER_PAYOUT':

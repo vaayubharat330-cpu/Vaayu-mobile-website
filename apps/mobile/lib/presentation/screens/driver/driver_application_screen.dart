@@ -5,7 +5,7 @@ import 'photo_capture_screen.dart';
 
 typedef PhotoTaker = Future<String?> Function(BuildContext context, String title, bool selfie);
 
-/// Apply to drive with VAAYU: details, vehicle, four photos, phone code, then "waiting for approval".
+/// Apply to drive with Vaayu: details, vehicle, four photos, phone code, then "waiting for approval".
 /// Same steps and server checks as the web driver page.
 class DriverApplicationScreen extends StatefulWidget {
   final ApiClient apiClient;
@@ -102,7 +102,7 @@ class _DriverApplicationScreenState extends State<DriverApplicationScreen> {
     }
     if (!_app.ownVehicle) {
       if (_rcOwner.text.trim().length < 2) return _fail('Enter the vehicle owner\'s name as printed on the RC.');
-      if (!_app.ownerConsent) return _fail('Confirm that the owner allows you to drive this vehicle for VAAYU.');
+      if (!_app.ownerConsent) return _fail('Confirm that the owner allows you to drive this vehicle for Vaayu.');
     }
     _app
       ..vehicleNumber = _plate.text.replaceAll(RegExp(r'\s'), '').toUpperCase()
@@ -255,7 +255,7 @@ class _DriverApplicationScreenState extends State<DriverApplicationScreen> {
               decoration: const InputDecoration(labelText: 'Driving licence number')),
           const SizedBox(height: 12),
           TextField(key: const Key('apply_referral'), controller: _referral, textCapitalization: TextCapitalization.characters, maxLength: 8,
-              decoration: const InputDecoration(labelText: 'Referral code (optional)', hintText: 'From a VAAYU driver who told you about us', counterText: '')),
+              decoration: const InputDecoration(labelText: 'Referral code (optional)', hintText: 'From a Vaayu driver who told you about us', counterText: '')),
           const SizedBox(height: 16),
           FilledButton(key: const Key('apply_continue'), onPressed: _continueFromDetails, child: const Text('Continue')),
         ];
@@ -286,7 +286,7 @@ class _DriverApplicationScreenState extends State<DriverApplicationScreen> {
               key: const Key('apply_owner_consent'),
               value: _app.ownerConsent,
               onChanged: (v) => setState(() => _app.ownerConsent = v ?? false),
-              title: const Text('The owner allows me to drive this vehicle for VAAYU'),
+              title: const Text('The owner allows me to drive this vehicle for Vaayu'),
               controlAffinity: ListTileControlAffinity.leading,
             ),
           ],

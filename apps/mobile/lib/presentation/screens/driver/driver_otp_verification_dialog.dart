@@ -16,7 +16,7 @@ class DriverOtpVerificationDialog extends StatefulWidget {
   const DriverOtpVerificationDialog({
     super.key,
     this.title = 'Pickup code',
-    this.subtitle = 'Ask the sender for the 4-digit pickup code shown in their VAAYU app.',
+    this.subtitle = 'Ask the sender for the 4-digit pickup code shown in their Vaayu app.',
     this.actionLabel = 'Confirm pickup',
     required this.onVerify,
   });
@@ -24,7 +24,7 @@ class DriverOtpVerificationDialog extends StatefulWidget {
   static Future<bool?> show(
     BuildContext context, {
     String title = 'Pickup code',
-    String subtitle = 'Ask the sender for the 4-digit pickup code shown in their VAAYU app.',
+    String subtitle = 'Ask the sender for the 4-digit pickup code shown in their Vaayu app.',
     String actionLabel = 'Confirm pickup',
     required Future<bool> Function(String otp) onVerify,
   }) {

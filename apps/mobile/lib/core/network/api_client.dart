@@ -100,13 +100,13 @@ String networkErrorMessage(DioException e) {
   switch (e.type) {
     case DioExceptionType.connectionTimeout:
     case DioExceptionType.connectionError:
-      return "Can't reach VAAYU right now. Check your internet connection and try again.";
+      return "Can't reach Vaayu right now. Check your internet connection and try again.";
     case DioExceptionType.sendTimeout:
     case DioExceptionType.receiveTimeout:
-      return 'VAAYU is taking too long to answer. Please try again.';
+      return 'Vaayu is taking too long to answer. Please try again.';
     case DioExceptionType.cancel:
       return 'The request was cancelled.';
     default:
-      return 'Something went wrong while talking to VAAYU. Please try again.';
+      return 'Something went wrong while talking to Vaayu. Please try again.';
   }
 }

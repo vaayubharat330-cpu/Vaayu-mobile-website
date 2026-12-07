@@ -7,12 +7,12 @@ import '../../core/session/auth_contracts.dart';
 
 /// Vehicle choices a fleet owner can give a driver. The ids are the server's vehicle ids.
 const fleetVehicleChoices = <String, String>{
-  'v_2w': 'VAAYU Express 2W',
-  'v_3w': 'VAAYU Auto Cargo',
-  'v_ace': 'VAAYU Ace',
-  'v_pickup_8ft': 'VAAYU Pickup 8ft',
-  'v_pickup_9ft': 'VAAYU Pickup 9ft',
-  'v_14ft': 'VAAYU 14ft Truck',
+  'v_2w': 'Vaayu Express 2W',
+  'v_3w': 'Vaayu Auto Cargo',
+  'v_ace': 'Vaayu Ace',
+  'v_pickup_8ft': 'Vaayu Pickup 8ft',
+  'v_pickup_9ft': 'Vaayu Pickup 9ft',
+  'v_14ft': 'Vaayu 14ft Truck',
 };
 
 double _num(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
@@ -140,7 +140,7 @@ class FleetService {
     );
   }
 
-  /// Adds a driver to this fleet. They sign in with their own number and upload documents; VAAYU approves them.
+  /// Adds a driver to this fleet. They sign in with their own number and upload documents; Vaayu approves them.
   Future<String> addDriver({required String name, required String phone, required String vehicleId, String? vehicleNumber, String? licenseNumber}) async {
     final client = await _client();
     final response = await client.post('/api/fleet/add-driver', body: {

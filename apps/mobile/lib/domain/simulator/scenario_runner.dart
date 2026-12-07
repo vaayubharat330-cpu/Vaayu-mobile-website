@@ -1,4 +1,4 @@
-/// Scenario Runner for the VAAYU Post-Certification Product Validation Track.
+/// Scenario Runner for the Vaayu Post-Certification Product Validation Track.
 /// Executes the 10 canonical operational scenarios against the real backend
 /// and validates cross-surface observable consequences without simulating backend truth locally.
 library scenario_runner;

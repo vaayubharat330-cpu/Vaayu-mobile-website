@@ -77,7 +77,7 @@ class _BusinessRegisterScreenState extends State<BusinessRegisterScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('Set up your business', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
-        Text('Uses the same mobile number (${widget.phone}). You can start booking while VAAYU reviews your details.', style: const TextStyle(fontSize: 13)),
+        Text('Uses the same mobile number (${widget.phone}). You can start booking while Vaayu reviews your details.', style: const TextStyle(fontSize: 13)),
         const SizedBox(height: 14),
         TextField(key: const ValueKey('biz_name'), controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Business name', border: OutlineInputBorder())),
         const SizedBox(height: 10),

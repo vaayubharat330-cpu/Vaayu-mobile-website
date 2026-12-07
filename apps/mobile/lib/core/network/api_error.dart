@@ -1,4 +1,4 @@
-/// Reads the human-readable message and machine code out of a VAAYU error body.
+/// Reads the human-readable message and machine code out of a Vaayu error body.
 ///
 /// The server answers errors either as `{error: "text"}` or as
 /// `{error: {code, message}}`; both are handled so a screen never shows a raw map.

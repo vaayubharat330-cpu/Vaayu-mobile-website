@@ -223,7 +223,7 @@ class _BusinessBookScreenState extends State<BusinessBookScreen> {
       const SizedBox(height: 12),
       FilledButton(key: const ValueKey('biz_book'), onPressed: _busy ? null : _book, child: Text(_busy ? 'Working...' : _drafts.isEmpty ? 'Book deliveries' : 'Book ${_drafts.length} ${_drafts.length == 1 ? 'delivery' : 'deliveries'}')),
       const SizedBox(height: 4),
-      const Text('Fares come from VAAYU\'s live prices and are charged to your business credit.', style: TextStyle(fontSize: 12)),
+      const Text('Fares come from Vaayu\'s live prices and are charged to your business credit.', style: TextStyle(fontSize: 12)),
     ]));
   }
 }

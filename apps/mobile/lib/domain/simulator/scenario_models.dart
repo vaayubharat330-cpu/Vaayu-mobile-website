@@ -1,4 +1,4 @@
-/// Domain models for the VAAYU Multi-Role Scenario Harness.
+/// Domain models for the Vaayu Multi-Role Scenario Harness.
 /// Captures deterministic simulation steps, observable outcomes across
 /// Customer, Driver, and Operations surfaces, and double-entry ledger audits.
 library scenario_models;

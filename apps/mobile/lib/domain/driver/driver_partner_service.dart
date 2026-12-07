@@ -69,7 +69,7 @@ class DriverPartnerService {
     return false;
   }
 
-  /// Raises an SOS with the VAAYU operations team. Returns the message to show the driver.
+  /// Raises an SOS with the Vaayu operations team. Returns the message to show the driver.
   Future<String> sendSos({String? tripId, double? lat, double? lng}) async {
     final response = await _apiClient.post('/api/safety/sos-trigger', body: {
       if (tripId != null) 'trip_id': tripId,
@@ -78,7 +78,7 @@ class DriverPartnerService {
     });
     final data = response.data;
     if (response.statusCode >= 200 && response.statusCode < 300 && data is Map && data['success'] == true) {
-      return (data['message'] ?? 'SOS sent to the VAAYU operations team.').toString();
+      return (data['message'] ?? 'SOS sent to the Vaayu operations team.').toString();
     }
     final err = data is Map ? data['error'] : null;
     final msg = err is Map ? err['message']?.toString() : (err is String ? err : null);
@@ -185,8 +185,8 @@ class TransitionRejectedException implements Exception {
     String message;
     if (code == 'OTP_VERIFICATION_FAILED') {
       message = action == 'complete'
-          ? 'Wrong delivery code. Ask the receiver to read it again from their VAAYU app or SMS.'
-          : 'Wrong pickup code. Ask the sender to read it again from their VAAYU app.';
+          ? 'Wrong delivery code. Ask the receiver to read it again from their Vaayu app or SMS.'
+          : 'Wrong pickup code. Ask the sender to read it again from their Vaayu app.';
     } else if (action == 'accept' && (statusCode == 403 || statusCode == 409 || statusCode == 410)) {
       message = 'Too late: this offer has run out or gone to another driver. New offers will show here.';
     } else if (code == 'GEOFENCE_VALIDATION_FAILED') {

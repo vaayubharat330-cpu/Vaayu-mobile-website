@@ -168,7 +168,7 @@ class FareBreakdownSheet extends StatelessWidget {
                   const SizedBox(width: VaayuSpacing.sm),
                   Expanded(
                     child: Text(
-                      'Price lock guaranteed by VAAYU server authority upon dispatch matching.',
+                      'Price lock guaranteed by Vaayu server authority upon dispatch matching.',
                       style: TextStyle(fontSize: 11, color: colors.textSecondary),
                     ),
                   ),

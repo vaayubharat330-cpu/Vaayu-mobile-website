@@ -130,7 +130,7 @@ class AuthService {
     final expectedRole = role.appType;
     if (session.role != expectedRole) {
       throw ApiException(expectedRole == 'DRIVER'
-          ? 'This number is not registered as a VAAYU driver partner.'
+          ? 'This number is not registered as a Vaayu driver partner.'
           : 'This number belongs to a ${session.role.toLowerCase()} account. Use the matching app.');
     }
     await _sessionManager.establishSession(session);

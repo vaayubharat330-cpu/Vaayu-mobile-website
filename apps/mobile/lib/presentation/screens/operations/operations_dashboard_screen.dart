@@ -1,4 +1,4 @@
-/// VAAYU Operations & Live Fleet Monitoring Cockpit Screen.
+/// Vaayu Operations & Live Fleet Monitoring Cockpit Screen.
 library operations_dashboard_screen;
 
 import 'package:flutter/material.dart';

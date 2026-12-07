@@ -1,7 +1,7 @@
 import 'dart:convert';
 import '../errors/auth_exception.dart';
 
-/// Immutable Representation of an Authenticated VAAYU Session
+/// Immutable Representation of an Authenticated Vaayu Session
 class AuthSession {
   final String userId;
   final String token;

@@ -1,4 +1,4 @@
-/// VAAYU: the customer app (personal and business). Build with `--flavor customer -t lib/main_customer.dart`.
+/// Vaayu: the customer app (personal and business). Build with `--flavor customer -t lib/main_customer.dart`.
 library main_customer;
 
 import 'package:flutter/material.dart';

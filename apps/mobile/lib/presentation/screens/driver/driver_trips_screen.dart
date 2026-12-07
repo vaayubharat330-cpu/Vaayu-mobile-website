@@ -68,11 +68,11 @@ class _DriverTripsScreenState extends State<DriverTripsScreen> {
             _line(colors, Icons.place, 'Drop', trip.dropAddress ?? 'Not recorded'),
             const Divider(height: 24),
             _kv(colors, 'Trip fare', _money(trip.fare)),
-            _kv(colors, 'Paid by', trip.isCash ? 'Cash from the customer' : 'VAAYU wallet'),
+            _kv(colors, 'Paid by', trip.isCash ? 'Cash from the customer' : 'Vaayu wallet'),
             _kv(colors, trip.isCash ? 'Cash you collected' : 'Credited to you', trip.isCash ? _money(trip.cashCollected) : (trip.earned == null ? 'Crediting soon' : _money(trip.earned!))),
-            if (trip.deduction != null) _kv(colors, 'VAAYU commission and GST', '− ${_money(trip.deduction!)}'),
+            if (trip.deduction != null) _kv(colors, 'Vaayu commission and GST', '− ${_money(trip.deduction!)}'),
             if (trip.tip > 0) _kv(colors, 'Tip from the customer', _money(trip.tip)),
-            if (!trip.isCash) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Wallet trips are credited after VAAYU commission and GST.', style: TextStyle(color: colors.textSecondary, fontSize: 12))),
+            if (!trip.isCash) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Wallet trips are credited after Vaayu commission and GST.', style: TextStyle(color: colors.textSecondary, fontSize: 12))),
             const Divider(height: 24),
             if (trip.rated || _ratedNow.contains(trip.tripId))
               Text('You rated this customer.', key: const ValueKey('trip_rated'), style: TextStyle(color: colors.textSecondary))

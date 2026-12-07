@@ -42,7 +42,7 @@ class DriverTripRow {
         tip: _num(j['tip']),
       );
 
-  /// What VAAYU kept from a wallet trip (commission and GST): the fare minus what was credited.
+  /// What Vaayu kept from a wallet trip (commission and GST): the fare minus what was credited.
   /// Null for cash trips (the driver keeps the cash) and while the credit is still on its way.
   double? get deduction {
     final e = earned;

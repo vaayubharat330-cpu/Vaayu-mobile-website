@@ -3,7 +3,7 @@ import 'vaayu_colors.dart';
 import 'vaayu_tokens.dart';
 import 'vaayu_typography.dart';
 
-/// Central theme factory for the VAAYU apps (brand guide v1.0).
+/// Central theme factory for the Vaayu apps (brand guide v1.0).
 /// Customer app: Cloud background, white cards with Navy Light borders, navy text, orange buttons
 /// with navy labels. Driver app (Vaayu Partner): Cloud base with a Slate header.
 class VaayuTheme {

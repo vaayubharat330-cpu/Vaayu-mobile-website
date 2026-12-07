@@ -34,7 +34,7 @@ LocationSettings dutyLocationSettings(TargetPlatform platform) {
       accuracy: LocationAccuracy.high,
       distanceFilter: 0,
       foregroundNotificationConfig: const ForegroundNotificationConfig(
-        notificationTitle: 'VAAYU Partner is on duty',
+        notificationTitle: 'Vaayu Partner is on duty',
         notificationText: 'Sharing your location so you get trips and customers can track you.',
         enableWakeLock: true,
         setOngoing: true,
@@ -97,7 +97,7 @@ class DriverLocationSender {
         status.value = 'Turn on location (GPS) to receive orders';
         return;
       case LocationAccess.deniedForever:
-        status.value = 'Location is blocked. Allow location for VAAYU Partner in phone settings to receive orders';
+        status.value = 'Location is blocked. Allow location for Vaayu Partner in phone settings to receive orders';
         return;
       case LocationAccess.denied:
         status.value = 'Allow location access to receive orders';

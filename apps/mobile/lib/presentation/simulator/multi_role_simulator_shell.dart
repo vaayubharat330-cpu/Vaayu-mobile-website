@@ -1,5 +1,5 @@
 /// Post-Certification Product Validation Track:
-/// VAAYU Multi-Role Simulator & Scenario Harness Dev Shell.
+/// Vaayu Multi-Role Simulator & Scenario Harness Dev Shell.
 /// Allows live dev-mode switching across Customer, Driver, Operations, and Scenario Runner.
 library multi_role_simulator_shell;
 

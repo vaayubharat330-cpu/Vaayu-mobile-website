@@ -95,7 +95,7 @@ class AccountScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text((s?.name.isNotEmpty ?? false) ? s!.name : 'VAAYU user',
+                      Text((s?.name.isNotEmpty ?? false) ? s!.name : 'Vaayu user',
                           style: textTheme.titleMedium?.copyWith(color: colors.textPrimary, fontWeight: FontWeight.w700)),
                       if (s != null && s.phone.isNotEmpty)
                         Text(maskPhone(s.phone), style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary)),

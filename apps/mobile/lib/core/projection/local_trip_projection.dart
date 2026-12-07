@@ -50,7 +50,7 @@ class LocalTripProjection {
   final String? customerId;
   final String? customerName;
   final String? customerPhone;
-  /// Vehicle type booked, e.g. "VAAYU Ace (Tata Ace 7ft)".
+  /// Vehicle type booked, e.g. "Vaayu Ace (Tata Ace 7ft)".
   final String? vehicleName;
   /// Heaviest the parcel can be, as the customer chose it.
   final double? goodsWeightKg;
@@ -83,7 +83,7 @@ class LocalTripProjection {
   final String? pickupOtp;
   final String? deliveryOtp;
   final String? podPhotoUrl;
-  /// Why the order was cancelled (by the customer, VAAYU staff, or because no driver was available).
+  /// Why the order was cancelled (by the customer, Vaayu staff, or because no driver was available).
   final String? cancelReason;
   /// Fee charged to the customer for cancelling (added to their next booking); 0 when free.
   final double? cancellationFeeRupees;

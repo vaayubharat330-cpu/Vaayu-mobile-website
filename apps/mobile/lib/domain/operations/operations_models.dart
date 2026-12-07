@@ -1,4 +1,4 @@
-/// Domain Models for VAAYU Phase E4: Operations & Live Fleet Monitoring.
+/// Domain Models for Vaayu Phase E4: Operations & Live Fleet Monitoring.
 /// Represents authoritative backend fleet summaries, live driver states,
 /// active trips, and exception-first operational alerts.
 library operations_models;

@@ -6,7 +6,7 @@ import '../../../core/network/api_error.dart';
 import '../../../domain/profile/profile_service.dart';
 import '../../common/widgets/vaayu_button.dart';
 
-/// "My details": name, email, city and how the customer wants to hear from VAAYU.
+/// "My details": name, email, city and how the customer wants to hear from Vaayu.
 /// The mobile number is shown but cannot be changed here: it is what the account is signed in with.
 class ProfileScreen extends StatefulWidget {
   final ProfileService service;

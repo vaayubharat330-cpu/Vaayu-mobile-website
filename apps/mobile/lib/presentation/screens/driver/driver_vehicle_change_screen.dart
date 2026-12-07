@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../domain/fleet/fleet_service.dart' show fleetVehicleChoices;
 import '../../../domain/support/support_service.dart';
 
-/// Ask VAAYU to change the vehicle, number plate or area of work. A vehicle change needs new documents and a check,
+/// Ask Vaayu to change the vehicle, number plate or area of work. A vehicle change needs new documents and a check,
 /// so it goes to the team as a request instead of changing straight away.
 class DriverVehicleChangeScreen extends StatefulWidget {
   final SupportService service;
@@ -49,7 +49,7 @@ class _DriverVehicleChangeScreenState extends State<DriverVehicleChangeScreen> {
     try {
       await widget.service.createTicket(topic: 'Vehicle or documents', subject: 'Change vehicle or area', description: lines.join('\n'));
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Request sent. The VAAYU team will ask for the new documents and reply under Help & support.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Request sent. The Vaayu team will ask for the new documents and reply under Help & support.')));
       Navigator.of(context).pop();
     } catch (e) {
       if (mounted) setState(() { _sending = false; _error = e.toString().replaceFirst('Exception: ', ''); });
@@ -61,7 +61,7 @@ class _DriverVehicleChangeScreenState extends State<DriverVehicleChangeScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Change vehicle or area')),
       body: ListView(padding: const EdgeInsets.all(20), children: [
-        const Text('Changing your vehicle needs new documents and a check, so this sends a request to the VAAYU team. Keep using your current vehicle until they confirm.'),
+        const Text('Changing your vehicle needs new documents and a check, so this sends a request to the Vaayu team. Keep using your current vehicle until they confirm.'),
         const SizedBox(height: 16),
         DropdownButtonFormField<String>(
           key: const Key('vehicle_change_type'),

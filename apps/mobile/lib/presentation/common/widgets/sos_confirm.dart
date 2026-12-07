@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Asks before raising an SOS (a stray tap must not alarm the team), sends it, and says plainly
-/// whether it reached VAAYU. On failure it points to 112 / 108, which always work.
+/// whether it reached Vaayu. On failure it points to 112 / 108, which always work.
 Future<void> confirmAndSendSos(BuildContext context, Future<String> Function() send) async {
   final messenger = ScaffoldMessenger.of(context);
   final yes = await showDialog<bool>(
@@ -10,7 +10,7 @@ Future<void> confirmAndSendSos(BuildContext context, Future<String> Function() s
       key: const Key('sos_confirm_dialog'),
       title: const Text('Send SOS?'),
       content: const Text(
-        'The VAAYU operations team will be alerted with this order and your location, and will call you.\n\n'
+        'The Vaayu operations team will be alerted with this order and your location, and will call you.\n\n'
         'For police call 112. For an ambulance call 108.',
       ),
       actions: [

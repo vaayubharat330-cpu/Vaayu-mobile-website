@@ -1,4 +1,4 @@
-/// E4.1: Exception-First Incident Wall for VAAYU Operations Cockpit.
+/// E4.1: Exception-First Incident Wall for Vaayu Operations Cockpit.
 /// Displays high-priority fleet alerts, stalled dispatches, and signal loss incidents
 /// with direct operator command CTAs.
 library operations_incident_wall;

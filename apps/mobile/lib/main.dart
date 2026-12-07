@@ -277,7 +277,7 @@ class VaayuContainer {
 }
 
 /// Development entry point: one app that signs in either role. The phone apps use
-/// lib/main_customer.dart (VAAYU) and lib/main_driver.dart (VAAYU Partner).
+/// lib/main_customer.dart (Vaayu) and lib/main_driver.dart (Vaayu Partner).
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const VaayuMobileApp());
@@ -745,7 +745,7 @@ class _DeveloperToolsAppState extends State<DeveloperToolsApp> {
       return const MaterialApp(
         home: Scaffold(
           body: Center(
-            child: Text('VAAYU Engine Bootstrapping...'),
+            child: Text('Vaayu Engine Bootstrapping...'),
           ),
         ),
       );
@@ -753,7 +753,7 @@ class _DeveloperToolsAppState extends State<DeveloperToolsApp> {
 
     if (_showSimulator && _operationsController != null && _scenarioRunner != null && _container != null) {
       return MaterialApp(
-        title: 'VAAYU Mobility',
+        title: 'Vaayu Mobility',
         theme: VaayuTheme.light(),
         darkTheme: VaayuTheme.dark(),
         themeMode: ThemeMode.dark,
@@ -793,7 +793,7 @@ class _DeveloperToolsAppState extends State<DeveloperToolsApp> {
     final route = _container?.router.currentRoute.name ?? 'unknown';
 
     return MaterialApp(
-      title: 'VAAYU Mobility',
+      title: 'Vaayu Mobility',
       theme: VaayuTheme.light(),
       darkTheme: VaayuTheme.dark(),
       themeMode: ThemeMode.dark,
@@ -802,7 +802,7 @@ class _DeveloperToolsAppState extends State<DeveloperToolsApp> {
           leading: widget.onExit == null
               ? null
               : IconButton(icon: const Icon(Icons.close), tooltip: 'Close developer tools', onPressed: widget.onExit),
-          title: const Text('VAAYU Mobility Client (P15B Runtime)'),
+          title: const Text('Vaayu Mobility Client (P15B Runtime)'),
         ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(16.0),
@@ -832,7 +832,7 @@ class _DeveloperToolsAppState extends State<DeveloperToolsApp> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'VAAYU Runtime Status',
+                        'Vaayu Runtime Status',
                         style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                       ),
                       Text('Active Environment: ${_container?.config.environment.name.toUpperCase()}'),
@@ -977,7 +977,7 @@ class _DeveloperToolsAppState extends State<DeveloperToolsApp> {
   }
 }
 
-/// The VAAYU app: sign-in first, then the customer or driver app for the signed-in role.
+/// The Vaayu app: sign-in first, then the customer or driver app for the signed-in role.
 ///
 /// While signed in it keeps one live connection open and joins the signed-in user's
 /// own channels (`customer:<id>`, or `driver:<id>` and `driver:<profileId>`), so trip
@@ -990,8 +990,8 @@ class VaayuMobileApp extends StatefulWidget {
   const VaayuMobileApp({super.key, this.appRole});
 
   String get appTitle => switch (appRole) {
-        SignInRole.driver => 'VAAYU Partner',
-        _ => 'VAAYU',
+        SignInRole.driver => 'Vaayu Partner',
+        _ => 'Vaayu',
       };
 
   @override
@@ -1132,7 +1132,7 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Text('VAAYU could not start.', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              const Text('Vaayu could not start.', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               Text(_startupError!, textAlign: TextAlign.center),
               const SizedBox(height: 16),
@@ -1167,7 +1167,7 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
     final appRole = widget.appRole;
     if (appRole != null && session.role != appRole.appType) {
       // A session saved by the other app, or an account of another kind.
-      final otherApp = session.role == 'DRIVER' ? 'the VAAYU Partner app' : session.role == 'CUSTOMER' ? 'the VAAYU app' : 'the VAAYU web portal';
+      final otherApp = session.role == 'DRIVER' ? 'the Vaayu Partner app' : session.role == 'CUSTOMER' ? 'the Vaayu app' : 'the Vaayu web portal';
       return Scaffold(
         body: Center(
           child: Padding(
@@ -1215,7 +1215,7 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('This account (${session.role.toLowerCase()}) uses the VAAYU web portal.',
+                Text('This account (${session.role.toLowerCase()}) uses the Vaayu web portal.',
                     textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 FilledButton(onPressed: _signOut, child: const Text('Sign out')),

@@ -81,7 +81,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
     DriverOtpVerificationDialog.show(
       context,
       title: 'Pickup code',
-      subtitle: 'Ask the sender for the 4-digit pickup code shown in their VAAYU app.',
+      subtitle: 'Ask the sender for the 4-digit pickup code shown in their Vaayu app.',
       actionLabel: 'Confirm pickup',
       onVerify: (otp) async {
         final confirmed = await widget.controller.advanceState(

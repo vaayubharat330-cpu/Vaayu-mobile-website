@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Semantic color tokens for the VAAYU Design System.
+/// Semantic color tokens for the Vaayu Design System.
 /// Provides centralized access to brand, semantic, surface, and high-contrast color roles.
 class VaayuColors extends ThemeExtension<VaayuColors> {
   final Color primary;

@@ -25,8 +25,8 @@ class CustomerFaqScreen extends StatelessWidget {
     ('Can I tip the driver?',
         'After delivery, open Orders and tap "Tip your driver". The tip is paid from your wallet, from ₹10 to ₹500, and the whole amount goes to the driver.'),
     ('What can I not send?',
-        'Illegal, dangerous or prohibited items. You confirm this when you book, and the full list is under "See what VAAYU can\'t carry".'),
-    ('How do I reach VAAYU?',
+        'Illegal, dangerous or prohibited items. You confirm this when you book, and the full list is under "See what Vaayu can\'t carry".'),
+    ('How do I reach Vaayu?',
         'Open Account > Help & support to raise a request or ask for a call back. Replies appear there.'),
   ];
 

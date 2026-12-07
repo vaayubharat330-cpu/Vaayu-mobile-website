@@ -23,7 +23,7 @@ class BusinessMoreScreen extends StatelessWidget {
       const SizedBox(height: 8),
       ListTile(key: const ValueKey('biz_open_schedules'), leading: const Icon(Icons.event_repeat), title: const Text('Scheduled deliveries'), subtitle: const Text('Daily or weekly pickups that dispatch by themselves'), trailing: const Icon(Icons.chevron_right), onTap: () => _go(context, BusinessSchedulesScreen(service: service, search: search, addressAt: addressAt, myPosition: myPosition))),
       ListTile(key: const ValueKey('biz_open_team'), leading: const Icon(Icons.groups_outlined), title: const Text('Team'), subtitle: const Text('Store managers and billing staff'), trailing: const Icon(Icons.chevron_right), onTap: () => _go(context, BusinessTeamScreen(service: service))),
-      ListTile(key: const ValueKey('biz_open_savings'), leading: const Icon(Icons.savings_outlined), title: const Text('Own truck or VAAYU?'), subtitle: const Text('Compare monthly cost'), trailing: const Icon(Icons.chevron_right), onTap: () => _go(context, BusinessSavingsScreen(service: service))),
+      ListTile(key: const ValueKey('biz_open_savings'), leading: const Icon(Icons.savings_outlined), title: const Text('Own truck or Vaayu?'), subtitle: const Text('Compare monthly cost'), trailing: const Icon(Icons.chevron_right), onTap: () => _go(context, BusinessSavingsScreen(service: service))),
       ListTile(key: const ValueKey('biz_open_details'), leading: const Icon(Icons.business_outlined), title: const Text('Business details'), subtitle: const Text('Name, GST, address, credit'), trailing: const Icon(Icons.chevron_right), onTap: () => _go(context, BusinessDetailsScreen(service: service))),
     ]);
   }
@@ -399,7 +399,7 @@ class _BusinessSavingsScreenState extends State<BusinessSavingsScreen> {
   Widget build(BuildContext context) {
     final r = _result;
     return Scaffold(
-      appBar: AppBar(title: const Text('Own truck or VAAYU?')),
+      appBar: AppBar(title: const Text('Own truck or Vaayu?')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Text('Deliveries per month: ${_trips.round()}'),
         Slider(key: const ValueKey('sav_trips'), value: _trips, min: 5, max: 500, divisions: 99, onChanged: (v) => setState(() => _trips = v)),
@@ -415,7 +415,7 @@ class _BusinessSavingsScreenState extends State<BusinessSavingsScreen> {
         if (r != null) ...[
           const SizedBox(height: 16),
           Text('Your own truck: ${rupees(r.ownCost)} a month', key: const ValueKey('sav_own')),
-          Text('VAAYU for ${r.trips} deliveries: ${rupees(r.vaayuCost)} (about ${rupees(r.avgTripFare)} each)'),
+          Text('Vaayu for ${r.trips} deliveries: ${rupees(r.vaayuCost)} (about ${rupees(r.avgTripFare)} each)'),
           const SizedBox(height: 6),
           Text(r.saved > 0 ? 'You save about ${rupees(r.saved)} a month (${r.percentSaved}%).' : 'At this volume your own truck costs less.', key: const ValueKey('sav_result'), style: const TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),

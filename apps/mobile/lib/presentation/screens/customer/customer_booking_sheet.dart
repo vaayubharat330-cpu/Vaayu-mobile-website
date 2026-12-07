@@ -384,7 +384,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
     }
   }
 
-  /// Goods VAAYU does not carry. Same list as the server's (services/goodsPolicy.js),
+  /// Goods Vaayu does not carry. Same list as the server's (services/goodsPolicy.js),
   /// which is what actually enforces it.
   static const List<String> prohibitedItems = [
     'Explosives, fireworks and crackers',
@@ -410,7 +410,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('VAAYU can\'t carry', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              const Text('Vaayu can\'t carry', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               const SizedBox(height: VaayuSpacing.sm),
               for (final item in prohibitedItems)
                 Padding(
@@ -914,7 +914,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                       child: TextButton(
                         key: const ValueKey('prohibited_list_button'),
                         onPressed: () => _showProhibitedList(context),
-                        child: const Text('See what VAAYU can\'t carry'),
+                        child: const Text('See what Vaayu can\'t carry'),
                       ),
                     ),
                   ],

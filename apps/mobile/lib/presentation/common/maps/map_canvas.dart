@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import '../../../domain/maps/geo.dart';
 import 'osm_map_canvas.dart';
 
-/// The one map surface every VAAYU screen draws on.
+/// The one map surface every Vaayu screen draws on.
 ///
 /// Screens describe WHAT to show (pins, lines, where to look) with the plain types below; only the engine
 /// file draws it. Today that is OpenStreetMap through flutter_map ([OsmMapCanvas]). Moving to the Google Maps

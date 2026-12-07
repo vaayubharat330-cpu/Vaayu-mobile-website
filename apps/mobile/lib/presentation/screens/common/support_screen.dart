@@ -208,7 +208,7 @@ class _TicketCard extends StatelessWidget {
           Text('Sent ${_when(ticket.createdAt)}', style: textTheme.bodySmall?.copyWith(color: colors.textTertiary)),
           if (ticket.replies.isEmpty && !ticket.isResolved) ...[
             const SizedBox(height: VaayuSpacing.xs),
-            Text('Waiting for a reply from VAAYU support.',
+            Text('Waiting for a reply from Vaayu support.',
                 style: textTheme.bodySmall?.copyWith(color: colors.textSecondary, fontStyle: FontStyle.italic)),
           ],
           ...ticket.replies.map((r) => Container(
@@ -223,7 +223,7 @@ class _TicketCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('VAAYU support · ${_when(r.at)}',
+                    Text('Vaayu support · ${_when(r.at)}',
                         style: textTheme.labelSmall?.copyWith(color: colors.primary)),
                     const SizedBox(height: VaayuSpacing.xxs),
                     Text(r.text, style: textTheme.bodyMedium?.copyWith(color: colors.textPrimary)),

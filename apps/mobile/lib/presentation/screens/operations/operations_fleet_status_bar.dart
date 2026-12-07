@@ -1,4 +1,4 @@
-/// E4.2: Fleet Health & Telemetry Status Bar for VAAYU Operations Cockpit.
+/// E4.2: Fleet Health & Telemetry Status Bar for Vaayu Operations Cockpit.
 /// Displays fleet size, online/offline breakdown, utilization, and filter tabs.
 library operations_fleet_status_bar;
 
