@@ -227,8 +227,6 @@ class _DriverOtpVerificationDialogState extends State<DriverOtpVerificationDialo
               onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(false),
             ),
           ],
-            ),
-          ],
         ),
       ),
     );
