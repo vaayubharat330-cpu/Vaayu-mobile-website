@@ -300,7 +300,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   Future<void> _handleBookRide() async {
     if (!_readyToPrice) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(tr('Choose the pickup address, the drop address and a vehicle first.'))),
+        SnackBar(content: Text(tr('Choose the pickup address, the drop address and a vehicle first.'))),
       );
       return;
     }
@@ -330,7 +330,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       senderName = n.isEmpty ? null : n;
     }
     if (_later && (_schedDate == null || _schedSlot == null || !isSlotBookable(_schedDate!, _schedSlot!))) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(tr('Choose a date and time slot at least 45 minutes from now, or book now.'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Choose a date and time slot at least 45 minutes from now, or book now.'))));
       return;
     }
 
@@ -599,7 +599,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                           SegmentedButton<bool>(
                             key: ValueKey('stop_type_$i'),
                             showSelectedIcon: false,
-                            segments: const [
+                            segments: [
                               ButtonSegment(value: true, label: Text(tr('Pickup here'))),
                               ButtonSegment(value: false, label: Text(tr('Drop here'))),
                             ],
@@ -612,7 +612,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                             initialValue: _stops[i].contactPhone,
                             keyboardType: TextInputType.phone,
                             maxLength: 10,
-                            decoration: const InputDecoration(isDense: true, counterText: '', labelText: tr('Mobile of the person there (optional)'), helperText: tr('They get the 4-digit code. Leave blank to hold it yourself.')),
+                            decoration: InputDecoration(isDense: true, counterText: '', labelText: tr('Mobile of the person there (optional)'), helperText: tr('They get the 4-digit code. Leave blank to hold it yourself.')),
                             onChanged: (v) => _stops[i] = v.trim().isEmpty ? _stops[i].copyWith(clearPhone: true) : _stops[i].copyWith(contactPhone: v.trim()),
                           ),
                         ],
@@ -884,7 +884,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 key: const ValueKey('goods_notes_field'),
                 controller: _goodsNotesController,
                 maxLength: 120,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: tr('Describe the items (optional)'),
                   hintText: tr('For example: 1 TV, 2 boxes of books'),
                   counterText: '',
@@ -956,7 +956,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                         controller: _receiverNameController,
                         maxLength: 80,
                         textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(labelText: tr('Receiver name'), counterText: ''),
+                        decoration: InputDecoration(labelText: tr('Receiver name'), counterText: ''),
                       ),
                       const SizedBox(height: VaayuSpacing.sm),
                       TextField(
@@ -1007,7 +1007,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                         controller: _senderNameController,
                         maxLength: 80,
                         textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(labelText: tr('Sender name'), counterText: ''),
+                        decoration: InputDecoration(labelText: tr('Sender name'), counterText: ''),
                       ),
                       const SizedBox(height: VaayuSpacing.sm),
                       TextField(
@@ -1037,7 +1037,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                     SegmentedButton<bool>(
                       key: const ValueKey('when_toggle'),
                       showSelectedIcon: false,
-                      segments: const [
+                      segments: [
                         ButtonSegment(value: false, label: Text(tr('Now'))),
                         ButtonSegment(value: true, label: Text(tr('Later'))),
                       ],
@@ -1060,7 +1060,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                         DropdownButtonFormField<String>(
                           key: const ValueKey('when_date'),
                           initialValue: _schedDate,
-                          decoration: const InputDecoration(labelText: tr('Date')),
+                          decoration: InputDecoration(labelText: tr('Date')),
                           items: [for (final d in bookableDates()) DropdownMenuItem(value: d, child: Text(d))],
                           onChanged: (d) => setState(() {
                             _schedDate = d;
@@ -1072,7 +1072,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                         DropdownButtonFormField<String>(
                           key: ValueKey('when_slot_$_schedDate'),
                           initialValue: _schedSlot,
-                          decoration: const InputDecoration(labelText: tr('Time slot')),
+                          decoration: InputDecoration(labelText: tr('Time slot')),
                           items: [for (final t in bookableSlots(_schedDate!)) DropdownMenuItem(value: t, child: Text(t))],
                           onChanged: (t) => setState(() => _schedSlot = t),
                         ),

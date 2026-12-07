@@ -317,7 +317,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
             controller: _amountController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}'))],
-            decoration: const InputDecoration(prefixText: '₹ ', labelText: tr('Amount'), border: OutlineInputBorder()),
+            decoration: InputDecoration(prefixText: '₹ ', labelText: tr('Amount'), border: OutlineInputBorder()),
           ),
           const SizedBox(height: VaayuSpacing.md),
           TextField(
@@ -325,7 +325,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
             controller: _upiController,
             keyboardType: TextInputType.emailAddress,
             autocorrect: false,
-            decoration: const InputDecoration(labelText: tr('UPI ID'), hintText: tr('name@bank'), border: OutlineInputBorder()),
+            decoration: InputDecoration(labelText: tr('UPI ID'), hintText: tr('name@bank'), border: OutlineInputBorder()),
             onSubmitted: (_) => _busy ? null : _submit(),
           ),
           if (_error != null) ...[

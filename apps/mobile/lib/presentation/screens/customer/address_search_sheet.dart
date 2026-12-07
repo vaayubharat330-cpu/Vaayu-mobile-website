@@ -251,7 +251,7 @@ class _AddressSearchSheetState extends State<AddressSearchSheet> {
                 controller: _query,
                 autofocus: true,
                 textInputAction: TextInputAction.search,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: tr('Area, street, landmark or building'),
                   prefixIcon: Icon(Icons.search),
                 ),
@@ -381,7 +381,7 @@ class _SaveLabelDialogState extends State<_SaveLabelDialog> {
             key: const ValueKey('save_label_other'),
             controller: _other,
             maxLength: 40,
-            decoration: const InputDecoration(hintText: tr('Name, e.g. Shop or Warehouse')),
+            decoration: InputDecoration(hintText: tr('Name, e.g. Shop or Warehouse')),
             onChanged: (_) => setState(() {}),
           ),
       ]),

@@ -433,7 +433,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                               // Positions reach the app either as live pushes (with a sequence number) or with the
                               // trip refresh; either way a known position means tracking works.
                               if ((seq != null || (lat != null && lng != null)) && !kDebugMode)
-                                const StatusBadge(key: Key('driver_location_live'), label: tr('Live'), type: StatusBadgeType.online)
+                                StatusBadge(key: Key('driver_location_live'), label: tr('Live'), type: StatusBadgeType.online)
                               else if (seq != null)
                                 MetricChip(
                                   label: tr('GPS Seq'),
@@ -441,7 +441,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                                   accentColor: colors.secondary,
                                 )
                               else
-                                const StatusBadge(label: tr('Connecting'), type: StatusBadgeType.connecting),
+                                StatusBadge(label: tr('Connecting'), type: StatusBadgeType.connecting),
                             ],
                           ),
                           const SizedBox(height: VaayuSpacing.sm),
@@ -736,7 +736,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
       },
     );
     if (cancelled == true) {
-      messenger.showSnackBar(const SnackBar(content: Text(tr('Order cancelled'))));
+      messenger.showSnackBar(SnackBar(content: Text(tr('Order cancelled'))));
     }
   }
 

@@ -155,7 +155,7 @@ class _DriverTripsScreenState extends State<DriverTripsScreen> {
                       const SizedBox(height: VaayuSpacing.sm),
                       SegmentedButton<int>(
                         key: const ValueKey('trips_range'),
-                        segments: const [ButtonSegment(value: 7, label: Text(tr('7 days'))), ButtonSegment(value: 30, label: Text(tr('30 days')))],
+                        segments: [ButtonSegment(value: 7, label: Text(tr('7 days'))), ButtonSegment(value: 30, label: Text(tr('30 days')))],
                         selected: {_days},
                         onSelectionChanged: (v) { setState(() => _days = v.first); _load(); },
                       ),

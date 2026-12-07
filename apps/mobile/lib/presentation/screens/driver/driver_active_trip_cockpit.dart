@@ -177,11 +177,11 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
               child: Text(tr('Why can\'t you deliver?'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(tr('Call the receiver first. The parcel goes back to the sender, who pays a return charge.'), style: TextStyle(fontSize: 12)),
             ),
@@ -618,7 +618,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                         ),
                       ),
                     ),
-                    const StatusBadge(label: tr('Live'), type: StatusBadgeType.online),
+                    StatusBadge(label: tr('Live'), type: StatusBadgeType.online),
                   ],
                 ),
               ),
@@ -880,7 +880,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
       onConfirm: (reason) => widget.controller.cancelActiveDelivery(reason.code),
     );
     if (done == true) {
-      messenger.showSnackBar(const SnackBar(content: Text(tr('Order cancelled. You are back online.'))));
+      messenger.showSnackBar(SnackBar(content: Text(tr('Order cancelled. You are back online.'))));
     }
   }
 
@@ -1013,7 +1013,7 @@ class _ProofSheetState extends State<_ProofSheet> {
           const SizedBox(height: 4),
           Text(tr('Optional, but it protects you if the receiver says it did not arrive.'), style: TextStyle(fontSize: 12)),
           const SizedBox(height: 12),
-          TextField(key: const Key('proof_receiver'), controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: tr('Who received it? (optional)'), border: OutlineInputBorder())),
+          TextField(key: const Key('proof_receiver'), controller: _name, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('Who received it? (optional)'), border: OutlineInputBorder())),
           const SizedBox(height: 10),
           OutlinedButton.icon(key: const Key('proof_photo'), onPressed: _take, icon: Icon(_photo == null ? Icons.photo_camera_outlined : Icons.check_circle_outline), label: Text(_photo == null ? 'Take a photo of the parcel' : 'Photo added (tap to retake)')),
           const SizedBox(height: 14),

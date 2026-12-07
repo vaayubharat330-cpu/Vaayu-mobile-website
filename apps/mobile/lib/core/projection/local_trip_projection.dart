@@ -1,3 +1,5 @@
+import '../text/brand_text.dart';
+
 /// Immutable Read-Only Projection of Server Trip State
 /// INVARIANT: This is strictly a local view model projection of backend truth.
 /// It NEVER executes dispatch scoring, ledger calculations, or state transitions locally.
@@ -6,8 +8,6 @@
 /// - [pickupOtp] reaches only the sender (booking customer or owning merchant).
 /// - [deliveryOtp] reaches only the receiver, or the sender when they are also the receiver.
 /// The app shows whatever the server sent and never derives either code.
-import '../text/brand_text.dart';
-
 const Object _unset = Object();
 
 /// An extra pickup or drop on the way. Done when the driver has confirmed it at the place.
