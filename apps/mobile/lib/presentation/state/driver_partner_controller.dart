@@ -149,7 +149,7 @@ class DriverPartnerController {
     } catch (e) {
       debugPrint('VAAYU offers check failed: $e');
       lastOffersCheck = DateTime.now();
-      lastOffersResult = 'check failed: ${e.toString().replaceFirst('Exception: ', '')}';
+      lastOffersResult = 'check failed, trying again'; // the technical reason stays in the debug log above
       _offersState = ViewState.failure(e.toString(), _offersState.data);
     }
     _offersStreamController.add(_offersState);
