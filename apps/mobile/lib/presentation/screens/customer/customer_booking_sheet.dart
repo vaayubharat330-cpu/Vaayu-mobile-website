@@ -15,7 +15,10 @@ import '../../common/widgets/vaayu_map.dart';
 import '../../../domain/maps/geo.dart';
 import '../../../domain/maps/live_eta.dart';
 import '../../../domain/maps/map_service.dart';
+import '../../../domain/customer/offers_service.dart';
+import '../../../domain/customer/schedule_slots.dart';
 import 'fare_breakdown_sheet.dart';
+import 'offer_strip.dart';
 
 /// Parcel booking: pickup and drop are searched on the server, vehicles come from the server,
 /// and the price is the server's estimate. Bookings carry an idempotency key.
@@ -90,6 +93,20 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   final TextEditingController _receiverPhoneController = TextEditingController();
   String? _receiverPhoneError;
 
+  // Sender. When someone other than the person booking hands the parcel over, the driver calls them at pickup;
+  // the person booking still holds the pickup code.
+  bool _iAmSender = true;
+  final TextEditingController _senderNameController = TextEditingController();
+  final TextEditingController _senderPhoneController = TextEditingController();
+  String? _senderPhoneError;
+
+  // Book for later: a date and a one-hour slot, at least 45 minutes ahead and up to 7 days.
+  bool _later = false;
+  String? _schedDate;
+  String? _schedSlot;
+
+  List<Offer> _offers = const [];
+
   // The map before and during booking: where the customer is and the free vehicles around the pickup.
   GeoPoint? _me;
   List<NearbyVehicle> _nearby = const [];
@@ -136,6 +153,8 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
     _nearbyTimer?.cancel();
     _receiverNameController.dispose();
     _receiverPhoneController.dispose();
+    _senderNameController.dispose();
+    _senderPhoneController.dispose();
     _goodsNotesController.dispose();
     super.dispose();
   }
@@ -146,6 +165,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
     // A fresh sheet starts with no addresses, so a price left from the last booking must not show.
     widget.controller.clearEstimate();
     _loadVehicles();
+    unawaited(widget.controller.activeOffers().then((o) { if (mounted) setState(() => _offers = o); }).catchError((_) {}));
     if (!_inWidgetTest) {
       _locateMe();
       _nearbyTimer = Timer.periodic(const Duration(seconds: 15), (_) => _loadNearby());
@@ -292,9 +312,26 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       receiverName = name.isEmpty ? null : name;
     }
 
+    String? senderPhone;
+    String? senderName;
+    if (!_iAmSender) {
+      senderPhone = normalizeIndianMobile(_senderPhoneController.text);
+      if (senderPhone == null) {
+        setState(() => _senderPhoneError = 'Enter the sender\'s 10-digit mobile number');
+        return;
+      }
+      final n = _senderNameController.text.trim();
+      senderName = n.isEmpty ? null : n;
+    }
+    if (_later && (_schedDate == null || _schedSlot == null || !isSlotBookable(_schedDate!, _schedSlot!))) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Choose a date and time slot at least 45 minutes from now, or book now.')));
+      return;
+    }
+
     setState(() {
       _isBooking = true;
       _receiverPhoneError = null;
+      _senderPhoneError = null;
     });
 
     // Generate client-side UUID intent for server-enforced idempotency
@@ -319,6 +356,10 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       prohibitedItemsDeclared: _declaredNoProhibited,
       receiverName: receiverName,
       receiverPhone: receiverPhone,
+      senderName: senderName,
+      senderPhone: senderPhone,
+      scheduledDate: _later ? _schedDate : null,
+      scheduledTimeSlot: _later ? _schedSlot : null,
     );
 
     final success = await widget.controller.bookTrip(request);
@@ -421,6 +462,10 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (_offers.isNotEmpty) ...[
+                OfferStrip(offers: _offers, onOpened: widget.controller.offerOpened),
+                const SizedBox(height: VaayuSpacing.md),
+              ],
               // 1. Pickup & Destination Spatial Route Card
               VaayuCard(
                 child: Row(
@@ -858,6 +903,111 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                           if (_receiverPhoneError != null) setState(() => _receiverPhoneError = null);
                         },
                       ),
+                    ],
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: VaayuSpacing.lg),
+
+              // 5a. Sender: who hands the parcel to the driver
+              VaayuCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('Who hands over the parcel?', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.textPrimary)),
+                    SwitchListTile.adaptive(
+                      key: const ValueKey('sender_is_me_switch'),
+                      contentPadding: EdgeInsets.zero,
+                      value: _iAmSender,
+                      onChanged: (v) => setState(() {
+                        _iAmSender = v;
+                        _senderPhoneError = null;
+                      }),
+                      title: Text('I will hand it over myself', style: TextStyle(fontSize: 13, color: colors.textPrimary)),
+                      subtitle: Text(
+                        _iAmSender ? 'The driver calls you at pickup.' : 'The driver calls the sender at pickup. You still get the pickup code to give them.',
+                        style: TextStyle(fontSize: 11, color: colors.textSecondary),
+                      ),
+                    ),
+                    if (!_iAmSender) ...[
+                      TextField(
+                        key: const ValueKey('sender_name_field'),
+                        controller: _senderNameController,
+                        maxLength: 80,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(labelText: 'Sender name', counterText: ''),
+                      ),
+                      const SizedBox(height: VaayuSpacing.sm),
+                      TextField(
+                        key: const ValueKey('sender_phone_field'),
+                        controller: _senderPhoneController,
+                        keyboardType: TextInputType.phone,
+                        maxLength: 14,
+                        decoration: InputDecoration(labelText: 'Sender mobile number', prefixText: '+91 ', counterText: '', errorText: _senderPhoneError),
+                        onChanged: (_) {
+                          if (_senderPhoneError != null) setState(() => _senderPhoneError = null);
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: VaayuSpacing.md),
+
+              // 5b. When: now or a later slot
+              VaayuCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('When should the driver come?', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.textPrimary)),
+                    const SizedBox(height: VaayuSpacing.sm),
+                    SegmentedButton<bool>(
+                      key: const ValueKey('when_toggle'),
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(value: false, label: Text('Now')),
+                        ButtonSegment(value: true, label: Text('Later')),
+                      ],
+                      selected: {_later},
+                      onSelectionChanged: (v) => setState(() {
+                        _later = v.first;
+                        if (_later && _schedDate == null) {
+                          final dates = bookableDates();
+                          _schedDate = dates.isEmpty ? null : dates.first;
+                          final slots = _schedDate == null ? const <String>[] : bookableSlots(_schedDate!);
+                          _schedSlot = slots.isEmpty ? null : slots.first;
+                        }
+                      }),
+                    ),
+                    if (_later) ...[
+                      const SizedBox(height: VaayuSpacing.sm),
+                      if (_schedDate == null)
+                        Text('No time slots are open right now. Book now instead.', key: const ValueKey('when_none'), style: TextStyle(color: colors.warning, fontSize: 12))
+                      else ...[
+                        DropdownButtonFormField<String>(
+                          key: const ValueKey('when_date'),
+                          value: _schedDate,
+                          decoration: const InputDecoration(labelText: 'Date'),
+                          items: [for (final d in bookableDates()) DropdownMenuItem(value: d, child: Text(d))],
+                          onChanged: (d) => setState(() {
+                            _schedDate = d;
+                            final slots = d == null ? const <String>[] : bookableSlots(d);
+                            _schedSlot = slots.isEmpty ? null : slots.first;
+                          }),
+                        ),
+                        const SizedBox(height: VaayuSpacing.sm),
+                        DropdownButtonFormField<String>(
+                          key: const ValueKey('when_slot'),
+                          value: _schedSlot,
+                          decoration: const InputDecoration(labelText: 'Time slot'),
+                          items: [for (final t in bookableSlots(_schedDate!)) DropdownMenuItem(value: t, child: Text(t))],
+                          onChanged: (t) => setState(() => _schedSlot = t),
+                        ),
+                        const SizedBox(height: 4),
+                        Text('A driver is sent shortly before your slot. You can cancel before pickup.', style: TextStyle(fontSize: 11, color: colors.textSecondary)),
+                      ],
                     ],
                   ],
                 ),

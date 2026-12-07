@@ -26,7 +26,9 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
   isOutstation = cityTrip.outstationCharged;
 
   // Extra stops (pickup or drop) cost nothing themselves: the route through them is what is priced.
-  const effectiveExtraDrops = Math.max(0, extraDropsCount);
+  // Stops have no price of their own: the fare is the whole route (pickup, stops in order, final drop) plus waiting time
+  // and helpers. A separate "extra drops" count from a client is ignored.
+  const effectiveExtraDrops = 0;
   const cleanWaitingTime = Math.max(0, parseInt(waitingTimeMinutes || 0, 10));
 
   const estimates = vehicles.map(v => {

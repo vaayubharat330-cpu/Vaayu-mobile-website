@@ -19,6 +19,8 @@ import '../../common/widgets/cancel_order_sheet.dart';
 import '../../common/widgets/waiting_timer.dart';
 import '../../state/view_state.dart';
 import 'driver_otp_verification_dialog.dart';
+import 'driver_trips_screen.dart' show RateCustomerForm;
+import '../../../domain/driver/driver_feedback_service.dart';
 import 'photo_capture_screen.dart';
 
 /// Driver-Partner High-Efficiency Active Trip Cockpit.
@@ -48,6 +50,7 @@ class DriverActiveTripCockpit extends StatefulWidget {
 class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
   static final ValueNotifier<GpsFix?> _noFixes = ValueNotifier<GpsFix?>(null);
   bool _isActionInProgress = false;
+  final Set<String> _ratedTrips = {};
 
   Future<void> _advanceAction(String action, {String? otp, Map<String, dynamic>? proof, Map<String, dynamic>? metadata}) async {
     setState(() => _isActionInProgress = true);
@@ -333,7 +336,8 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                       drop: (projection.dropLat, projection.dropLng),
                       driver: fix == null ? null : (fix.lat, fix.lng),
                       driverHeading: fix?.heading,
-                      loadRoute: widget.controller.routeBetween,
+                      stops: [for (final s in projection.stops) ((s.lat, s.lng), s.isPickup)],
+                      loadRoute: (a, b, c, d) => widget.controller.routeBetween(a, b, c, d, via: [for (final s in projection.stops) (s.lat, s.lng)]),
                       loadEta: widget.controller.liveEta,
                       audience: TripMapAudience.driver,
                       height: 250,
@@ -661,6 +665,19 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: VaayuSpacing.md),
+                      if (_ratedTrips.contains(projection.tripId))
+                        Text('Thanks, you rated this customer.', key: const Key('completion_rated'), style: TextStyle(color: colors.textSecondary))
+                      else
+                        RateCustomerForm(
+                          key: const Key('completion_rate_form'),
+                          colors: colors,
+                          popAfter: false,
+                          onSubmit: (rating, tags, notes) async {
+                            await DriverFeedbackService(apiClient: widget.controller.apiClient).rateCustomer(tripId: projection.tripId, driverId: projection.driverId, rating: rating, selectedTags: tags, notes: notes);
+                            if (mounted) setState(() => _ratedTrips.add(projection.tripId));
+                          },
+                        ),
                       const SizedBox(height: VaayuSpacing.lg),
                       VaayuButton(
                         key: const Key('btn_dismiss_delivery'),

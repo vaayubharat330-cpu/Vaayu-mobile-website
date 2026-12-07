@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/projection/local_trip_projection.dart';
 import '../../core/projection/projection_store.dart';
 import '../../domain/customer/customer_models.dart';
+import '../../domain/customer/offers_service.dart';
 import '../../domain/maps/live_eta.dart';
 import '../../domain/maps/map_service.dart';
 import '../../domain/customer/customer_trip_service.dart';
@@ -74,6 +75,10 @@ class CustomerTripController {
       _activeTripStreamController.add(_activeTripState);
     }
   }
+
+  /// Partner offers for the strip above the booking form. Empty when there are none or the server cannot say.
+  Future<List<Offer>> activeOffers() => OffersService(apiClient: apiClient).active();
+  void offerOpened(Offer offer) => unawaited(OffersService(apiClient: apiClient).clicked(offer.id));
 
   /// Address search for the pickup and drop fields.
   Future<List<PlaceResult>> searchPlaces(String query, {double? nearLat, double? nearLng}) =>

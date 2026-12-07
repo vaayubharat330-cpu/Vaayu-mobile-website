@@ -177,6 +177,15 @@ class CreateBookingRequest {
   final String? receiverName;
   final String? receiverPhone;
 
+  /// Who hands the parcel over, when that is not the person booking. The driver calls this person at pickup;
+  /// the booking customer still holds the pickup code.
+  final String? senderName;
+  final String? senderPhone;
+
+  /// Booking for later: the date (YYYY-MM-DD) and the slot text, e.g. "09:00 AM - 10:00 AM". Both null means now.
+  final String? scheduledDate;
+  final String? scheduledTimeSlot;
+
   const CreateBookingRequest({
     required this.idempotencyKey,
     required this.pickupLat,
@@ -197,6 +206,10 @@ class CreateBookingRequest {
     this.prohibitedItemsDeclared = false,
     this.receiverName,
     this.receiverPhone,
+    this.senderName,
+    this.senderPhone,
+    this.scheduledDate,
+    this.scheduledTimeSlot,
   });
 
   CreateBookingRequest copyWith({
@@ -219,6 +232,10 @@ class CreateBookingRequest {
     bool? prohibitedItemsDeclared,
     String? receiverName,
     String? receiverPhone,
+    String? senderName,
+    String? senderPhone,
+    String? scheduledDate,
+    String? scheduledTimeSlot,
   }) {
     return CreateBookingRequest(
       idempotencyKey: idempotencyKey ?? this.idempotencyKey,
@@ -240,6 +257,10 @@ class CreateBookingRequest {
       prohibitedItemsDeclared: prohibitedItemsDeclared ?? this.prohibitedItemsDeclared,
       receiverName: receiverName ?? this.receiverName,
       receiverPhone: receiverPhone ?? this.receiverPhone,
+      senderName: senderName ?? this.senderName,
+      senderPhone: senderPhone ?? this.senderPhone,
+      scheduledDate: scheduledDate ?? this.scheduledDate,
+      scheduledTimeSlot: scheduledTimeSlot ?? this.scheduledTimeSlot,
     );
   }
 
@@ -264,6 +285,13 @@ class CreateBookingRequest {
       'prohibitedItemsDeclared': prohibitedItemsDeclared,
       if (receiverName != null && receiverName!.trim().isNotEmpty) 'receiverName': receiverName!.trim(),
       if (receiverPhone != null && receiverPhone!.trim().isNotEmpty) 'receiverPhone': receiverPhone!.trim(),
+      if (senderName != null && senderName!.trim().isNotEmpty) 'senderName': senderName!.trim(),
+      if (senderPhone != null && senderPhone!.trim().isNotEmpty) 'senderPhone': senderPhone!.trim(),
+      if (scheduledDate != null && scheduledTimeSlot != null) ...{
+        'dispatchMode': 'SCHEDULED',
+        'scheduledDate': scheduledDate,
+        'scheduledTimeSlot': scheduledTimeSlot,
+      },
     };
   }
 }

@@ -9,6 +9,7 @@ import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
 import '../../../domain/support/support_service.dart';
 import 'support_screen.dart';
+import 'customer_faq_screen.dart';
 import 'partner_faq_screen.dart';
 import '../customer/saved_places_screen.dart';
 import '../../../domain/maps/live_eta.dart';
@@ -149,6 +150,20 @@ class AccountScreen extends StatelessWidget {
                 subtitle: const Text('Payouts, cancellations, emergencies'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PartnerFaqScreen())),
+              ),
+            ),
+          ],
+          if (s != null && s.role != 'DRIVER') ...[
+            const SizedBox(height: VaayuSpacing.md),
+            VaayuCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                key: const Key('account_customer_faq'),
+                leading: const Icon(Icons.help_outline),
+                title: const Text('Help and FAQ'),
+                subtitle: const Text('Prices, stops, codes, cancelling'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerFaqScreen())),
               ),
             ),
           ],

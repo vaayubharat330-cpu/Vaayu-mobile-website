@@ -33,6 +33,9 @@ class LiveTripMap extends StatefulWidget {
   final double? driverHeading;
   final RouteLoader loadRoute;
 
+  /// Extra stops between pickup and drop, in order (`true` = a pickup, `false` = a drop). Shown as pins.
+  final List<(GeoPoint, bool)> stops;
+
   /// Live arrival times. Without it the map shows the order route only (for example on an offer).
   final EtaLoader? loadEta;
   final TripMapAudience audience;
@@ -46,6 +49,7 @@ class LiveTripMap extends StatefulWidget {
     required this.pickup,
     required this.drop,
     required this.loadRoute,
+    this.stops = const [],
     this.driver,
     this.driverHeading,
     this.loadEta,
@@ -225,6 +229,7 @@ class _LiveTripMapState extends State<LiveTripMap> with TickerProviderStateMixin
       key: const Key('live_trip_map'),
       pickup: widget.pickup,
       drop: widget.drop,
+      stops: widget.stops,
       driver: truck,
       driverHeading: _motion.heading,
       route: road,

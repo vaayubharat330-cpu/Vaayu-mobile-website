@@ -77,7 +77,7 @@ class _DriverTripsScreenState extends State<DriverTripsScreen> {
             if (trip.rated || _ratedNow.contains(trip.tripId))
               Text('You rated this customer.', key: const ValueKey('trip_rated'), style: TextStyle(color: colors.textSecondary))
             else if (widget.apiClient != null)
-              _RateCustomer(
+              RateCustomerForm(
                 key: const ValueKey('trip_rate_form'),
                 colors: colors,
                 onSubmit: (rating, tags, notes) async {
@@ -195,14 +195,18 @@ class _DriverTripsScreenState extends State<DriverTripsScreen> {
 }
 
 /// Five stars, a few quick tags and an optional note. Sends once; shows the server's error otherwise.
-class _RateCustomer extends StatefulWidget {
+/// Stars, tags and a send button for rating the customer. Used on the trip sheet and on the trip-complete card.
+class RateCustomerForm extends StatefulWidget {
   final VaayuColors colors;
   final Future<void> Function(int rating, List<String> tags, String notes) onSubmit;
-  const _RateCustomer({super.key, required this.colors, required this.onSubmit});
-  @override State<_RateCustomer> createState() => _RateCustomerState();
+
+  /// The trip sheet closes itself after sending; the trip-complete card stays open.
+  final bool popAfter;
+  const RateCustomerForm({super.key, required this.colors, required this.onSubmit, this.popAfter = true});
+  @override State<RateCustomerForm> createState() => _RateCustomerFormState();
 }
 
-class _RateCustomerState extends State<_RateCustomer> {
+class _RateCustomerFormState extends State<RateCustomerForm> {
   int _rating = 0;
   final Set<String> _tags = {};
   final _notes = TextEditingController();
@@ -216,7 +220,7 @@ class _RateCustomerState extends State<_RateCustomer> {
     setState(() { _sending = true; _error = null; });
     try {
       await widget.onSubmit(_rating, _tags.toList(), _notes.text.trim());
-      if (mounted) Navigator.of(context).maybePop();
+      if (mounted && widget.popAfter) Navigator.of(context).maybePop();
     } catch (e) {
       if (mounted) setState(() { _sending = false; _error = 'Could not save your rating. Check your connection and try again.'; });
     }

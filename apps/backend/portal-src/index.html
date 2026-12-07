@@ -2723,8 +2723,8 @@
                             ))}
                           </div>
 
-                          {/* ADDONS: HELPER & EXTRA DROPS */}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-900 p-4 rounded-2xl border border-slate-800">
+                          {/* ADDONS: LOADING HELPER (extra stops are added with their own addresses; they have no price of their own) */}
+                          <div className="grid grid-cols-1 gap-3 bg-slate-900 p-4 rounded-2xl border border-slate-800">
                             <div>
                               <label className="text-[11px] font-bold text-slate-400 block mb-1">LOADING HELPER</label>
                               <select value={helperCount} onChange={(e) => setHelperCount(parseInt(e.target.value, 10))} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
@@ -2734,14 +2734,6 @@
                               </select>
                             </div>
 
-                            <div>
-                              <label className="text-[11px] font-bold text-slate-400 block mb-1">EXTRA DROPS</label>
-                              <select value={extraDropsCount} onChange={(e) => setExtraDropsCount(parseInt(e.target.value, 10))} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
-                                <option value="0">Direct Trip (0 Extra)</option>
-                                <option value="1">+1 Extra Stop</option>
-                                <option value="2">+2 Extra Stops</option>
-                              </select>
-                            </div>
                           </div>
 
                           {/* DYNAMIC DRIVER WAITING TIME CONTROL CARD */}

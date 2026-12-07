@@ -35,9 +35,9 @@ class DriverPartnerController {
   ApiClient get apiClient => _driverService.apiClient;
 
   /// Road route for the trip map. Null when it can't be worked out; the map then shows just the pins.
-  Future<RouteLine?> routeBetween(double fromLat, double fromLng, double toLat, double toLng) async {
+  Future<RouteLine?> routeBetween(double fromLat, double fromLng, double toLat, double toLng, {List<(double, double)> via = const []}) async {
     try {
-      return await MapService(apiClient: _driverService.apiClient).route(fromLat, fromLng, toLat, toLng);
+      return await MapService(apiClient: _driverService.apiClient).route(fromLat, fromLng, toLat, toLng, via: via);
     } catch (_) {
       return null;
     }
