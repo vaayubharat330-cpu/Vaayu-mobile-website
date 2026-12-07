@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../../domain/chat/trip_chat_service.dart';
 import '../common/trip_chat_screen.dart';
 import 'dart:math' as math;
@@ -111,6 +112,12 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                 ],
               ),
 
+              const SizedBox(height: VaayuSpacing.md),
+              _PhaseHeader(
+                key: const ValueKey('trip_phase_header'),
+                title: _phaseTitle(status, projection.isReturning),
+                subtitle: _phaseSubtitle(status, projection.isReturning),
+              ),
               if (isDriverAssigned || isInTransit) ...[
                 const SizedBox(height: VaayuSpacing.sm),
                 VaayuButton(
@@ -148,31 +155,9 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                   backgroundColor: colors.surfaceElevated,
                   child: Column(
                     children: [
+                      const SizedBox(height: VaayuSpacing.sm),
+                      _SearchStages(key: const ValueKey('search_stages'), stage: status == 'DRIVER_ASSIGNED' ? 2 : (status == 'CREATED' || status == 'REQUESTED') ? 0 : 1),
                       const SizedBox(height: VaayuSpacing.md),
-                      SizedBox(
-                        width: 56,
-                        height: 56,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            CircularProgressIndicator(
-                              strokeWidth: 3,
-                              valueColor: AlwaysStoppedAnimation<Color>(colors.primary),
-                            ),
-                            Icon(Icons.radar, color: colors.primary, size: 28),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: VaayuSpacing.md),
-                      Text(
-                        'Broadcasting to Nearby Fleets...',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
                       // Live search status: how many drivers could take it, how long we keep looking,
                       // and any other vehicle type with a free driver close by.
                       ValueListenableBuilder<DriverSearchStatus?>(
@@ -269,48 +254,6 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: VaayuSpacing.md),
-              ],
-
-              if (!isCompleted && !isCancelled && !projection.isReturning && !projection.wasReturned) ...[
-                if (projection.pickupOtp != null && !projection.isPickupDone)
-                  _HandoverCodeBanner(
-                    key: const ValueKey('pickup_code_banner'),
-                    label: 'PICKUP CODE',
-                    hint: 'Give this to the driver when they collect the parcel',
-                    code: projection.pickupOtp!,
-                  ),
-                for (final st in projection.stops.where((x) => !x.done && x.code != null))
-                  if (st.contactPhone != null)
-                    Padding(
-                      key: ValueKey('stop_code_note_${st.id}'),
-                      padding: const EdgeInsets.only(bottom: VaayuSpacing.md),
-                      child: Text('The code for ${st.isPickup ? 'pickup' : 'drop'} at ${st.address} was sent to ${_maskPhone(st.contactPhone!)}. They give it to the driver there.', style: TextStyle(fontSize: 13, color: colors.textSecondary)),
-                    )
-                  else
-                    _HandoverCodeBanner(
-                      key: ValueKey('stop_code_banner_${st.id}'),
-                      label: 'STOP CODE',
-                      hint: '${st.isPickup ? 'Pickup' : 'Drop'} at ${st.address}. Give this to the driver there',
-                      code: st.code!,
-                    ),
-                if (projection.deliveryOtp != null)
-                  _HandoverCodeBanner(
-                    key: const ValueKey('delivery_code_banner'),
-                    label: 'DELIVERY CODE',
-                    hint: 'Give this to the driver only when the parcel reaches you',
-                    code: projection.deliveryOtp!,
-                    emphasised: projection.isPickupDone,
-                  )
-                else if (projection.receiverPhone != null)
-                  Padding(
-                    key: const ValueKey('receiver_code_note'),
-                    padding: const EdgeInsets.only(bottom: VaayuSpacing.md),
-                    child: Text(
-                      'The delivery code was sent to ${projection.receiverName ?? 'the receiver'} '
-                      '(${_maskPhone(projection.receiverPhone!)}). They give it to the driver at drop-off.',
-                      style: TextStyle(fontSize: 12, color: colors.textSecondary),
-                    ),
-                  ),
               ],
 
               if (isDriverAssigned || isInTransit || projection.isReturning) ...[
@@ -473,6 +416,48 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                     );
                   },
                 ),
+              ],
+
+              if (!isCompleted && !isCancelled && !projection.isReturning && !projection.wasReturned) ...[
+                if (projection.pickupOtp != null && !projection.isPickupDone)
+                  _HandoverCodeBanner(
+                    key: const ValueKey('pickup_code_banner'),
+                    label: 'PICKUP CODE',
+                    hint: 'Give this to the driver when they collect the parcel',
+                    code: projection.pickupOtp!,
+                  ),
+                for (final st in projection.stops.where((x) => !x.done && x.code != null))
+                  if (st.contactPhone != null)
+                    Padding(
+                      key: ValueKey('stop_code_note_${st.id}'),
+                      padding: const EdgeInsets.only(bottom: VaayuSpacing.md),
+                      child: Text('The code for ${st.isPickup ? 'pickup' : 'drop'} at ${st.address} was sent to ${_maskPhone(st.contactPhone!)}. They give it to the driver there.', style: TextStyle(fontSize: 13, color: colors.textSecondary)),
+                    )
+                  else
+                    _HandoverCodeBanner(
+                      key: ValueKey('stop_code_banner_${st.id}'),
+                      label: 'STOP CODE',
+                      hint: '${st.isPickup ? 'Pickup' : 'Drop'} at ${st.address}. Give this to the driver there',
+                      code: st.code!,
+                    ),
+                if (projection.deliveryOtp != null)
+                  _HandoverCodeBanner(
+                    key: const ValueKey('delivery_code_banner'),
+                    label: 'DELIVERY CODE',
+                    hint: 'Give this to the driver only when the parcel reaches you',
+                    code: projection.deliveryOtp!,
+                    emphasised: projection.isPickupDone,
+                  )
+                else if (projection.receiverPhone != null)
+                  Padding(
+                    key: const ValueKey('receiver_code_note'),
+                    padding: const EdgeInsets.only(bottom: VaayuSpacing.md),
+                    child: Text(
+                      'The delivery code was sent to ${projection.receiverName ?? 'the receiver'} '
+                      '(${_maskPhone(projection.receiverPhone!)}). They give it to the driver at drop-off.',
+                      style: TextStyle(fontSize: 12, color: colors.textSecondary),
+                    ),
+                  ),
               ],
 
               // 5. In-Transit View
@@ -654,6 +639,31 @@ class CustomerActiveRideCockpit extends StatelessWidget {
     );
   }
 
+  static String _phaseTitle(String status, bool returning) {
+    if (returning) return 'Parcel coming back';
+    return switch (status) {
+      'CREATED' || 'REQUESTED' || 'SEARCHING' || 'SEARCHING_DRIVER' || 'DRIVER_ASSIGNED' => 'Finding a driver',
+      'DRIVER_ACCEPTED' || 'DRIVER_ARRIVING' => 'Driver on the way',
+      'DRIVER_AT_PICKUP' => 'Driver is at pickup',
+      'IN_TRANSIT' || 'PICKUP_CONFIRMED' || 'PICKED_UP' => 'Trip in progress',
+      'DRIVER_AT_DROPOFF' => 'Driver is at the drop',
+      'DELIVERED' || 'COMPLETED' => 'Delivered',
+      'CANCELLED' => 'Order cancelled',
+      _ => 'Your order',
+    };
+  }
+
+  static String? _phaseSubtitle(String status, bool returning) {
+    if (returning) return null;
+    return switch (status) {
+      'DRIVER_ACCEPTED' || 'DRIVER_ARRIVING' => 'Share the pickup code when they arrive.',
+      'DRIVER_AT_PICKUP' => 'Hand over the parcel and give the pickup code.',
+      'IN_TRANSIT' || 'PICKUP_CONFIRMED' || 'PICKED_UP' => 'Your parcel is with the driver.',
+      'DRIVER_AT_DROPOFF' => 'The receiver gives the delivery code to the driver.',
+      _ => null,
+    };
+  }
+
   Future<void> _openCancelSheet(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final cancelled = await CancelOrderSheet.show(
@@ -796,6 +806,95 @@ class _HandoverCodeBanner extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Big title for the current stage of the trip, so each stage reads as its own screen.
+class _PhaseHeader extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  const _PhaseHeader({super.key, required this.title, this.subtitle});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = VaayuTheme.colorsOf(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.headlineMedium),
+        if (subtitle != null) ...[
+          const SizedBox(height: 4),
+          Text(subtitle!, style: TextStyle(fontSize: 14, color: colors.textSecondary)),
+        ],
+        const SizedBox(height: VaayuSpacing.md),
+      ],
+    );
+  }
+}
+
+/// The three named steps of finding a driver, with how long the search has been running.
+class _SearchStages extends StatefulWidget {
+  final int stage;
+  const _SearchStages({super.key, required this.stage});
+
+  @override
+  State<_SearchStages> createState() => _SearchStagesState();
+}
+
+class _SearchStagesState extends State<_SearchStages> {
+  final Stopwatch _watch = Stopwatch()..start();
+  Timer? _tick;
+  static const List<String> _names = ['Order placed', 'Looking for drivers near the pickup', 'Waiting for a driver to accept'];
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = VaayuTheme.colorsOf(context);
+    final secs = _watch.elapsed.inSeconds;
+    final clock = '${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < _names.length; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Row(children: [
+              if (i < widget.stage)
+                Icon(Icons.check_circle, size: 22, color: colors.success)
+              else if (i == widget.stage)
+                SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 3, color: colors.cta))
+              else
+                Icon(Icons.radio_button_unchecked, size: 22, color: colors.textTertiary),
+              const SizedBox(width: VaayuSpacing.sm),
+              Expanded(
+                child: Text(
+                  _names[i],
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: i == widget.stage ? FontWeight.w700 : FontWeight.w400,
+                    color: i > widget.stage ? colors.textTertiary : colors.textPrimary,
+                  ),
+                ),
+              ),
+            ]),
+          ),
+        const SizedBox(height: 4),
+        Text('Searching for $clock', key: const ValueKey('search_clock'), style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+      ],
     );
   }
 }
