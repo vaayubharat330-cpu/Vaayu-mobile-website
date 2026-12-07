@@ -6,8 +6,8 @@ import '../../../domain/driver/referral_service.dart';
 
 /// Refer and earn: the driver's own code to give friends who want to drive with VAAYU.
 class DriverReferralScreen extends StatefulWidget {
-  final ReferralService service;
-  const DriverReferralScreen({super.key, required this.service});
+  final Future<ReferralInfo> Function() load;
+  const DriverReferralScreen({super.key, required this.load});
 
   @override
   State<DriverReferralScreen> createState() => _DriverReferralScreenState();
@@ -26,7 +26,7 @@ class _DriverReferralScreenState extends State<DriverReferralScreen> {
   Future<void> _load() async {
     setState(() => _error = null);
     try {
-      final info = await widget.service.load();
+      final info = await widget.load();
       if (mounted) setState(() => _info = info);
     } catch (e) {
       if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', ''));

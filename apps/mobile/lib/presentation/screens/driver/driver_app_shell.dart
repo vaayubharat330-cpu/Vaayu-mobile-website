@@ -87,7 +87,7 @@ class _DriverAppShellState extends State<DriverAppShell> {
         title: const Text('Refer and earn'),
         subtitle: const Text('Your code for friends who want to drive with VAAYU'),
         trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriverReferralScreen(service: ReferralService(apiClient: widget.controller.apiClient)))),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriverReferralScreen(load: ReferralService(apiClient: widget.controller.apiClient).load))),
       ),
       ListTile(
         leading: const Icon(Icons.star_outline),
