@@ -52,3 +52,21 @@ test('a return-trip share is paid the same way, and a ledger failure is reported
   assert.equal(r.failed.length, 1);
   assert.equal(r.failed[0].error.code, 'LEDGER_DOWN');
 });
+
+test('catch-up: a share whose fee was collected earlier is credited when the driver opens his wallet, once', async () => {
+  const { settleForDriver } = require('../../src/services/driverAdjustmentSettlement');
+  const credits = new Map();
+  const db = {
+    getDriverAdjustments: () => [
+      { orderId: 'ORD-1', driverId: 'drv_1', kind: 'CANCELLATION_COMPENSATION', rupees: 80 },
+      { orderId: 'ORD-2', driverId: 'drv_1', kind: 'CANCELLATION_COMPENSATION', rupees: 40 },
+    ],
+    isCustomerDueCollected: (id) => id === 'ORD-1',
+  };
+  const paymentService = { creditDriverAdjustment: async (c) => { credits.set(c.idempotencyKey, c); return { success: true }; } };
+  const r = await settleForDriver({ db, paymentService, driverId: 'drv_1' });
+  assert.equal(r.credited.length, 1);
+  assert.equal([...credits.values()][0].amountPaise, 8000); // ORD-2 stays unpaid until its fee is collected
+  await settleForDriver({ db, paymentService, driverId: 'drv_1' });
+  assert.equal(credits.size, 1);
+});

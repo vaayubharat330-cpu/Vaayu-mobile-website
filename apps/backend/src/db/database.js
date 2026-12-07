@@ -657,6 +657,10 @@ module.exports = {
   },
   /** Dues that were collected on the given booking (the next order that carried the fee). */
   getCustomerDuesCollectedOn: (onOrderId) => (readDb().customer_dues || []).filter(d => d.collectedOnOrderId === onOrderId),
+  /** All adjustments recorded for one driver. */
+  getDriverAdjustments: (driverId) => (readDb().driver_adjustments || []).filter(x => x.driverId === driverId),
+  /** True when the fee owed for this order has been collected on a later booking. */
+  isCustomerDueCollected: (orderId) => (readDb().customer_dues || []).some(d => d.orderId === orderId && d.collectedOnOrderId),
   /** Positive driver adjustments recorded for one order. */
   getDriverAdjustmentsForOrder: (orderId) => (readDb().driver_adjustments || []).filter(a => a.orderId === orderId),
   /** Money a driver earns or pays outside a completed trip (cancellation compensation, penalty). */

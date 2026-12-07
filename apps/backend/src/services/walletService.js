@@ -14,6 +14,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const { settleForDriver } = require('./driverAdjustmentSettlement');
 
 const LIMITS = Object.freeze({
   topUpMinPaise: 1000,          // ₹10
@@ -107,6 +108,8 @@ function createWalletService({ paymentService, db }) {
   }
 
   async function driverWallet(driverId, { limit = 30 } = {}) {
+    // Pay out any cancellation / return share whose fee has been collected but never reached his earnings.
+    try { await settleForDriver({ db, paymentService, driverId }); } catch (_) { /* never blocks the wallet */ }
     const balancePaise = await paymentService.getDriverBalancePaise(driverId);
     const statement = await paymentService.getAccountStatement(paymentService.driverAccountId(driverId), { limit });
     const payouts = payoutsFor(driverId).slice(-20).reverse();

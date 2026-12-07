@@ -29,4 +29,23 @@ async function settleCollectedDues({ db, paymentService, onOrderId }) {
   return out;
 }
 
-module.exports = { settleCollectedDues, PAYABLE_KINDS };
+// Catch-up for one driver: credits every share whose fee has been collected but was never credited
+// (older orders, or a moment when the ledger was unavailable). Runs when the driver opens his wallet.
+async function settleForDriver({ db, paymentService, driverId }) {
+  const out = { credited: [], failed: [] };
+  if (!driverId || !db.getDriverAdjustments || !db.isCustomerDueCollected || !paymentService || !paymentService.creditDriverAdjustment) return out;
+  for (const adj of db.getDriverAdjustments(driverId)) {
+    if (!PAYABLE_KINDS.has(adj.kind) || !(Number(adj.rupees) > 0) || !db.isCustomerDueCollected(adj.orderId)) continue;
+    const r = await paymentService.creditDriverAdjustment({
+      driverId: adj.driverId,
+      amountPaise: Math.round(Number(adj.rupees) * 100),
+      orderId: adj.orderId,
+      kind: adj.kind,
+      idempotencyKey: `${adj.orderId}:${adj.kind}:${adj.driverId}`,
+    });
+    (r && r.success ? out.credited : out.failed).push({ orderId: adj.orderId, driverId: adj.driverId, kind: adj.kind, rupees: adj.rupees, error: r && r.error });
+  }
+  return out;
+}
+
+module.exports = { settleCollectedDues, settleForDriver, PAYABLE_KINDS };
