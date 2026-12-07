@@ -128,6 +128,8 @@
           address: '',
           lat: (pickupCoords.lat + dropCoords.lat) / 2,
           lng: (pickupCoords.lng + dropCoords.lng) / 2,
+          type: 'DROP',
+          contactPhone: '',
           searchResults: []
         };
         setIntermediateStops([...intermediateStops, newStop]);
@@ -882,7 +884,7 @@
               pickupLng: pickupCoords.lng,
               dropLat: dropCoords.lat,
               dropLng: dropCoords.lng,
-              intermediateStops: intermediateStops.map(s => ({ address: s.address, lat: s.lat, lng: s.lng })),
+              intermediateStops: intermediateStops.map(s => ({ address: s.address, lat: s.lat, lng: s.lng, type: s.type || 'DROP', ...(s.contactPhone ? { contactPhone: s.contactPhone } : {}) })),
               helperCount,
               extraDropsCount,
               waitingTimeMinutes,
@@ -932,7 +934,7 @@
               dropAddress: dropAddress || 'Drop Location',
               dropLat: dropCoords.lat,
               dropLng: dropCoords.lng,
-              intermediateStops: intermediateStops.map(s => ({ address: s.address, lat: s.lat, lng: s.lng })),
+              intermediateStops: intermediateStops.map(s => ({ address: s.address, lat: s.lat, lng: s.lng, type: s.type || 'DROP', ...(s.contactPhone ? { contactPhone: s.contactPhone } : {}) })),
               senderName,
               senderPhone,
               receiverName,
@@ -1024,7 +1026,7 @@
         setPickupCoordinatesConfirmed(Number.isFinite(Number(t.pickupLat)) && Number.isFinite(Number(t.pickupLng)));
         setDropAddress(t.dropAddress || '');
         setDropCoords({ lat: Number(t.dropLat), lng: Number(t.dropLng) });
-        setIntermediateStops((t.intermediateStops || []).map((s, i) => ({ id: Date.now() + i, address: s.address || '', lat: Number(s.lat), lng: Number(s.lng), searchResults: [] })));
+        setIntermediateStops((t.intermediateStops || []).map((s, i) => ({ id: Date.now() + i, address: s.address || '', lat: Number(s.lat), lng: Number(s.lng), type: s.type || 'DROP', contactPhone: s.contactPhone || '', searchResults: [] })));
         if (t.vehicleId) setSelectedVehicle(t.vehicleId);
         setReceiverName(t.receiverName || '');
         setReceiverPhone(t.receiverPhone || '');
@@ -1759,6 +1761,11 @@
                               {!pickupDone && activeTrip.pickupOtp && (
                                 <CodeRow label="PICKUP CODE" tone="cyan" code={activeTrip.pickupOtp} hint="Give this to the driver when they collect the parcel" />
                               )}
+                              {!delivered && (activeTrip.intermediateStops || []).filter(st => st.stopOtp && st.stopOtp !== '****' && st.status !== 'DONE').map(st => (
+                                st.contactPhone
+                                  ? <p key={st.id} className="text-[11px] text-slate-300">The code for the {st.type === 'PICKUP' ? 'pickup' : 'drop'} at {st.address} was sent to {'••••••' + String(st.contactPhone).slice(-4)}. They give it to the driver there.</p>
+                                  : <CodeRow key={st.id} label={`STOP ${st.id} CODE`} tone="cyan" code={st.stopOtp} hint={`${st.type === 'PICKUP' ? 'Pickup' : 'Drop'} at ${st.address}. Give this to the driver there`} />
+                              ))}
                               {pickupDone && !delivered && (
                                 <p className="text-[11px] text-cyan-300 font-semibold"><i className="fa-solid fa-circle-check mr-1"></i> Parcel collected with your pickup code.</p>
                               )}
@@ -2352,6 +2359,14 @@
                                         ✕
                                       </button>
                                     )}
+                                  </div>
+
+                                  <div className="mt-2 flex items-center gap-2">
+                                    <select value={stop.type || 'DROP'} onChange={(e) => setIntermediateStops(prev => prev.map(x => x.id === stop.id ? { ...x, type: e.target.value } : x))} className="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-white">
+                                      <option value="DROP">Drop here</option>
+                                      <option value="PICKUP">Pick up here</option>
+                                    </select>
+                                    <input type="tel" maxLength={10} value={stop.contactPhone || ''} onChange={(e) => setIntermediateStops(prev => prev.map(x => x.id === stop.id ? { ...x, contactPhone: e.target.value.replace(/\D/g, '') } : x))} placeholder="Their mobile (gets the stop code)" className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500" />
                                   </div>
 
                                   {/* STOP SEARCH RESULTS DROPDOWN */}
