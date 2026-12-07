@@ -41,3 +41,41 @@ h1, h2, h3, h4, .font-display, .font-black { font-family: 'Montserrat', 'Noto Sa
 .leaflet-container { background: var(--vaayu-navy-deep) !important; }
 .custom-scrollbar::-webkit-scrollbar-track { background: var(--vaayu-navy); }
 .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--vaayu-navy-light); }
+
+/* ---------- Logo bar (all portals) ---------- */
+.vx-brandbar { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px; position: relative; z-index: 40; font-family: 'Montserrat', 'Noto Sans', sans-serif; }
+.vx-brandbar img { height: 30px; width: auto; display: block; }
+.vx-brandbar .vx-tag { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: .85; padding-left: 12px; margin-left: 4px; border-left: 1px solid currentColor; }
+/* Admin: dark navy console, a bit different from the light customer and driver pages */
+.vx-admin .vx-brandbar { background: var(--vaayu-navy); color: #fff; border-bottom: 2px solid var(--vaayu-orange); }
+/* Customer and merchant: Cloud base, white bar, Navy Light border */
+.vx-light .vx-brandbar { background: #fff; color: var(--vaayu-navy); border-bottom: 1px solid var(--vaayu-navy-light); }
+/* Driver: Slate header like the Vaayu Partner app */
+.vx-driver .vx-brandbar { background: var(--vaayu-slate); color: #fff; border-bottom: 0; }
+
+/* ---------- Light theme (customer, merchant, driver, public tracking) ---------- */
+body.vx-light { background-color: var(--vaayu-cloud); color: var(--vaayu-navy); }
+.vx-light .bg-slate-950, .vx-light [class*="bg-slate-950/"] { background-color: var(--vaayu-cloud); }
+.vx-light .bg-slate-900, .vx-light [class*="bg-slate-900/"] { background-color: #fff; }
+.vx-light .bg-slate-800, .vx-light [class*="bg-slate-800/"] { background-color: #E8EEF7; }
+.vx-light [class*="bg-slate-700/"], .vx-light .bg-slate-700 { background-color: #D5DEEC; }
+.vx-light .bg-white\/5, .vx-light .bg-white\/30, .vx-light .bg-white\/40 { background-color: rgba(27,58,102,.06); }
+.vx-light .border-white\/10, .vx-light [class*="border-slate-"] { border-color: rgba(27,58,102,.22); }
+.vx-light .text-white, .vx-light .text-slate-100, .vx-light .text-slate-200, .vx-light .text-slate-300, .vx-light .text-white\/70 { color: var(--vaayu-navy); }
+.vx-light .text-slate-400, .vx-light .text-slate-500, .vx-light .text-slate-600 { color: var(--vaayu-slate); }
+.vx-light .text-amber-200, .vx-light .text-amber-300, .vx-light .text-amber-400, .vx-light .text-amber-500, .vx-light .text-cyan-300, .vx-light .text-cyan-400, .vx-light .text-cyan-400\/80, .vx-light .text-sky-300, .vx-light .text-sky-400, .vx-light .text-orange-400, .vx-light .text-blue-400, .vx-light .text-indigo-400 { color: var(--vaayu-deep-orange); }
+.vx-light .text-emerald-300, .vx-light .text-emerald-400, .vx-light .text-emerald-400\/80, .vx-light .text-teal-300, .vx-light .text-teal-400 { color: #047857; }
+.vx-light .text-rose-200, .vx-light .text-rose-300, .vx-light .text-rose-400, .vx-light .text-rose-200\/80, .vx-light .text-rose-400\/80, .vx-light .text-red-500\/80 { color: #BE123C; }
+/* Tinted status panels */
+.vx-light [class*="bg-emerald-950"] { background-color: #E7F6EF; }
+.vx-light [class*="bg-rose-950"] { background-color: #FDECEF; }
+.vx-light [class*="bg-amber-950"], .vx-light [class*="bg-sky-950"] { background-color: #FFF1E3; }
+.vx-light [class*="from-emerald-950"], .vx-light [class*="from-rose-950"], .vx-light [class*="from-amber-950"], .vx-light .from-slate-950, .vx-light .from-slate-900 { --tw-gradient-from: #fff var(--tw-gradient-from-position); --tw-gradient-to: #F2F5FA var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+.vx-light [class*="to-emerald-950"], .vx-light .to-slate-950, .vx-light .to-slate-900 { --tw-gradient-to: var(--vaayu-cloud) var(--tw-gradient-to-position); }
+/* Solid status buttons keep white labels */
+.vx-light .bg-rose-600, .vx-light .bg-rose-500, .vx-light .bg-emerald-600, .vx-light .bg-emerald-500, .vx-light [class*="bg-rose-600/9"], .vx-light [class*="bg-emerald-500/80"] { color: #fff; }
+.vx-light input, .vx-light select, .vx-light textarea { color: var(--vaayu-navy); }
+.vx-light input::placeholder, .vx-light textarea::placeholder { color: var(--vaayu-slate); }
+.vx-light .leaflet-container { background: var(--vaayu-cloud) !important; }
+.vx-light .custom-scrollbar::-webkit-scrollbar-track { background: var(--vaayu-cloud); }
+.vx-light .custom-scrollbar::-webkit-scrollbar-thumb { background: #B8C5DB; }
