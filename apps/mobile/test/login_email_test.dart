@@ -95,7 +95,7 @@ void main() {
 
   testWidgets('a new account asks for an email up front', (tester) async {
     await tester.pumpWidget(host(authServiceAnswering()));
-    await tester.tap(find.text('New to VAAYU? Create an account'));
+    await tester.tap(find.text('New to Vaayu? Create an account'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('login_email')), findsOneWidget);
   });

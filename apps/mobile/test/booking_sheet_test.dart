@@ -250,7 +250,7 @@ void main() {
     await tester.pumpWidget(host(controllerAgainst(connectionFails: true)));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining("Can't reach VAAYU right now"), findsOneWidget);
+    expect(find.textContaining("Can't reach Vaayu right now"), findsOneWidget);
     expect(find.textContaining('RequestOptions'), findsNothing);
   });
 

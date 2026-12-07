@@ -74,13 +74,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Trip AB12CD'), findsOneWidget);
     expect(find.text('Cash from the customer'), findsOneWidget);
-    expect(find.text('VAAYU commission and GST'), findsNothing);
+    expect(find.text('Vaayu commission and GST'), findsNothing);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     expect(find.textContaining('kept from 1 wallet trip: ₹30'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('trip_ORD-HYD-20261206-EF34GH')));
     await tester.pumpAndSettle();
-    expect(find.text('VAAYU commission and GST'), findsOneWidget);
+    expect(find.text('Vaayu commission and GST'), findsOneWidget);
     expect(find.text('− ₹30'), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
