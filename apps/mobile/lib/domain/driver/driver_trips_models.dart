@@ -38,6 +38,15 @@ class DriverTripRow {
         rated: j['rated'] == true,
       );
 
+  /// What VAAYU kept from a wallet trip (commission and GST): the fare minus what was credited.
+  /// Null for cash trips (the driver keeps the cash) and while the credit is still on its way.
+  double? get deduction {
+    final e = earned;
+    if (isCash || e == null) return null;
+    final d = fare - e;
+    return d < 0 ? 0 : d;
+  }
+
   /// Short reference the driver can quote to support.
   String get shortId => tripId.length <= 6 ? tripId : tripId.substring(tripId.length - 6);
 
@@ -79,6 +88,12 @@ class DriverEarningsSummary {
   final List<DriverEarningsDay> dayRows;
   final List<DriverTripRow> trips;
   final String note;
+
+  /// Commission and GST kept from the wallet trips in this period.
+  double get periodDeductions => trips.fold(0.0, (sum, t) => sum + (t.deduction ?? 0));
+
+  /// How many wallet trips that figure covers.
+  int get deductionTrips => trips.where((t) => t.deduction != null).length;
 
   const DriverEarningsSummary({
     required this.days,

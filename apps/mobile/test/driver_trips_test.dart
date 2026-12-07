@@ -45,6 +45,12 @@ void main() {
     expect(s.trips[1].moneyLabel, 'Wallet ₹120 earned');
     expect(s.trips[2].moneyLabel, 'Wallet payment, crediting soon');
     expect(s.trips[0].shortId, 'AB12CD');
+    // Deduction = fare minus what was credited; none for cash or a credit still on its way.
+    expect(s.trips[0].deduction, isNull);
+    expect(s.trips[1].deduction, 30);
+    expect(s.trips[2].deduction, isNull);
+    expect(s.periodDeductions, 30);
+    expect(s.deductionTrips, 1);
   });
 
   testWidgets('the screen shows totals and trips, opens a trip, and loads 30 days on request', (tester) async {
@@ -68,6 +74,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Trip AB12CD'), findsOneWidget);
     expect(find.text('Cash from the customer'), findsOneWidget);
+    expect(find.text('VAAYU commission and GST'), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('kept from 1 wallet trip: ₹30'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('trip_ORD-HYD-20261206-EF34GH')));
+    await tester.pumpAndSettle();
+    expect(find.text('VAAYU commission and GST'), findsOneWidget);
+    expect(find.text('− ₹30'), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 

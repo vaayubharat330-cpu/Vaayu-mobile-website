@@ -83,6 +83,8 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
         onOpenDeveloperTools: widget.onOpenDeveloperTools,
         supportService: widget.supportService,
         profileService: widget.profileService,
+        loadSavedPlaces: widget.controller.savedPlaces,
+        deleteSavedPlace: widget.controller.deletePlace,
       ),
     ];
 

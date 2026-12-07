@@ -15,6 +15,9 @@ import 'package:vaayu_mobile/presentation/screens/customer/customer_booking_shee
 import 'package:vaayu_mobile/presentation/state/customer_trip_controller.dart';
 
 /// The booking screen uses the server's address search and vehicle list; nothing is pre-filled.
+/// Every estimate request the fake server received, in order.
+final estimateBodies = <Map<String, dynamic>>[];
+
 void main() {
   late List<RequestOptions> requests;
 
@@ -42,6 +45,7 @@ void main() {
         return _json(200, {'success': true, 'results': [place]});
       }
       if (options.path.endsWith('/api/trips/estimate')) {
+        estimateBodies.add(Map<String, dynamic>.from(options.data as Map));
         if (bikeBlocked) {
           final asked = Map<String, dynamic>.from(options.data as Map)['vehicleId'];
           return _json(200, {
@@ -209,6 +213,36 @@ void main() {
 
     expect(find.textContaining("Can't reach VAAYU right now"), findsOneWidget);
     expect(find.textContaining('RequestOptions'), findsNothing);
+  });
+
+  testWidgets('helpers: hidden until priced, 0 to 2, and each change asks the server for a new price', (tester) async {
+    estimateBodies.clear();
+    final c = controllerAgainst();
+    await tester.pumpWidget(host(c));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('booking_helpers_row')), findsNothing);
+    await pick(tester, const ValueKey('pickup_address_row'), 'charminar');
+    await pick(tester, const ValueKey('drop_address_row'), 'kukatpally');
+    await tester.ensureVisible(find.byKey(const Key('booking_helpers_row')));
+    expect(find.byKey(const Key('booking_helpers_row')), findsOneWidget);
+    expect(estimateBodies.last['helperCount'], 0);
+    // Cannot go below zero.
+    expect(tester.widget<IconButton>(find.byKey(const Key('booking_helpers_minus'))).onPressed, isNull);
+
+    await tester.tap(find.byKey(const Key('booking_helpers_plus')));
+    await tester.pumpAndSettle();
+    expect(estimateBodies.last['helperCount'], 1);
+    expect(find.text('1 helper to load and unload'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('booking_helpers_plus')));
+    await tester.pumpAndSettle();
+    expect(estimateBodies.last['helperCount'], 2);
+    expect(find.text('2 helpers to load and unload'), findsOneWidget);
+    // Cannot go above two.
+    expect(tester.widget<IconButton>(find.byKey(const Key('booking_helpers_plus'))).onPressed, isNull);
+
+    await tester.tap(find.byKey(const Key('booking_helpers_minus')));
+    await tester.pumpAndSettle();
+    expect(estimateBodies.last['helperCount'], 1);
   });
 }
 

@@ -70,6 +70,7 @@ class _DriverTripsScreenState extends State<DriverTripsScreen> {
             _kv(colors, 'Trip fare', _money(trip.fare)),
             _kv(colors, 'Paid by', trip.isCash ? 'Cash from the customer' : 'VAAYU wallet'),
             _kv(colors, trip.isCash ? 'Cash you collected' : 'Credited to you', trip.isCash ? _money(trip.cashCollected) : (trip.earned == null ? 'Crediting soon' : _money(trip.earned!))),
+            if (trip.deduction != null) _kv(colors, 'VAAYU commission and GST', '− ${_money(trip.deduction!)}'),
             if (!trip.isCash) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Wallet trips are credited after VAAYU commission and GST.', style: TextStyle(color: colors.textSecondary, fontSize: 12))),
             const Divider(height: 24),
             if (trip.rated || _ratedNow.contains(trip.tripId))
@@ -132,6 +133,14 @@ class _DriverTripsScreenState extends State<DriverTripsScreen> {
                         const SizedBox(width: VaayuSpacing.sm),
                         Expanded(child: _stat(colors, 'Fares, last ${s.days} days', _money(s.periodTotal), '${s.periodTrips} ${s.periodTrips == 1 ? 'trip' : 'trips'}', key: const ValueKey('trips_period'))),
                       ]),
+                      if (s.deductionTrips > 0) ...[
+                        const SizedBox(height: VaayuSpacing.sm),
+                        Text(
+                          'Commission and GST kept from ${s.deductionTrips} wallet ${s.deductionTrips == 1 ? 'trip' : 'trips'}: ${_money(s.periodDeductions)}',
+                          key: const ValueKey('trips_deductions'),
+                          style: TextStyle(color: colors.textSecondary, fontSize: 12),
+                        ),
+                      ],
                       const SizedBox(height: VaayuSpacing.sm),
                       SegmentedButton<int>(
                         key: const ValueKey('trips_range'),

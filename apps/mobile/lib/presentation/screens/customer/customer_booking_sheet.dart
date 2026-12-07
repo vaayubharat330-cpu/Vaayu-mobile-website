@@ -41,6 +41,8 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
 
   /// Weight band the customer picked (its upper limit in kg). Required before booking.
   double? _weightKg;
+  /// Loaders to help carry the goods: 0, 1 or 2. The server prices them per vehicle.
+  int _helpers = 0;
   static const List<(String, double)> _weightBands = [
     ('Up to 15 kg', 15),
     ('Up to 100 kg', 100),
@@ -189,6 +191,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       dropLat: _dropoff!.lat,
       dropLng: _dropoff!.lng,
       vehicleId: _selectedVehicleId!,
+      helperCount: _helpers,
     ));
   }
 
@@ -283,6 +286,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       dropLng: _dropoff!.lng,
       dropAddress: _dropoff!.address,
       vehicleId: _selectedVehicleId!,
+      helperCount: _helpers,
       goodsWeightKg: _weightKg,
       goodsCategory: _goodsType,
       goodsNotes: _goodsNotesController.text,
@@ -513,6 +517,31 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
               ),
 
               const SizedBox(height: VaayuSpacing.md),
+
+              if (_readyToPrice) ...[
+                Row(
+                  key: const Key('booking_helpers_row'),
+                  children: [
+                    Icon(Icons.people_outline, color: colors.textSecondary, size: 20),
+                    const SizedBox(width: VaayuSpacing.sm),
+                    Expanded(child: Text(_helpers == 0 ? 'Need loading help?' : '$_helpers helper${_helpers == 1 ? '' : 's'} to load and unload', style: TextStyle(color: colors.textPrimary))),
+                    IconButton(
+                      key: const Key('booking_helpers_minus'),
+                      tooltip: 'Fewer helpers',
+                      onPressed: _helpers == 0 ? null : () { setState(() => _helpers--); _fetchEstimate(); },
+                      icon: const Icon(Icons.remove_circle_outline),
+                    ),
+                    Text('$_helpers', key: const Key('booking_helpers_count'), style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w700)),
+                    IconButton(
+                      key: const Key('booking_helpers_plus'),
+                      tooltip: 'More helpers',
+                      onPressed: _helpers >= 2 ? null : () { setState(() => _helpers++); _fetchEstimate(); },
+                      icon: const Icon(Icons.add_circle_outline),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: VaayuSpacing.sm),
+              ],
 
               // 4. Server Estimate Summary Card
               if (_readyToPrice && estimate != null && estimate.success && selectedBlockedReason == null)

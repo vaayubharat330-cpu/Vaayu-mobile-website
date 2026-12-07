@@ -9,6 +9,9 @@ import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
 import '../../../domain/support/support_service.dart';
 import 'support_screen.dart';
+import 'partner_faq_screen.dart';
+import '../customer/saved_places_screen.dart';
+import '../../../domain/maps/live_eta.dart';
 import 'profile_screen.dart';
 import '../../../domain/profile/profile_service.dart';
 
@@ -24,6 +27,9 @@ class AccountScreen extends StatelessWidget {
   final SupportService? supportService;
   /// When set (customers), shows "My details" to edit name, email, city and notification choices.
   final ProfileService? profileService;
+  /// When both are set (customers), shows "Saved places" to review and remove Home, Work and other places.
+  final Future<List<SavedPlace>> Function()? loadSavedPlaces;
+  final Future<List<SavedPlace>> Function(String id)? deleteSavedPlace;
 
   const AccountScreen({
     super.key,
@@ -33,6 +39,8 @@ class AccountScreen extends StatelessWidget {
     this.extraTiles = const [],
     this.supportService,
     this.profileService,
+    this.loadSavedPlaces,
+    this.deleteSavedPlace,
   });
 
   static String maskPhone(String phone) {
@@ -113,6 +121,34 @@ class AccountScreen extends StatelessWidget {
                 subtitle: const Text('Name, email, city and notifications'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProfileScreen(service: profileService!))),
+              ),
+            ),
+          ],
+          if (loadSavedPlaces != null && deleteSavedPlace != null) ...[
+            const SizedBox(height: VaayuSpacing.md),
+            VaayuCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                key: const Key('account_saved_places'),
+                leading: const Icon(Icons.bookmark_border),
+                title: const Text('Saved places'),
+                subtitle: const Text('Home, Work and other addresses you saved'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SavedPlacesScreen(load: loadSavedPlaces!, delete: deleteSavedPlace!))),
+              ),
+            ),
+          ],
+          if (s?.role == 'DRIVER') ...[
+            const SizedBox(height: VaayuSpacing.md),
+            VaayuCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                key: const Key('account_partner_faq'),
+                leading: const Icon(Icons.help_outline),
+                title: const Text('Partner FAQ'),
+                subtitle: const Text('Payouts, cancellations, emergencies'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PartnerFaqScreen())),
               ),
             ),
           ],
