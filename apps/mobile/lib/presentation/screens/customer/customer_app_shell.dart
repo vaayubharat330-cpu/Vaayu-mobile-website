@@ -69,6 +69,8 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
         controller: widget.controller,
         locationStore: widget.locationStore,
         webSocketClient: widget.webSocketClient,
+        onRateDriver: (tripId, rating, tags, comment) => widget.walletService.rateDriver(tripId: tripId, rating: rating, tags: tags, comment: comment),
+        onTipDriver: (tripId, amount) async { await widget.walletService.tipDriver(tripId: tripId, amount: amount); },
       ),
       CustomerOrdersScreen(
         key: ValueKey('orders_${_visits[1]}'),

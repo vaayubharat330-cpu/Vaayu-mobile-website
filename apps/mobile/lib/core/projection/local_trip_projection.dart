@@ -92,6 +92,9 @@ class LocalTripProjection {
   final Map<String, dynamic>? returnToSender;
   /// What the customer's cancellation cost, when the customer cancelled after the free window.
   final Map<String, dynamic>? cancellation;
+  /// The customer's own rating of the driver (1 to 5) once given, and the tip sent, in rupees.
+  final int? customerRating;
+  final double? tipRupees;
   final DateTime updatedAt;
   final bool isOptimistic;
 
@@ -134,6 +137,8 @@ class LocalTripProjection {
     this.cancellationFeeRupees,
     this.returnToSender,
     this.cancellation,
+    this.customerRating,
+    this.tipRupees,
     required this.updatedAt,
     this.isOptimistic = false,
   });
@@ -147,6 +152,19 @@ class LocalTripProjection {
   double get cancelFeeRupees => _num(cancellation?['feeRupees']);
   /// The driver's 80% share of the cancellation fee.
   double get cancelDriverShareRupees => (cancelFeeRupees * 0.8).roundToDouble();
+  /// The server sends {rating, tags, comment, ...}; the app's own saved copy keeps just the number.
+  static int? _ratingOf(Object? v) {
+    final n = v is Map ? v['rating'] : v;
+    return n is num ? n.toInt() : null;
+  }
+
+  /// The server sends tip: {amountPaise}; the app's own saved copy keeps tipRupees.
+  static double? _tipOf(Map<String, dynamic> json) {
+    final tip = json['tip'];
+    if (tip is Map && tip['amountPaise'] is num && (tip['amountPaise'] as num) > 0) return (tip['amountPaise'] as num) / 100;
+    final own = json['tipRupees'];
+    return own is num && own > 0 ? own.toDouble() : null;
+  }
   static double _num(Object? v) => v is num ? v.toDouble() : double.tryParse(v?.toString() ?? '') ?? 0;
 
   /// Monotonic Update Invariant:
@@ -175,6 +193,8 @@ class LocalTripProjection {
     Object? driverLat = _unset,
     Object? driverLng = _unset,
     Object? etaMinutes = _unset,
+    int? customerRating,
+    double? tipRupees,
     bool? isOptimistic,
     DateTime? updatedAt,
   }) {
@@ -217,6 +237,8 @@ class LocalTripProjection {
       cancellationFeeRupees: cancellationFeeRupees,
       returnToSender: returnToSender,
       cancellation: cancellation,
+      customerRating: customerRating ?? this.customerRating,
+      tipRupees: tipRupees ?? this.tipRupees,
       updatedAt: updatedAt ?? this.updatedAt,
       isOptimistic: isOptimistic ?? this.isOptimistic,
     );
@@ -261,6 +283,8 @@ class LocalTripProjection {
         'cancellationFeeRupees': cancellationFeeRupees,
         'returnToSender': returnToSender,
         'cancellation': cancellation,
+        'customerRating': customerRating,
+        'tipRupees': tipRupees,
         'updatedAt': updatedAt.toIso8601String(),
         'isOptimistic': isOptimistic,
       };
@@ -310,6 +334,8 @@ class LocalTripProjection {
       cancellationFeeRupees: (json['cancellationFeeRupees'] as num?)?.toDouble(),
       returnToSender: json['returnToSender'] is Map ? Map<String, dynamic>.from(json['returnToSender'] as Map) : null,
       cancellation: json['cancellation'] is Map ? Map<String, dynamic>.from(json['cancellation'] as Map) : null,
+      customerRating: (json['customerRating'] as num?)?.toInt(),
+      tipRupees: (json['tipRupees'] as num?)?.toDouble(),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
       isOptimistic: json['isOptimistic'] as bool? ?? false,
     );
@@ -375,6 +401,8 @@ class LocalTripProjection {
       cancellationFeeRupees: (json['cancellation'] is Map ? dbl((json['cancellation'] as Map)['feeRupees']) : null) ?? fallback?.cancellationFeeRupees,
       returnToSender: json['returnToSender'] is Map ? Map<String, dynamic>.from(json['returnToSender'] as Map) : fallback?.returnToSender,
       cancellation: json['cancellation'] is Map ? Map<String, dynamic>.from(json['cancellation'] as Map) : fallback?.cancellation,
+      customerRating: _ratingOf(json['customerRating']) ?? fallback?.customerRating,
+      tipRupees: _tipOf(json) ?? fallback?.tipRupees,
       updatedAt: (updated != null ? DateTime.tryParse(updated) : null) ?? DateTime.now(),
     );
   }

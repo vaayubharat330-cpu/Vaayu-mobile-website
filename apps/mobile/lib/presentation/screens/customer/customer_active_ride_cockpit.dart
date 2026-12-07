@@ -19,6 +19,7 @@ import '../../common/widgets/vaayu_card.dart';
 import '../../common/widgets/metric_chip.dart';
 import '../../state/customer_trip_controller.dart';
 import '../../state/view_state.dart';
+import 'delivered_feedback_card.dart';
 import '../../../domain/customer/customer_models.dart';
 
 /// Customer Active Ride Cockpit.
@@ -30,11 +31,16 @@ import '../../../domain/customer/customer_models.dart';
 class CustomerActiveRideCockpit extends StatelessWidget {
   final CustomerTripController controller;
   final DriverLocationStore locationStore;
+  /// After delivery: rate the driver, and tip them from the wallet. When either is missing the card is not shown.
+  final Future<void> Function(String tripId, int rating, List<String> tags, String comment)? onRateDriver;
+  final Future<void> Function(String tripId, double amount)? onTipDriver;
 
   const CustomerActiveRideCockpit({
     super.key,
     required this.controller,
     required this.locationStore,
+    this.onRateDriver,
+    this.onTipDriver,
   });
 
   @override
@@ -571,6 +577,22 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                           ),
                         ],
                       ),
+                      if (onRateDriver != null && onTipDriver != null && (projection.driverName ?? '').isNotEmpty) ...[
+                        const SizedBox(height: VaayuSpacing.sm),
+                        const Divider(),
+                        const SizedBox(height: VaayuSpacing.sm),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: DeliveredFeedbackCard(
+                            key: ValueKey('delivered_feedback_${projection.tripId}'),
+                            driverName: projection.driverName!,
+                            existingRating: projection.customerRating,
+                            existingTip: projection.tipRupees,
+                            onRate: (rating, tags, comment) => onRateDriver!(projection.tripId, rating, tags, comment),
+                            onTip: (amount) => onTipDriver!(projection.tripId, amount),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: VaayuSpacing.lg),
                       VaayuButton(
                         label: 'Done / Book Another Ride',

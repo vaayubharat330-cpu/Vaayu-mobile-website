@@ -19,6 +19,8 @@ class CustomerHomeScreen extends StatelessWidget {
   final DriverLocationStore locationStore;
   final WebSocketClient webSocketClient;
   final VoidCallback? onLogout;
+  final Future<void> Function(String tripId, int rating, List<String> tags, String comment)? onRateDriver;
+  final Future<void> Function(String tripId, double amount)? onTipDriver;
 
   const CustomerHomeScreen({
     super.key,
@@ -26,6 +28,8 @@ class CustomerHomeScreen extends StatelessWidget {
     required this.locationStore,
     required this.webSocketClient,
     this.onLogout,
+    this.onRateDriver,
+    this.onTipDriver,
   });
 
   @override
@@ -108,6 +112,8 @@ class CustomerHomeScreen extends StatelessWidget {
                   key: const ValueKey('customer_active_cockpit'),
                   controller: controller,
                   locationStore: locationStore,
+                  onRateDriver: onRateDriver,
+                  onTipDriver: onTipDriver,
                 )
               : CustomerBookingSheet(
                   key: const ValueKey('customer_booking_sheet'),

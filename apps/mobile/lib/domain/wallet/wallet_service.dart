@@ -58,6 +58,19 @@ class WalletService {
     throw ApiException.fromResponse(response.statusCode, data, 'Could not send the tip. Please try again.');
   }
 
+  /// Rates the driver of a delivered trip (1 to 5 stars, quick tags, optional comment). One rating per trip.
+  Future<void> rateDriver({required String tripId, required int rating, List<String> tags = const [], String comment = ''}) async {
+    final response = await _apiClient.post('/api/customer/trips/rating', body: {
+      'trip_id': tripId,
+      'rating': rating,
+      'tags': tags,
+      if (comment.trim().isNotEmpty) 'comment': comment.trim(),
+    });
+    final data = response.data;
+    if (response.isSuccess && data is Map && data['success'] == true) return;
+    throw ApiException.fromResponse(response.statusCode, data, 'Could not save your rating. Please try again.');
+  }
+
   /// Recent trips and day-by-day earnings (7 or 30 days) for the driver's own account.
   Future<DriverEarningsSummary> fetchEarningsSummary({int days = 7}) async {
     final response = await _apiClient.get('/api/driver/earnings', queryParameters: {'days': days});

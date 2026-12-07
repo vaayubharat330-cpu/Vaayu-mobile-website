@@ -4,7 +4,7 @@ const { normalizePhone } = require('../security/tripSecretRedaction');
 // when a guard has refused the request. A method that a route does not handle falls through (returns false) as before.
 
 function createCustomerRoutes({
-  db, metricsService, driverLocationService, mapEngine, logger, deliveryStateMachine, enforceSecurityChecks, parseJsonBody, walletService = null
+  db, metricsService, driverLocationService, mapEngine, logger, deliveryStateMachine, enforceSecurityChecks, parseJsonBody, walletService = null, driverRatingService = null
 }) {
   const sendJson = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
   const walletErrorBody = (error) => ({ success: false, error: { code: error.code || 'WALLET_ERROR', message: error.message } });
@@ -188,6 +188,23 @@ function createCustomerRoutes({
         if (!data) return;
         try {
           const result = await walletService.tipDriver({ customerId: req.user.id, tripId: data.trip_id, amount: data.amount });
+          sendJson(res, 200, { success: true, ...result });
+        } catch (error) { sendJson(res, error.status || 500, walletErrorBody(error)); }
+      });
+      return true;
+    }
+
+    // Rate the driver of a delivered trip: 1 to 5 stars, quick tags, an optional comment. One rating per trip.
+    if (pathname === '/api/customer/trips/rating' && req.method === 'POST') {
+      if (!await enforceSecurityChecks(req, res, { routeName: 'customer:trip-rating', requiredRoles: ['CUSTOMER'] })) return true;
+      if (!driverRatingService) { sendJson(res, 503, { success: false, error: { code: 'RATING_UNAVAILABLE', message: 'Ratings are not available on this server.' } }); return true; }
+      let body = '';
+      req.on('data', chunk => { body += chunk; });
+      req.on('end', async () => {
+        const data = parseJsonBody(res, body);
+        if (!data) return;
+        try {
+          const result = await driverRatingService.rateDriver({ customerId: req.user.id, tripId: data.trip_id, rating: data.rating, tags: data.tags, comment: data.comment });
           sendJson(res, 200, { success: true, ...result });
         } catch (error) { sendJson(res, error.status || 500, walletErrorBody(error)); }
       });

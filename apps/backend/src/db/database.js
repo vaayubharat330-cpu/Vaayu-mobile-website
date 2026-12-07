@@ -598,7 +598,7 @@ module.exports = {
     if (!driver) return null;
     // Drivers suspended before accountStatus existed kept the suspension only in status.
     if (!driver.accountStatus && DRIVER_BLOCKED_STATUSES.includes(String(driver.status || '').toUpperCase())) driver.accountStatus = String(driver.status).toUpperCase();
-    for (const key of ['status', 'vehicleId', 'vehicleNumber', 'vehiclePlate', 'currentLat', 'currentLng', 'shiftSeconds', 'dutyStartTime']) {
+    for (const key of ['status', 'vehicleId', 'vehicleNumber', 'vehiclePlate', 'currentLat', 'currentLng', 'shiftSeconds', 'dutyStartTime', 'rating', 'ratingCount']) {
       if (changes[key] !== undefined) driver[key] = changes[key];
     }
     // A driver suspended or blocked by staff stays so: going online from the app (or a location ping) cannot lift it.

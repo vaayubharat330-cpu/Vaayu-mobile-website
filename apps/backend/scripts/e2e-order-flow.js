@@ -158,6 +158,18 @@ const key = (s) => `e2e-${s}-${stamp}-${rnd()}`;
     const mine = (histAfter.data.trips || []).find(t => t.id === orderId);
     check('customer history carries the tip', mine && mine.tip && mine.tip.amountPaise === 3000, mine && mine.tip);
   }
+  // The customer rates the driver: once per trip, and the driver's score moves.
+  {
+    const rate = await call('POST', '/api/customer/trips/rating', customer, { trip_id: orderId, rating: 5, tags: ['Polite', 'On time'], comment: 'Smooth delivery' });
+    check('rating accepted', rate.status === 200 && rate.data.success === true && rate.data.rating === 5, rate.data);
+    const again = await call('POST', '/api/customer/trips/rating', customer, { trip_id: orderId, rating: 5 });
+    check('same rating again is a retry', again.status === 200 && again.data.alreadyRated === true, again.data);
+    check('a different second rating is refused', (await call('POST', '/api/customer/trips/rating', customer, { trip_id: orderId, rating: 2 })).status === 409);
+    check('a bad rating is refused', (await call('POST', '/api/customer/trips/rating', customer, { trip_id: orderId, rating: 9 })).status === 400);
+    const histRated = await call('GET', '/api/trips/history?status=COMPLETED', customer);
+    const rated = (histRated.data.trips || []).find(t => t.id === orderId);
+    check('customer history carries the rating', rated && rated.customerRating && rated.customerRating.rating === 5, rated && rated.customerRating);
+  }
   const adminTrip = await call('GET', `/api/admin/trips/${orderId}`, admin);
   const adminAll = adminTrip.status < 300 ? adminTrip : await call('GET', '/api/admin/trips?status=DELIVERED', admin);
   check('admin sees the delivered order', JSON.stringify(adminAll.data).includes(orderId), { http: adminAll.status, body: adminAll.data });
