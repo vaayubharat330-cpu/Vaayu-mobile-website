@@ -209,7 +209,7 @@ class _NewScheduleScreenState extends State<_NewScheduleScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SegmentedButton<bool>(
             key: const ValueKey('sched_kind'),
-            segments: const [ButtonSegment(value: true, label: Text('Repeats')), ButtonSegment(value: false, label: Text('One time'))],
+            segments: const [ButtonSegment(value: true, label: FittedBox(fit: BoxFit.scaleDown, child: Text('Repeats', maxLines: 1, softWrap: false))), ButtonSegment(value: false, label: FittedBox(fit: BoxFit.scaleDown, child: Text('One time', maxLines: 1, softWrap: false)))],
             selected: {_recurring},
             onSelectionChanged: (s) => setState(() => _recurring = s.first),
           ),

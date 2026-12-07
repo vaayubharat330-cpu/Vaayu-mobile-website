@@ -66,8 +66,8 @@ class _IncomingDeliveriesScreenState extends State<IncomingDeliveriesScreen> {
             padding: const EdgeInsets.all(VaayuSpacing.md),
             child: SegmentedButton<bool>(
               segments: const [
-                ButtonSegment(value: true, label: Text('On the way')),
-                ButtonSegment(value: false, label: Text('Received')),
+                ButtonSegment(value: true, label: FittedBox(fit: BoxFit.scaleDown, child: Text('On the way', maxLines: 1, softWrap: false))),
+                ButtonSegment(value: false, label: FittedBox(fit: BoxFit.scaleDown, child: Text('Received', maxLines: 1, softWrap: false))),
               ],
               selected: {_showActive},
               onSelectionChanged: (sel) {

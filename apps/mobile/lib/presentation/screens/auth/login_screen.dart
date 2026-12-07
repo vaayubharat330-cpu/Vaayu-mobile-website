@@ -225,8 +225,8 @@ class _LoginScreenState extends State<LoginScreen> {
         if (widget.fixedRole == null) ...[
         SegmentedButton<SignInRole>(
           segments: const [
-            ButtonSegment(value: SignInRole.customer, label: Text('Customer'), icon: Icon(Icons.person_outline)),
-            ButtonSegment(value: SignInRole.driver, label: Text('Driver partner'), icon: Icon(Icons.two_wheeler)),
+            ButtonSegment(value: SignInRole.customer, label: FittedBox(fit: BoxFit.scaleDown, child: Text('Customer', maxLines: 1, softWrap: false)), icon: Icon(Icons.person_outline)),
+            ButtonSegment(value: SignInRole.driver, label: FittedBox(fit: BoxFit.scaleDown, child: Text('Driver partner', maxLines: 1, softWrap: false)), icon: Icon(Icons.two_wheeler)),
           ],
           selected: {_role},
           onSelectionChanged: _busy

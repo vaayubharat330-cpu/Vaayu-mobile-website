@@ -93,8 +93,8 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
             key: const ValueKey('mode_switch'),
             showSelectedIcon: false,
             segments: const [
-              ButtonSegment(value: false, label: Text('Personal'), icon: Icon(Icons.person_outline)),
-              ButtonSegment(value: true, label: Text('Business'), icon: Icon(Icons.business_center_outlined)),
+              ButtonSegment(value: false, label: FittedBox(fit: BoxFit.scaleDown, child: Text('Personal', maxLines: 1, softWrap: false)), icon: Icon(Icons.person_outline)),
+              ButtonSegment(value: true, label: FittedBox(fit: BoxFit.scaleDown, child: Text('Business', maxLines: 1, softWrap: false)), icon: Icon(Icons.business_center_outlined)),
             ],
             selected: {_business},
             onSelectionChanged: (s) => setState(() => _business = s.first),

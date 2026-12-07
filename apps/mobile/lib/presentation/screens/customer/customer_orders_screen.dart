@@ -70,7 +70,8 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(VaayuSpacing.md, VaayuSpacing.sm, VaayuSpacing.md, 0),
             child: SegmentedButton<String>(
-              segments: [for (final t in _tabs) ButtonSegment(value: t.$1, label: Text(t.$2))],
+              showSelectedIcon: false,
+              segments: [for (final t in _tabs) ButtonSegment(value: t.$1, label: FittedBox(fit: BoxFit.scaleDown, child: Text(t.$2, maxLines: 1, softWrap: false)))],
               selected: {_status},
               onSelectionChanged: (s) {
                 setState(() => _status = s.first);
