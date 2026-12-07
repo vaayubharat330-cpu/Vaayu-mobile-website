@@ -277,11 +277,7 @@ class IncomingDelivery {
     this.deliveryOtp,
     this.trackingToken,
     this.createdAt,
-    this.tipAmount,
   });
-
-  /// A delivered trip with a driver can still be tipped, once.
-  bool get canTip => status.toUpperCase() == 'DELIVERED' && driverName != null && tipAmount == null;
 
   bool get isActive => !const {'DELIVERED', 'CANCELLED', 'FAILED'}.contains(status.toUpperCase());
 
@@ -336,7 +332,11 @@ class TripHistoryItem {
     this.paymentMethod,
     this.distanceKm,
     this.createdAt,
+    this.tipAmount,
   });
+
+  /// A delivered trip with a driver can still be tipped, once.
+  bool get canTip => status.toUpperCase() == 'DELIVERED' && driverName != null && tipAmount == null;
 
   bool get isActive => !const {'DELIVERED', 'COMPLETED', 'CANCELLED', 'FAILED'}.contains(status.toUpperCase());
 
