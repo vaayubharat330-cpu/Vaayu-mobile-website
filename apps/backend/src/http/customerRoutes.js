@@ -177,6 +177,23 @@ function createCustomerRoutes({
       return true;
     }
 
+    // Tip the driver of a delivered trip from the wallet (the driver receives all of it).
+    if (pathname === '/api/customer/trips/tip' && req.method === 'POST') {
+      if (!await enforceSecurityChecks(req, res, { routeName: 'customer:trip-tip', requiredRoles: ['CUSTOMER'] })) return true;
+      if (!walletService) { sendJson(res, 503, { success: false, error: { code: 'WALLET_UNAVAILABLE', message: 'Wallet is not available on this server.' } }); return true; }
+      let body = '';
+      req.on('data', chunk => { body += chunk; });
+      req.on('end', async () => {
+        const data = parseJsonBody(res, body);
+        if (!data) return;
+        try {
+          const result = await walletService.tipDriver({ customerId: req.user.id, tripId: data.trip_id, amount: data.amount });
+          sendJson(res, 200, { success: true, ...result });
+        } catch (error) { sendJson(res, error.status || 500, walletErrorBody(error)); }
+      });
+      return true;
+    }
+
     // Customer trip history, scoped to the signed-in customer.
     if (pathname === '/api/trips/history' && req.method === 'GET') {
       if (!await enforceSecurityChecks(req, res, { requiredRoles: ['CUSTOMER', 'ADMIN', 'SUPER_ADMIN'] })) return true;

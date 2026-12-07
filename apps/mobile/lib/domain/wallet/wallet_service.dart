@@ -47,6 +47,17 @@ class WalletService {
     throw ApiException.fromResponse(response.statusCode, data, 'Could not add money. Please try again.');
   }
 
+  /// Tips the driver of a delivered trip from the wallet. The driver gets all of it. Returns the new balance.
+  Future<double> tipDriver({required String tripId, required double amount}) async {
+    final response = await _apiClient.post('/api/customer/trips/tip', body: {'trip_id': tripId, 'amount': amount});
+    final data = response.data;
+    if (response.isSuccess && data is Map && data['success'] == true) {
+      final balance = data['balance'];
+      return balance is num ? balance.toDouble() : double.tryParse(balance?.toString() ?? '') ?? 0.0;
+    }
+    throw ApiException.fromResponse(response.statusCode, data, 'Could not send the tip. Please try again.');
+  }
+
   /// Recent trips and day-by-day earnings (7 or 30 days) for the driver's own account.
   Future<DriverEarningsSummary> fetchEarningsSummary({int days = 7}) async {
     final response = await _apiClient.get('/api/driver/earnings', queryParameters: {'days': days});

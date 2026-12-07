@@ -21,7 +21,10 @@ const LIMITS = Object.freeze({
   topUpMaxPaise: 1000000,       // ₹10,000 per top-up
   walletMaxPaise: 5000000,      // ₹50,000 maximum wallet balance
   payoutMinPaise: 10000,        // ₹100
-  payoutMaxPaise: 5000000       // ₹50,000 per payout request
+  payoutMaxPaise: 5000000,      // ₹50,000 per payout request
+  tipMinPaise: 1000,            // ₹10
+  tipMaxPaise: 50000,           // ₹500 per trip
+  tipWindowMs: 7 * 86400000     // a trip can be tipped for 7 days after delivery
 });
 
 class WalletError extends Error {
@@ -151,7 +154,7 @@ function createWalletService({ paymentService, db }) {
       }
     } catch (_) { /* ledger unavailable: wallet earnings show as pending */ }
 
-    const byDay = new Map(dayList.map(d => [d, { date: d, isToday: d === today, trips: 0, walletEarningsPaise: 0, cashCollectedPaise: 0, pendingTrips: 0 }]));
+    const byDay = new Map(dayList.map(d => [d, { date: d, isToday: d === today, trips: 0, walletEarningsPaise: 0, cashCollectedPaise: 0, tipsPaise: 0, pendingTrips: 0 }]));
     const tripRows = [];
     const ratedTrips = new Set(((db.getDb && db.getDb().feedback) || []).filter(f => String(f.driverId) === String(driverId)).map(f => f.tripId));
     for (const t of trips.sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt)))) {
@@ -161,7 +164,9 @@ function createWalletService({ paymentService, db }) {
       const method = String(t.paymentInfo?.paymentMethod || 'CASH_ON_DELIVERY').toUpperCase();
       const isWallet = method === 'WALLET' || t.paymentInfo?.provider === 'VAAYU_WALLET';
       const earnedPaise = isWallet ? (credited.has(t.id) ? credited.get(t.id) : null) : null;
+      const tipPaise = Number(t.tip && t.tip.amountPaise) > 0 ? Math.round(t.tip.amountPaise) : 0;
       day.trips += 1;
+      day.tipsPaise += tipPaise;
       if (isWallet) { if (earnedPaise === null) day.pendingTrips += 1; else day.walletEarningsPaise += earnedPaise; }
       else day.cashCollectedPaise += farePaise;
       tripRows.push({
@@ -170,21 +175,22 @@ function createWalletService({ paymentService, db }) {
         fare: rupees(farePaise), paymentMethod: isWallet ? 'WALLET' : 'CASH',
         earned: earnedPaise === null ? null : rupees(earnedPaise),
         cashCollected: isWallet ? 0 : rupees(farePaise),
+        tip: rupees(tipPaise),
         rated: ratedTrips.has(t.id)
       });
     }
     const daysOut = dayList.map(d => byDay.get(d)).reverse().map(d => ({
       date: d.date, isToday: d.isToday, trips: d.trips, pendingTrips: d.pendingTrips,
-      walletEarnings: rupees(d.walletEarningsPaise), cashCollected: rupees(d.cashCollectedPaise),
-      total: rupees(d.walletEarningsPaise + d.cashCollectedPaise)
+      walletEarnings: rupees(d.walletEarningsPaise), cashCollected: rupees(d.cashCollectedPaise), tips: rupees(d.tipsPaise),
+      total: rupees(d.walletEarningsPaise + d.cashCollectedPaise + d.tipsPaise)
     }));
     const sum = (k) => daysOut.reduce((s, d) => s + Math.round(d[k] * 100), 0);
-    const todayRow = daysOut.find(d => d.isToday) || { trips: 0, walletEarnings: 0, cashCollected: 0, total: 0 };
+    const todayRow = daysOut.find(d => d.isToday) || { trips: 0, walletEarnings: 0, cashCollected: 0, tips: 0, total: 0 };
     return {
       currency: 'INR',
       from: first, to: today, days: daysOut,
-      today: { trips: todayRow.trips, walletEarnings: todayRow.walletEarnings, cashCollected: todayRow.cashCollected, total: todayRow.total },
-      period: { trips: daysOut.reduce((s, d) => s + d.trips, 0), walletEarnings: rupees(sum('walletEarnings')), cashCollected: rupees(sum('cashCollected')), total: rupees(sum('total')) },
+      today: { trips: todayRow.trips, walletEarnings: todayRow.walletEarnings, cashCollected: todayRow.cashCollected, tips: todayRow.tips, total: todayRow.total },
+      period: { trips: daysOut.reduce((s, d) => s + d.trips, 0), walletEarnings: rupees(sum('walletEarnings')), cashCollected: rupees(sum('cashCollected')), tips: rupees(sum('tips')), total: rupees(sum('total')) },
       trips: tripRows.slice(0, 100),
       note: 'Wallet trips: what was credited to you after commission and GST. Cash trips: cash you collected from the customer; commission on cash trips is not deducted yet.'
     };
@@ -269,6 +275,38 @@ function createWalletService({ paymentService, db }) {
     return payout;
   }
 
+  /** Customer tips the driver of a delivered trip from the wallet. One tip per trip; the driver gets all of it. */
+  async function tipDriver({ customerId, tripId, amount, now = Date.now() }) {
+    const amountPaise = toPaise(amount);
+    if (!amountPaise) throw new WalletError('INVALID_AMOUNT', 'Enter a tip in rupees, up to 2 decimal places.');
+    if (amountPaise < LIMITS.tipMinPaise || amountPaise > LIMITS.tipMaxPaise) {
+      throw new WalletError('AMOUNT_OUT_OF_RANGE', `A tip must be between ₹${rupees(LIMITS.tipMinPaise)} and ₹${rupees(LIMITS.tipMaxPaise)}.`);
+    }
+    if (!tripId) throw new WalletError('TRIP_REQUIRED', 'trip_id is required.');
+    const trip = (db.getTrips ? db.getTrips() : []).find(t => t && String(t.id) === String(tripId));
+    if (!trip || String(trip.customerId) !== String(customerId)) throw new WalletError('TRIP_NOT_FOUND', 'Trip not found.', 404);
+    if (trip.status !== 'DELIVERED') throw new WalletError('TRIP_NOT_DELIVERED', 'You can tip once the trip is delivered.', 409);
+    const driverId = trip.driver && (trip.driver.id || trip.driver.userId);
+    if (!driverId) throw new WalletError('NO_DRIVER', 'This trip has no driver to tip.', 409);
+    if (trip.tip) {
+      if (trip.tip.amountPaise === amountPaise) return { tripId, amount: rupees(amountPaise), idempotentReplay: true, balance: rupees(await paymentService.getCustomerBalancePaise(customerId)) };
+      throw new WalletError('ALREADY_TIPPED', `You already tipped ₹${rupees(trip.tip.amountPaise)} for this trip.`, 409);
+    }
+    const doneAt = Date.parse(trip.completedAt || '');
+    if (Number.isFinite(doneAt) && now - doneAt > LIMITS.tipWindowMs) throw new WalletError('TIP_WINDOW_CLOSED', 'Tips can be added within 7 days of delivery.', 409);
+    const r = await paymentService.tipDriver({ customerId, driverId, amountPaise, tripId, idempotencyKey: String(tripId) });
+    if (!r.success) {
+      const short = /INSUFFICIENT/i.test(r.error?.code || '') || /insufficient/i.test(r.error?.message || '');
+      if (short) {
+        const bal = await paymentService.getCustomerBalancePaise(customerId);
+        throw new WalletError('INSUFFICIENT_WALLET_BALANCE', `Wallet balance ₹${rupees(bal)} is less than the tip. Top up your wallet first.`, 402);
+      }
+      throw new WalletError('TIP_FAILED', r.error?.message || 'The tip could not be sent.', 500);
+    }
+    if (db.saveTrip) db.saveTrip({ ...trip, tip: { amountPaise, at: new Date(now).toISOString(), transactionId: r.transactionId } });
+    return { tripId, amount: rupees(amountPaise), idempotentReplay: Boolean(r.idempotentReplay), balance: rupees(await paymentService.getCustomerBalancePaise(customerId)) };
+  }
+
   /** Support/admin goodwill credit, booked as a platform expense (not new money from nowhere). */
   async function adminCredit({ customerId, amount, reason, adminId, idempotencyKey }) {
     const amountPaise = toPaise(amount);
@@ -285,7 +323,7 @@ function createWalletService({ paymentService, db }) {
     return { transactionId: r.transactionId, idempotentReplay: r.idempotentReplay, amount: rupees(amountPaise), balance: rupees(balancePaise), customer: { id: customer.id, name: customer.name || null, phone: customer.phone || null } };
   }
 
-  return { adminCredit, customerWallet, topUp, assertUnderCap, driverWallet, driverEarnings, requestPayout, reviewPayout, findDriverProfile, LIMITS, gatewayMode, simulatedGatewayAllowed };
+  return { adminCredit, tipDriver, customerWallet, topUp, assertUnderCap, driverWallet, driverEarnings, requestPayout, reviewPayout, findDriverProfile, LIMITS, gatewayMode, simulatedGatewayAllowed };
 }
 
 module.exports = { createWalletService, WalletError, LIMITS, toPaise };

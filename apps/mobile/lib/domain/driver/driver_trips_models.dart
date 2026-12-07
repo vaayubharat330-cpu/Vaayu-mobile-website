@@ -13,6 +13,8 @@ class DriverTripRow {
   final double? earned;
   final double cashCollected;
   final bool rated;
+  /// A tip the customer added after delivery; the driver gets all of it.
+  final double tip;
 
   const DriverTripRow({
     required this.tripId,
@@ -24,6 +26,7 @@ class DriverTripRow {
     required this.earned,
     required this.cashCollected,
     this.rated = false,
+    this.tip = 0,
   });
 
   factory DriverTripRow.fromJson(Map<String, dynamic> j) => DriverTripRow(
@@ -36,6 +39,7 @@ class DriverTripRow {
         earned: j['earned'] == null ? null : _num(j['earned']),
         cashCollected: _num(j['cashCollected']),
         rated: j['rated'] == true,
+        tip: _num(j['tip']),
       );
 
   /// What VAAYU kept from a wallet trip (commission and GST): the fare minus what was credited.
@@ -91,6 +95,9 @@ class DriverEarningsSummary {
 
   /// Commission and GST kept from the wallet trips in this period.
   double get periodDeductions => trips.fold(0.0, (sum, t) => sum + (t.deduction ?? 0));
+
+  /// Tips from customers on the trips listed.
+  double get periodTips => trips.fold(0.0, (sum, t) => sum + t.tip);
 
   /// How many wallet trips that figure covers.
   int get deductionTrips => trips.where((t) => t.deduction != null).length;

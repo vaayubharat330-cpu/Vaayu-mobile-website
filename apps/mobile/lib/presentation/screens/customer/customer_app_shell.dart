@@ -74,6 +74,7 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
         key: ValueKey('orders_${_visits[1]}'),
         controller: widget.controller,
         onOpenActiveTrip: _openActiveTrip,
+        onTip: (tripId, amount) async { await widget.walletService.tipDriver(tripId: tripId, amount: amount); },
       ),
       IncomingDeliveriesScreen(key: ValueKey('incoming_${_visits[2]}'), controller: widget.controller),
       CustomerWalletScreen(key: ValueKey('wallet_${_visits[3]}'), walletService: widget.walletService),

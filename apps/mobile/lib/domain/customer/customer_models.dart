@@ -277,7 +277,11 @@ class IncomingDelivery {
     this.deliveryOtp,
     this.trackingToken,
     this.createdAt,
+    this.tipAmount,
   });
+
+  /// A delivered trip with a driver can still be tipped, once.
+  bool get canTip => status.toUpperCase() == 'DELIVERED' && driverName != null && tipAmount == null;
 
   bool get isActive => !const {'DELIVERED', 'CANCELLED', 'FAILED'}.contains(status.toUpperCase());
 
@@ -317,6 +321,8 @@ class TripHistoryItem {
   final String? paymentMethod;
   final double? distanceKm;
   final DateTime? createdAt;
+  /// What the customer tipped the driver after delivery (rupees); null when no tip was sent.
+  final double? tipAmount;
 
   const TripHistoryItem({
     required this.tripId,
@@ -352,6 +358,7 @@ class TripHistoryItem {
       paymentMethod: str(payment?['paymentMethod']) ?? str(json['paymentMethod']),
       distanceKm: num_(json['distanceKm']),
       createdAt: created == null ? null : DateTime.tryParse(created)?.toLocal(),
+      tipAmount: json['tip'] is Map && num_(json['tip']['amountPaise']) != null ? num_(json['tip']['amountPaise'])! / 100 : null,
     );
   }
 }

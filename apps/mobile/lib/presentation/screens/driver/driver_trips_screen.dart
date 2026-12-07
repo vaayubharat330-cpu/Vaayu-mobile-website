@@ -71,6 +71,7 @@ class _DriverTripsScreenState extends State<DriverTripsScreen> {
             _kv(colors, 'Paid by', trip.isCash ? 'Cash from the customer' : 'VAAYU wallet'),
             _kv(colors, trip.isCash ? 'Cash you collected' : 'Credited to you', trip.isCash ? _money(trip.cashCollected) : (trip.earned == null ? 'Crediting soon' : _money(trip.earned!))),
             if (trip.deduction != null) _kv(colors, 'VAAYU commission and GST', '− ${_money(trip.deduction!)}'),
+            if (trip.tip > 0) _kv(colors, 'Tip from the customer', _money(trip.tip)),
             if (!trip.isCash) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Wallet trips are credited after VAAYU commission and GST.', style: TextStyle(color: colors.textSecondary, fontSize: 12))),
             const Divider(height: 24),
             if (trip.rated || _ratedNow.contains(trip.tripId))
@@ -138,6 +139,14 @@ class _DriverTripsScreenState extends State<DriverTripsScreen> {
                         Text(
                           'Commission and GST kept from ${s.deductionTrips} wallet ${s.deductionTrips == 1 ? 'trip' : 'trips'}: ${_money(s.periodDeductions)}',
                           key: const ValueKey('trips_deductions'),
+                          style: TextStyle(color: colors.textSecondary, fontSize: 12),
+                        ),
+                      ],
+                      if (s.periodTips > 0) ...[
+                        const SizedBox(height: VaayuSpacing.xs),
+                        Text(
+                          'Tips from customers, all yours: ${_money(s.periodTips)}',
+                          key: const ValueKey('trips_tips'),
                           style: TextStyle(color: colors.textSecondary, fontSize: 12),
                         ),
                       ],

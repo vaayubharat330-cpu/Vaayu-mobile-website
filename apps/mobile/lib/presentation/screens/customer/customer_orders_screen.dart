@@ -14,8 +14,10 @@ class CustomerOrdersScreen extends StatefulWidget {
   final CustomerTripController controller;
   /// Called when the customer taps a booking that is still in progress, to follow it live.
   final void Function(String tripId)? onOpenActiveTrip;
+  /// Sends a tip for a delivered trip from the wallet. Throws with a readable message when it fails.
+  final Future<void> Function(String tripId, double amount)? onTip;
 
-  const CustomerOrdersScreen({super.key, required this.controller, this.onOpenActiveTrip});
+  const CustomerOrdersScreen({super.key, required this.controller, this.onOpenActiveTrip, this.onTip});
 
   @override
   State<CustomerOrdersScreen> createState() => _CustomerOrdersScreenState();
@@ -55,6 +57,15 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
         _loading = false;
       });
     }
+  }
+
+  Future<void> _tip(TripHistoryItem item) async {
+    final sent = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _TipSheet(driverName: item.driverName ?? 'your driver', onSend: (amount) => widget.onTip!(item.tripId, amount)),
+    );
+    if (sent == true && mounted) _load();
   }
 
   @override
@@ -112,6 +123,7 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
                                   onTap: item.isActive && widget.onOpenActiveTrip != null
                                       ? () => widget.onOpenActiveTrip!(item.tripId)
                                       : null,
+                                  onTip: widget.onTip == null || !item.canTip ? null : () => _tip(item),
                                 ),
                               )),
                       ],
@@ -127,8 +139,9 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
 class _OrderCard extends StatelessWidget {
   final TripHistoryItem item;
   final VoidCallback? onTap;
+  final VoidCallback? onTip;
 
-  const _OrderCard({required this.item, this.onTap});
+  const _OrderCard({required this.item, this.onTap, this.onTip});
 
   static (String, StatusBadgeType) statusLabel(String status) => switch (status.toUpperCase()) {
         'CREATED' || 'SEARCHING_DRIVER' => ('Finding driver', StatusBadgeType.connecting),
@@ -194,6 +207,14 @@ class _OrderCard extends StatelessWidget {
               style: textTheme.bodySmall?.copyWith(color: colors.textTertiary),
             ),
           ],
+          if (item.tipAmount != null) ...[
+            const SizedBox(height: VaayuSpacing.xs),
+            Text('You tipped ₹${item.tipAmount!.toStringAsFixed(0)}', key: ValueKey('tipped_${item.tripId}'), style: textTheme.bodySmall?.copyWith(color: colors.success)),
+          ],
+          if (onTip != null) ...[
+            const SizedBox(height: VaayuSpacing.sm),
+            VaayuButton(key: ValueKey('tip_${item.tripId}'), label: 'Tip your driver', variant: VaayuButtonVariant.outlined, onPressed: onTip),
+          ],
           if (onTap != null) ...[
             const SizedBox(height: VaayuSpacing.sm),
             Text('Tap to track live', style: textTheme.bodySmall?.copyWith(color: colors.primary)),
@@ -226,6 +247,81 @@ class _AddressLine extends StatelessWidget {
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.textPrimary)),
         ),
       ],
+    );
+  }
+}
+
+/// Pick a tip amount and send it from the wallet. The whole tip goes to the driver.
+class _TipSheet extends StatefulWidget {
+  final String driverName;
+  final Future<void> Function(double amount) onSend;
+
+  const _TipSheet({required this.driverName, required this.onSend});
+
+  @override
+  State<_TipSheet> createState() => _TipSheetState();
+}
+
+class _TipSheetState extends State<_TipSheet> {
+  static const _amounts = [10, 20, 50, 100];
+  int _amount = 20;
+  bool _sending = false;
+  String? _error;
+
+  Future<void> _send() async {
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await widget.onSend(_amount.toDouble());
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _error = e is Exception ? e.toString().replaceFirst('Exception: ', '') : e.toString();
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = VaayuTheme.colorsOf(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(VaayuSpacing.md, VaayuSpacing.md, VaayuSpacing.md, VaayuSpacing.md + MediaQuery.of(context).viewInsets.bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Tip ${widget.driverName}', style: textTheme.titleLarge),
+          const SizedBox(height: VaayuSpacing.xs),
+          Text('Paid from your wallet. The driver gets all of it, with no commission taken.', style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary)),
+          const SizedBox(height: VaayuSpacing.md),
+          Wrap(
+            spacing: VaayuSpacing.sm,
+            children: [
+              for (final a in _amounts)
+                ChoiceChip(
+                  key: ValueKey('tip_amt_$a'),
+                  label: Text('₹$a'),
+                  selected: _amount == a,
+                  onSelected: _sending ? null : (_) => setState(() => _amount = a),
+                ),
+            ],
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: VaayuSpacing.sm),
+            Text(_error!, key: const ValueKey('tip_error'), style: TextStyle(color: colors.danger)),
+          ],
+          const SizedBox(height: VaayuSpacing.md),
+          SizedBox(
+            width: double.infinity,
+            child: VaayuButton(key: const ValueKey('tip_send'), label: _sending ? 'Sending…' : 'Send ₹$_amount tip', onPressed: _sending ? null : _send),
+          ),
+        ],
+      ),
     );
   }
 }
