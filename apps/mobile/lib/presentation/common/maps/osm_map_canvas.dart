@@ -153,7 +153,7 @@ class _OsmMapCanvasState extends State<OsmMapCanvas> {
           point: _ll(p.at),
           width: 36,
           height: 36,
-          child: Icon(Icons.trip_origin, key: key, color: colors.primary, size: 30, shadows: const [Shadow(blurRadius: 4, color: Colors.black)]),
+          child: Icon(Icons.trip_origin, key: key, color: colors.primary, size: 30, shadows: const [Shadow(blurRadius: 3, color: Colors.black26)]),
         );
       case MapPinKind.drop:
         return Marker(
@@ -161,7 +161,19 @@ class _OsmMapCanvasState extends State<OsmMapCanvas> {
           width: 36,
           height: 36,
           alignment: Alignment.topCenter,
-          child: Icon(Icons.location_on, key: key, color: colors.danger, size: 34, shadows: const [Shadow(blurRadius: 4, color: Colors.black)]),
+          child: Stack(key: key, alignment: Alignment.topCenter, children: [
+            Icon(Icons.location_on, color: colors.primary, size: 36, shadows: const [Shadow(blurRadius: 3, color: Colors.black26)]),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Container(
+                width: 14,
+                height: 14,
+                padding: const EdgeInsets.all(2),
+                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                child: Image.asset('assets/brand/monogram.png', fit: BoxFit.contain, excludeFromSemantics: true),
+              ),
+            ),
+          ]),
         );
       case MapPinKind.me:
         return Marker(
