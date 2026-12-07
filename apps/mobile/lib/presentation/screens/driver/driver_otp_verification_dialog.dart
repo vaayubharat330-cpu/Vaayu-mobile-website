@@ -211,28 +211,22 @@ class _DriverOtpVerificationDialogState extends State<DriverOtpVerificationDialo
 
             const SizedBox(height: VaayuSpacing.lg),
 
-            // 4. Action Buttons
-            Row(
-              children: [
-                Expanded(
-                  child: VaayuButton(
-                    key: const Key('btn_otp_cancel'),
-                    label: 'Cancel',
-                    variant: VaayuButtonVariant.outlined,
-                    onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(false),
-                  ),
-                ),
-                const SizedBox(width: VaayuSpacing.md),
-                Expanded(
-                  child: VaayuButton(
-                    key: const Key('btn_otp_confirm'),
-                    label: widget.actionLabel,
-                    variant: VaayuButtonVariant.primary,
-                    isLoading: _isSubmitting,
-                    onPressed: _submit,
-                  ),
-                ),
-              ],
+            // 4. Action Buttons (stacked so a long label such as "Confirm pickup" is never cut off)
+            VaayuButton(
+              key: const Key('btn_otp_confirm'),
+              label: widget.actionLabel,
+              variant: VaayuButtonVariant.primary,
+              isLoading: _isSubmitting,
+              onPressed: _submit,
+            ),
+            const SizedBox(height: VaayuSpacing.sm),
+            VaayuButton(
+              key: const Key('btn_otp_cancel'),
+              label: 'Cancel',
+              variant: VaayuButtonVariant.outlined,
+              onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(false),
+            ),
+          ],
             ),
           ],
         ),
