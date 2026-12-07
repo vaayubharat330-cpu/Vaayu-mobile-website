@@ -49,13 +49,14 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
   static final ValueNotifier<GpsFix?> _noFixes = ValueNotifier<GpsFix?>(null);
   bool _isActionInProgress = false;
 
-  Future<void> _advanceAction(String action, {String? otp, Map<String, dynamic>? proof}) async {
+  Future<void> _advanceAction(String action, {String? otp, Map<String, dynamic>? proof, Map<String, dynamic>? metadata}) async {
     setState(() => _isActionInProgress = true);
     try {
       final success = await widget.controller.advanceState(
         action: action,
         otp: otp,
         proof: proof,
+        metadata: metadata,
       );
       if (!mounted) return;
       if (!success) {
@@ -348,6 +349,38 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                     lat: projection.pickupLat,
                     lng: projection.pickupLng,
                   )
+                else if (isInTransit && projection.stops.any((x) => !x.done))
+                  Builder(builder: (_) {
+                    final next = projection.stops.firstWhere((x) => !x.done);
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        VaayuCard(
+                          key: const Key('next_stop_card'),
+                          backgroundColor: colors.surfaceElevated,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(next.isPickup ? 'NEXT STOP: PICK UP' : 'NEXT STOP: DROP', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.0, color: colors.textTertiary)),
+                              const SizedBox(height: 4),
+                              Text(next.address, key: const Key('next_stop_address'), style: TextStyle(fontWeight: FontWeight.w700, color: colors.textPrimary)),
+                              const SizedBox(height: 2),
+                              Text('Stop ${projection.stops.where((x) => x.done).length + 1} of ${projection.stops.length}', style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: VaayuSpacing.sm),
+                        NavigateButton(label: 'Navigate to stop', lat: next.lat, lng: next.lng),
+                        const SizedBox(height: VaayuSpacing.sm),
+                        VaayuButton(
+                          key: const Key('stop_done_button'),
+                          label: next.isPickup ? 'Picked up here' : 'Dropped here',
+                          isLoading: _isActionInProgress,
+                          onPressed: _isActionInProgress ? null : () => _advanceAction('stop-done', metadata: {'stopId': next.id}),
+                        ),
+                      ],
+                    );
+                  })
                 else if (isInTransit)
                   NavigateButton(label: 'Navigate to drop', lat: projection.dropLat, lng: projection.dropLng),
                 const SizedBox(height: VaayuSpacing.md),

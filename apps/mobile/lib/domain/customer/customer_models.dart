@@ -1,6 +1,23 @@
 /// Models representing Customer domain trip requests, estimates, and bookings.
 library customer_models;
 
+/// An extra stop on the way: a pickup or a drop, chosen with a pin. It costs nothing by itself;
+/// the price follows the whole route through every stop.
+class TripStopInput {
+  final bool isPickup;
+  final String address;
+  final double lat;
+  final double lng;
+  const TripStopInput({required this.isPickup, required this.address, required this.lat, required this.lng});
+
+  TripStopInput copyWith({bool? isPickup}) => TripStopInput(isPickup: isPickup ?? this.isPickup, address: address, lat: lat, lng: lng);
+
+  Map<String, dynamic> toJson() => {'type': isPickup ? 'PICKUP' : 'DROP', 'address': address, 'lat': lat, 'lng': lng};
+
+  /// Most extra stops one order can have (the server enforces the same).
+  static const int max = 3;
+}
+
 class TripEstimateRequest {
   final double pickupLat;
   final double pickupLng;
@@ -11,6 +28,7 @@ class TripEstimateRequest {
   final int extraDropsCount;
   final bool isOutstation;
   final int waitingTimeMinutes;
+  final List<TripStopInput> stops;
 
   const TripEstimateRequest({
     required this.pickupLat,
@@ -22,10 +40,12 @@ class TripEstimateRequest {
     this.extraDropsCount = 0,
     this.isOutstation = false,
     this.waitingTimeMinutes = 0,
+    this.stops = const [],
   });
 
   Map<String, dynamic> toJson() {
     return {
+      if (stops.isNotEmpty) 'intermediateStops': stops.map((s) => s.toJson()).toList(),
       'pickupLat': pickupLat,
       'pickupLng': pickupLng,
       'dropLat': dropLat,
@@ -127,6 +147,7 @@ class CreateBookingRequest {
   final int helperCount;
   final int extraDropsCount;
   final bool isOutstation;
+  final List<TripStopInput> stops;
 
   /// Heaviest the parcel can be, from the weight the customer picked. The server
   /// refuses a vehicle that can't carry it (a bike carries 15 kg at most).
@@ -159,6 +180,7 @@ class CreateBookingRequest {
     this.helperCount = 0,
     this.extraDropsCount = 0,
     this.isOutstation = false,
+    this.stops = const [],
     this.goodsWeightKg,
     this.goodsCategory,
     this.goodsNotes,
@@ -180,6 +202,7 @@ class CreateBookingRequest {
     int? helperCount,
     int? extraDropsCount,
     bool? isOutstation,
+    List<TripStopInput>? stops,
     double? goodsWeightKg,
     String? goodsCategory,
     String? goodsNotes,
@@ -200,6 +223,7 @@ class CreateBookingRequest {
       helperCount: helperCount ?? this.helperCount,
       extraDropsCount: extraDropsCount ?? this.extraDropsCount,
       isOutstation: isOutstation ?? this.isOutstation,
+      stops: stops ?? this.stops,
       goodsWeightKg: goodsWeightKg ?? this.goodsWeightKg,
       goodsCategory: goodsCategory ?? this.goodsCategory,
       goodsNotes: goodsNotes ?? this.goodsNotes,
@@ -223,6 +247,7 @@ class CreateBookingRequest {
       'helperCount': helperCount,
       'extraDropsCount': extraDropsCount,
       'isOutstation': isOutstation,
+      if (stops.isNotEmpty) 'intermediateStops': stops.map((s) => s.toJson()).toList(),
       if (goodsWeightKg != null) 'goodsWeightKg': goodsWeightKg,
       if (goodsCategory != null) 'goodsCategory': goodsCategory,
       if (goodsNotes != null && goodsNotes!.trim().isNotEmpty) 'goodsNotes': goodsNotes!.trim(),

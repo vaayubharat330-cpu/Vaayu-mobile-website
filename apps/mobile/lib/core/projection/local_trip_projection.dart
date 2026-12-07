@@ -8,6 +8,35 @@
 /// The app shows whatever the server sent and never derives either code.
 const Object _unset = Object();
 
+/// An extra pickup or drop on the way. Done when the driver has confirmed it at the place.
+class TripStop {
+  final String id;
+  final bool isPickup;
+  final String address;
+  final double lat;
+  final double lng;
+  final bool done;
+  const TripStop({required this.id, required this.isPickup, required this.address, required this.lat, required this.lng, this.done = false});
+
+  Map<String, dynamic> toJson() => {'id': id, 'type': isPickup ? 'PICKUP' : 'DROP', 'address': address, 'lat': lat, 'lng': lng, 'status': done ? 'DONE' : 'PENDING'};
+
+  static List<TripStop> listFrom(dynamic raw) {
+    if (raw is! List) return const [];
+    return [
+      for (final e in raw)
+        if (e is Map && e['lat'] is num && e['lng'] is num)
+          TripStop(
+            id: '${e['id'] ?? ''}',
+            isPickup: '${e['type']}'.toUpperCase() == 'PICKUP',
+            address: '${e['address'] ?? ''}',
+            lat: (e['lat'] as num).toDouble(),
+            lng: (e['lng'] as num).toDouble(),
+            done: '${e['status']}'.toUpperCase() == 'DONE',
+          ),
+    ];
+  }
+}
+
 class LocalTripProjection {
   final String tripId;
   final String status;
@@ -41,6 +70,8 @@ class LocalTripProjection {
   final String? dropAddress;
   final String? receiverName;
   final String? receiverPhone;
+  /// Extra stops on the way, in the order the driver visits them.
+  final List<TripStop> stops;
   final int? etaMinutes;
   final double totalFare;
   final String? pickupOtp;
@@ -87,6 +118,7 @@ class LocalTripProjection {
     this.dropAddress,
     this.receiverName,
     this.receiverPhone,
+    this.stops = const [],
     this.etaMinutes,
     required this.totalFare,
     this.pickupOtp,
@@ -169,6 +201,7 @@ class LocalTripProjection {
       dropAddress: dropAddress,
       receiverName: receiverName,
       receiverPhone: receiverPhone,
+      stops: stops,
       etaMinutes: identical(etaMinutes, _unset) ? this.etaMinutes : etaMinutes as int?,
       totalFare: totalFare,
       pickupOtp: pickupOtp,
@@ -212,6 +245,7 @@ class LocalTripProjection {
         'dropAddress': dropAddress,
         'receiverName': receiverName,
         'receiverPhone': receiverPhone,
+        'intermediateStops': stops.map((x) => x.toJson()).toList(),
         'etaMinutes': etaMinutes,
         'totalFare': totalFare,
         'pickupOtp': pickupOtp,
@@ -260,6 +294,7 @@ class LocalTripProjection {
       dropAddress: json['dropAddress'] as String?,
       receiverName: json['receiverName'] as String?,
       receiverPhone: json['receiverPhone'] as String?,
+      stops: TripStop.listFrom(json['intermediateStops']),
       etaMinutes: (json['etaMinutes'] as num?)?.toInt(),
       totalFare: (json['totalFare'] as num).toDouble(),
       pickupOtp: json['pickupOtp'] as String?,
@@ -324,6 +359,7 @@ class LocalTripProjection {
       dropAddress: str(json['dropAddress']) ?? fallback?.dropAddress,
       receiverName: str(json['receiverName']) ?? fallback?.receiverName,
       receiverPhone: str(json['receiverPhone']) ?? fallback?.receiverPhone,
+      stops: json.containsKey('intermediateStops') ? TripStop.listFrom(json['intermediateStops']) : (fallback?.stops ?? const []),
       etaMinutes: etaMinutes ?? (json['etaMinutes'] as num?)?.toInt(),
       totalFare: dbl(json['totalFare']) ?? fallback?.totalFare ?? 0.0,
       pickupOtp: str(json['pickupOtp']),

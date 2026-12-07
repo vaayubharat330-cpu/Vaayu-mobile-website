@@ -247,7 +247,7 @@ function createOrderRoutes({
           }
 
           if (action === 'stop-done') {
-            const done = await deliveryStateMachine.completeStop(orderId, String(data.stopId || ''), authenticatedActor, metadata || {});
+            const done = await deliveryStateMachine.completeStop(orderId, String(data.stopId || (metadata && metadata.stopId) || ''), authenticatedActor, metadata || {});
             if (!done.success) {
               if (effKey && idempotencyService.abortResponse) { try { await idempotencyService.abortResponse(effKey); } catch (_) {} }
               const status = done.error.code === 'ORDER_NOT_FOUND' || done.error.code === 'STOP_NOT_FOUND' ? 404 : (done.error.code === 'UNAUTHORIZED_TRANSITION' ? 403 : 400);

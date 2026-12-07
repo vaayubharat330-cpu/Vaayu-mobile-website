@@ -43,6 +43,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   double? _weightKg;
   /// Loaders to help carry the goods: 0, 1 or 2. The server prices them per vehicle.
   int _helpers = 0;
+  final List<TripStopInput> _stops = [];
   static const List<(String, double)> _weightBands = [
     ('Up to 15 kg', 15),
     ('Up to 100 kg', 100),
@@ -192,6 +193,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       dropLng: _dropoff!.lng,
       vehicleId: _selectedVehicleId!,
       helperCount: _helpers,
+      stops: List.of(_stops),
     ));
   }
 
@@ -232,6 +234,28 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
     _fetchEstimate();
     _loadRoute();
     if (pickup) _loadNearby();
+  }
+
+  /// Adds an extra stop with the same search-and-pin picker as the pickup and the drop.
+  Future<void> _addStop() async {
+    if (_stops.length >= TripStopInput.max) return;
+    final start = _stops.isNotEmpty ? (_stops.last.lat, _stops.last.lng) : (_pickup == null ? null : (_pickup!.lat, _pickup!.lng));
+    final place = await AddressSearchSheet.show(
+      context,
+      title: 'Extra stop ${_stops.length + 1}',
+      search: (q) => widget.controller.searchPlaces(q, nearLat: _pickup?.lat, nearLng: _pickup?.lng),
+      addressAt: widget.controller.addressAt,
+      mapStart: start,
+      places: PlacesSource(
+        saved: widget.controller.savedPlaces,
+        recent: widget.controller.recentPlaces,
+        save: (label, p) => widget.controller.savePlace(label, p.address, p.at.$1, p.at.$2),
+        delete: widget.controller.deletePlace,
+      ),
+    );
+    if (place == null || !mounted) return;
+    setState(() => _stops.add(TripStopInput(isPickup: false, address: place.address, lat: place.lat, lng: place.lng)));
+    _fetchEstimate();
   }
 
   /// Road route between the chosen addresses, drawn on the preview map.
@@ -287,6 +311,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       dropAddress: _dropoff!.address,
       vehicleId: _selectedVehicleId!,
       helperCount: _helpers,
+      stops: List.of(_stops),
       goodsWeightKg: _weightKg,
       goodsCategory: _goodsType,
       goodsNotes: _goodsNotesController.text,
@@ -438,6 +463,55 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                   ],
                 ),
               ),
+
+              if (_pickup != null && _dropoff != null) ...[
+                const SizedBox(height: VaayuSpacing.sm),
+                for (var i = 0; i < _stops.length; i++)
+                  Padding(
+                    key: ValueKey('stop_row_$i'),
+                    padding: const EdgeInsets.only(bottom: VaayuSpacing.sm),
+                    child: VaayuCard(
+                      child: Row(
+                        children: [
+                          Icon(Icons.alt_route, color: colors.textSecondary, size: 20),
+                          const SizedBox(width: VaayuSpacing.sm),
+                          Expanded(child: Text(_stops[i].address, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, color: colors.textPrimary))),
+                          SegmentedButton<bool>(
+                            key: ValueKey('stop_type_$i'),
+                            showSelectedIcon: false,
+                            segments: const [
+                              ButtonSegment(value: true, label: Text('Pickup')),
+                              ButtonSegment(value: false, label: Text('Drop')),
+                            ],
+                            selected: {_stops[i].isPickup},
+                            onSelectionChanged: (v) { setState(() => _stops[i] = _stops[i].copyWith(isPickup: v.first)); _fetchEstimate(); },
+                          ),
+                          IconButton(
+                            key: ValueKey('stop_remove_$i'),
+                            tooltip: 'Remove stop',
+                            icon: const Icon(Icons.close),
+                            onPressed: () { setState(() => _stops.removeAt(i)); _fetchEstimate(); },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                if (_stops.length < TripStopInput.max)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      key: const Key('booking_add_stop'),
+                      onPressed: _addStop,
+                      icon: const Icon(Icons.add_location_alt_outlined),
+                      label: const Text('Add a stop (pickup or drop)'),
+                    ),
+                  ),
+                if (_stops.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: VaayuSpacing.xs),
+                    child: Text('Stops cost nothing. The price follows the whole route.', style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                  ),
+              ],
 
               if (_pickup != null || _dropoff != null || _me != null || _nearby.isNotEmpty) ...[
                 const SizedBox(height: VaayuSpacing.md),
