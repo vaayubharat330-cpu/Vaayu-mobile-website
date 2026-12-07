@@ -4,6 +4,7 @@
 // at once, so the router stops here.
 
 const crypto = require('crypto');
+const { cleanReferralCode } = require('../services/driverReferral');
 const fs = require('fs');
 const path = require('path');
 
@@ -177,6 +178,7 @@ function createDriverRegistrationRoutes({ db, otpChallenges, OtpError, redisRate
           rcOwnerName: data.rcOwnerName || name,
           ownerConsent: data.ownerConsent !== undefined ? Boolean(data.ownerConsent) : true,
           capturedDocuments: documents,
+          referralCode: cleanReferralCode(data.referralCode),
         });
         res.writeHead(201, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({

@@ -23,6 +23,8 @@ class DriverApplication {
   String city = 'Hyderabad';
   String vehicleId = '';
   String licenseNumber = '';
+  /// Code of the driver who suggested VAAYU (optional).
+  String referralCode = '';
   String vehicleNumber = '';
   bool ownVehicle = true;
   String rcOwnerName = '';
@@ -103,6 +105,7 @@ class DriverApplicationService {
       'vehicleId': app.vehicleId,
       'licenseNumber': app.licenseNumber.trim().toUpperCase(),
       'vehicleNumber': app.vehicleNumber.replaceAll(RegExp(r'\s'), '').toUpperCase(),
+      if (app.referralCode.trim().isNotEmpty) 'referralCode': app.referralCode.trim().toUpperCase(),
       'ownershipType': app.ownVehicle ? 'SELF' : 'THIRD_PARTY',
       'rcOwnerName': app.ownVehicle ? app.name : app.rcOwnerName,
       'ownerConsent': app.ownVehicle ? true : app.ownerConsent,

@@ -140,6 +140,21 @@ class FleetService {
     );
   }
 
+  /// Adds a driver to this fleet. They sign in with their own number and upload documents; VAAYU approves them.
+  Future<String> addDriver({required String name, required String phone, required String vehicleId, String? vehicleNumber, String? licenseNumber}) async {
+    final client = await _client();
+    final response = await client.post('/api/fleet/add-driver', body: {
+      'name': name.trim(),
+      'phone': phone,
+      'vehicle_id': vehicleId,
+      if (vehicleNumber != null && vehicleNumber.trim().isNotEmpty) 'vehicle_number': vehicleNumber.trim(),
+      if (licenseNumber != null && licenseNumber.trim().isNotEmpty) 'license_number': licenseNumber.trim(),
+    });
+    final data = response.data;
+    if (response.isSuccess && data is Map && data['success'] == true) return data['message']?.toString() ?? 'Driver added.';
+    throw FleetUnavailable(apiErrorMessage(data, 'Could not add the driver. Please try again.'));
+  }
+
   Future<String> assignVehicle({required String driverId, required String vehicleId}) async {
     final client = await _client();
     final response = await client.post('/api/fleet/assign-driver', body: {'driver_id': driverId, 'vehicle_id': vehicleId});

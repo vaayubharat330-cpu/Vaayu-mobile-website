@@ -39,6 +39,7 @@ class _DriverApplicationScreenState extends State<DriverApplicationScreen> {
   final _plate = TextEditingController();
   final _rcOwner = TextEditingController();
   final _code = TextEditingController();
+  final _referral = TextEditingController();
 
   String? _sentTo;
   String? _verificationId;
@@ -53,7 +54,7 @@ class _DriverApplicationScreenState extends State<DriverApplicationScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _phone, _email, _city, _licence, _plate, _rcOwner, _code]) {
+    for (final c in [_name, _phone, _email, _city, _licence, _plate, _rcOwner, _code, _referral]) {
       c.dispose();
     }
     super.dispose();
@@ -90,7 +91,8 @@ class _DriverApplicationScreenState extends State<DriverApplicationScreen> {
       ..phone = phone
       ..email = email
       ..city = _city.text.trim().isEmpty ? 'Hyderabad' : _city.text.trim()
-      ..licenseNumber = _licence.text.trim().toUpperCase();
+      ..licenseNumber = _licence.text.trim().toUpperCase()
+      ..referralCode = _referral.text.trim().toUpperCase();
     _go(_Step.vehicle);
   }
 
@@ -251,6 +253,9 @@ class _DriverApplicationScreenState extends State<DriverApplicationScreen> {
             ),
           TextField(key: const Key('apply_licence'), controller: _licence, textCapitalization: TextCapitalization.characters,
               decoration: const InputDecoration(labelText: 'Driving licence number')),
+          const SizedBox(height: 12),
+          TextField(key: const Key('apply_referral'), controller: _referral, textCapitalization: TextCapitalization.characters, maxLength: 8,
+              decoration: const InputDecoration(labelText: 'Referral code (optional)', hintText: 'From a VAAYU driver who told you about us', counterText: '')),
           const SizedBox(height: 16),
           FilledButton(key: const Key('apply_continue'), onPressed: _continueFromDetails, child: const Text('Continue')),
         ];

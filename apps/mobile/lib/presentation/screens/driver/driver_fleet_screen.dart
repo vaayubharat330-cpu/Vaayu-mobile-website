@@ -110,12 +110,76 @@ class _DriverFleetScreenState extends State<DriverFleetScreen> {
     }
   }
 
+  Future<void> _addDriver() async {
+    final name = TextEditingController();
+    final phone = TextEditingController();
+    final plate = TextEditingController();
+    String? vehicle;
+    String? error;
+    final added = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: const Text('Add a driver'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(key: const ValueKey('add_driver_name'), controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Driver name')),
+              TextField(key: const ValueKey('add_driver_phone'), controller: phone, keyboardType: TextInputType.phone, maxLength: 14, decoration: const InputDecoration(labelText: 'Driver mobile number', prefixText: '+91 ', counterText: '')),
+              DropdownButtonFormField<String>(
+                key: const ValueKey('add_driver_vehicle'),
+                initialValue: vehicle,
+                decoration: const InputDecoration(labelText: 'Vehicle'),
+                items: [for (final e in fleetVehicleChoices.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+                onChanged: (v) => setLocal(() => vehicle = v),
+              ),
+              TextField(key: const ValueKey('add_driver_plate'), controller: plate, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Vehicle number (optional)', hintText: 'TS09EA4589')),
+              if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!, key: const ValueKey('add_driver_error'), style: const TextStyle(color: Colors.red, fontSize: 12))),
+              const SizedBox(height: 8),
+              const Text('The driver signs in with this number, uploads their documents, and VAAYU approves them before they can go online.', style: TextStyle(fontSize: 11)),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+            FilledButton(
+              key: const ValueKey('add_driver_save'),
+              onPressed: () async {
+                final digits = phone.text.replaceAll(RegExp(r'\D'), '');
+                final ten = digits.length >= 10 ? digits.substring(digits.length - 10) : '';
+                if (name.text.trim().length < 2 || ten.isEmpty || vehicle == null) {
+                  setLocal(() => error = 'Enter the name, a 10-digit mobile number and choose a vehicle.');
+                  return;
+                }
+                try {
+                  await widget.service.addDriver(name: name.text, phone: ten, vehicleId: vehicle!, vehicleNumber: plate.text.replaceAll(RegExp(r'\s'), '').toUpperCase());
+                  if (ctx.mounted) Navigator.of(ctx).pop(true);
+                } catch (e) {
+                  setLocal(() => error = e.toString());
+                }
+              },
+              child: const Text('Add driver'),
+            ),
+          ],
+        ),
+      ),
+    );
+    name.dispose();
+    phone.dispose();
+    plate.dispose();
+    if (added == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Driver added. They can sign in with their mobile number.')));
+      await _load();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<VaayuColors>()!;
     final o = _overview;
     return Scaffold(
       appBar: AppBar(title: const Text('My Fleet')),
+      floatingActionButton: (o != null && !_notRegistered)
+          ? FloatingActionButton.extended(key: const ValueKey('fleet_add_driver'), onPressed: _addDriver, icon: const Icon(Icons.person_add_alt), label: const Text('Add driver'))
+          : null,
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _notRegistered

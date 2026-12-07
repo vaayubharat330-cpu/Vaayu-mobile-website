@@ -13,6 +13,9 @@ import 'driver_dashboard_screen.dart';
 import 'driver_earnings_screen.dart';
 import 'driver_fleet_screen.dart';
 import 'driver_trips_screen.dart';
+import 'driver_referral_screen.dart';
+import 'driver_vehicle_change_screen.dart';
+import '../../../domain/driver/referral_service.dart';
 import '../../../domain/fleet/fleet_service.dart';
 
 /// The driver app after sign-in: Duty (offers and the active trip), Trips, Earnings, Account.
@@ -68,6 +71,23 @@ class _DriverAppShellState extends State<DriverAppShell> {
         onTap: () => Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => DriverFleetScreen(service: FleetService(driverClient: widget.controller.apiClient)),
         )),
+      ),
+      if (widget.supportService != null)
+        ListTile(
+          key: const ValueKey('open_vehicle_change'),
+          leading: const Icon(Icons.swap_horiz),
+          title: const Text('Change vehicle or area'),
+          subtitle: const Text('Ask the VAAYU team to update your vehicle or where you work'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriverVehicleChangeScreen(service: widget.supportService!))),
+        ),
+      ListTile(
+        key: const ValueKey('open_referral'),
+        leading: const Icon(Icons.card_giftcard),
+        title: const Text('Refer and earn'),
+        subtitle: const Text('Your code for friends who want to drive with VAAYU'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriverReferralScreen(service: ReferralService(apiClient: widget.controller.apiClient)))),
       ),
       ListTile(
         leading: const Icon(Icons.star_outline),

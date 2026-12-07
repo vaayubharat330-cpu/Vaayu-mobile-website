@@ -501,6 +501,7 @@ module.exports = {
       rcOwnerName: application.rcOwnerName || application.name,
       ownerConsent: application.ownerConsent !== undefined ? Boolean(application.ownerConsent) : true,
       capturedDocuments: application.capturedDocuments || {},
+      referralCode: application.referralCode || null,
       status: 'PENDING',
       createdAt: now,
       reviewedAt: null,

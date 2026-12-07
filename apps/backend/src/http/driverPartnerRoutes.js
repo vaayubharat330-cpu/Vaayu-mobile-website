@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { referralCodeFor } = require('../services/driverReferral');
 const { validateFields } = require('./helpers');
 const { KycVerificationOrchestrator } = require('../services/kycVerificationOrchestrator');
 const { processUpload } = require('../services/kycUploadPipeline');
@@ -104,6 +105,17 @@ function createDriverPartnerRoutes({
       const driverId = parsedUrl.query.driver_id || null; if (!await enforceDriverAccess(req, res, driverId, 'driver:payouts')) return true;
       // Always scoped to the authorized driver (a driver never sees another driver's payouts); ops roles may list all.
       const payouts = db.getPayouts ? db.getPayouts(req.authorizedDriverId || null) : []; res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(payouts)); return true;
+    }
+
+    // Refer and earn: this driver's code and how many friends applied with it. No money moves here; the reward is
+    // paid by the VAAYU team once the amount is set.
+    if (pathname === '/api/driver/referral' && req.method === 'GET') {
+      if (!await enforceDriverAccess(req, res, parsedUrl.query.driver_id || null, 'driver:referral')) return true;
+      const code = referralCodeFor(req.authorizedDriverId);
+      const apps = (db.getDb().driver_applications || []).filter(a => a.referralCode === code);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: true, code, applied: apps.length, approved: apps.filter(a => a.status === 'APPROVED').length, rewardText: null }));
+      return true;
     }
 
     // Driver earnings wallet (ledger): withdrawable balance, statement, payout requests.
