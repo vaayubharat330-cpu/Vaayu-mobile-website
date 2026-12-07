@@ -7,6 +7,7 @@ const { effectiveCapacityKg } = require('../services/vehicleLimits');
 const { paymentIntegrationService: defaultPaymentIntegrationService } = require('../services/ledger/paymentIntegrationService');
 const customerScheduleService = require('../services/customerScheduleService');
 const goodsPolicy = require('../services/goodsPolicy');
+const driverAdjustmentSettlement = require('../services/driverAdjustmentSettlement');
 
 function createTripBookingRoutes({
   db, fareQuoteProvider, isAdminFeatureEnabled, idempotencyService, paymentProvider, otpService,
@@ -113,7 +114,7 @@ function createTripBookingRoutes({
           db.createTrip(newTrip);
           await db.waitForCommit();
           tripPersisted=true;
-          if(previousCancellationFee>0&&db.markCustomerDuesCollected)db.markCustomerDuesCollected(customerId,newTrip.id);
+          if(previousCancellationFee>0&&db.markCustomerDuesCollected)db.markCustomerDuesCollected(customerId,newTrip.id);if(previousCancellationFee>0){try{await db.waitForCommit();await driverAdjustmentSettlement.settleCollectedDues({db,paymentService,onOrderId:newTrip.id});}catch(_){}}
           try{const otpRecipientPhone=newTrip.receiverPhone||req.user?.phone||newTrip.customerPhone||null;otpService.recordDeliveryOtp(otpRecipientPhone,deliveryOtp,newTrip.id,'TRIP_DELIVERY');}catch(_){ }
           metricsService.increment('orders_created_total');logger.info('order_created',`New trip order created ${newTrip.id}`,{orderId:newTrip.id,customerId:newTrip.customerId});
           const dispatchRes=customerScheduleService.isHeldForSchedule(newTrip)?{success:true,status:'SCHEDULED',scheduledFor,dispatchAt,message:`Scheduled for ${scheduledDate} ${scheduledTimeSlot}. Drivers are contacted ${customerScheduleService.DISPATCH_LEAD_MIN} minutes before the slot.`}:await dispatchService.findAndOfferDriver(newTrip.id);const createdTrip=db.getTripById(newTrip.id);

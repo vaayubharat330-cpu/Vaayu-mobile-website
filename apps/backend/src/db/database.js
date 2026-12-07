@@ -655,6 +655,10 @@ module.exports = {
     if (n) writeDb(db);
     return n;
   },
+  /** Dues that were collected on the given booking (the next order that carried the fee). */
+  getCustomerDuesCollectedOn: (onOrderId) => (readDb().customer_dues || []).filter(d => d.collectedOnOrderId === onOrderId),
+  /** Positive driver adjustments recorded for one order. */
+  getDriverAdjustmentsForOrder: (orderId) => (readDb().driver_adjustments || []).filter(a => a.orderId === orderId),
   /** Money a driver earns or pays outside a completed trip (cancellation compensation, penalty). */
   addDriverAdjustment: (driverId, { orderId, rupees, kind }) => {
     const db = readDb();
