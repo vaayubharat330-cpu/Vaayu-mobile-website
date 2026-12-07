@@ -185,7 +185,7 @@ class _OrderCard extends StatelessWidget {
           const SizedBox(height: VaayuSpacing.sm),
           _AddressLine(icon: Icons.trip_origin, color: colors.success, text: item.pickupAddress ?? 'Pickup'),
           const SizedBox(height: VaayuSpacing.xs),
-          _AddressLine(icon: Icons.location_on, color: colors.danger, text: item.dropAddress ?? 'Drop'),
+          _AddressLine(icon: Icons.location_on, color: colors.primary, text: item.dropAddress ?? 'Drop'),
           const SizedBox(height: VaayuSpacing.sm),
           Row(
             children: [

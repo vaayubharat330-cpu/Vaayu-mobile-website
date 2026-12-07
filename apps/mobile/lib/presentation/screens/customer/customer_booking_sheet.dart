@@ -541,7 +541,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                           height: 34,
                           color: colors.border,
                         ),
-                        Icon(Icons.location_on, color: colors.danger, size: 18),
+                        Icon(Icons.location_on, color: colors.primary, size: 18),
                       ],
                     ),
                     const SizedBox(width: VaayuSpacing.md),
