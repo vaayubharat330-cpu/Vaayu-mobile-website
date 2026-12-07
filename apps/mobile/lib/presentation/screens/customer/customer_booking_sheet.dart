@@ -472,37 +472,41 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                     key: ValueKey('stop_row_$i'),
                     padding: const EdgeInsets.only(bottom: VaayuSpacing.sm),
                     child: VaayuCard(
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Icon(Icons.alt_route, color: colors.textSecondary, size: 20),
-                          const SizedBox(width: VaayuSpacing.sm),
-                          Expanded(child: Text(_stops[i].address, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, color: colors.textPrimary))),
+                          Row(
+                            children: [
+                              Icon(Icons.alt_route, color: colors.textSecondary, size: 20),
+                              const SizedBox(width: VaayuSpacing.sm),
+                              Expanded(child: Text(_stops[i].address, key: ValueKey('stop_address_$i'), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, color: colors.textPrimary))),
+                              IconButton(
+                                key: ValueKey('stop_remove_$i'),
+                                tooltip: 'Remove stop',
+                                icon: const Icon(Icons.close),
+                                onPressed: () { setState(() { _stops.removeAt(i); _route = null; }); _fetchEstimate(); _loadRoute(); },
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: VaayuSpacing.xs),
                           SegmentedButton<bool>(
                             key: ValueKey('stop_type_$i'),
                             showSelectedIcon: false,
                             segments: const [
-                              ButtonSegment(value: true, label: Text('Pickup')),
-                              ButtonSegment(value: false, label: Text('Drop')),
+                              ButtonSegment(value: true, label: Text('Pickup here')),
+                              ButtonSegment(value: false, label: Text('Drop here')),
                             ],
                             selected: {_stops[i].isPickup},
                             onSelectionChanged: (v) { setState(() => _stops[i] = _stops[i].copyWith(isPickup: v.first)); _fetchEstimate(); },
                           ),
-                          SizedBox(
-                            width: 120,
-                            child: TextFormField(
-                              key: ValueKey('stop_phone_$i'),
-                              initialValue: _stops[i].contactPhone,
-                              keyboardType: TextInputType.phone,
-                              maxLength: 10,
-                              decoration: const InputDecoration(isDense: true, counterText: '', hintText: 'Their mobile', helperText: 'Gets the code'),
-                              onChanged: (v) => _stops[i] = v.trim().isEmpty ? _stops[i].copyWith(clearPhone: true) : _stops[i].copyWith(contactPhone: v.trim()),
-                            ),
-                          ),
-                          IconButton(
-                            key: ValueKey('stop_remove_$i'),
-                            tooltip: 'Remove stop',
-                            icon: const Icon(Icons.close),
-                            onPressed: () { setState(() { _stops.removeAt(i); _route = null; }); _fetchEstimate(); _loadRoute(); },
+                          const SizedBox(height: VaayuSpacing.sm),
+                          TextFormField(
+                            key: ValueKey('stop_phone_$i'),
+                            initialValue: _stops[i].contactPhone,
+                            keyboardType: TextInputType.phone,
+                            maxLength: 10,
+                            decoration: const InputDecoration(isDense: true, counterText: '', labelText: 'Mobile of the person there (optional)', helperText: 'They get the 4-digit code. Leave blank to hold it yourself.'),
+                            onChanged: (v) => _stops[i] = v.trim().isEmpty ? _stops[i].copyWith(clearPhone: true) : _stops[i].copyWith(contactPhone: v.trim()),
                           ),
                         ],
                       ),
@@ -521,7 +525,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 if (_stops.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: VaayuSpacing.xs),
-                    child: Text('Stops cost nothing. The price follows the whole route. Each stop has a 4-digit code: it goes to the mobile you enter, or you hold it.', style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                    child: Text('Stops cost nothing. The price follows the whole route.', style: TextStyle(fontSize: 12, color: colors.textSecondary)),
                   ),
               ],
 
