@@ -145,7 +145,7 @@ void main() {
     await fillParcel(tester);
     await next(tester);
     expect(find.text('Step 4 of 5'), findsOneWidget);
-    expect(find.text('VAAYU Express (2W)'), findsOneWidget);
+    expect(find.text('Vaayu Express (2W)'), findsOneWidget);
     expect(find.text('Up to 750 kg • Home shifting'), findsOneWidget);
 
     final estimate = requests.lastWhere((r) => r.path.endsWith('/api/trips/estimate'));
@@ -201,7 +201,7 @@ void main() {
     expect(find.byKey(const Key('booking_goods_needed')), findsNothing);
     await fillParcel(tester);
     await next(tester);
-    expect(find.text('for VAAYU Express (2W)'), findsOneWidget);
+    expect(find.text('for Vaayu Express (2W)'), findsOneWidget);
   });
 
   testWidgets('booking waits for the no-prohibited-items tick, and the banned list opens', (tester) async {

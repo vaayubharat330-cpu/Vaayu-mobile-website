@@ -1,3 +1,4 @@
+import 'core/i18n/app_language.dart';
 import 'domain/profile/profile_service.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -280,6 +281,7 @@ class VaayuContainer {
 /// lib/main_customer.dart (Vaayu) and lib/main_driver.dart (Vaayu Partner).
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppLanguage.load();
   runApp(const VaayuMobileApp());
 }
 
@@ -1228,7 +1230,11 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    // The whole app is rebuilt when the language changes, so every screen shows the new language.
+    return ValueListenableBuilder<String>(
+      valueListenable: AppLanguage.code,
+      builder: (context, language, _) => MaterialApp(
+      key: ValueKey('app_$language'),
       title: widget.appTitle,
       debugShowCheckedModeBanner: false,
       navigatorKey: _navigatorKey,
@@ -1237,6 +1243,6 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
       darkTheme: VaayuTheme.dark(),
       themeMode: ThemeMode.light,
       home: _home(),
-    );
+    ));
   }
 }

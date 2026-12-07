@@ -7,6 +7,7 @@ import '../../../core/network/api_client.dart';
 import '../../../domain/driver/driver_feedback_service.dart';
 import '../../../domain/driver/driver_trips_models.dart';
 import '../../../domain/wallet/wallet_service.dart';
+import '../../../core/i18n/app_language.dart';
 
 /// "My trips": what the driver earned today and over 7 or 30 days, and every recent trip with its route,
 /// fare and how it was paid. Numbers come from the server's ledger, never from the phone.
@@ -73,10 +74,10 @@ class _DriverTripsScreenState extends State<DriverTripsScreen> {
             if (trip.deduction != null) _kv(colors, 'Vaayu commission and GST', '− ${_money(trip.deduction!)}'),
             if (trip.tip > 0) _kv(colors, 'Tip from the customer', _money(trip.tip)),
             if (trip.customerRating != null) _kv(colors, 'Customer rated you', '${'★' * trip.customerRating!}${'☆' * (5 - trip.customerRating!)}'),
-            if (!trip.isCash) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Wallet trips are credited after Vaayu commission and GST.', style: TextStyle(color: colors.textSecondary, fontSize: 12))),
+            if (!trip.isCash) Padding(padding: const EdgeInsets.only(top: 8), child: Text(tr('Wallet trips are credited after Vaayu commission and GST.'), style: TextStyle(color: colors.textSecondary, fontSize: 12))),
             const Divider(height: 24),
             if (trip.rated || _ratedNow.contains(trip.tripId))
-              Text('You rated this customer.', key: const ValueKey('trip_rated'), style: TextStyle(color: colors.textSecondary))
+              Text(tr('You rated this customer.'), key: const ValueKey('trip_rated'), style: TextStyle(color: colors.textSecondary))
             else if (widget.apiClient != null)
               RateCustomerForm(
                 key: const ValueKey('trip_rate_form'),
@@ -117,14 +118,14 @@ class _DriverTripsScreenState extends State<DriverTripsScreen> {
     final colors = VaayuTheme.colorsOf(context);
     final s = _summary;
     return Scaffold(
-      appBar: AppBar(title: const Text('My trips')),
+      appBar: AppBar(title: Text(tr('My trips'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null && s == null
               ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: colors.textSecondary)),
                   const SizedBox(height: 12),
-                  FilledButton(key: const ValueKey('trips_retry'), onPressed: _load, child: const Text('Try again')),
+                  FilledButton(key: const ValueKey('trips_retry'), onPressed: _load, child: Text(tr('Try again'))),
                 ])))
               : RefreshIndicator(
                   onRefresh: _load,
@@ -154,7 +155,7 @@ class _DriverTripsScreenState extends State<DriverTripsScreen> {
                       const SizedBox(height: VaayuSpacing.sm),
                       SegmentedButton<int>(
                         key: const ValueKey('trips_range'),
-                        segments: const [ButtonSegment(value: 7, label: Text('7 days')), ButtonSegment(value: 30, label: Text('30 days'))],
+                        segments: const [ButtonSegment(value: 7, label: Text(tr('7 days'))), ButtonSegment(value: 30, label: Text(tr('30 days')))],
                         selected: {_days},
                         onSelectionChanged: (v) { setState(() => _days = v.first); _load(); },
                       ),
@@ -231,7 +232,7 @@ class _RateCustomerFormState extends State<RateCustomerForm> {
   Widget build(BuildContext context) {
     final c = widget.colors;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Rate this customer', style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700)),
+      Text(tr('Rate this customer'), style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700)),
       const SizedBox(height: 6),
       Row(children: [
         for (var i = 1; i <= 5; i++)

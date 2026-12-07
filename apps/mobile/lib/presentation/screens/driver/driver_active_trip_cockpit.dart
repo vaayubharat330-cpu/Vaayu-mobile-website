@@ -22,6 +22,7 @@ import 'driver_otp_verification_dialog.dart';
 import 'driver_trips_screen.dart' show RateCustomerForm;
 import '../../../domain/driver/driver_feedback_service.dart';
 import 'photo_capture_screen.dart';
+import '../../../core/i18n/app_language.dart';
 
 /// Driver-Partner High-Efficiency Active Trip Cockpit.
 ///
@@ -80,8 +81,8 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
   void _handlePickupOtpFlow() {
     DriverOtpVerificationDialog.show(
       context,
-      title: 'Pickup code',
-      subtitle: 'Ask the sender for the 4-digit pickup code shown in their Vaayu app.',
+      title: tr('Pickup code'),
+      subtitle: tr('Ask the sender for the 4-digit pickup code shown in their Vaayu app.'),
       actionLabel: 'Confirm pickup',
       onVerify: (otp) async {
         final confirmed = await widget.controller.advanceState(
@@ -102,7 +103,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
   void _handleStopCodeFlow(TripStop stop) {
     DriverOtpVerificationDialog.show(
       context,
-      title: 'Stop code',
+      title: tr('Stop code'),
       subtitle: stop.isPickup
           ? 'Ask the person at this stop for the 4-digit code, then confirm the pickup.'
           : 'Ask the person at this stop for the 4-digit code, then confirm the drop.',
@@ -143,8 +144,8 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
     if (!mounted) return;
     DriverOtpVerificationDialog.show(
       context,
-      title: 'Delivery code',
-      subtitle: 'Ask the receiver for the 4-digit delivery code sent to their phone.',
+      title: tr('Delivery code'),
+      subtitle: tr('Ask the receiver for the 4-digit delivery code sent to their phone.'),
       actionLabel: 'Confirm delivery',
       onVerify: (otp) async {
         final delivered = await widget.controller.advanceState(
@@ -178,11 +179,11 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
           children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
-              child: Text('Why can\'t you deliver?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              child: Text(tr('Why can\'t you deliver?'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             ),
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text('Call the receiver first. The parcel goes back to the sender, who pays a return charge.', style: TextStyle(fontSize: 12)),
+              child: Text(tr('Call the receiver first. The parcel goes back to the sender, who pays a return charge.'), style: TextStyle(fontSize: 12)),
             ),
             for (final r in returnReasons)
               ListTile(
@@ -215,7 +216,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
     DriverOtpVerificationDialog.show(
       context,
       title: "Sender's code",
-      subtitle: 'Give the parcel back and ask the sender for their 4-digit pickup code.',
+      subtitle: tr('Give the parcel back and ask the sender for their 4-digit pickup code.'),
       actionLabel: 'Confirm return',
       onVerify: (otp) async {
         final done = await widget.controller.advanceState(action: 'returned', otp: otp);
@@ -241,7 +242,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
         if (projection == null) {
           return Center(
             child: Text(
-              'No active delivery session.',
+              tr('No active delivery session.'),
               style: TextStyle(color: colors.textSecondary),
             ),
           );
@@ -280,7 +281,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                       if (kDebugMode) ...[
                       MetricChip(
                         icon: Icons.tag,
-                        label: 'Version',
+                        label: tr('Version'),
                         value: 'v${projection.version}',
                         accentColor: colors.secondary,
                       ),
@@ -308,7 +309,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                 const SizedBox(height: VaayuSpacing.sm),
                 VaayuButton(
                   key: const Key('trip_chat_open'),
-                  label: 'Message the sender',
+                  label: tr('Message the sender'),
                   variant: VaayuButtonVariant.outlined,
                   leadingIcon: Icons.chat_bubble_outline,
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(
@@ -401,7 +402,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                           ),
                         ),
                         const SizedBox(height: VaayuSpacing.sm),
-                        NavigateButton(label: 'Navigate to stop', lat: next.lat, lng: next.lng),
+                        NavigateButton(label: tr('Navigate to stop'), lat: next.lat, lng: next.lng),
                         const SizedBox(height: VaayuSpacing.sm),
                         VaayuButton(
                           key: const Key('stop_done_button'),
@@ -413,7 +414,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                     );
                   })
                 else if (isInTransit)
-                  NavigateButton(label: 'Navigate to drop', lat: projection.dropLat, lng: projection.dropLng),
+                  NavigateButton(label: tr('Navigate to drop'), lat: projection.dropLat, lng: projection.dropLng),
                 const SizedBox(height: VaayuSpacing.md),
               ],
 
@@ -424,7 +425,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'ROUTE PROGRESSION',
+                      tr('ROUTE PROGRESSION'),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
@@ -467,7 +468,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'PICKUP POINT',
+                                tr('PICKUP POINT'),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
@@ -486,7 +487,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                               ),
                               const SizedBox(height: 20),
                               Text(
-                                'DESTINATION DROPOFF',
+                                tr('DESTINATION DROPOFF'),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
@@ -572,7 +573,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                           ),
                         ),
                         Text(
-                          'Order fare',
+                          tr('Order fare'),
                           style: TextStyle(fontSize: 10, color: colors.textTertiary),
                         ),
                       ],
@@ -617,7 +618,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                         ),
                       ),
                     ),
-                    const StatusBadge(label: 'Live', type: StatusBadgeType.online),
+                    const StatusBadge(label: tr('Live'), type: StatusBadgeType.online),
                   ],
                 ),
               ),
@@ -634,7 +635,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                       Icon(Icons.check_circle, color: colors.success, size: 44),
                       const SizedBox(height: VaayuSpacing.sm),
                       Text(
-                        'Trip completed',
+                        tr('Trip completed'),
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
@@ -643,7 +644,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Added to your earnings',
+                        tr('Added to your earnings'),
                         style: TextStyle(fontSize: 12, color: colors.textSecondary),
                       ),
                       const SizedBox(height: VaayuSpacing.md),
@@ -667,7 +668,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                       ),
                       const SizedBox(height: VaayuSpacing.md),
                       if (_ratedTrips.contains(projection.tripId))
-                        Text('Thanks, you rated this customer.', key: const Key('completion_rated'), style: TextStyle(color: colors.textSecondary))
+                        Text(tr('Thanks, you rated this customer.'), key: const Key('completion_rated'), style: TextStyle(color: colors.textSecondary))
                       else
                         RateCustomerForm(
                           key: const Key('completion_rate_form'),
@@ -681,7 +682,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                       const SizedBox(height: VaayuSpacing.lg),
                       VaayuButton(
                         key: const Key('btn_dismiss_delivery'),
-                        label: 'Back to duty',
+                        label: tr('Back to duty'),
                         onPressed: () => widget.controller.finishActiveDelivery(),
                       ),
                     ],
@@ -696,7 +697,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Take the parcel back to the sender', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+                      Text(tr('Take the parcel back to the sender'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
                       const SizedBox(height: 4),
                       Text(
                         '${projection.returnReason ?? 'Not delivered'}. Return it to: ${_place(projection.pickupAddress, projection.pickupLat, projection.pickupLng, 'the pickup point')}',
@@ -711,7 +712,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: colors.textPrimary),
                       ),
                       const SizedBox(height: 4),
-                      Text('The sender reads you their pickup code to close the order.', style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                      Text(tr('The sender reads you their pickup code to close the order.'), style: TextStyle(fontSize: 12, color: colors.textSecondary)),
                     ],
                   ),
                 ),
@@ -723,7 +724,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                     children: [
                       Icon(Icons.assignment_return_outlined, color: colors.success, size: 44),
                       const SizedBox(height: VaayuSpacing.sm),
-                      Text('Parcel returned to the sender', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+                      Text(tr('Parcel returned to the sender'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: colors.textPrimary)),
                       if (projection.driverEarnings != null) ...[
                         const SizedBox(height: 4),
                         Text('You earned ₹${projection.driverEarnings!.toStringAsFixed(2)} for this trip and the return.',
@@ -732,7 +733,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                       const SizedBox(height: VaayuSpacing.lg),
                       VaayuButton(
                         key: const Key('btn_dismiss_returned'),
-                        label: 'Back to duty',
+                        label: tr('Back to duty'),
                         onPressed: () => widget.controller.finishActiveDelivery(),
                       ),
                     ],
@@ -749,7 +750,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                     children: [
                       Icon(Icons.cancel_outlined, color: colors.danger, size: 44),
                       const SizedBox(height: VaayuSpacing.sm),
-                      Text('This order was cancelled', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+                      Text(tr('This order was cancelled'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: colors.textPrimary)),
                       const SizedBox(height: 4),
                       Text(
                         (projection.cancelReason ?? '').trim().isEmpty ? 'You do not need to continue this trip.' : projection.cancelReason!,
@@ -769,7 +770,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                       const SizedBox(height: VaayuSpacing.lg),
                       VaayuButton(
                         key: const Key('btn_dismiss_cancelled'),
-                        label: 'Back to duty',
+                        label: tr('Back to duty'),
                         onPressed: () => widget.controller.finishActiveDelivery(),
                       ),
                     ],
@@ -790,7 +791,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
               if (isAtDropoff) ...[
                 VaayuButton(
                   key: const Key('btn_receiver_not_available'),
-                  label: 'Receiver not available',
+                  label: tr('Receiver not available'),
                   variant: VaayuButtonVariant.outlined,
                   leadingIcon: Icons.assignment_return_outlined,
                   isLoading: _isActionInProgress,
@@ -803,7 +804,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
               if (isEnRoutePickup || isAtPickup) ...[
                 VaayuButton(
                   key: const Key('btn_driver_cancel_order'),
-                  label: 'Cannot do this order',
+                  label: tr('Cannot do this order'),
                   variant: VaayuButtonVariant.outlined,
                   leadingIcon: Icons.block,
                   onPressed: _openDriverCancelSheet,
@@ -815,7 +816,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
               if (!isCompleted && !isCancelled && !wasReturned)
                 VaayuButton(
                   key: const Key('btn_driver_sos'),
-                  label: 'SOS Emergency Alert',
+                  label: tr('SOS Emergency Alert'),
                   variant: VaayuButtonVariant.danger,
                   leadingIcon: Icons.emergency,
                   onPressed: () => confirmAndSendSos(context, widget.controller.sendSos),
@@ -842,30 +843,30 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
   }
 
   static String _phaseTitle(String status, bool returning) {
-    if (returning) return 'Take the parcel back';
+    if (returning) return tr('Take the parcel back');
     return switch (status) {
-      'DRIVER_ACCEPTED' => 'Go to the pickup',
-      'DRIVER_ARRIVING' => 'On the way to pickup',
-      'DRIVER_AT_PICKUP' => 'At the pickup',
-      'PICKUP_CONFIRMED' => 'Parcel collected',
-      'IN_TRANSIT' || 'PICKED_UP' => 'Delivering',
-      'DRIVER_AT_DROPOFF' => 'At the drop',
-      'DELIVERED' || 'COMPLETED' => 'Trip complete',
-      'FAILED' => 'Parcel returned',
-      'CANCELLED' => 'Order cancelled',
-      _ => 'Your trip',
+      'DRIVER_ACCEPTED' => tr('Go to the pickup'),
+      'DRIVER_ARRIVING' => tr('On the way to pickup'),
+      'DRIVER_AT_PICKUP' => tr('At the pickup'),
+      'PICKUP_CONFIRMED' => tr('Parcel collected'),
+      'IN_TRANSIT' || 'PICKED_UP' => tr('Delivering'),
+      'DRIVER_AT_DROPOFF' => tr('At the drop'),
+      'DELIVERED' || 'COMPLETED' => tr('Trip complete'),
+      'FAILED' => tr('Parcel returned'),
+      'CANCELLED' => tr('Order cancelled'),
+      _ => tr('Your trip'),
     };
   }
 
   static String? _phaseHint(String status, bool returning) {
     if (returning) return null;
     return switch (status) {
-      'DRIVER_ACCEPTED' => 'Start the trip when you leave for the pickup.',
-      'DRIVER_ARRIVING' => 'Tap Arrived when you reach the pickup point.',
-      'DRIVER_AT_PICKUP' => 'Ask the sender for the pickup code.',
-      'PICKUP_CONFIRMED' => 'Start the trip to the drop.',
-      'IN_TRANSIT' || 'PICKED_UP' => 'Tap Arrived when you reach the drop.',
-      'DRIVER_AT_DROPOFF' => 'Ask the receiver for the delivery code.',
+      'DRIVER_ACCEPTED' => tr('Start the trip when you leave for the pickup.'),
+      'DRIVER_ARRIVING' => tr('Tap Arrived when you reach the pickup point.'),
+      'DRIVER_AT_PICKUP' => tr('Ask the sender for the pickup code.'),
+      'PICKUP_CONFIRMED' => tr('Start the trip to the drop.'),
+      'IN_TRANSIT' || 'PICKED_UP' => tr('Tap Arrived when you reach the drop.'),
+      'DRIVER_AT_DROPOFF' => tr('Ask the receiver for the delivery code.'),
       _ => null,
     };
   }
@@ -874,12 +875,12 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
     final messenger = ScaffoldMessenger.of(context);
     final done = await CancelOrderSheet.show(
       context,
-      title: 'Cancel this order?',
+      title: tr('Cancel this order?'),
       reasons: driverCancelReasons,
       onConfirm: (reason) => widget.controller.cancelActiveDelivery(reason.code),
     );
     if (done == true) {
-      messenger.showSnackBar(const SnackBar(content: Text('Order cancelled. You are back online.')));
+      messenger.showSnackBar(const SnackBar(content: Text(tr('Order cancelled. You are back online.'))));
     }
   }
 
@@ -894,42 +895,42 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
     return switch (status) {
       'DRIVER_ACCEPTED' => VaayuButton(
           key: const Key('btn_action_start_arriving'),
-          label: 'START TRIP TO PICKUP',
+          label: tr('START TRIP TO PICKUP'),
           leadingIcon: Icons.navigation_rounded,
           isLoading: _isActionInProgress,
           onPressed: () => _advanceAction('start-arriving'),
         ),
       'DRIVER_ARRIVING' => VaayuButton(
           key: const Key('btn_action_arrived_pickup'),
-          label: 'ARRIVED AT PICKUP POINT',
+          label: tr('ARRIVED AT PICKUP POINT'),
           leadingIcon: Icons.pin_drop,
           isLoading: _isActionInProgress,
           onPressed: () => _advanceAction('arrived-pickup'),
         ),
       'DRIVER_AT_PICKUP' => VaayuButton(
           key: const Key('btn_action_verify_otp'),
-          label: 'ENTER PICKUP CODE',
+          label: tr('ENTER PICKUP CODE'),
           leadingIcon: Icons.lock_open,
           variant: VaayuButtonVariant.primary,
           onPressed: _handlePickupOtpFlow,
         ),
       'PICKUP_CONFIRMED' => VaayuButton(
           key: const Key('btn_action_start_transit'),
-          label: 'START TRANSIT TO DESTINATION',
+          label: tr('START TRANSIT TO DESTINATION'),
           leadingIcon: Icons.navigation,
           isLoading: _isActionInProgress,
           onPressed: () => _advanceAction('start-transit'),
         ),
       'IN_TRANSIT' || 'PICKED_UP' => VaayuButton(
           key: const Key('btn_action_arrived_dropoff'),
-          label: 'ARRIVED AT DESTINATION',
+          label: tr('ARRIVED AT DESTINATION'),
           leadingIcon: Icons.flag,
           isLoading: _isActionInProgress,
           onPressed: () => _advanceAction('arrived-dropoff'),
         ),
       'DRIVER_AT_DROPOFF' => VaayuButton(
           key: const Key('btn_action_complete_trip'),
-          label: 'COMPLETE TRIP & SETTLE',
+          label: tr('COMPLETE TRIP & SETTLE'),
           leadingIcon: Icons.check_circle,
           variant: VaayuButtonVariant.primary,
           onPressed: _handleCompleteTripFlow,
@@ -947,15 +948,15 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
 
   String _formatStatusLabel(String status) {
     return switch (status) {
-      'DRIVER_ACCEPTED' => 'Offer Accepted',
-      'DRIVER_ARRIVING' => 'Arriving to Pickup',
-      'DRIVER_AT_PICKUP' => 'At Pickup Location',
-      'PICKUP_CONFIRMED' => 'Pickup Verified',
-      'IN_TRANSIT' || 'PICKED_UP' => 'Trip in Transit',
-      'DRIVER_AT_DROPOFF' => 'At Destination',
-      'DELIVERED' || 'COMPLETED' => 'Completed & Settled',
-      'RETURNING_TO_SENDER' => 'Returning to sender',
-      'FAILED' => 'Returned',
+      'DRIVER_ACCEPTED' => tr('Offer Accepted'),
+      'DRIVER_ARRIVING' => tr('Arriving to Pickup'),
+      'DRIVER_AT_PICKUP' => tr('At Pickup Location'),
+      'PICKUP_CONFIRMED' => tr('Pickup Verified'),
+      'IN_TRANSIT' || 'PICKED_UP' => tr('Trip in Transit'),
+      'DRIVER_AT_DROPOFF' => tr('At Destination'),
+      'DELIVERED' || 'COMPLETED' => tr('Completed & Settled'),
+      'RETURNING_TO_SENDER' => tr('Returning to sender'),
+      'FAILED' => tr('Returned'),
       _ => status,
     };
   }
@@ -998,7 +999,7 @@ class _ProofSheetState extends State<_ProofSheet> {
   }
 
   Future<void> _take() async {
-    final uri = await PhotoCaptureScreen.open(context, title: 'Photo of the delivered parcel');
+    final uri = await PhotoCaptureScreen.open(context, title: tr('Photo of the delivered parcel'));
     if (uri != null && mounted) setState(() => _photo = uri);
   }
 
@@ -1008,16 +1009,16 @@ class _ProofSheetState extends State<_ProofSheet> {
       padding: EdgeInsets.fromLTRB(20, 4, 20, MediaQuery.of(context).viewInsets.bottom + 20),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('Proof of delivery', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          Text(tr('Proof of delivery'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          const Text('Optional, but it protects you if the receiver says it did not arrive.', style: TextStyle(fontSize: 12)),
+          Text(tr('Optional, but it protects you if the receiver says it did not arrive.'), style: TextStyle(fontSize: 12)),
           const SizedBox(height: 12),
-          TextField(key: const Key('proof_receiver'), controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Who received it? (optional)', border: OutlineInputBorder())),
+          TextField(key: const Key('proof_receiver'), controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: tr('Who received it? (optional)'), border: OutlineInputBorder())),
           const SizedBox(height: 10),
           OutlinedButton.icon(key: const Key('proof_photo'), onPressed: _take, icon: Icon(_photo == null ? Icons.photo_camera_outlined : Icons.check_circle_outline), label: Text(_photo == null ? 'Take a photo of the parcel' : 'Photo added (tap to retake)')),
           const SizedBox(height: 14),
-          FilledButton(key: const Key('proof_continue'), onPressed: () => Navigator.of(context).pop(_ProofInput(_name.text.trim(), _photo)), child: const Text('Continue to delivery code')),
-          TextButton(key: const Key('proof_skip'), onPressed: () => Navigator.of(context).pop(const _ProofInput('', null)), child: const Text('Skip')),
+          FilledButton(key: const Key('proof_continue'), onPressed: () => Navigator.of(context).pop(_ProofInput(_name.text.trim(), _photo)), child: Text(tr('Continue to delivery code'))),
+          TextButton(key: const Key('proof_skip'), onPressed: () => Navigator.of(context).pop(const _ProofInput('', null)), child: Text(tr('Skip'))),
         ]),
       ),
     );

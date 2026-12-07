@@ -8,6 +8,7 @@ import '../../../domain/wallet/wallet_service.dart';
 import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
 import '../common/wallet_transaction_tile.dart';
+import '../../../core/i18n/app_language.dart';
 
 /// Customer wallet: balance, add money, and the real ledger history.
 ///
@@ -107,7 +108,7 @@ class _CustomerWalletScreenState extends State<CustomerWalletScreen> {
                           const SizedBox(height: VaayuSpacing.md),
                           VaayuButton(
                             key: const Key('customer_wallet_add_money'),
-                            label: 'Add money',
+                            label: tr('Add money'),
                             leadingIcon: Icons.add,
                             onPressed: wallet.topUpAvailable ? _openTopUp : null,
                           ),
@@ -237,7 +238,7 @@ class _TopUpSheetState extends State<_TopUpSheet> {
           const SizedBox(height: VaayuSpacing.md),
           VaayuButton(
             key: const Key('customer_wallet_topup_submit'),
-            label: 'Add',
+            label: tr('Add'),
             isLoading: _busy,
             onPressed: _busy ? null : _submit,
           ),
@@ -261,7 +262,7 @@ class _ErrorCard extends StatelessWidget {
         children: [
           Text(message, textAlign: TextAlign.center, style: TextStyle(color: colors.danger)),
           const SizedBox(height: VaayuSpacing.sm),
-          VaayuButton(label: 'Try again', variant: VaayuButtonVariant.outlined, onPressed: onRetry),
+          VaayuButton(label: tr('Try again'), variant: VaayuButtonVariant.outlined, onPressed: onRetry),
         ],
       ),
     );

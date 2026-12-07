@@ -1060,14 +1060,14 @@ void phaseCTests() {
         ),
       );
 
-      expect(find.text('VAAYU Express (2W)'), findsOneWidget);
-      expect(find.text('VAAYU Auto (3W)'), findsOneWidget);
-      expect(find.text('VAAYU Ace (Tata Ace 7ft)'), findsOneWidget);
+      expect(find.text('Vaayu Express (2W)'), findsOneWidget);
+      expect(find.text('Vaayu Auto (3W)'), findsOneWidget);
+      expect(find.text('Vaayu Ace (Tata Ace 7ft)'), findsOneWidget);
       expect(find.text('Up to 20 kg • Documents and small parcels'), findsOneWidget);
       expect(find.text('₹85'), findsOneWidget);
       expect(find.text('₹140'), findsOneWidget);
 
-      await tester.tap(find.text('VAAYU Auto (3W)'));
+      await tester.tap(find.text('Vaayu Auto (3W)'));
       await tester.pump();
       expect(selected, 'v_3w');
     });

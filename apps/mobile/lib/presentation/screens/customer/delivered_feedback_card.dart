@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';
 import '../../common/widgets/vaayu_button.dart';
+import '../../../core/i18n/app_language.dart';
 
 /// After a delivery: rate the driver and, if the customer wants, tip them. Both are optional and can be
 /// done separately; whichever is already done (rating or tip) is not asked for again.
@@ -60,7 +61,7 @@ class _DeliveredFeedbackCardState extends State<DeliveredFeedbackCard> {
   bool get _canSubmit => !_busy && ((_ratingPending && _rating > 0) || (_tipPending && _tip > 0));
 
   String get _submitLabel {
-    if (_busy) return 'Sending…';
+    if (_busy) return tr('Sending…');
     final rating = _ratingPending && _rating > 0;
     final tip = _tipPending && _tip > 0;
     if (rating && tip) return 'Submit and tip ₹$_tip';
@@ -146,7 +147,7 @@ class _DeliveredFeedbackCardState extends State<DeliveredFeedbackCard> {
         key: const ValueKey('delivered_feedback_done'),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Thanks for your feedback', style: textTheme.titleMedium?.copyWith(color: colors.textPrimary, fontWeight: FontWeight.w700)),
+          Text(tr('Thanks for your feedback'), style: textTheme.titleMedium?.copyWith(color: colors.textPrimary, fontWeight: FontWeight.w700)),
           const SizedBox(height: VaayuSpacing.xs),
           Row(children: [
             for (var i = 1; i <= 5; i++) Icon(i <= (_ratedStars ?? 0) ? Icons.star : Icons.star_border, size: 20, color: colors.cta),
@@ -198,13 +199,13 @@ class _DeliveredFeedbackCardState extends State<DeliveredFeedbackCard> {
               maxLength: 300,
               maxLines: 2,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(hintText: 'Anything else you want to tell us? (optional)', counterText: ''),
+              decoration: const InputDecoration(hintText: tr('Anything else you want to tell us? (optional)'), counterText: ''),
             ),
           ],
           const SizedBox(height: VaayuSpacing.md),
         ],
         if (_tipPending) ...[
-          Text('Say thanks with a tip', style: textTheme.titleMedium?.copyWith(color: colors.textPrimary, fontWeight: FontWeight.w700)),
+          Text(tr('Say thanks with a tip'), style: textTheme.titleMedium?.copyWith(color: colors.textPrimary, fontWeight: FontWeight.w700)),
           const SizedBox(height: 2),
           Text('Optional. Paid from your wallet, and $name gets all of it.', style: textTheme.bodySmall?.copyWith(color: colors.textSecondary)),
           const SizedBox(height: VaayuSpacing.xs),
@@ -224,7 +225,7 @@ class _DeliveredFeedbackCardState extends State<DeliveredFeedbackCard> {
               ),
             ChoiceChip(
               key: const ValueKey('delivered_tip_other'),
-              label: const Text('Other'),
+              label: Text(tr('Other')),
               selected: _otherSelected,
               onSelected: _busy
                   ? null
@@ -246,7 +247,7 @@ class _DeliveredFeedbackCardState extends State<DeliveredFeedbackCard> {
                 keyboardType: TextInputType.number,
                 maxLength: 3,
                 onChanged: _setOtherTip,
-                decoration: const InputDecoration(prefixText: '₹ ', hintText: 'Amount', counterText: ''),
+                decoration: const InputDecoration(prefixText: '₹ ', hintText: tr('Amount'), counterText: ''),
               ),
             ),
           ],

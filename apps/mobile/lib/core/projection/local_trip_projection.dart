@@ -6,6 +6,8 @@
 /// - [pickupOtp] reaches only the sender (booking customer or owning merchant).
 /// - [deliveryOtp] reaches only the receiver, or the sender when they are also the receiver.
 /// The app shows whatever the server sent and never derives either code.
+import '../text/brand_text.dart';
+
 const Object _unset = Object();
 
 /// An extra pickup or drop on the way. Done when the driver has confirmed it at the place.
@@ -308,7 +310,7 @@ class LocalTripProjection {
       customerId: json['customerId'] as String?,
       customerName: json['customerName'] as String?,
       customerPhone: json['customerPhone'] as String?,
-      vehicleName: json['vehicleName'] as String?,
+      vehicleName: brandTextOrNull(json['vehicleName'] as String?),
       goodsWeightKg: (json['goodsWeightKg'] as num?)?.toDouble(),
       goodsCategory: json['goodsCategory'] as String?,
       driverEarnings: (json['driverEarnings'] as num?)?.toDouble(),
@@ -376,7 +378,7 @@ class LocalTripProjection {
       customerId: str(json['customerId']) ?? fallback?.customerId,
       customerName: str(json['customerName']) ?? str(json['senderName']) ?? fallback?.customerName,
       customerPhone: str(json['customerPhone']) ?? str(json['senderPhone']) ?? fallback?.customerPhone,
-      vehicleName: str(json['vehicleName']) ?? fallback?.vehicleName,
+      vehicleName: brandTextOrNull(str(json['vehicleName'])) ?? fallback?.vehicleName,
       goodsWeightKg: dbl(json['goodsWeightKg']) ?? fallback?.goodsWeightKg,
       goodsCategory: str(json['goodsCategory']) ?? fallback?.goodsCategory,
       driverEarnings: dbl(json['driverEarnings']) ?? fallback?.driverEarnings,

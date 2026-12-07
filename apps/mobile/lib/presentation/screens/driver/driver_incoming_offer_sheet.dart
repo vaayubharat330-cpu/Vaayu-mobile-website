@@ -8,6 +8,7 @@ import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
 import 'dart:math' as math;
 import '../../common/widgets/live_trip_map.dart';
+import '../../../core/i18n/app_language.dart';
 
 /// Incoming Dispatch Offer Sheet.
 ///
@@ -170,7 +171,7 @@ class _DriverIncomingOfferSheetState extends State<DriverIncomingOfferSheet> {
             style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: colors.primary),
           ),
           Text(
-            'You earn (guaranteed net fare)',
+            tr('You earn (guaranteed net fare)'),
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.textSecondary),
           ),
           const SizedBox(height: VaayuSpacing.sm),
@@ -217,7 +218,7 @@ class _DriverIncomingOfferSheetState extends State<DriverIncomingOfferSheet> {
                 flex: 1,
                 child: VaayuButton(
                   key: const Key('btn_offer_decline'),
-                  label: 'Decline',
+                  label: tr('Decline'),
                   variant: VaayuButtonVariant.outlined,
                   onPressed: isExpired ? null : widget.onDecline,
                 ),
@@ -291,7 +292,7 @@ class _DriverIncomingOfferSheetState extends State<DriverIncomingOfferSheet> {
                 const SizedBox(width: VaayuSpacing.sm),
                 Expanded(
                   child: Text(
-                    'Customer declared: no prohibited items',
+                    tr('Customer declared: no prohibited items'),
                     key: const Key('offer_goods_declared'),
                     style: TextStyle(fontSize: 12, color: colors.textSecondary),
                   ),

@@ -1,6 +1,8 @@
 /// Models representing Customer domain trip requests, estimates, and bookings.
 library customer_models;
 
+import '../../core/text/brand_text.dart';
+
 /// An extra stop on the way: a pickup or a drop, chosen with a pin. It costs nothing by itself;
 /// the price follows the whole route through every stop.
 class TripStopInput {
@@ -355,7 +357,7 @@ class IncomingDelivery {
       pickupAddress: str(json['pickupAddress']),
       dropAddress: str(json['dropAddress']),
       goodsCategory: str(json['goodsCategory']),
-      vehicleName: str(json['vehicleName']),
+      vehicleName: brandTextOrNull(str(json['vehicleName'])),
       receiverName: str(json['receiverName']),
       driverName: str(driver?['name']),
       driverPhone: str(driver?['phone']),
@@ -417,7 +419,7 @@ class TripHistoryItem {
       status: str(json['status']) ?? 'UNKNOWN',
       pickupAddress: str(json['pickupAddress']),
       dropAddress: str(json['dropAddress']),
-      vehicleName: str(json['vehicleName']),
+      vehicleName: brandTextOrNull(str(json['vehicleName'])),
       receiverName: str(json['receiverName']),
       driverName: str(driver?['name']),
       totalFare: num_(json['totalFare']),
@@ -484,8 +486,8 @@ class VehicleOption {
     if (id.isEmpty) return null;
     return VehicleOption(
       id: id,
-      name: (json['name'] ?? id).toString(),
-      description: (json['description'] ?? '').toString(),
+      name: brandText((json['name'] ?? id).toString()),
+      description: brandText((json['description'] ?? '').toString()),
       capacityKg: (json['capacityKg'] as num?)?.toDouble() ?? 0,
       dimensions: (json['dimensions'] ?? '').toString(),
     );

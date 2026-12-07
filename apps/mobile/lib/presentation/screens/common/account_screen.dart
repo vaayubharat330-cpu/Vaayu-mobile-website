@@ -15,6 +15,7 @@ import '../customer/saved_places_screen.dart';
 import '../../../domain/maps/live_eta.dart';
 import 'profile_screen.dart';
 import '../../../domain/profile/profile_service.dart';
+import '../../../core/i18n/app_language.dart';
 
 /// Signed-in account: who is signed in, and sign out.
 /// Developer tools appear only in development builds.
@@ -55,11 +56,11 @@ class AccountScreen extends StatelessWidget {
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text('You will need a new code to sign in again.'),
+        title: Text(tr('Sign out?')),
+        content: Text(tr('You will need a new code to sign in again.')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Stay signed in')),
-          TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Sign out')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('Stay signed in'))),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr('Sign out'))),
         ],
       ),
     );
@@ -75,7 +76,7 @@ class AccountScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(title: const Text('Account')),
+      appBar: AppBar(title: Text(tr('Account'))),
       body: ListView(
         padding: VaayuSpacing.pagePadding,
         children: [
@@ -111,6 +112,41 @@ class AccountScreen extends StatelessWidget {
             const SizedBox(height: VaayuSpacing.md),
             VaayuCard(padding: EdgeInsets.zero, child: Column(children: extraTiles)),
           ],
+          const SizedBox(height: VaayuSpacing.md),
+          VaayuCard(
+            padding: EdgeInsets.zero,
+            child: ValueListenableBuilder<String>(
+              valueListenable: AppLanguage.code,
+              builder: (context, code, _) => ListTile(
+                key: const Key('account_language'),
+                leading: const Icon(Icons.translate),
+                title: Text(tr('Language')),
+                subtitle: Text(AppLanguage.supported[code] ?? 'English'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => showModalBottomSheet<void>(
+                  context: context,
+                  showDragHandle: true,
+                  builder: (sheet) => SafeArea(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final entry in AppLanguage.supported.entries)
+                          ListTile(
+                            key: Key('language_${entry.key}'),
+                            title: Text(entry.value),
+                            trailing: entry.key == code ? const Icon(Icons.check) : null,
+                            onTap: () async {
+                              Navigator.of(sheet).pop();
+                              await AppLanguage.set(entry.key);
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
           if (profileService != null) ...[
             const SizedBox(height: VaayuSpacing.md),
             VaayuCard(
@@ -118,8 +154,8 @@ class AccountScreen extends StatelessWidget {
               child: ListTile(
                 key: const Key('account_profile'),
                 leading: const Icon(Icons.badge_outlined),
-                title: const Text('My details'),
-                subtitle: const Text('Name, email, city and notifications'),
+                title: Text(tr('My details')),
+                subtitle: Text(tr('Name, email, city and notifications')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProfileScreen(service: profileService!))),
               ),
@@ -132,8 +168,8 @@ class AccountScreen extends StatelessWidget {
               child: ListTile(
                 key: const Key('account_saved_places'),
                 leading: const Icon(Icons.bookmark_border),
-                title: const Text('Saved places'),
-                subtitle: const Text('Home, Work and other addresses you saved'),
+                title: Text(tr('Saved places')),
+                subtitle: Text(tr('Home, Work and other addresses you saved')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SavedPlacesScreen(load: loadSavedPlaces!, delete: deleteSavedPlace!))),
               ),
@@ -146,8 +182,8 @@ class AccountScreen extends StatelessWidget {
               child: ListTile(
                 key: const Key('account_partner_faq'),
                 leading: const Icon(Icons.help_outline),
-                title: const Text('Partner FAQ'),
-                subtitle: const Text('Payouts, cancellations, emergencies'),
+                title: Text(tr('Partner FAQ')),
+                subtitle: Text(tr('Payouts, cancellations, emergencies')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PartnerFaqScreen())),
               ),
@@ -160,8 +196,8 @@ class AccountScreen extends StatelessWidget {
               child: ListTile(
                 key: const Key('account_customer_faq'),
                 leading: const Icon(Icons.help_outline),
-                title: const Text('Help and FAQ'),
-                subtitle: const Text('Prices, stops, codes, cancelling'),
+                title: Text(tr('Help and FAQ')),
+                subtitle: Text(tr('Prices, stops, codes, cancelling')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerFaqScreen())),
               ),
@@ -174,8 +210,8 @@ class AccountScreen extends StatelessWidget {
               child: ListTile(
                 key: const Key('account_help'),
                 leading: const Icon(Icons.support_agent),
-                title: const Text('Help & support'),
-                subtitle: const Text('Raise a request, ask for a call back, see replies'),
+                title: Text(tr('Help & support')),
+                subtitle: Text(tr('Raise a request, ask for a call back, see replies')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => SupportScreen(service: supportService!, isDriver: s?.role == 'DRIVER'),
@@ -190,8 +226,8 @@ class AccountScreen extends StatelessWidget {
               child: ListTile(
                 key: const Key('account_location_spoofing'),
                 leading: const Icon(Icons.wrong_location_outlined),
-                title: const Text('Location spoofing'),
-                subtitle: const Text('Pretend to be somewhere else, or drive a route (test builds only)'),
+                title: Text(tr('Location spoofing')),
+                subtitle: Text(tr('Pretend to be somewhere else, or drive a route (test builds only)')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LocationSpoofScreen(spoofer: LocationSpoofer.instance))),
               ),
@@ -204,8 +240,8 @@ class AccountScreen extends StatelessWidget {
               child: ListTile(
                 key: const Key('account_developer_tools'),
                 leading: const Icon(Icons.developer_mode),
-                title: const Text('Developer tools'),
-                subtitle: const Text('Simulator and diagnostics (test builds only)'),
+                title: Text(tr('Developer tools')),
+                subtitle: Text(tr('Simulator and diagnostics (test builds only)')),
                 onTap: onOpenDeveloperTools,
               ),
             ),
@@ -213,7 +249,7 @@ class AccountScreen extends StatelessWidget {
           const SizedBox(height: VaayuSpacing.lg),
           VaayuButton(
             key: const Key('account_sign_out'),
-            label: 'Sign out',
+            label: tr('Sign out'),
             variant: VaayuButtonVariant.danger,
             leadingIcon: Icons.logout,
             onPressed: () => _confirmSignOut(context),

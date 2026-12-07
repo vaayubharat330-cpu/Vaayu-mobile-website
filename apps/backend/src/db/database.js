@@ -54,7 +54,7 @@ const defaultData = {
   vehicle_categories: [
     {
       id: 'v_2w',
-      name: 'VAAYU Express (2W)',
+      name: 'Vaayu Express (2W)',
       code: 'V_2W',
       capacityKg: 15,
       dimensions: '40cm x 40cm x 40cm',
@@ -68,7 +68,7 @@ const defaultData = {
     },
     {
       id: 'v_mini_3w',
-      name: 'VAAYU Mini 3W (Electric)',
+      name: 'Vaayu Mini 3W (Electric)',
       code: 'V_MINI_3W',
       capacityKg: 350,
       dimensions: '4.5ft x 3.5ft x 3.5ft',
@@ -82,7 +82,7 @@ const defaultData = {
     },
     {
       id: 'v_3w',
-      name: 'VAAYU Auto (3W)',
+      name: 'Vaayu Auto (3W)',
       code: 'V_3W',
       capacityKg: 500,
       dimensions: '5.5ft x 4ft x 4ft',
@@ -96,7 +96,7 @@ const defaultData = {
     },
     {
       id: 'v_ace',
-      name: 'VAAYU Ace (Tata Ace 7ft)',
+      name: 'Vaayu Ace (Tata Ace 7ft)',
       code: 'V_TATA_ACE',
       capacityKg: 750,
       dimensions: '7ft x 4.8ft x 4.8ft',
@@ -110,7 +110,7 @@ const defaultData = {
     },
     {
       id: 'v_pickup_8ft',
-      name: 'VAAYU Pickup (8ft)',
+      name: 'Vaayu Pickup (8ft)',
       code: 'V_PICKUP_8FT',
       capacityKg: 1200,
       dimensions: '8ft x 5ft x 5ft',
@@ -124,7 +124,7 @@ const defaultData = {
     },
     {
       id: 'v_pickup_9ft',
-      name: 'VAAYU Pickup (9ft 1.5T)',
+      name: 'Vaayu Pickup (9ft 1.5T)',
       code: 'V_PICKUP_9FT',
       capacityKg: 1500,
       dimensions: '9ft x 5.5ft x 5.5ft',
@@ -1677,7 +1677,7 @@ module.exports = {
         goodsCategory: b.goodsCategory || b.itemDescription || 'Commercial Goods',
         goodsNotes: b.instructions || '',
         helperCount: Number(b.helperCount) || 0,
-        vehicleName: b.vehicleName || 'VAAYU Ace (Tata Ace 7ft)',
+        vehicleName: b.vehicleName || 'Vaayu Ace (Tata Ace 7ft)',
         vehicleId: b.vehicleId || 'v_ace',
         totalFare: fare,
         fareBreakdown: b.fareBreakdown || null,
@@ -1824,7 +1824,7 @@ module.exports = {
       timeOfDay: scheduleData.timeOfDay || '08:00',
       futureDate: scheduleData.futureDate || null,
       vehicleType: scheduleData.vehicleType || 'v_ace',
-      vehicleName: scheduleData.vehicleName || 'VAAYU Ace (Tata Ace 7ft)',
+      vehicleName: scheduleData.vehicleName || 'Vaayu Ace (Tata Ace 7ft)',
       pickupAddress: scheduleData.pickupAddress || 'Kukatpally Hardware Market, Hyderabad',
       pickupLat: Number.isFinite(Number(scheduleData.pickupLat)) ? Number(scheduleData.pickupLat) : 17.4850,
       pickupLng: Number.isFinite(Number(scheduleData.pickupLng)) ? Number(scheduleData.pickupLng) : 78.4041,

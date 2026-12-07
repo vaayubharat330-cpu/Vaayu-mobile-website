@@ -6,6 +6,7 @@ import '../../../core/theme/vaayu_tokens.dart';
 import '../../../domain/customer/customer_models.dart';
 import '../../../domain/maps/live_eta.dart';
 import 'map_pin_picker_screen.dart';
+import '../../../core/i18n/app_language.dart';
 
 typedef PlaceSearch = Future<List<PlaceResult>> Function(String query);
 
@@ -160,7 +161,7 @@ class _AddressSearchSheetState extends State<AddressSearchSheet> {
           subtitle: place.subtitle.isEmpty ? null : Text(place.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: colors.textSecondary)),
           trailing: IconButton(
             key: ValueKey('recent_place_save_$i'),
-            tooltip: 'Save this place',
+            tooltip: tr('Save this place'),
             icon: Icon(Icons.bookmark_add_outlined, color: colors.secondary),
             onPressed: () => _savePlace(p),
           ),
@@ -251,7 +252,7 @@ class _AddressSearchSheetState extends State<AddressSearchSheet> {
                 autofocus: true,
                 textInputAction: TextInputAction.search,
                 decoration: const InputDecoration(
-                  hintText: 'Area, street, landmark or building',
+                  hintText: tr('Area, street, landmark or building'),
                   prefixIcon: Icon(Icons.search),
                 ),
                 onChanged: _onChanged,
@@ -263,15 +264,15 @@ class _AddressSearchSheetState extends State<AddressSearchSheet> {
               ListTile(
                 key: const ValueKey('address_use_my_location'),
                 leading: Icon(Icons.my_location, color: colors.primary),
-                title: Text('Use my current location', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600)),
-                subtitle: Text('Then fine-tune the pin on the map', style: TextStyle(color: colors.textSecondary)),
+                title: Text(tr('Use my current location'), style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600)),
+                subtitle: Text(tr('Then fine-tune the pin on the map'), style: TextStyle(color: colors.textSecondary)),
                 onTap: () => _openMap(atMe: true),
               ),
               ListTile(
                 key: const ValueKey('address_pick_on_map'),
                 leading: Icon(Icons.map_outlined, color: colors.primary),
-                title: Text('Pick on the map', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600)),
-                subtitle: Text('Drop a pin on the exact building or gate', style: TextStyle(color: colors.textSecondary)),
+                title: Text(tr('Pick on the map'), style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600)),
+                subtitle: Text(tr('Drop a pin on the exact building or gate'), style: TextStyle(color: colors.textSecondary)),
                 onTap: () => _openMap(atMe: false),
               ),
               Divider(height: 1, color: colors.border),
@@ -290,7 +291,7 @@ class _AddressSearchSheetState extends State<AddressSearchSheet> {
                                   key: const ValueKey('address_empty_pick_on_map'),
                                   onPressed: () => _openMap(atMe: false),
                                   icon: Icon(Icons.map_outlined, color: colors.primary),
-                                  label: Text('Pick on the map', style: TextStyle(color: colors.primary, fontWeight: FontWeight.w600)),
+                                  label: Text(tr('Pick on the map'), style: TextStyle(color: colors.primary, fontWeight: FontWeight.w600)),
                                 ),
                             ])
                           : ListView.separated(
@@ -367,7 +368,7 @@ class _SaveLabelDialogState extends State<_SaveLabelDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Save this place'),
+      title: Text(tr('Save this place')),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(widget.address, maxLines: 3, overflow: TextOverflow.ellipsis),
         const SizedBox(height: VaayuSpacing.md),
@@ -380,13 +381,13 @@ class _SaveLabelDialogState extends State<_SaveLabelDialog> {
             key: const ValueKey('save_label_other'),
             controller: _other,
             maxLength: 40,
-            decoration: const InputDecoration(hintText: 'Name, e.g. Shop or Warehouse'),
+            decoration: const InputDecoration(hintText: tr('Name, e.g. Shop or Warehouse')),
             onChanged: (_) => setState(() {}),
           ),
       ]),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-        FilledButton(key: const ValueKey('save_label_confirm'), onPressed: _label == null ? null : () => Navigator.of(context).pop(_label), child: const Text('Save')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Cancel'))),
+        FilledButton(key: const ValueKey('save_label_confirm'), onPressed: _label == null ? null : () => Navigator.of(context).pop(_label), child: Text(tr('Save'))),
       ],
     );
   }

@@ -7,6 +7,7 @@ import '../../common/widgets/metric_chip.dart';
 import '../../common/widgets/status_badge.dart';
 import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
+import '../../../core/i18n/app_language.dart';
 
 /// Driver Partner Duty Mode & Telemetry Status Card.
 ///
@@ -139,7 +140,7 @@ class DriverDutyToggleCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'TODAY EARNINGS',
+                        tr('TODAY EARNINGS'),
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
@@ -176,7 +177,7 @@ class DriverDutyToggleCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'TRIPS TODAY',
+                        tr('TRIPS TODAY'),
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,

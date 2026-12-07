@@ -8,6 +8,7 @@ import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
 import '../../state/customer_trip_controller.dart';
 import '../common/wallet_transaction_tile.dart';
+import '../../../core/i18n/app_language.dart';
 
 /// The customer's own bookings: in progress, delivered, and cancelled.
 class CustomerOrdersScreen extends StatefulWidget {
@@ -75,7 +76,7 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(title: const Text('My orders')),
+      appBar: AppBar(title: Text(tr('My orders'))),
       body: Column(
         children: [
           Padding(
@@ -103,7 +104,7 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
                             child: Column(children: [
                               Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: colors.danger)),
                               const SizedBox(height: VaayuSpacing.sm),
-                              VaayuButton(label: 'Try again', variant: VaayuButtonVariant.outlined, onPressed: _load),
+                              VaayuButton(label: tr('Try again'), variant: VaayuButtonVariant.outlined, onPressed: _load),
                             ]),
                           )
                         else if (_items.isEmpty)
@@ -217,11 +218,11 @@ class _OrderCard extends StatelessWidget {
           ],
           if (onTip != null) ...[
             const SizedBox(height: VaayuSpacing.sm),
-            VaayuButton(key: ValueKey('tip_${item.tripId}'), label: 'Tip your driver', variant: VaayuButtonVariant.outlined, onPressed: onTip),
+            VaayuButton(key: ValueKey('tip_${item.tripId}'), label: tr('Tip your driver'), variant: VaayuButtonVariant.outlined, onPressed: onTip),
           ],
           if (onTap != null) ...[
             const SizedBox(height: VaayuSpacing.sm),
-            Text('Tap to track live', style: textTheme.bodySmall?.copyWith(color: colors.primary)),
+            Text(tr('Tap to track live'), style: textTheme.bodySmall?.copyWith(color: colors.primary)),
           ],
         ],
       ),
@@ -301,7 +302,7 @@ class _TipSheetState extends State<_TipSheet> {
         children: [
           Text('Tip ${widget.driverName}', style: textTheme.titleLarge),
           const SizedBox(height: VaayuSpacing.xs),
-          Text('Paid from your wallet. The driver gets all of it, with no commission taken.', style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary)),
+          Text(tr('Paid from your wallet. The driver gets all of it, with no commission taken.'), style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary)),
           const SizedBox(height: VaayuSpacing.md),
           Wrap(
             spacing: VaayuSpacing.sm,

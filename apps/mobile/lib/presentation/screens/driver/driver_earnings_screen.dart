@@ -9,6 +9,7 @@ import '../../common/widgets/status_badge.dart';
 import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
 import '../common/wallet_transaction_tile.dart';
+import '../../../core/i18n/app_language.dart';
 
 /// Driver earnings: withdrawable balance, withdraw to UPI, payout requests and
 /// the earnings ledger. Amounts come from the server ledger (after commission and GST).
@@ -83,7 +84,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(title: const Text('Earnings')),
+      appBar: AppBar(title: Text(tr('Earnings'))),
       // The one action of this screen stays at the bottom, always in reach.
       bottomNavigationBar: wallet == null
           ? null
@@ -92,7 +93,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                 child: VaayuButton(
                   key: const Key('driver_wallet_withdraw'),
-                  label: 'Withdraw to UPI',
+                  label: tr('Withdraw to UPI'),
                   leadingIcon: Icons.account_balance,
                   onPressed: wallet.withdrawable >= wallet.payoutMin ? _openWithdraw : null,
                 ),
@@ -110,7 +111,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                       child: Column(children: [
                         Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: colors.danger)),
                         const SizedBox(height: VaayuSpacing.sm),
-                        VaayuButton(label: 'Try again', variant: VaayuButtonVariant.outlined, onPressed: _load),
+                        VaayuButton(label: tr('Try again'), variant: VaayuButtonVariant.outlined, onPressed: _load),
                       ]),
                     ),
                   if (wallet != null) ...[
@@ -118,7 +119,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Available to withdraw',
+                          Text(tr('Available to withdraw'),
                               style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary)),
                           const SizedBox(height: VaayuSpacing.xs),
                           Text('₹${wallet.withdrawable.toStringAsFixed(2)}',
@@ -134,7 +135,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                           if (wallet.isTestMoney)
                             Padding(
                               padding: const EdgeInsets.only(top: VaayuSpacing.xs),
-                              child: Text('Test mode: approved withdrawals are not sent to a real bank yet.',
+                              child: Text(tr('Test mode: approved withdrawals are not sent to a real bank yet.'),
                                   style: textTheme.bodySmall?.copyWith(color: colors.warning)),
                             ),
                           if (wallet.withdrawable < wallet.payoutMin)
@@ -154,17 +155,17 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                     ),
                     if (wallet.payouts.isNotEmpty) ...[
                       const SizedBox(height: VaayuSpacing.lg),
-                      Text('Withdrawals', style: textTheme.titleMedium?.copyWith(color: colors.textPrimary)),
+                      Text(tr('Withdrawals'), style: textTheme.titleMedium?.copyWith(color: colors.textPrimary)),
                       const SizedBox(height: VaayuSpacing.sm),
                       ...wallet.payouts.map((p) => _PayoutTile(payout: p)),
                     ],
                     const SizedBox(height: VaayuSpacing.lg),
-                    Text('Earnings history', style: textTheme.titleMedium?.copyWith(color: colors.textPrimary)),
+                    Text(tr('Earnings history'), style: textTheme.titleMedium?.copyWith(color: colors.textPrimary)),
                     const SizedBox(height: VaayuSpacing.sm),
                     if (wallet.transactions.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: VaayuSpacing.lg),
-                        child: Text('No earnings yet. Wallet-paid trips you complete appear here.',
+                        child: Text(tr('No earnings yet. Wallet-paid trips you complete appear here.'),
                             textAlign: TextAlign.center,
                             style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary)),
                       )
@@ -309,14 +310,14 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Withdraw to UPI', style: textTheme.titleLarge?.copyWith(color: colors.textPrimary)),
+          Text(tr('Withdraw to UPI'), style: textTheme.titleLarge?.copyWith(color: colors.textPrimary)),
           const SizedBox(height: VaayuSpacing.md),
           TextField(
             key: const Key('driver_withdraw_amount'),
             controller: _amountController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}'))],
-            decoration: const InputDecoration(prefixText: '₹ ', labelText: 'Amount', border: OutlineInputBorder()),
+            decoration: const InputDecoration(prefixText: '₹ ', labelText: tr('Amount'), border: OutlineInputBorder()),
           ),
           const SizedBox(height: VaayuSpacing.md),
           TextField(
@@ -324,7 +325,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
             controller: _upiController,
             keyboardType: TextInputType.emailAddress,
             autocorrect: false,
-            decoration: const InputDecoration(labelText: 'UPI ID', hintText: 'name@bank', border: OutlineInputBorder()),
+            decoration: const InputDecoration(labelText: tr('UPI ID'), hintText: tr('name@bank'), border: OutlineInputBorder()),
             onSubmitted: (_) => _busy ? null : _submit(),
           ),
           if (_error != null) ...[
@@ -332,12 +333,12 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
             Text(_error!, style: textTheme.bodySmall?.copyWith(color: colors.danger)),
           ],
           const SizedBox(height: VaayuSpacing.sm),
-          Text('The amount is held from your balance until operations reviews the request.',
+          Text(tr('The amount is held from your balance until operations reviews the request.'),
               style: textTheme.bodySmall?.copyWith(color: colors.textSecondary)),
           const SizedBox(height: VaayuSpacing.md),
           VaayuButton(
             key: const Key('driver_withdraw_submit'),
-            label: 'Request withdrawal',
+            label: tr('Request withdrawal'),
             isLoading: _busy,
             onPressed: _busy ? null : _submit,
           ),

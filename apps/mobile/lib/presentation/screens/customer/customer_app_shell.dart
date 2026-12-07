@@ -14,6 +14,7 @@ import 'customer_home_screen.dart';
 import 'customer_orders_screen.dart';
 import 'customer_wallet_screen.dart';
 import 'incoming_deliveries_screen.dart';
+import '../../../core/i18n/app_language.dart';
 
 /// The customer app after sign-in: Book, Orders, Parcels for me, Wallet, Account.
 class CustomerAppShell extends StatefulWidget {
@@ -128,11 +129,11 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
         selectedIndex: _index,
         onDestinationSelected: _select,
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.local_shipping_outlined), selectedIcon: Icon(Icons.local_shipping), label: 'Send'),
-          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Orders'),
-          NavigationDestination(icon: Icon(Icons.move_to_inbox_outlined), selectedIcon: Icon(Icons.move_to_inbox), label: 'For me'),
-          NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: 'Wallet'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Account'),
+          NavigationDestination(icon: Icon(Icons.local_shipping_outlined), selectedIcon: Icon(Icons.local_shipping), label: tr('Send')),
+          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: tr('Orders')),
+          NavigationDestination(icon: Icon(Icons.move_to_inbox_outlined), selectedIcon: Icon(Icons.move_to_inbox), label: tr('For me')),
+          NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: tr('Wallet')),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: tr('Account')),
         ],
       ),
     );

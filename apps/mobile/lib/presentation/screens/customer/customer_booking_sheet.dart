@@ -20,6 +20,7 @@ import '../../../domain/customer/offers_service.dart';
 import '../../../domain/customer/schedule_slots.dart';
 import 'fare_breakdown_sheet.dart';
 import 'offer_strip.dart';
+import '../../../core/i18n/app_language.dart';
 
 /// Parcel booking: pickup and drop are searched on the server, vehicles come from the server,
 /// and the price is the server's estimate. Bookings carry an idempotency key.
@@ -299,7 +300,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   Future<void> _handleBookRide() async {
     if (!_readyToPrice) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Choose the pickup address, the drop address and a vehicle first.')),
+        const SnackBar(content: Text(tr('Choose the pickup address, the drop address and a vehicle first.'))),
       );
       return;
     }
@@ -329,7 +330,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       senderName = n.isEmpty ? null : n;
     }
     if (_later && (_schedDate == null || _schedSlot == null || !isSlotBookable(_schedDate!, _schedSlot!))) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Choose a date and time slot at least 45 minutes from now, or book now.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(tr('Choose a date and time slot at least 45 minutes from now, or book now.'))));
       return;
     }
 
@@ -410,7 +411,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Vaayu can\'t carry', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              Text(tr('Vaayu can\'t carry'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               const SizedBox(height: VaayuSpacing.sm),
               for (final item in prohibitedItems)
                 Padding(
@@ -425,7 +426,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                   ),
                 ),
               const SizedBox(height: VaayuSpacing.sm),
-              const Text('A driver can refuse a parcel that holds any of these. The order is then cancelled and a cancellation fee applies.',
+              Text(tr('A driver can refuse a parcel that holds any of these. The order is then cancelled and a cancellation fee applies.'),
                   style: TextStyle(fontSize: 12)),
             ],
           ),
@@ -440,15 +441,15 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       case 0:
         return (_pickup == null || _dropoff == null) ? 'Choose the pickup and drop addresses to continue.' : null;
       case 1:
-        if (!_iAmSender && normalizeIndianMobile(_senderPhoneController.text) == null) return 'Enter the sender\'s 10-digit mobile number.';
-        if (!_iAmReceiver && normalizeIndianMobile(_receiverPhoneController.text) == null) return 'Enter the receiver\'s 10-digit mobile number.';
+        if (!_iAmSender && normalizeIndianMobile(_senderPhoneController.text) == null) return tr('Enter the sender\'s 10-digit mobile number.');
+        if (!_iAmReceiver && normalizeIndianMobile(_receiverPhoneController.text) == null) return tr('Enter the receiver\'s 10-digit mobile number.');
         return null;
       case 2:
         return (_weightKg == null || _goodsType == null || !_declaredNoProhibited) ? '' : null;
       case 3:
         if (_selectedVehicleId == null || blockedReason != null) return '';
         if (_later && (_schedDate == null || _schedSlot == null || !isSlotBookable(_schedDate!, _schedSlot!))) {
-          return 'Choose a date and time slot at least 45 minutes from now, or book now.';
+          return tr('Choose a date and time slot at least 45 minutes from now, or book now.');
         }
         return null;
       default:
@@ -551,7 +552,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                         children: [
                           _AddressRow(
                             key: const ValueKey('pickup_address_row'),
-                            label: 'Pickup',
+                            label: tr('Pickup'),
                             value: _pickup?.address,
                             placeholder: 'Where should the driver collect the parcel?',
                             onTap: () => _pickAddress(pickup: true),
@@ -559,7 +560,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                           const SizedBox(height: VaayuSpacing.sm * 1.5),
                           _AddressRow(
                             key: const ValueKey('drop_address_row'),
-                            label: 'Drop',
+                            label: tr('Drop'),
                             value: _dropoff?.address,
                             placeholder: 'Where should it be delivered?',
                             onTap: () => _pickAddress(pickup: false),
@@ -588,7 +589,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                               Expanded(child: Text(_stops[i].address, key: ValueKey('stop_address_$i'), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, color: colors.textPrimary))),
                               IconButton(
                                 key: ValueKey('stop_remove_$i'),
-                                tooltip: 'Remove stop',
+                                tooltip: tr('Remove stop'),
                                 icon: const Icon(Icons.close),
                                 onPressed: () { setState(() { _stops.removeAt(i); _route = null; }); _fetchEstimate(); _loadRoute(); },
                               ),
@@ -599,8 +600,8 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                             key: ValueKey('stop_type_$i'),
                             showSelectedIcon: false,
                             segments: const [
-                              ButtonSegment(value: true, label: Text('Pickup here')),
-                              ButtonSegment(value: false, label: Text('Drop here')),
+                              ButtonSegment(value: true, label: Text(tr('Pickup here'))),
+                              ButtonSegment(value: false, label: Text(tr('Drop here'))),
                             ],
                             selected: {_stops[i].isPickup},
                             onSelectionChanged: (v) { setState(() => _stops[i] = _stops[i].copyWith(isPickup: v.first)); _fetchEstimate(); },
@@ -611,7 +612,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                             initialValue: _stops[i].contactPhone,
                             keyboardType: TextInputType.phone,
                             maxLength: 10,
-                            decoration: const InputDecoration(isDense: true, counterText: '', labelText: 'Mobile of the person there (optional)', helperText: 'They get the 4-digit code. Leave blank to hold it yourself.'),
+                            decoration: const InputDecoration(isDense: true, counterText: '', labelText: tr('Mobile of the person there (optional)'), helperText: tr('They get the 4-digit code. Leave blank to hold it yourself.')),
                             onChanged: (v) => _stops[i] = v.trim().isEmpty ? _stops[i].copyWith(clearPhone: true) : _stops[i].copyWith(contactPhone: v.trim()),
                           ),
                         ],
@@ -625,13 +626,13 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                       key: const Key('booking_add_stop'),
                       onPressed: _addStop,
                       icon: const Icon(Icons.add_location_alt_outlined),
-                      label: const Text('Add a stop (pickup or drop)'),
+                      label: Text(tr('Add a stop (pickup or drop)')),
                     ),
                   ),
                 if (_stops.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: VaayuSpacing.xs),
-                    child: Text('Stops cost nothing. The price follows the whole route.', style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                    child: Text(tr('Stops cost nothing. The price follows the whole route.'), style: TextStyle(fontSize: 12, color: colors.textSecondary)),
                   ),
               ],
 
@@ -666,7 +667,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
 
               // 3. Parcel weight: decides which vehicles can take it.
               if (_step == 2) ...[
-              Text('How heavy is it?', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textPrimary)),
+              Text(tr('How heavy is it?'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textPrimary)),
               const SizedBox(height: VaayuSpacing.sm),
               Wrap(
                 spacing: VaayuSpacing.sm,
@@ -696,7 +697,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(_vehiclesError!, style: TextStyle(color: colors.danger)),
-                      TextButton(onPressed: _loadVehicles, child: const Text('Try again')),
+                      TextButton(onPressed: _loadVehicles, child: Text(tr('Try again'))),
                     ],
                   ),
                 )
@@ -726,14 +727,14 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                     Expanded(child: Text(_helpers == 0 ? 'Need loading help?' : '$_helpers helper${_helpers == 1 ? '' : 's'} to load and unload', style: TextStyle(color: colors.textPrimary))),
                     IconButton(
                       key: const Key('booking_helpers_minus'),
-                      tooltip: 'Fewer helpers',
+                      tooltip: tr('Fewer helpers'),
                       onPressed: _helpers == 0 ? null : () { setState(() => _helpers--); _fetchEstimate(); },
                       icon: const Icon(Icons.remove_circle_outline),
                     ),
                     Text('$_helpers', key: const Key('booking_helpers_count'), style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w700)),
                     IconButton(
                       key: const Key('booking_helpers_plus'),
-                      tooltip: 'More helpers',
+                      tooltip: tr('More helpers'),
                       onPressed: _helpers >= 2 ? null : () { setState(() => _helpers++); _fetchEstimate(); },
                       icon: const Icon(Icons.add_circle_outline),
                     ),
@@ -765,7 +766,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                                 ),
                                 const SizedBox(width: VaayuSpacing.sm),
                                 Text(
-                                  'Price',
+                                  tr('Price'),
                                   style: TextStyle(fontSize: 12, color: colors.textSecondary),
                                 ),
                               ],
@@ -807,7 +808,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    'Breakdown',
+                                    tr('Breakdown'),
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
@@ -838,7 +839,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                       ),
                       const SizedBox(width: VaayuSpacing.sm),
                       Text(
-                        'Getting the price...',
+                        tr('Getting the price...'),
                         style: TextStyle(fontSize: 13, color: colors.textSecondary),
                       ),
                     ],
@@ -851,7 +852,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 )
               else if (!_readyToPrice)
                 Text(
-                  'Choose the pickup and drop addresses to see the price.',
+                  tr('Choose the pickup and drop addresses to see the price.'),
                   style: TextStyle(fontSize: 13, color: colors.textSecondary),
                 ),
 
@@ -863,7 +864,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
 
               // 4b. What is in the parcel.
               if (_step == 2) ...[
-              Text('What are you sending?', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textPrimary)),
+              Text(tr('What are you sending?'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textPrimary)),
               const SizedBox(height: VaayuSpacing.sm),
               Wrap(
                 spacing: VaayuSpacing.sm,
@@ -884,8 +885,8 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 controller: _goodsNotesController,
                 maxLength: 120,
                 decoration: const InputDecoration(
-                  labelText: 'Describe the items (optional)',
-                  hintText: 'For example: 1 TV, 2 boxes of books',
+                  labelText: tr('Describe the items (optional)'),
+                  hintText: tr('For example: 1 TV, 2 boxes of books'),
                   counterText: '',
                 ),
               ),
@@ -901,11 +902,11 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                       value: _declaredNoProhibited,
                       onChanged: (v) => setState(() => _declaredNoProhibited = v ?? false),
                       title: Text(
-                        'This parcel has no prohibited items',
+                        tr('This parcel has no prohibited items'),
                         style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.textPrimary),
                       ),
                       subtitle: Text(
-                        'I confirm the details I gave are true.',
+                        tr('I confirm the details I gave are true.'),
                         style: TextStyle(fontSize: 11, color: colors.textSecondary),
                       ),
                     ),
@@ -914,7 +915,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                       child: TextButton(
                         key: const ValueKey('prohibited_list_button'),
                         onPressed: () => _showProhibitedList(context),
-                        child: const Text('See what Vaayu can\'t carry'),
+                        child: Text(tr('See what Vaayu can\'t carry')),
                       ),
                     ),
                   ],
@@ -930,7 +931,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'Who receives this parcel?',
+                      tr('Who receives this parcel?'),
                       style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.textPrimary),
                     ),
                     SwitchListTile.adaptive(
@@ -941,7 +942,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                         _iAmReceiver = v;
                         _receiverPhoneError = null;
                       }),
-                      title: Text('I will receive it myself', style: TextStyle(fontSize: 13, color: colors.textPrimary)),
+                      title: Text(tr('I will receive it myself'), style: TextStyle(fontSize: 13, color: colors.textPrimary)),
                       subtitle: Text(
                         _iAmReceiver
                             ? 'You get both codes: pickup and delivery.'
@@ -955,7 +956,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                         controller: _receiverNameController,
                         maxLength: 80,
                         textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(labelText: 'Receiver name', counterText: ''),
+                        decoration: const InputDecoration(labelText: tr('Receiver name'), counterText: ''),
                       ),
                       const SizedBox(height: VaayuSpacing.sm),
                       TextField(
@@ -964,7 +965,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                         keyboardType: TextInputType.phone,
                         maxLength: 14,
                         decoration: InputDecoration(
-                          labelText: 'Receiver mobile number',
+                          labelText: tr('Receiver mobile number'),
                           prefixText: '+91 ',
                           counterText: '',
                           errorText: _receiverPhoneError,
@@ -985,7 +986,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('Who hands over the parcel?', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.textPrimary)),
+                    Text(tr('Who hands over the parcel?'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.textPrimary)),
                     SwitchListTile.adaptive(
                       key: const ValueKey('sender_is_me_switch'),
                       contentPadding: EdgeInsets.zero,
@@ -994,7 +995,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                         _iAmSender = v;
                         _senderPhoneError = null;
                       }),
-                      title: Text('I will hand it over myself', style: TextStyle(fontSize: 13, color: colors.textPrimary)),
+                      title: Text(tr('I will hand it over myself'), style: TextStyle(fontSize: 13, color: colors.textPrimary)),
                       subtitle: Text(
                         _iAmSender ? 'The driver calls you at pickup.' : 'The driver calls the sender at pickup. You still get the pickup code to give them.',
                         style: TextStyle(fontSize: 11, color: colors.textSecondary),
@@ -1006,7 +1007,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                         controller: _senderNameController,
                         maxLength: 80,
                         textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(labelText: 'Sender name', counterText: ''),
+                        decoration: const InputDecoration(labelText: tr('Sender name'), counterText: ''),
                       ),
                       const SizedBox(height: VaayuSpacing.sm),
                       TextField(
@@ -1014,7 +1015,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                         controller: _senderPhoneController,
                         keyboardType: TextInputType.phone,
                         maxLength: 14,
-                        decoration: InputDecoration(labelText: 'Sender mobile number', prefixText: '+91 ', counterText: '', errorText: _senderPhoneError),
+                        decoration: InputDecoration(labelText: tr('Sender mobile number'), prefixText: '+91 ', counterText: '', errorText: _senderPhoneError),
                         onChanged: (_) {
                           if (_senderPhoneError != null) setState(() => _senderPhoneError = null);
                         },
@@ -1031,14 +1032,14 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('When should the driver come?', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.textPrimary)),
+                    Text(tr('When should the driver come?'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.textPrimary)),
                     const SizedBox(height: VaayuSpacing.sm),
                     SegmentedButton<bool>(
                       key: const ValueKey('when_toggle'),
                       showSelectedIcon: false,
                       segments: const [
-                        ButtonSegment(value: false, label: Text('Now')),
-                        ButtonSegment(value: true, label: Text('Later')),
+                        ButtonSegment(value: false, label: Text(tr('Now'))),
+                        ButtonSegment(value: true, label: Text(tr('Later'))),
                       ],
                       selected: {_later},
                       onSelectionChanged: (v) => setState(() {
@@ -1054,12 +1055,12 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                     if (_later) ...[
                       const SizedBox(height: VaayuSpacing.sm),
                       if (_schedDate == null)
-                        Text('No time slots are open right now. Book now instead.', key: const ValueKey('when_none'), style: TextStyle(color: colors.warning, fontSize: 12))
+                        Text(tr('No time slots are open right now. Book now instead.'), key: const ValueKey('when_none'), style: TextStyle(color: colors.warning, fontSize: 12))
                       else ...[
                         DropdownButtonFormField<String>(
                           key: const ValueKey('when_date'),
                           initialValue: _schedDate,
-                          decoration: const InputDecoration(labelText: 'Date'),
+                          decoration: const InputDecoration(labelText: tr('Date')),
                           items: [for (final d in bookableDates()) DropdownMenuItem(value: d, child: Text(d))],
                           onChanged: (d) => setState(() {
                             _schedDate = d;
@@ -1071,12 +1072,12 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                         DropdownButtonFormField<String>(
                           key: ValueKey('when_slot_$_schedDate'),
                           initialValue: _schedSlot,
-                          decoration: const InputDecoration(labelText: 'Time slot'),
+                          decoration: const InputDecoration(labelText: tr('Time slot')),
                           items: [for (final t in bookableSlots(_schedDate!)) DropdownMenuItem(value: t, child: Text(t))],
                           onChanged: (t) => setState(() => _schedSlot = t),
                         ),
                         const SizedBox(height: 4),
-                        Text('A driver is sent shortly before your slot. You can cancel before pickup.', style: TextStyle(fontSize: 11, color: colors.textSecondary)),
+                        Text(tr('A driver is sent shortly before your slot. You can cancel before pickup.'), style: TextStyle(fontSize: 11, color: colors.textSecondary)),
                       ],
                     ],
                   ],
@@ -1098,7 +1099,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 children: [
               // 6. Notices and the step buttons
               if (_step == 4 && _readyToPrice && estimate != null && estimate.isOutstation) ...[
-                Text('Outstation trip: it leaves Hyderabad and is over 75 km, so an outstation charge is included.',
+                Text(tr('Outstation trip: it leaves Hyderabad and is over 75 km, so an outstation charge is included.'),
                     key: const Key('booking_outstation_note'), style: TextStyle(color: colors.warning, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
@@ -1108,15 +1109,15 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 const SizedBox(height: VaayuSpacing.sm),
               ],
               if (_step == 2 && _weightKg == null) ...[
-                Text('Choose how heavy the parcel is to book.', key: const Key('booking_weight_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
+                Text(tr('Choose how heavy the parcel is to book.'), key: const Key('booking_weight_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
               if (_step == 2 && _goodsType == null) ...[
-                Text('Choose what you are sending to book.', key: const Key('booking_goods_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
+                Text(tr('Choose what you are sending to book.'), key: const Key('booking_goods_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
               if (_step == 2 && !_declaredNoProhibited) ...[
-                Text('Confirm the parcel has no prohibited items to book.', key: const Key('booking_declaration_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
+                Text(tr('Confirm the parcel has no prohibited items to book.'), key: const Key('booking_declaration_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
               if (_step >= 3 && selectedBlockedReason != null) ...[
@@ -1133,7 +1134,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                     Expanded(
                       child: VaayuButton(
                         key: const Key('booking_back'),
-                        label: 'Back',
+                        label: tr('Back'),
                         variant: VaayuButtonVariant.outlined,
                         onPressed: _isBooking ? null : () => setState(() => _step--),
                       ),

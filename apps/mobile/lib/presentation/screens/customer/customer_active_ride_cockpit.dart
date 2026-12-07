@@ -22,6 +22,7 @@ import '../../state/view_state.dart';
 import 'delivered_feedback_card.dart';
 import 'share_tracking_button.dart';
 import '../../../domain/customer/customer_models.dart';
+import '../../../core/i18n/app_language.dart';
 
 /// Customer Active Ride Cockpit.
 ///
@@ -60,7 +61,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
         if (projection == null) {
           return Center(
             child: Text(
-              'No active ride session.',
+              tr('No active ride session.'),
               style: TextStyle(color: colors.textSecondary),
             ),
           );
@@ -102,7 +103,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                       if (kDebugMode) ...[
                       MetricChip(
                         icon: Icons.tag,
-                        label: 'Version',
+                        label: tr('Version'),
                         value: 'v${projection.version}',
                         accentColor: colors.secondary,
                       ),
@@ -129,7 +130,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                 const SizedBox(height: VaayuSpacing.sm),
                 VaayuButton(
                   key: const Key('trip_chat_open'),
-                  label: 'Message the driver',
+                  label: tr('Message the driver'),
                   variant: VaayuButtonVariant.outlined,
                   leadingIcon: Icons.chat_bubble_outline,
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(
@@ -179,7 +180,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                         valueListenable: controller.searchStatus,
                         builder: (context, search, _) {
                           if (search == null || search.message.isEmpty) {
-                            return Text('Matching with nearest active verified partner', style: TextStyle(fontSize: 12, color: colors.textSecondary));
+                            return Text(tr('Matching with nearest active verified partner'), style: TextStyle(fontSize: 12, color: colors.textSecondary));
                           }
                           return Column(
                             key: const ValueKey('customer_search_status'),
@@ -197,11 +198,11 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                                   padding: const EdgeInsets.all(VaayuSpacing.sm),
                                   decoration: BoxDecoration(color: colors.primary.withValues(alpha: 0.08), borderRadius: VaayuRadius.smBorder, border: Border.all(color: colors.primary.withValues(alpha: 0.4))),
                                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                    Text('Free nearby in another vehicle', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: colors.primary)),
+                                    Text(tr('Free nearby in another vehicle'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: colors.primary)),
                                     const SizedBox(height: 2),
                                     for (final o in search.otherVehicleTypes.take(3)) Text(o.label, style: TextStyle(fontSize: 12, color: colors.textPrimary)),
                                     const SizedBox(height: 2),
-                                    Text('If it fits your parcel, you can cancel and book that vehicle to go sooner.', style: TextStyle(fontSize: 11, color: colors.textSecondary)),
+                                    Text(tr('If it fits your parcel, you can cancel and book that vehicle to go sooner.'), style: TextStyle(fontSize: 11, color: colors.textSecondary)),
                                   ]),
                                 ),
                               ],
@@ -211,7 +212,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                       ),
                       const SizedBox(height: VaayuSpacing.lg),
                       VaayuButton(
-                        label: 'Cancel Request',
+                        label: tr('Cancel Request'),
                         variant: VaayuButtonVariant.outlined,
                         onPressed: () => _openCancelSheet(context),
                       ),
@@ -229,7 +230,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Parcel coming back to you', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+                      Text(tr('Parcel coming back to you'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
                       const SizedBox(height: 4),
                       Text('${projection.returnReason ?? 'It could not be delivered'}.', style: TextStyle(fontSize: 13, color: colors.textSecondary)),
                       if (projection.returnMessage != null) ...[
@@ -243,8 +244,8 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                 if (projection.pickupOtp != null)
                   _HandoverCodeBanner(
                     key: const ValueKey('return_code_banner'),
-                    label: 'RETURN CODE',
-                    hint: 'Give this to the driver when they hand the parcel back to you',
+                    label: tr('RETURN CODE'),
+                    hint: tr('Give this to the driver when they hand the parcel back to you'),
                     code: projection.pickupOtp!,
                     emphasised: true,
                   ),
@@ -256,7 +257,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                     children: [
                       Icon(Icons.assignment_return_outlined, color: colors.warning, size: 44),
                       const SizedBox(height: VaayuSpacing.sm),
-                      Text('Parcel returned to you', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+                      Text(tr('Parcel returned to you'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: colors.textPrimary)),
                       const SizedBox(height: 4),
                       Text(
                         projection.returnCollectFromSender > 0
@@ -275,8 +276,8 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                 if (!isSearching && projection.pickupOtp != null && !projection.isPickupDone)
                   _HandoverCodeBanner(
                     key: const ValueKey('pickup_code_banner'),
-                    label: 'PICKUP CODE',
-                    hint: 'Give this to the driver when they collect the parcel',
+                    label: tr('PICKUP CODE'),
+                    hint: tr('Give this to the driver when they collect the parcel'),
                     code: projection.pickupOtp!,
                   ),
                 for (final st in projection.stops.where((x) => !x.done && x.code != null))
@@ -289,15 +290,15 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                   else
                     _HandoverCodeBanner(
                       key: ValueKey('stop_code_banner_${st.id}'),
-                      label: 'STOP CODE',
+                      label: tr('STOP CODE'),
                       hint: '${st.isPickup ? 'Pickup' : 'Drop'} at ${st.address}. Give this to the driver there',
                       code: st.code!,
                     ),
                 if (projection.deliveryOtp != null)
                   _HandoverCodeBanner(
                     key: const ValueKey('delivery_code_banner'),
-                    label: 'DELIVERY CODE',
-                    hint: 'Give this to the driver only when the parcel reaches you',
+                    label: tr('DELIVERY CODE'),
+                    hint: tr('Give this to the driver only when the parcel reaches you'),
                     code: projection.deliveryOtp!,
                     emphasised: projection.isPickupDone,
                   )
@@ -360,7 +361,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                                   const SizedBox(width: VaayuSpacing.xs),
                                 ] else ...[
                                   Text(
-                                    'New partner',
+                                    tr('New partner'),
                                     style: TextStyle(fontSize: 12, color: colors.textSecondary),
                                   ),
                                   const SizedBox(width: VaayuSpacing.xs),
@@ -420,7 +421,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                                   ),
                                   const SizedBox(width: VaayuSpacing.xs),
                                   Text(
-                                    'Driver location',
+                                    tr('Driver location'),
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
@@ -432,15 +433,15 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                               // Positions reach the app either as live pushes (with a sequence number) or with the
                               // trip refresh; either way a known position means tracking works.
                               if ((seq != null || (lat != null && lng != null)) && !kDebugMode)
-                                const StatusBadge(key: Key('driver_location_live'), label: 'Live', type: StatusBadgeType.online)
+                                const StatusBadge(key: Key('driver_location_live'), label: tr('Live'), type: StatusBadgeType.online)
                               else if (seq != null)
                                 MetricChip(
-                                  label: 'GPS Seq',
+                                  label: tr('GPS Seq'),
                                   value: '#$seq',
                                   accentColor: colors.secondary,
                                 )
                               else
-                                const StatusBadge(label: 'Connecting', type: StatusBadgeType.connecting),
+                                const StatusBadge(label: tr('Connecting'), type: StatusBadgeType.connecting),
                             ],
                           ),
                           const SizedBox(height: VaayuSpacing.sm),
@@ -487,7 +488,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                           const SizedBox(width: VaayuSpacing.sm),
                           Expanded(
                             child: Text(
-                              'Your parcel is with the driver',
+                              tr('Your parcel is with the driver'),
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -504,7 +505,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Fare (fixed at booking)', style: TextStyle(fontSize: 13, color: colors.textSecondary)),
+                          Text(tr('Fare (fixed at booking)'), style: TextStyle(fontSize: 13, color: colors.textSecondary)),
                           Text(
                             '₹${projection.totalFare.toStringAsFixed(2)}',
                             style: TextStyle(
@@ -530,7 +531,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                       Icon(Icons.check_circle, color: colors.success, size: 48),
                       const SizedBox(height: VaayuSpacing.sm),
                       Text(
-                        'Trip Completed Successfully',
+                        tr('Trip Completed Successfully'),
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
@@ -539,7 +540,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Delivered and confirmed with the delivery code',
+                        tr('Delivered and confirmed with the delivery code'),
                         style: TextStyle(fontSize: 12, color: colors.textSecondary),
                       ),
                       const SizedBox(height: VaayuSpacing.md),
@@ -575,7 +576,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Total paid', style: TextStyle(fontSize: 14, color: colors.textSecondary)),
+                          Text(tr('Total paid'), style: TextStyle(fontSize: 14, color: colors.textSecondary)),
                           Text(
                             '₹${projection.totalFare.toStringAsFixed(2)}',
                             style: TextStyle(
@@ -604,7 +605,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                       ],
                       const SizedBox(height: VaayuSpacing.lg),
                       VaayuButton(
-                        label: 'Done / Book Another Ride',
+                        label: tr('Done / Book Another Ride'),
                         onPressed: () => controller.clearActiveTrip(),
                       ),
                     ],
@@ -622,7 +623,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                       Icon(Icons.cancel, color: colors.danger, size: 48),
                       const SizedBox(height: VaayuSpacing.sm),
                       Text(
-                        'Trip Cancelled',
+                        tr('Trip Cancelled'),
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
@@ -642,7 +643,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                       ],
                       const SizedBox(height: VaayuSpacing.md),
                       VaayuButton(
-                        label: 'Dismiss & Return to Booking',
+                        label: tr('Dismiss & Return to Booking'),
                         variant: VaayuButtonVariant.outlined,
                         onPressed: () => controller.clearActiveTrip(),
                       ),
@@ -670,7 +671,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                     Expanded(
                       child: VaayuButton(
                         key: const Key('btn_customer_sos'),
-                        label: 'SOS Alert',
+                        label: tr('SOS Alert'),
                         variant: VaayuButtonVariant.danger,
                         leadingIcon: Icons.emergency,
                         onPressed: () => confirmAndSendSos(context, controller.sendSos),
@@ -682,7 +683,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                       Expanded(
                         child: VaayuButton(
                           key: const Key('btn_cancel_order'),
-                          label: 'Cancel order',
+                          label: tr('Cancel order'),
                           variant: VaayuButtonVariant.outlined,
                           onPressed: () => _openCancelSheet(context),
                         ),
@@ -698,26 +699,26 @@ class CustomerActiveRideCockpit extends StatelessWidget {
   }
 
   static String _phaseTitle(String status, bool returning) {
-    if (returning) return 'Parcel coming back';
+    if (returning) return tr('Parcel coming back');
     return switch (status) {
-      'CREATED' || 'REQUESTED' || 'SEARCHING' || 'SEARCHING_DRIVER' || 'DRIVER_ASSIGNED' => 'Finding a driver',
-      'DRIVER_ACCEPTED' || 'DRIVER_ARRIVING' => 'Driver on the way',
-      'DRIVER_AT_PICKUP' => 'Driver is at pickup',
-      'IN_TRANSIT' || 'PICKUP_CONFIRMED' || 'PICKED_UP' => 'Trip in progress',
-      'DRIVER_AT_DROPOFF' => 'Driver is at the drop',
-      'DELIVERED' || 'COMPLETED' => 'Delivered',
-      'CANCELLED' => 'Order cancelled',
-      _ => 'Your order',
+      'CREATED' || 'REQUESTED' || 'SEARCHING' || 'SEARCHING_DRIVER' || 'DRIVER_ASSIGNED' => tr('Finding a driver'),
+      'DRIVER_ACCEPTED' || 'DRIVER_ARRIVING' => tr('Driver on the way'),
+      'DRIVER_AT_PICKUP' => tr('Driver is at pickup'),
+      'IN_TRANSIT' || 'PICKUP_CONFIRMED' || 'PICKED_UP' => tr('Trip in progress'),
+      'DRIVER_AT_DROPOFF' => tr('Driver is at the drop'),
+      'DELIVERED' || 'COMPLETED' => tr('Delivered'),
+      'CANCELLED' => tr('Order cancelled'),
+      _ => tr('Your order'),
     };
   }
 
   static String? _phaseSubtitle(String status, bool returning) {
     if (returning) return null;
     return switch (status) {
-      'DRIVER_ACCEPTED' || 'DRIVER_ARRIVING' => 'Share the pickup code when they arrive.',
-      'DRIVER_AT_PICKUP' => 'Hand over the parcel and give the pickup code.',
-      'IN_TRANSIT' || 'PICKUP_CONFIRMED' || 'PICKED_UP' => 'Your parcel is with the driver.',
-      'DRIVER_AT_DROPOFF' => 'The receiver gives the delivery code to the driver.',
+      'DRIVER_ACCEPTED' || 'DRIVER_ARRIVING' => tr('Share the pickup code when they arrive.'),
+      'DRIVER_AT_PICKUP' => tr('Hand over the parcel and give the pickup code.'),
+      'IN_TRANSIT' || 'PICKUP_CONFIRMED' || 'PICKED_UP' => tr('Your parcel is with the driver.'),
+      'DRIVER_AT_DROPOFF' => tr('The receiver gives the delivery code to the driver.'),
       _ => null,
     };
   }
@@ -726,7 +727,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     final cancelled = await CancelOrderSheet.show(
       context,
-      title: 'Cancel this order?',
+      title: tr('Cancel this order?'),
       reasons: customerCancelReasons,
       loadQuote: controller.cancelQuote,
       onConfirm: (reason) async {
@@ -735,18 +736,18 @@ class CustomerActiveRideCockpit extends StatelessWidget {
       },
     );
     if (cancelled == true) {
-      messenger.showSnackBar(const SnackBar(content: Text('Order cancelled')));
+      messenger.showSnackBar(const SnackBar(content: Text(tr('Order cancelled'))));
     }
   }
 
   /// "Driver is 1.2 km from pickup" before pickup, "... from drop" after.
   String _driverDistanceLine(LocalTripProjection p, double? lat, double? lng) {
-    if (lat == null || lng == null || lat == 0.0) return 'Waiting for the driver\'s location...';
+    if (lat == null || lng == null || lat == 0.0) return tr('Waiting for the driver\'s location...');
     final s = p.status.toUpperCase();
     final toDrop = const {'PICKUP_CONFIRMED', 'IN_TRANSIT', 'PICKED_UP', 'DRIVER_AT_DROPOFF'}.contains(s);
     final tLat = toDrop ? p.dropLat : p.pickupLat;
     final tLng = toDrop ? p.dropLng : p.pickupLng;
-    if (tLat == 0.0) return 'Driver is on the way';
+    if (tLat == 0.0) return tr('Driver is on the way');
     const r = 6371.0;
     double rad(double d) => d * math.pi / 180;
     final dLat = rad(tLat - lat), dLng = rad(tLng - lng);
@@ -759,17 +760,17 @@ class CustomerActiveRideCockpit extends StatelessWidget {
 
   String _formatStatusLabel(String status) {
     return switch (status) {
-      'CREATED' || 'REQUESTED' || 'SEARCHING' || 'SEARCHING_DRIVER' || 'DRIVER_ASSIGNED' => 'Finding Driver',
-      'DRIVER_ACCEPTED' => 'Driver Assigned',
-      'DRIVER_ARRIVING' => 'Driver Arriving',
-      'DRIVER_AT_PICKUP' => 'At Pickup Point',
-      'PICKUP_CONFIRMED' => 'Parcel Picked Up',
-      'IN_TRANSIT' || 'PICKED_UP' => 'On the Way',
-      'DRIVER_AT_DROPOFF' => 'Arrived at Destination',
-      'DELIVERED' || 'COMPLETED' => 'Completed',
-      'CANCELLED' => 'Cancelled',
-      'RETURNING_TO_SENDER' => 'Returning to You',
-      'FAILED' => 'Returned',
+      'CREATED' || 'REQUESTED' || 'SEARCHING' || 'SEARCHING_DRIVER' || 'DRIVER_ASSIGNED' => tr('Finding Driver'),
+      'DRIVER_ACCEPTED' => tr('Driver Assigned'),
+      'DRIVER_ARRIVING' => tr('Driver Arriving'),
+      'DRIVER_AT_PICKUP' => tr('At Pickup Point'),
+      'PICKUP_CONFIRMED' => tr('Parcel Picked Up'),
+      'IN_TRANSIT' || 'PICKED_UP' => tr('On the Way'),
+      'DRIVER_AT_DROPOFF' => tr('Arrived at Destination'),
+      'DELIVERED' || 'COMPLETED' => tr('Completed'),
+      'CANCELLED' => tr('Cancelled'),
+      'RETURNING_TO_SENDER' => tr('Returning to You'),
+      'FAILED' => tr('Returned'),
       _ => status,
     };
   }

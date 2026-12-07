@@ -17,6 +17,7 @@ import 'driver_referral_screen.dart';
 import 'driver_vehicle_change_screen.dart';
 import '../../../domain/driver/referral_service.dart';
 import '../../../domain/fleet/fleet_service.dart';
+import '../../../core/i18n/app_language.dart';
 
 /// The driver app after sign-in: Duty (offers and the active trip), Trips, Earnings, Account.
 class DriverAppShell extends StatefulWidget {
@@ -126,10 +127,10 @@ class _DriverAppShellState extends State<DriverAppShell> {
             selectedIndex: _index,
             onDestinationSelected: _select,
             destinations: const [
-              NavigationDestination(icon: Icon(Icons.power_settings_new), label: 'Duty'),
-              NavigationDestination(icon: Icon(Icons.local_shipping_outlined), selectedIcon: Icon(Icons.local_shipping), label: 'Trips'),
-              NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: 'Earnings'),
-              NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Account'),
+              NavigationDestination(icon: Icon(Icons.power_settings_new), label: tr('Duty')),
+              NavigationDestination(icon: Icon(Icons.local_shipping_outlined), selectedIcon: Icon(Icons.local_shipping), label: tr('Trips')),
+              NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: tr('Earnings')),
+              NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: tr('Account')),
             ],
           ),
         );
