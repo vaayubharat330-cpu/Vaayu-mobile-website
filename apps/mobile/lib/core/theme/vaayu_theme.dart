@@ -139,6 +139,15 @@ class VaayuTheme {
         contentTextStyle: textTheme.bodyMedium?.copyWith(color: Colors.white),
         behavior: SnackBarBehavior.floating,
       ),
+      chipTheme: ChipThemeData(
+        backgroundColor: colors.surface,
+        selectedColor: colors.primary,
+        checkmarkColor: colors.onPrimary,
+        side: BorderSide(color: colors.border),
+        labelStyle: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600),
+        secondaryLabelStyle: TextStyle(color: colors.onPrimary, fontWeight: FontWeight.w600),
+        shape: const StadiumBorder(),
+      ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith(
