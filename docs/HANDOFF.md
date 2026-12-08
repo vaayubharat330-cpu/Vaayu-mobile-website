@@ -5,11 +5,10 @@ Status: **in development, not production-ready.** Two Flutter apps (apps/mobile:
 ## Not in this repo (by design) - get from the owner privately
 - `apps/backend/.env` (secrets; copy from `.env.example` and fill in), `local-data/`, `private_uploads/`, `src/db/vaayu_store.json`, node_modules.
 
-## Last commit not yet verified
-The "Language: Text wrapper" commit (0fade7c) was never run through the analyzer/tests. First job: in apps/mobile run `flutter analyze` and `flutter test`. Likely issues: `hide Text` + `core/i18n/tr_text.dart` imports in ~62 presentation files, Dart records in `_patterns` (core/i18n/app_language.dart), duplicate keys in strings_hi.dart / strings_te.dart. Then rebuild both apps and re-check Hindi/Telugu on Send, Orders, trip stages, delivered card and the driver screens.
+Update: the Text-wrapper commit is now verified (analyzer clean, 201 app tests pass). Still to do: re-check Hindi/Telugu on phones.
 
 ## Known state
-- Last verified: analyzer clean and 201 app tests (before the language wrapper); browser suite 43 pass, only `driverKyc` fails (known; KYC paused, test picture refused by image-quality check).
+- Last verified: analyzer clean and 201 app tests (8 Dec, with the language wrapper); browser suite 43 pass, only `driverKyc` fails (known; KYC paused, test picture refused by image-quality check).
 - Web build: edit portal-src, run `node scripts/build-portals.js` then `node scripts/gen-brand-palette.js` (public pages are overwritten by the build). New static files must be added to the allowlist in `src/server_production.js`.
 - Brand: Navy #082346, Orange #FE8006, Navy Light #1B3A66, Deep Orange #B05804, Cloud #F2F5FA, Slate #5A6A82. Write "Vaayu" (not VAAYU).
 - Backend tests need Postgres + Redis (use test DB `vaayu_test`, test server on port 4100; real server uses 4000).
