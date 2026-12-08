@@ -5,7 +5,7 @@ Status: **in development, not production-ready.** Two Flutter apps (apps/mobile:
 ## Not in this repo (by design) - get from the owner privately
 - `apps/backend/.env` (secrets; copy from `.env.example` and fill in), `local-data/`, `private_uploads/`, `src/db/vaayu_store.json`, node_modules.
 
-Update: the Text-wrapper commit is now verified (analyzer clean, 201 app tests pass). Still to do: re-check Hindi/Telugu on phones.
+Update: the Text-wrapper commit is now verified (analyzer clean, 201 app tests pass). Driver app Hindi checked on a phone (Duty, Trips, Account). Still to do: Telugu, Earnings and trip-cockpit screens, and the customer app.
 
 ## Known state
 - Last verified: analyzer clean and 201 app tests (8 Dec, with the language wrapper); browser suite 43 pass, only `driverKyc` fails (known; KYC paused, test picture refused by image-quality check).

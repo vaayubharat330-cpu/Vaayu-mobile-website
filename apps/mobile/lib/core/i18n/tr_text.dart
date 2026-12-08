@@ -70,10 +70,15 @@ class Text extends StatelessWidget {
           semanticsLabel: semanticsLabel, textWidthBasis: textWidthBasis, textHeightBehavior: textHeightBehavior,
           selectionColor: selectionColor);
     }
-    return m.Text(tr(data ?? ''),
-        style: style, strutStyle: strutStyle, textAlign: textAlign, textDirection: textDirection, locale: locale,
-        softWrap: softWrap, overflow: overflow, textScaler: textScaler, maxLines: maxLines,
-        semanticsLabel: semanticsLabel, textWidthBasis: textWidthBasis, textHeightBehavior: textHeightBehavior,
-        selectionColor: selectionColor);
+    // Listens to the language itself, so a `const Text(...)` that Flutter would not rebuild still
+    // changes language the moment the person picks one.
+    return ValueListenableBuilder<String>(
+      valueListenable: AppLanguage.code,
+      builder: (_, __, ___) => m.Text(tr(data ?? ''),
+          style: style, strutStyle: strutStyle, textAlign: textAlign, textDirection: textDirection, locale: locale,
+          softWrap: softWrap, overflow: overflow, textScaler: textScaler, maxLines: maxLines,
+          semanticsLabel: semanticsLabel, textWidthBasis: textWidthBasis, textHeightBehavior: textHeightBehavior,
+          selectionColor: selectionColor),
+    );
   }
 }

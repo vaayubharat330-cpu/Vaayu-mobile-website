@@ -45,6 +45,14 @@ class AppLanguage {
   /// [text] in the chosen language, or [text] itself when there is no translation.
   // Texts that carry a number or a name: matched by shape, the captured parts are kept as they are.
   static final List<(RegExp, String, String)> _patterns = [
+    (RegExp(r'^Fares, last (\d+) days$'), 'किराया, पिछले \$1 दिन', 'ఛార్జీలు, గత \$1 రోజులు'),
+    (RegExp(r'^(\d+) [Tt]rips?$'), '\$1 ट्रिप', '\$1 ట్రిప్‌లు'),
+    (RegExp(r'^Commission and GST kept from (\d+) wallet (?:trip|trips): (.+)$'), 'वॉलेट की \$1 ट्रिप से कमीशन और जीएसटी कटा: \$2', 'వాలెట్ \$1 ట్రిప్‌ల నుండి కమీషన్ మరియు జీఎస్టీ తీసుకున్నది: \$2'),
+    (RegExp(r'^Tips from customers, all yours: (.+)$'), 'ग्राहकों से टिप, पूरी आपकी: \$1', 'కస్టమర్ల నుండి టిప్‌లు, అన్నీ మీవే: \$1'),
+    (RegExp(r'^Wallet (.+) · Cash (.+)$'), 'वॉलेट \$1 · नकद \$2', 'వాలెట్ \$1 · నగదు \$2'),
+    (RegExp(r'^(.+) · Cash (.+) collected$'), '\$1 · नकद \$2 वसूला', '\$1 · నగదు \$2 వసూలు'),
+    (RegExp(r'^(.+) · Wallet (.+) earned$'), '\$1 · वॉलेट \$2 कमाया', '\$1 · వాలెట్ \$2 సంపాదన'),
+    (RegExp(r'^Last checked (\S+) · (.+)$'), 'अंतिम जाँच \$1 · \$2', 'చివరి తనిఖీ \$1 · \$2'),
     (RegExp(r'^Step (\d+) of (\d+)$'), 'चरण \$1 / \$2', 'దశ \$1 / \$2'),
     (RegExp(r'^No (.+) free near the pickup right now\. You can still book; we keep looking\.$'), 'पिकअप के पास अभी कोई \$1 खाली नहीं है। आप फिर भी बुक कर सकते हैं; हम खोजते रहेंगे।', 'పికప్ దగ్గర ప్రస్తుతం ఖాళీ \$1 లేదు. మీరు ఇప్పటికీ బుక్ చేయవచ్చు; మేము వెతుకుతూనే ఉంటాం.'),
   ];

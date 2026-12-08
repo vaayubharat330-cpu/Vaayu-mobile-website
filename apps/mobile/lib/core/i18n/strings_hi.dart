@@ -452,4 +452,8 @@ const Map<String, String> stringsHi = {
   'Continue': 'आगे बढ़ें',
   'Book delivery': 'डिलीवरी बुक करें',
   'Choose the pickup and drop addresses to continue.': 'आगे बढ़ने के लिए पिकअप और ड्रॉप के पते चुनें।',
+  "GO OFFLINE": "ऑफ़लाइन जाएं",
+  "GO ONLINE — START DUTY": "ऑनलाइन जाएं — ड्यूटी शुरू करें",
+  "Connected": "कनेक्टेड",
+  "Drivers, vehicles and today's totals if you own a fleet": "अगर आपके पास फ्लीट है तो ड्राइवर, वाहन और आज के कुल",
 };

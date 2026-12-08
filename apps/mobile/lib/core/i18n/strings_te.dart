@@ -452,4 +452,8 @@ const Map<String, String> stringsTe = {
   'Continue': 'కొనసాగించండి',
   'Book delivery': 'డెలివరీ బుక్ చేయండి',
   'Choose the pickup and drop addresses to continue.': 'కొనసాగడానికి పికప్ మరియు డ్రాప్ చిరునామాలను ఎంచుకోండి.',
+  "GO OFFLINE": "ఆఫ్‌లైన్‌కి వెళ్లండి",
+  "GO ONLINE — START DUTY": "ఆన్‌లైన్‌కి వెళ్లండి — డ్యూటీ ప్రారంభించండి",
+  "Connected": "కనెక్ట్ అయింది",
+  "Drivers, vehicles and today's totals if you own a fleet": "మీకు ఫ్లీట్ ఉంటే డ్రైవర్లు, వాహనాలు మరియు నేటి మొత్తాలు",
 };
