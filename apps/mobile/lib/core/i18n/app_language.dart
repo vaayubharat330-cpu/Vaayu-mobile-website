@@ -45,6 +45,9 @@ class AppLanguage {
   /// [text] in the chosen language, or [text] itself when there is no translation.
   // Texts that carry a number or a name: matched by shape, the captured parts are kept as they are.
   static final List<(RegExp, String, String)> _patterns = [
+    (RegExp(r'^₹([\d.,]+) waiting for payout review$'), '₹\$1 भुगतान समीक्षा के इंतज़ार में', '₹\$1 చెల్లింపు సమీక్ష కోసం వేచి ఉంది'),
+    (RegExp(r'^You can withdraw once you have ₹(\d+) or more\.$'), 'जब आपके पास ₹\$1 या अधिक हों तब आप निकाल सकते हैं।', 'మీ వద్ద ₹\$1 లేదా అంతకంటే ఎక్కువ ఉన్నప్పుడు ఉపసంహరించుకోవచ్చు.'),
+    (RegExp(r'^Tip for trip (.+)$'), 'ट्रिप \$1 के लिए टिप', 'ట్రిప్ \$1 కి టిప్'),
     (RegExp(r'^Fares, last (\d+) days$'), 'किराया, पिछले \$1 दिन', 'ఛార్జీలు, గత \$1 రోజులు'),
     (RegExp(r'^(\d+) [Tt]rips?$'), '\$1 ट्रिप', '\$1 ట్రిప్‌లు'),
     (RegExp(r'^Commission and GST kept from (\d+) wallet (?:trip|trips): (.+)$'), 'वॉलेट की \$1 ट्रिप से कमीशन और जीएसटी कटा: \$2', 'వాలెట్ \$1 ట్రిప్‌ల నుండి కమీషన్ మరియు జీఎస్టీ తీసుకున్నది: \$2'),
