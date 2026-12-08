@@ -92,11 +92,14 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: VaayuButton(
-                  key: const Key('driver_wallet_withdraw'),
-                  label: tr('Withdraw to UPI'),
-                  leadingIcon: Icons.account_balance,
-                  onPressed: wallet.withdrawable >= wallet.payoutMin ? _openWithdraw : null,
+                // IntrinsicHeight: the button must be as tall as its label, not as tall as the screen.
+                child: IntrinsicHeight(
+                  child: VaayuButton(
+                    key: const Key('driver_wallet_withdraw'),
+                    label: tr('Withdraw to UPI'),
+                    leadingIcon: Icons.account_balance,
+                    onPressed: wallet.withdrawable >= wallet.payoutMin ? _openWithdraw : null,
+                  ),
                 ),
               ),
             ),
