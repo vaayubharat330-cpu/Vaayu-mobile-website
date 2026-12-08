@@ -124,7 +124,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('spoof_drive')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    final note = find.byKey(const ValueKey('spoof_note')).evaluate().isEmpty ? 'no note' : tester.widget<Text>(find.byKey(const ValueKey('spoof_note'))).data;
+    final note = find.byKey(const ValueKey('spoof_note')).evaluate().isEmpty ? 'no note' : 'present';
     expect(spoofer.mode, SpoofMode.driving, reason: 'note: $note, label ${spoofer.label}, speed ${spoofer.speedKmh}');
     expect(spoofer.speedKmh, 60);
     expect(find.text('Driving 8.2 km by road.'), findsOneWidget);
