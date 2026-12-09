@@ -35,11 +35,14 @@ function resolveLoginPhone(db, data) {
     (db.getFleetOwners ? db.getFleetOwners() : []),
     (db.getMerchants ? db.getMerchants() : []),
   ];
-  for (const pool of pools) {
-    const hit = (pool || []).find((r) => sameEmail(r) && String(r.phone || '').replace(/\D/g, '').length >= 10);
-    if (hit) return String(hit.phone).replace(/\D/g, '').slice(-10);
-  }
-  return null;
+  // The same email can sit on more than one account (for example a customer and a driver). Prefer the
+  // account whose role matches the app signing in, so the driver app finds the driver, not the customer.
+  const wantedRole = String(data.appType || '').toUpperCase();
+  const hasPhone = (r) => String((r && r.phone) || '').replace(/\D/g, '').length >= 10;
+  const matches = [];
+  for (const pool of pools) matches.push(...(pool || []).filter((r) => sameEmail(r) && hasPhone(r)));
+  const hit = (wantedRole && matches.find((r) => String(r.role || '').toUpperCase() === wantedRole)) || matches[0];
+  return hit ? String(hit.phone).replace(/\D/g, '').slice(-10) : null;
 }
 
 function createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, parseJsonBody, enforceAuthRateLimit }) {

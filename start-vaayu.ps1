@@ -171,7 +171,7 @@ try {
 
   Write-Host ''
   Write-Host '  Customer portal : http://localhost:'$port'/'                -ForegroundColor White
-  Write-Host '  Driver portal   : http://localhost:'$port'/driver.html'     -ForegroundColor White
+  Write-Host '  Driver portal   : http://localhost:'$port'/driver/index.html' -ForegroundColor White
   Write-Host '  Merchant portal : http://localhost:'$port'/merchant.html'   -ForegroundColor White
   Write-Host '  Admin portal    : http://localhost:'$port'/admin.html'      -ForegroundColor White
   Write-Host '  Press Ctrl+C to stop.' -ForegroundColor DarkGray

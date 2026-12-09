@@ -54,3 +54,16 @@ test('sign up still requires a mobile number', async () => {
   const r = await h.post({ identifier: 'new@b.com', isSignUp: true, name: 'New Person', email: 'new@b.com' });
   assert.equal(r.status, 400);
 });
+
+test('an email shared by a customer and a driver picks the account for the app signing in', async () => {
+  const users = [
+    { id: 'c1', phone: '+91 9876500002', email: 'shared@example.com', role: 'CUSTOMER' },
+    { id: 'd1', phone: '+91 9876500004', email: 'shared@example.com', role: 'DRIVER' },
+  ];
+  const driver = harness(users);
+  await driver.post({ identifier: 'shared@example.com', isSignUp: false, appType: 'DRIVER' });
+  assert.equal(driver.sent[0].phone, '9876500004');
+  const customer = harness(users);
+  await customer.post({ identifier: 'shared@example.com', isSignUp: false, appType: 'CUSTOMER' });
+  assert.equal(customer.sent[0].phone, '9876500002');
+});
