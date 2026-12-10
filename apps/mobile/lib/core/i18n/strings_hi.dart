@@ -501,4 +501,9 @@ const Map<String, String> stringsHi = {
   "Other vehicles": "दूसरे वाहन",
   "Current and past deliveries, receipts and tips": "मौजूदा और पिछली डिलीवरी, रसीदें और टिप",
   "Track order": "ऑर्डर ट्रैक करें",
+  "Rate and feedback": "रेटिंग और फ़ीडबैक",
+  "What went well?": "क्या अच्छा रहा?",
+  "What went wrong?": "क्या गलत हुआ?",
+  "Feedback (optional)": "फ़ीडबैक (वैकल्पिक)",
+  "Submit": "भेजें",
 };

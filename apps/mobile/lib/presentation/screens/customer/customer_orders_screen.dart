@@ -9,6 +9,7 @@ import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
 import '../../state/customer_trip_controller.dart';
 import '../common/wallet_transaction_tile.dart';
+import 'delivered_feedback_card.dart';
 import '../../../core/i18n/app_language.dart';
 
 /// The customer's own bookings: in progress, delivered, and cancelled.
@@ -16,10 +17,10 @@ class CustomerOrdersScreen extends StatefulWidget {
   final CustomerTripController controller;
   /// Called when the customer taps a booking that is still in progress, to follow it live.
   final void Function(String tripId)? onOpenActiveTrip;
-  /// Sends a tip for a delivered trip from the wallet. Throws with a readable message when it fails.
-  final Future<void> Function(String tripId, double amount)? onTip;
+  /// Saves the customer's rating and feedback for a delivered trip. Throws with a readable message when it fails.
+  final Future<void> Function(String tripId, int rating, List<String> tags, String comment)? onRate;
 
-  const CustomerOrdersScreen({super.key, required this.controller, this.onOpenActiveTrip, this.onTip});
+  const CustomerOrdersScreen({super.key, required this.controller, this.onOpenActiveTrip, this.onRate});
 
   @override
   State<CustomerOrdersScreen> createState() => _CustomerOrdersScreenState();
@@ -61,11 +62,14 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
     }
   }
 
-  Future<void> _tip(TripHistoryItem item) async {
+  Future<void> _rate(TripHistoryItem item) async {
     final sent = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => _TipSheet(driverName: item.driverName ?? 'your driver', onSend: (amount) => widget.onTip!(item.tripId, amount)),
+      builder: (_) => _RateSheet(
+        driverName: item.driverName ?? 'your driver',
+        onSend: (rating, tags, comment) => widget.onRate!(item.tripId, rating, tags, comment),
+      ),
     );
     if (sent == true && mounted) _load();
   }
@@ -125,7 +129,7 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
                                   onTap: item.isActive && widget.onOpenActiveTrip != null
                                       ? () => widget.onOpenActiveTrip!(item.tripId)
                                       : null,
-                                  onTip: widget.onTip == null || !item.canTip ? null : () => _tip(item),
+                                  onRate: widget.onRate == null || !item.canRate ? null : () => _rate(item),
                                 ),
                               )),
                       ],
@@ -141,9 +145,9 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
 class _OrderCard extends StatelessWidget {
   final TripHistoryItem item;
   final VoidCallback? onTap;
-  final VoidCallback? onTip;
+  final VoidCallback? onRate;
 
-  const _OrderCard({required this.item, this.onTap, this.onTip});
+  const _OrderCard({required this.item, this.onTap, this.onRate});
 
   static (String, StatusBadgeType) statusLabel(String status) => switch (status.toUpperCase()) {
         'CREATED' || 'SEARCHING_DRIVER' => ('Finding driver', StatusBadgeType.connecting),
@@ -217,9 +221,9 @@ class _OrderCard extends StatelessWidget {
             const SizedBox(height: VaayuSpacing.xs),
             Text('You tipped ₹${item.tipAmount!.toStringAsFixed(0)}', key: ValueKey('tipped_${item.tripId}'), style: textTheme.bodySmall?.copyWith(color: colors.success)),
           ],
-          if (onTip != null) ...[
+          if (onRate != null) ...[
             const SizedBox(height: VaayuSpacing.sm),
-            VaayuButton(key: ValueKey('tip_${item.tripId}'), label: tr('Tip your driver'), variant: VaayuButtonVariant.outlined, onPressed: onTip),
+            VaayuButton(key: ValueKey('rate_${item.tripId}'), label: tr('Rate and feedback'), leadingIcon: Icons.star_outline, variant: VaayuButtonVariant.outlined, onPressed: onRate),
           ],
           if (onTap != null) ...[
             const SizedBox(height: VaayuSpacing.sm),
@@ -258,21 +262,34 @@ class _AddressLine extends StatelessWidget {
 }
 
 /// Pick a tip amount and send it from the wallet. The whole tip goes to the driver.
-class _TipSheet extends StatefulWidget {
+/// Stars, quick tags and an optional comment for the driver of a delivered trip.
+class _RateSheet extends StatefulWidget {
   final String driverName;
-  final Future<void> Function(double amount) onSend;
+  final Future<void> Function(int rating, List<String> tags, String comment) onSend;
 
-  const _TipSheet({required this.driverName, required this.onSend});
+  const _RateSheet({required this.driverName, required this.onSend});
 
   @override
-  State<_TipSheet> createState() => _TipSheetState();
+  State<_RateSheet> createState() => _RateSheetState();
 }
 
-class _TipSheetState extends State<_TipSheet> {
-  static const _amounts = [10, 20, 50, 100];
-  int _amount = 20;
+class _RateSheetState extends State<_RateSheet> {
+  int _rating = 0;
+  final Set<String> _tags = {};
+  final TextEditingController _comment = TextEditingController();
   bool _sending = false;
   String? _error;
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  void _setRating(int stars) => setState(() {
+        if ((stars >= 4) != (_rating >= 4)) _tags.clear();
+        _rating = stars;
+      });
 
   Future<void> _send() async {
     setState(() {
@@ -280,7 +297,7 @@ class _TipSheetState extends State<_TipSheet> {
       _error = null;
     });
     try {
-      await widget.onSend(_amount.toDouble());
+      await widget.onSend(_rating, _tags.toList(), _comment.text);
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
@@ -295,38 +312,70 @@ class _TipSheetState extends State<_TipSheet> {
   Widget build(BuildContext context) {
     final colors = VaayuTheme.colorsOf(context);
     final textTheme = Theme.of(context).textTheme;
+    final tags = _rating == 0 ? const <String>[] : (_rating >= 4 ? DeliveredFeedbackCard.positiveTags : DeliveredFeedbackCard.negativeTags);
     return Padding(
       padding: EdgeInsets.fromLTRB(VaayuSpacing.md, VaayuSpacing.md, VaayuSpacing.md, VaayuSpacing.md + MediaQuery.of(context).viewInsets.bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Tip ${widget.driverName}', style: textTheme.titleLarge),
-          const SizedBox(height: VaayuSpacing.xs),
-          Text(tr('Paid from your wallet. The driver gets all of it, with no commission taken.'), style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary)),
-          const SizedBox(height: VaayuSpacing.md),
-          Wrap(
-            spacing: VaayuSpacing.sm,
-            children: [
-              for (final a in _amounts)
-                ChoiceChip(
-                  key: ValueKey('tip_amt_$a'),
-                  label: Text('₹$a'),
-                  selected: _amount == a,
-                  onSelected: _sending ? null : (_) => setState(() => _amount = a),
-                ),
-            ],
-          ),
-          if (_error != null) ...[
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Rate ${widget.driverName}', style: textTheme.titleLarge),
             const SizedBox(height: VaayuSpacing.sm),
-            Text(_error!, key: const ValueKey('tip_error'), style: TextStyle(color: colors.danger)),
+            Row(
+              children: [
+                for (var i = 1; i <= 5; i++)
+                  IconButton(
+                    key: ValueKey('rate_star_$i'),
+                    tooltip: '$i star${i == 1 ? '' : 's'}',
+                    iconSize: 36,
+                    onPressed: _sending ? null : () => _setRating(i),
+                    icon: Icon(i <= _rating ? Icons.star_rounded : Icons.star_outline_rounded, color: i <= _rating ? colors.cta : colors.textTertiary),
+                  ),
+              ],
+            ),
+            if (tags.isNotEmpty) ...[
+              const SizedBox(height: VaayuSpacing.xs),
+              Text(_rating >= 4 ? tr('What went well?') : tr('What went wrong?'), style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary)),
+              const SizedBox(height: VaayuSpacing.xs),
+              Wrap(
+                spacing: VaayuSpacing.sm,
+                runSpacing: VaayuSpacing.xs,
+                children: [
+                  for (final t in tags)
+                    FilterChip(
+                      key: ValueKey('rate_tag_$t'),
+                      label: Text(tr(t)),
+                      selected: _tags.contains(t),
+                      onSelected: _sending ? null : (on) => setState(() => on ? _tags.add(t) : _tags.remove(t)),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: VaayuSpacing.md),
+            TextField(
+              key: const ValueKey('rate_comment'),
+              controller: _comment,
+              maxLength: 300,
+              maxLines: 3,
+              minLines: 2,
+              decoration: InputDecoration(labelText: tr('Feedback (optional)'), counterText: ''),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: VaayuSpacing.sm),
+              Text(_error!, key: const ValueKey('rate_error'), style: TextStyle(color: colors.danger)),
+            ],
+            const SizedBox(height: VaayuSpacing.md),
+            SizedBox(
+              width: double.infinity,
+              child: VaayuButton(
+                key: const ValueKey('rate_send'),
+                label: _sending ? 'Sending…' : 'Submit',
+                onPressed: _sending || _rating == 0 ? null : _send,
+              ),
+            ),
           ],
-          const SizedBox(height: VaayuSpacing.md),
-          SizedBox(
-            width: double.infinity,
-            child: VaayuButton(key: const ValueKey('tip_send'), label: _sending ? 'Sending…' : 'Send ₹$_amount tip', onPressed: _sending ? null : _send),
-          ),
-        ],
+        ),
       ),
     );
   }

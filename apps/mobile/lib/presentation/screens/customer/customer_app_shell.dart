@@ -109,7 +109,7 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
               Navigator.of(ctx).pop();
               await _openActiveTrip(tripId);
             },
-            onTip: (tripId, amount) async { await widget.walletService.tipDriver(tripId: tripId, amount: amount); },
+            onRate: (tripId, rating, tags, comment) => widget.walletService.rateDriver(tripId: tripId, rating: rating, tags: tags, comment: comment),
           ),
         ),
       );

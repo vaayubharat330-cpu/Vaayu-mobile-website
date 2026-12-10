@@ -501,4 +501,9 @@ const Map<String, String> stringsTe = {
   "Other vehicles": "ఇతర వాహనాలు",
   "Current and past deliveries, receipts and tips": "ప్రస్తుత మరియు గత డెలివరీలు, రసీదులు మరియు టిప్‌లు",
   "Track order": "ఆర్డర్ ట్రాక్ చేయండి",
+  "Rate and feedback": "రేటింగ్ మరియు అభిప్రాయం",
+  "What went well?": "ఏది బాగుంది?",
+  "What went wrong?": "ఏం తప్పు జరిగింది?",
+  "Feedback (optional)": "అభిప్రాయం (ఐచ్ఛికం)",
+  "Submit": "సమర్పించు",
 };

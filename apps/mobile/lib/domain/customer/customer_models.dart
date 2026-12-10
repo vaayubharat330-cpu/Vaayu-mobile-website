@@ -416,6 +416,9 @@ class TripHistoryItem {
   /// A delivered trip with a driver can still be tipped, once.
   bool get canTip => status.toUpperCase() == 'DELIVERED' && driverName != null && tipAmount == null;
 
+  /// A delivered trip with a driver can be rated once.
+  bool get canRate => status.toUpperCase() == 'DELIVERED' && driverName != null && myRating == null;
+
   bool get isActive => !const {'DELIVERED', 'COMPLETED', 'CANCELLED', 'FAILED'}.contains(status.toUpperCase());
 
   factory TripHistoryItem.fromJson(Map<String, dynamic> json) {

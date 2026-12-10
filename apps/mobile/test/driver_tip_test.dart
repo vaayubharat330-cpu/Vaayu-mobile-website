@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vaayu_mobile/presentation/common/widgets/vaayu_button.dart';
 import 'package:vaayu_mobile/core/network/api_client.dart';
 import 'package:vaayu_mobile/core/network/api_error.dart';
 import 'package:vaayu_mobile/core/network/idempotency_manager.dart';
@@ -94,45 +95,52 @@ void main() {
       return CustomerTripController(tripService: service, projectionStore: store);
     }
 
-    Future<void> open(WidgetTester tester, Future<void> Function(String, double) onTip) async {
-      await tester.pumpWidget(MaterialApp(theme: VaayuTheme.dark(), home: CustomerOrdersScreen(controller: controller(), onTip: onTip)));
+    Future<void> open(WidgetTester tester, Future<void> Function(String, int, List<String>, String) onRate) async {
+      await tester.pumpWidget(MaterialApp(theme: VaayuTheme.dark(), home: CustomerOrdersScreen(controller: controller(), onRate: onRate)));
       await tester.pumpAndSettle();
       await tester.tap(find.descendant(of: find.byType(SegmentedButton<String>), matching: find.text('Delivered')));
       await tester.pumpAndSettle();
     }
 
-    testWidgets('a tip button only on the untipped delivered trip; the tipped one says so', (tester) async {
-      await open(tester, (_, __) async {});
-      expect(find.byKey(const ValueKey('tip_TRIP_OPEN')), findsOneWidget);
-      expect(find.byKey(const ValueKey('tip_TRIP_DONE')), findsNothing);
-      expect(find.byKey(const ValueKey('tip_TRIP_NODRIVER')), findsNothing);
+    testWidgets('delivered trips with a driver offer Rate and feedback, not a tip; a sent tip still shows', (tester) async {
+      await open(tester, (_, __, ___, ____) async {});
+      expect(find.byKey(const ValueKey('rate_TRIP_OPEN')), findsOneWidget);
+      expect(find.byKey(const ValueKey('rate_TRIP_NODRIVER')), findsNothing);
+      expect(find.text('Tip your driver'), findsNothing);
       expect(find.text('You tipped ₹20'), findsOneWidget);
     });
 
-    testWidgets('choose an amount and send: the server call gets that amount and the sheet closes', (tester) async {
-      final sent = <(String, double)>[];
-      await open(tester, (id, amount) async => sent.add((id, amount)));
-      await tester.tap(find.byKey(const ValueKey('tip_TRIP_OPEN')));
+    testWidgets('stars, a tag and a comment are sent, and the sheet closes', (tester) async {
+      final sent = <(String, int, List<String>, String)>[];
+      await open(tester, (id, r, t, c) async => sent.add((id, r, t, c)));
+      await tester.tap(find.byKey(const ValueKey('rate_TRIP_OPEN')));
       await tester.pumpAndSettle();
-      expect(find.text('Tip Ravi'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('tip_amt_50')));
+      expect(find.text('Rate Ravi'), findsOneWidget);
+      // Nothing to send until a star is chosen.
+      expect(tester.widget<VaayuButton>(find.byKey(const ValueKey('rate_send'))).onPressed, isNull);
+      await tester.tap(find.byKey(const ValueKey('rate_star_5')));
       await tester.pumpAndSettle();
-      expect(find.text('Send ₹50 tip'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('tip_send')));
+      await tester.tap(find.byKey(const ValueKey('rate_tag_On time')));
+      await tester.enterText(find.byKey(const ValueKey('rate_comment')), 'Quick and careful');
+      await tester.tap(find.byKey(const ValueKey('rate_send')));
       await tester.pumpAndSettle();
-      expect(sent, [('TRIP_OPEN', 50.0)]);
-      expect(find.text('Tip Ravi'), findsNothing);
+      expect(sent.single.$1, 'TRIP_OPEN');
+      expect(sent.single.$2, 5);
+      expect(sent.single.$3, ['On time']);
+      expect(sent.single.$4, 'Quick and careful');
+      expect(find.text('Rate Ravi'), findsNothing);
     });
 
-    testWidgets('a refused tip (low wallet) stays open and shows the reason', (tester) async {
-      await open(tester, (_, __) async => throw const ApiException('Wallet balance ₹5 is less than the tip. Top up your wallet first.', statusCode: 402));
-      await tester.tap(find.byKey(const ValueKey('tip_TRIP_OPEN')));
+    testWidgets('a refused rating stays open and shows the reason', (tester) async {
+      await open(tester, (_, __, ___, ____) async => throw const ApiException('Ratings can be added for 7 days after delivery.', statusCode: 409));
+      await tester.tap(find.byKey(const ValueKey('rate_TRIP_OPEN')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('tip_send')));
+      await tester.tap(find.byKey(const ValueKey('rate_star_2')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('tip_error')), findsOneWidget);
-      expect(find.textContaining('Top up your wallet'), findsOneWidget);
-      expect(find.text('Tip Ravi'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('rate_send')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('rate_error')), findsOneWidget);
+      expect(find.text('Rate Ravi'), findsOneWidget);
     });
   });
 }
