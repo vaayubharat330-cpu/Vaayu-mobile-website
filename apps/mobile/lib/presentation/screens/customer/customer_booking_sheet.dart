@@ -245,7 +245,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   }
 
   BookingDraft? get _draft {
-    if (_pickup == null && _dropoff == null && _flow == _Flow.normal && _step == 0) return null;
+    if (_pickup == null && _dropoff == null && _step == 0 && (_flow == _Flow.normal || (_flow == _Flow.vehicleFirst && _selectedVehicleId == null))) return null;
     final kind = switch (_flow) {
       _Flow.later => 'Book later',
       _Flow.outstation => _outCity == null ? 'Outstation' : 'Outstation to ${_outCity!.name}',
@@ -1150,7 +1150,8 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 },
                 unavailable: blocked,
                 // Prices only for the addresses on screen: no pickup or drop means no price.
-                estimatedFares: !_readyToPrice
+                // The vehicle-first list is for choosing a vehicle only: no prices there.
+                estimatedFares: !_readyToPrice || _flow == _Flow.vehicleFirst
                     ? null
                     : estimate?.tierFares ??
                         (estimate?.estimatedFare != null && _selectedVehicleId != null
@@ -1161,7 +1162,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
               if (_cur == _Screen.vehicle) const SizedBox(height: VaayuSpacing.md),
 
               // 4. Server Estimate Summary Card
-              if (_cur == _Screen.vehicle || _cur == _Screen.review) if (_readyToPrice && estimate != null && estimate.success && selectedBlockedReason == null)
+              if ((_cur == _Screen.vehicle && _flow != _Flow.vehicleFirst) || _cur == _Screen.review) if (_readyToPrice && estimate != null && estimate.success && selectedBlockedReason == null)
                 VaayuCard(
                   backgroundColor: colors.surface,
                   child: Row(

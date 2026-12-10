@@ -513,6 +513,13 @@ void main() {
     await next(tester);
     expect(find.text('Sender and receiver'), findsOneWidget);
     expect(estimateBodies.last['vehicleId'], 'v_ace');
+    // Back to the list after the addresses: still no prices on it.
+    await tester.tap(find.byKey(const Key('booking_back')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('booking_back')));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a vehicle'), findsOneWidget);
+    expect(find.text('₹212'), findsNothing);
     link.dispose();
   });
 }

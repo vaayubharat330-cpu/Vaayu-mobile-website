@@ -79,6 +79,13 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
     await widget.controller.resumeTrip(tripId);
   }
 
+  /// Opening Send with no order under way starts at the vehicle list; a paused order is shown as it was.
+  void _onTab(int i) {
+    final fresh = i == _send && _index != _send && _bookingLink.draft.value == null;
+    _select(i);
+    if (fresh) WidgetsBinding.instance.addPostFrameCallback((_) => _bookingLink.start(BookingStart.otherVehicles));
+  }
+
   void _startOrder(BookingStart start) {
     if (start == BookingStart.otherVehicles) {
       // A fresh order from the vehicle list: anything paused is discarded.
@@ -208,7 +215,7 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
             ]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: _select,
+        onDestinationSelected: _onTab,
         destinations: [
           NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: tr('Home')),
           NavigationDestination(icon: const Icon(Icons.local_shipping_outlined), selectedIcon: const Icon(Icons.local_shipping), label: tr('Send')),
