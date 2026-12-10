@@ -24,7 +24,7 @@ import 'offer_strip.dart';
 import '../../../core/i18n/app_language.dart';
 
 /// How a booking can be started from the Home tab.
-enum BookingStart { pickup, drop, later, outstation, bike, auto, otherVehicles }
+enum BookingStart { pickup, drop, later, outstation, bike, auto, otherVehicles, houseShifting }
 
 /// An order in progress, as the Home tab shows it so the customer can continue it.
 typedef BookingDraft = ({String? pickup, String? drop, String step, String? kind});
@@ -241,6 +241,13 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
         if (!_hasVehicle(id)) return;
         if (_flow == _Flow.later || _flow == _Flow.outstation) _exitFlow();
         _chooseFixedVehicle(id);
+      case BookingStart.houseShifting:
+        // House shifting: the 14ft truck with one loading helper; the customer then gives pickup and drop.
+        if (_flow == _Flow.later || _flow == _Flow.outstation) _exitFlow();
+        if (!_hasVehicle('v_14ft')) return;
+        if (!(_flow == _Flow.fixedVehicle && _selectedVehicleId == 'v_14ft')) _chooseFixedVehicle('v_14ft');
+        setState(() => _helpers = 1);
+        _fetchEstimate();
     }
   }
 

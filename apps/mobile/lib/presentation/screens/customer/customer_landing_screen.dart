@@ -127,25 +127,32 @@ class _CustomerLandingScreenState extends State<CustomerLandingScreen> {
                     ],
                   ],
                   const SizedBox(height: VaayuSpacing.lg),
-                  Text('Services', key: const ValueKey('landing_services_title'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: VaayuSpacing.sm),
-                  // Three to a row. Booking shortcuts are hidden while a delivery is live.
+                  // Two services, as on the website. Hidden while a delivery is live.
                   if (!live) ...[
-                    Row(key: const ValueKey('landing_quick_options'), children: [
-                      QuickOptionTile(key: const ValueKey('landing_book_later'), icon: Icons.schedule, label: tr('Book later'), selected: false, onTap: () => widget.onStart(BookingStart.later)),
-                      QuickOptionTile(key: const ValueKey('landing_outstation'), icon: Icons.route_outlined, label: tr('Outstation'), selected: false, onTap: () => widget.onStart(BookingStart.outstation)),
-                      QuickOptionTile(key: const ValueKey('landing_bike'), icon: Icons.two_wheeler, label: tr('Bike'), selected: false, onTap: () => widget.onStart(BookingStart.bike)),
-                    ]),
+                    Text('Services', key: const ValueKey('landing_services_title'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                     const SizedBox(height: VaayuSpacing.sm),
+                    _ServiceCard(
+                      key: const ValueKey('landing_house_shifting'),
+                      emoji: '🏠',
+                      tag: 'PACKERS & MOVERS',
+                      title: 'House & Office Relocation Shifting',
+                      body: 'Complete 1-BHK, 2-BHK, 3-BHK home shifting with a loading helper & covered 14ft container truck.',
+                      footer: 'Fixed Package Fare',
+                      action: 'Book House Shifting',
+                      onTap: () => widget.onStart(BookingStart.houseShifting),
+                    ),
+                    const SizedBox(height: VaayuSpacing.md),
+                    _ServiceCard(
+                      key: const ValueKey('landing_outstation'),
+                      emoji: '🛣️',
+                      tag: 'INTER-CITY LONG HAUL',
+                      title: 'Outstation Transport Service',
+                      body: 'Inter-city long haul transport (100+ km) across Telangana, Andhra Pradesh & PAN-India.',
+                      footer: 'PAN-India Delivery',
+                      action: 'Book Outstation',
+                      onTap: () => widget.onStart(BookingStart.outstation),
+                    ),
                   ],
-                  Row(key: const ValueKey('landing_more_options'), children: [
-                    if (!live) ...[
-                      QuickOptionTile(key: const ValueKey('landing_auto'), icon: Icons.electric_rickshaw, label: tr('Auto'), selected: false, onTap: () => widget.onStart(BookingStart.auto)),
-                      QuickOptionTile(key: const ValueKey('landing_other_vehicles'), icon: Icons.local_shipping_outlined, label: tr('Other vehicles'), selected: false, onTap: () => widget.onStart(BookingStart.otherVehicles)),
-                    ],
-                      QuickOptionTile(key: const ValueKey('landing_for_me'), icon: Icons.move_to_inbox_outlined, label: tr('For me'), selected: false, onTap: widget.onOpenForMe),
-                    if (live) ...[const Spacer(), const Spacer()],
-                  ]),
                   const SizedBox(height: VaayuSpacing.lg),
                   if (live) ...[
                     _ResumeCard(
@@ -254,6 +261,79 @@ class _ResumeCard extends StatelessWidget {
                 ),
               ),
               Icon(Icons.chevron_right, color: colors.cta),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A service on the Home page: an icon, a tag, a title and a line about it, and a link to book it.
+class _ServiceCard extends StatelessWidget {
+  final String emoji;
+  final String tag;
+  final String title;
+  final String body;
+  final String footer;
+  final String action;
+  final VoidCallback onTap;
+
+  const _ServiceCard({super.key, required this.emoji, required this.tag, required this.title, required this.body, required this.footer, required this.action, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = VaayuTheme.colorsOf(context);
+    final orange = colors.primary;
+    return Material(
+      color: Color.alphaBlend(orange.withValues(alpha: 0.06), colors.surfaceElevated),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(VaayuRadius.xl),
+        side: BorderSide(color: orange.withValues(alpha: 0.45)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(VaayuSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: orange.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(14)),
+                    child: Text(emoji, style: const TextStyle(fontSize: 26)),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: orange.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: orange.withValues(alpha: 0.4)),
+                    ),
+                    child: Text(tag, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: orange)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: VaayuSpacing.sm),
+              Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+              const SizedBox(height: 4),
+              Text(body, style: TextStyle(fontSize: 13, height: 1.35, color: colors.textSecondary)),
+              const SizedBox(height: VaayuSpacing.sm),
+              Divider(height: 1, color: colors.divider),
+              const SizedBox(height: VaayuSpacing.sm),
+              Row(
+                children: [
+                  Expanded(child: Text(footer, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: orange))),
+                  Text('$action →', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+                ],
+              ),
             ],
           ),
         ),

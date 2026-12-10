@@ -473,9 +473,13 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.text('Continue your order'), findsNothing);
-    expect(find.byKey(const ValueKey('landing_for_me')), findsOneWidget);
     expect(find.text('Services'), findsOneWidget);
-    expect(find.byKey(const ValueKey('landing_other_vehicles')), findsOneWidget);
+    // Only the two services, as on the website.
+    expect(find.byKey(const ValueKey('landing_house_shifting')), findsOneWidget);
+    expect(find.byKey(const ValueKey('landing_outstation')), findsOneWidget);
+    for (final gone in ['landing_book_later', 'landing_bike', 'landing_auto', 'landing_other_vehicles', 'landing_for_me']) {
+      expect(find.byKey(ValueKey(gone)), findsNothing, reason: gone);
+    }
     expect(find.byKey(const ValueKey('landing_orders')), findsNothing);
 
     await pick(tester, const ValueKey('pickup_address_row'), 'charminar');
@@ -492,13 +496,11 @@ void main() {
     expect(link.draft.value, isNull);
     expect(find.text('Where should the driver collect the parcel?'), findsWidgets);
 
-    // Book later from Home opens the date and time on the booking.
-    await tester.tap(find.byKey(const ValueKey('landing_book_later')));
+    // Outstation from Home opens the outstation booking.
+    await tester.ensureVisible(find.byKey(const ValueKey('landing_outstation')));
+    await tester.tap(find.byKey(const ValueKey('landing_outstation')));
     await tester.pumpAndSettle();
-    // Shown as the booking's question and as the next step on the Continue card.
-    expect(find.text('When should the driver come?'), findsNWidgets(2));
     expect(find.text('Continue your order'), findsOneWidget);
-    expect(find.text('Book later'), findsWidgets);
     link.dispose();
   });
 
