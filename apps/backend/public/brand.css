@@ -57,6 +57,8 @@ h1, h2, h3, h4, .font-display, .font-black { font-family: 'Montserrat', 'Noto Sa
 body.vx-light { background-color: var(--vaayu-cloud); color: var(--vaayu-navy); }
 .vx-light .bg-slate-950, .vx-light [class*="bg-slate-950/"] { background-color: var(--vaayu-cloud); }
 .vx-light .bg-slate-900, .vx-light [class*="bg-slate-900/"] { background-color: #fff; }
+/* Full-screen dim layers behind menus and popups stay see-through (a solid light layer hid the page). */
+.vx-light .fixed.inset-0[class*="bg-slate-950/"] { background-color: rgba(8, 35, 70, .45); }
 .vx-light .bg-slate-800, .vx-light [class*="bg-slate-800/"] { background-color: #E8EEF7; }
 .vx-light [class*="bg-slate-700/"], .vx-light .bg-slate-700 { background-color: #D5DEEC; }
 .vx-light .bg-white\/5, .vx-light .bg-white\/30, .vx-light .bg-white\/40 { background-color: rgba(27,58,102,.06); }
