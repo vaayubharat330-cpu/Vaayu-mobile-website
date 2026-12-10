@@ -16,6 +16,8 @@ import '../common/account_screen.dart';
 import 'customer_booking_sheet.dart';
 import 'customer_home_screen.dart';
 import 'customer_landing_screen.dart';
+import 'customer_home_fresh.dart';
+import '../../../core/ui/app_design.dart';
 import 'customer_orders_screen.dart';
 import 'customer_wallet_screen.dart';
 import 'incoming_deliveries_screen.dart';
@@ -116,8 +118,27 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: AppDesign.fresh,
+      builder: (context, fresh, _) => _buildShell(context, fresh),
+    );
+  }
+
+  Widget _buildShell(BuildContext context, bool fresh) {
     final biz = widget.businessService;
     final pages = <Widget>[
+      if (fresh)
+        CustomerHomeFresh(
+          controller: widget.controller,
+          link: _bookingLink,
+          name: widget.session?.name,
+          onStart: _startOrder,
+          onResume: () => _select(_send),
+          onDiscard: () => setState(() => _bookingGeneration++),
+          onOpenForMe: _openForMe,
+          onOpenBusiness: biz == null ? null : () => setState(() => _business = true),
+        )
+      else
       CustomerLandingScreen(
         controller: widget.controller,
         link: _bookingLink,
@@ -150,6 +171,14 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
             subtitle: Text(tr('Current and past deliveries, receipts and tips')),
             trailing: const Icon(Icons.chevron_right),
             onTap: _openOrders,
+          ),
+          SwitchListTile(
+            key: const Key('account_new_design'),
+            secondary: const Icon(Icons.auto_awesome_outlined),
+            title: Text(tr('New look')),
+            subtitle: Text(tr('Turn off to go back to the classic screens')),
+            value: fresh,
+            onChanged: (v) => AppDesign.setFresh(v),
           ),
         ],
         onSignOut: widget.onSignOut,
@@ -206,14 +235,18 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
       );
     }
 
+    // In the new look Home has its own navy header (with a Business chip), so the top row is left out there.
+    final showTop = switcher != null && !(fresh && _index == _home);
     return Scaffold(
-      body: switcher == null
+      body: !showTop
           ? IndexedStack(index: _index, children: pages)
           : Column(children: [
               SafeArea(bottom: false, child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: topRow)),
               Expanded(child: IndexedStack(index: _index, children: pages)),
             ]),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: fresh
+          ? _FreshNavBar(index: _index, onTab: _onTab, onOrders: _openOrders)
+          : NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: _onTab,
         destinations: [
@@ -222,6 +255,83 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
           NavigationDestination(icon: const Icon(Icons.account_balance_wallet_outlined), selectedIcon: const Icon(Icons.account_balance_wallet), label: tr('Wallet')),
           NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: tr('Account')),
         ],
+      ),
+    );
+  }
+}
+
+/// The new-look bottom bar: Home, Orders, a raised orange Send button in the middle, Wallet, Account.
+class _FreshNavBar extends StatelessWidget {
+  final int index;
+  final ValueChanged<int> onTab;
+  final VoidCallback onOrders;
+  const _FreshNavBar({required this.index, required this.onTab, required this.onOrders});
+
+  static const _navy = Color(0xFF082346);
+  static const _slate = Color(0xFF5A6A82);
+  static const _orange = Color(0xFFFE8006);
+
+  Widget _item(String keyName, IconData icon, IconData on, String label, bool active, VoidCallback tap) {
+    return Expanded(
+      child: InkWell(
+        key: ValueKey(keyName),
+        onTap: tap,
+        child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(active ? on : icon, color: active ? _navy : _slate, size: 24),
+          const SizedBox(height: 3),
+          Text(label, style: TextStyle(fontSize: 11, fontWeight: active ? FontWeight.w800 : FontWeight.w500, color: active ? _navy : _slate)),
+          const SizedBox(height: 3),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: active ? 18 : 0,
+            height: 3,
+            decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(2)),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sendOn = index == 1;
+    return Material(
+      key: const ValueKey('fresh_nav'),
+      color: Colors.white,
+      elevation: 12,
+      shadowColor: const Color(0x33082346),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 66,
+          child: Row(children: [
+            _item('nav_home', Icons.home_outlined, Icons.home_rounded, tr('Home'), index == 0, () => onTab(0)),
+            _item('nav_orders', Icons.receipt_long_outlined, Icons.receipt_long, tr('Orders'), false, onOrders),
+            Expanded(
+              child: Center(
+                child: GestureDetector(
+                  key: const ValueKey('nav_send'),
+                  onTap: () => onTab(1),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Container(
+                      width: 52, height: 40,
+                      decoration: BoxDecoration(
+                        color: sendOn ? _navy : _orange,
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: const [BoxShadow(color: Color(0x40FE8006), blurRadius: 10, offset: Offset(0, 4))],
+                      ),
+                      child: Icon(Icons.local_shipping_rounded, color: sendOn ? _orange : _navy),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(tr('Send'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _navy)),
+                  ]),
+                ),
+              ),
+            ),
+            _item('nav_wallet', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet, tr('Wallet'), index == 2, () => onTab(2)),
+            _item('nav_account', Icons.person_outline, Icons.person, tr('Account'), index == 3, () => onTab(3)),
+          ]),
+        ),
       ),
     );
   }

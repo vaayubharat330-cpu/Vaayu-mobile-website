@@ -14,6 +14,7 @@ import 'package:vaayu_mobile/core/theme/vaayu_theme.dart';
 import 'package:vaayu_mobile/domain/customer/customer_trip_service.dart';
 import 'package:vaayu_mobile/presentation/screens/customer/customer_booking_sheet.dart';
 import 'package:vaayu_mobile/presentation/screens/customer/customer_landing_screen.dart';
+import 'package:vaayu_mobile/presentation/screens/customer/customer_home_fresh.dart';
 import 'package:vaayu_mobile/presentation/state/customer_trip_controller.dart';
 
 /// The booking screen uses the server's address search and vehicle list; nothing is pre-filled.
@@ -538,6 +539,56 @@ void main() {
     expect(find.text('₹212'), findsNothing);
     link.dispose();
   });
+
+  testWidgets('New-look Home: search card, vehicles and services start the right path; a paused order swipes away', (tester) async {
+    final c = controllerAgainst();
+    final link = BookingLink();
+    final started = <BookingStart>[];
+    var discarded = 0;
+    var resumed = 0;
+    var business = 0;
+    await tester.binding.setSurfaceSize(const Size(420, 2000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(
+      theme: VaayuTheme.light(),
+      home: CustomerHomeFresh(
+        controller: c,
+        link: link,
+        name: 'Suraj Kumar',
+        onStart: started.add,
+        onResume: () => resumed++,
+        onDiscard: () => discarded++,
+        onOpenForMe: () {},
+        onOpenBusiness: () => business++,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('customer_home_fresh')), findsOneWidget);
+    expect(find.textContaining('Suraj'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('landing_drop')));
+    await tester.tap(find.byKey(const ValueKey('landing_pickup')));
+    await tester.tap(find.byKey(const ValueKey('landing_book_later')));
+    await tester.tap(find.byKey(const ValueKey('fresh_vehicle_bike')));
+    await tester.tap(find.byKey(const ValueKey('fresh_vehicle_auto')));
+    await tester.tap(find.byKey(const ValueKey('landing_house_shifting')));
+    await tester.tap(find.byKey(const ValueKey('landing_outstation')));
+    await tester.tap(find.byKey(const ValueKey('fresh_business')));
+    expect(started, [BookingStart.drop, BookingStart.pickup, BookingStart.later, BookingStart.bike, BookingStart.auto, BookingStart.houseShifting, BookingStart.outstation]);
+    expect(business, 1);
+
+    link.draft.value = (pickup: 'Ameerpet, Hyderabad', drop: 'Kukatpally, Hyderabad', step: 'Choose vehicle', kind: null);
+    await tester.pumpAndSettle();
+    expect(find.text('Ameerpet → Kukatpally'), findsOneWidget);
+    await tester.tap(find.text('Continue your order'));
+    expect(resumed, 1);
+    await tester.drag(find.byKey(const ValueKey('paused_order')), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(discarded, 1);
+    expect(link.draft.value, isNull);
+    expect(find.text('Continue your order'), findsNothing);
+  });
+
 }
 
 ResponseBody _json(int status, Map<String, dynamic> body) =>
@@ -555,4 +606,5 @@ class _Adapter implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+
 }

@@ -1,3 +1,4 @@
+import 'core/ui/app_design.dart';
 import 'core/i18n/app_language.dart';
 import 'domain/profile/profile_service.dart';
 import 'dart:async';
@@ -283,6 +284,7 @@ class VaayuContainer {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppLanguage.load();
+  await AppDesign.load();
   runApp(const VaayuMobileApp());
 }
 
