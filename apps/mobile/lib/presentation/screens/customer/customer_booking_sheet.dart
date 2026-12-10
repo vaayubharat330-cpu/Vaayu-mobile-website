@@ -757,6 +757,8 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       if (amt('returnTripCharge') > 0) line('Empty return to Hyderabad', amt('returnTripCharge'), 'charge_return'),
       if (amt('tollFee') > 0) line('Tolls', amt('tollFee'), 'charge_tolls'),
       if (amt('helperFee') > 0) line('Helpers', amt('helperFee'), 'charge_helpers'),
+      if (amt('surgeAdjustment') > 0) line('Night or demand charge', amt('surgeAdjustment'), 'charge_surge'),
+      if (amt('platformFee') > 0) line('Platform fee and GST', amt('platformFee') + amt('platformFeeGst') + amt('fareGst'), 'charge_platform'),
     ];
     return VaayuCard(
       key: const ValueKey('outstation_charges'),

@@ -489,7 +489,7 @@ class PaymentStateMachine extends EventEmitter {
    * CR  platform:commission      commissionPaise
    * CR  platform:gst             gstPaise
    */
-  async settleTrip({ tripId, driverId, amountPaise = null, platformCommissionPaise = null, idempotencyKey = null, expectedVersion = null, actor = 'DISPATCH' }) {
+  async settleTrip({ tripId, driverId, amountPaise = null, platformCommissionPaise = null, driverEarningsPaise: explicitDriverPaise = null, idempotencyKey = null, expectedVersion = null, actor = 'DISPATCH' }) {
     if (!tripId || !driverId) throw new PaymentStateError('tripId and driverId are required.', 'INVALID_PARAMS');
     const paymentId = this.tripToPaymentMap.get(tripId) || `PAY_${tripId}`;
 
@@ -546,7 +546,14 @@ class PaymentStateMachine extends EventEmitter {
       let gstPaise;
       let driverEarningsPaise;
 
-      if (platformCommissionPaise !== null && platformCommissionPaise !== undefined) {
+      const explicitOk = explicitDriverPaise !== null && explicitDriverPaise !== undefined && platformCommissionPaise !== null && platformCommissionPaise !== undefined
+        && explicitDriverPaise >= 0 && platformCommissionPaise >= 0 && explicitDriverPaise + platformCommissionPaise <= settleAmountPaise;
+      if (explicitOk) {
+        // Priced by the Vaayu engines: the driver fare and the platform fee are known; the rest is GST.
+        driverEarningsPaise = explicitDriverPaise;
+        commissionPaise = platformCommissionPaise;
+        gstPaise = settleAmountPaise - commissionPaise - driverEarningsPaise;
+      } else if (platformCommissionPaise !== null && platformCommissionPaise !== undefined) {
         commissionPaise = platformCommissionPaise;
         gstPaise = Math.floor((commissionPaise * gstBps) / 10000);
         driverEarningsPaise = settleAmountPaise - commissionPaise - gstPaise;

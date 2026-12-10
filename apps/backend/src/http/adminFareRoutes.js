@@ -5,7 +5,7 @@
 
 const { calculateFareEstimates } = require('../services/fareService');
 const { computeVehicleFare, DEFAULT_FARE_RULES } = require('../services/pricing/fareRules');
-const { splitFareRupees } = require('../services/pricing/basicFareSplit');
+const { splitTripPaise } = require('../services/pricing/basicFareSplit');
 const { DEFAULT_COMMISSION_CONFIG } = require('../services/ledger/paymentStateMachine');
 const { clampSurge } = require('../services/orderPolicy');
 
@@ -62,7 +62,7 @@ function createAdminFareRoutes({ db, parseJsonBody, isLatitude, isLongitude }) {
         }
 
         const rows = estimates.map((e) => {
-          const split = splitFareRupees(e.totalFare);
+          const split = splitTripPaise({ totalFare: e.totalFare, fareBreakdown: e.fareBreakdown });
           return {
             vehicleId: e.vehicleId,
             vehicleName: e.vehicleName,
@@ -70,9 +70,10 @@ function createAdminFareRoutes({ db, parseJsonBody, isLatitude, isLongitude }) {
             unavailableReason: e.unavailableReason || null,
             totalFare: e.totalFare,
             breakdown: e.fareBreakdown,
-            commission: split.commission,
-            gstOnCommission: split.gst,
-            driverNet: split.driverNet
+            // Keys kept for the admin screen: the platform fee (with rounding), all GST on the bill, the driver's share.
+            commission: split.commissionPaise / 100,
+            gstOnCommission: split.gstPaise / 100,
+            driverNet: split.driverNetPaise / 100
           };
         });
 
@@ -82,6 +83,7 @@ function createAdminFareRoutes({ db, parseJsonBody, isLatitude, isLongitude }) {
           options: { helperCount, extraDrops, waitingMinutes },
           rows,
           rules: DEFAULT_FARE_RULES,
+          // Kept for older screens; orders priced by the Vaayu engines are split by their own breakdown instead.
           commissionPolicy: { commissionPercent: DEFAULT_COMMISSION_CONFIG.commissionBps / 100, gstOnCommissionPercent: DEFAULT_COMMISSION_CONFIG.gstBps / 100 }
         });
       } catch (err) {

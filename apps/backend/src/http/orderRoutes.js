@@ -1,4 +1,4 @@
-const { splitFarePaise } = require('../services/pricing/basicFareSplit');
+const { splitTripPaise } = require('../services/pricing/basicFareSplit');
 const orderPolicy = require('../services/orderPolicy');
 const goodsPolicy = require('../services/goodsPolicy');
 const { settleReturnedTrip } = require('../services/returnSettlement');
@@ -96,7 +96,8 @@ function createOrderRoutes({
             const fare = completedTrip?.totalFare ?? completedTrip?.fareBreakdown?.total ?? 0;
             if (assignedDriverId && hasLedgerPayment(completedTrip)) {
               try {
-                result.paymentSettlement = await paymentService.settleTrip({ tripId: orderId, driverId: assignedDriverId, amountPaise: Math.round(Number(fare) * 100), idempotencyKey: `VAAYU:${orderId}:SETTLEMENT` });
+                const split = splitTripPaise(completedTrip, Math.round(Number(fare) * 100));
+                result.paymentSettlement = await paymentService.settleTrip({ tripId: orderId, driverId: assignedDriverId, amountPaise: split.farePaise, ...(split.byPricing ? { platformCommissionPaise: split.commissionPaise, driverEarningsPaise: split.driverNetPaise } : {}), idempotencyKey: `VAAYU:${orderId}:SETTLEMENT` });
               } catch (error) {
                 result.paymentSettlement = { success: false, error: { code: 'SETTLEMENT_EXCEPTION', message: error.message || 'Settlement could not be completed.' } };
               }
@@ -351,7 +352,8 @@ function createOrderRoutes({
             if (assignedDriverId && hasLedgerPayment(completedTrip)) {
               try {
                 const fare = completedTrip?.totalFare ?? completedTrip?.fareBreakdown?.total ?? 0;
-                result.paymentSettlement = await paymentService.settleTrip({ tripId: orderId, driverId: assignedDriverId, amountPaise: Math.round(Number(fare) * 100), idempotencyKey: `VAAYU:${orderId}:SETTLEMENT` });
+                const split = splitTripPaise(completedTrip, Math.round(Number(fare) * 100));
+                result.paymentSettlement = await paymentService.settleTrip({ tripId: orderId, driverId: assignedDriverId, amountPaise: split.farePaise, ...(split.byPricing ? { platformCommissionPaise: split.commissionPaise, driverEarningsPaise: split.driverNetPaise } : {}), idempotencyKey: `VAAYU:${orderId}:SETTLEMENT` });
               } catch (error) {
                 result.paymentSettlement = { success: false, error: { code: 'SETTLEMENT_EXCEPTION', message: error.message || 'Settlement could not be completed.' } };
               }
@@ -363,7 +365,7 @@ function createOrderRoutes({
                 // (fare minus platform commission and GST on it) so both are reported alike.
                 const settled = result.paymentSettlement && result.paymentSettlement.success ? result.paymentSettlement : null;
                 const farePaiseForSplit = Math.round(Number(completedTrip.totalFare ?? completedTrip.fareBreakdown?.total ?? 0) * 100);
-                const netPaise = settled && Number.isFinite(Number(settled.driverEarningsPaise)) ? Number(settled.driverEarningsPaise) : splitFarePaise(farePaiseForSplit).driverNetPaise;
+                const netPaise = settled && Number.isFinite(Number(settled.driverEarningsPaise)) ? Number(settled.driverEarningsPaise) : splitTripPaise(completedTrip, farePaiseForSplit).driverNetPaise;
                 const rec = db.recordDriverTripCompletion(profile.id, orderId, Math.max(0, netPaise) / 100);
                 // A repeat keeps the figure recorded the first time.
                 const earnings = rec && rec.duplicate && rec.entry ? Number(rec.entry.amount) : Math.max(0, netPaise) / 100;

@@ -25,7 +25,7 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
   const surgeMultiplier = clampSurge(globalSurgeMultiplier * (zone ? Math.max(1, zone.surgeMultiplier) : 1));
   // Stops change the route, so they are part of the key (two quotes with the same ends but other stops differ).
   const stopsKey = (intermediateStops || []).map((s) => `${s && s.lat},${s && s.lng}`).join(';');
-  const cacheKey = `fare_${pickupLat}_${pickupLng}_${dropLat}_${dropLng}_${helperCount}_${extraDropsCount}_${waitingTimeMinutes}_${surgeMultiplier}_${zone?.id || 'no-zone'}_${stopsKey}_${roundTrip ? 'rt' : 'ow'}`;
+  const cacheKey = `fare_${pickupLat}_${pickupLng}_${dropLat}_${dropLng}_${helperCount}_${extraDropsCount}_${waitingTimeMinutes}_${surgeMultiplier}_${zone?.id || 'no-zone'}_${stopsKey}_${roundTrip ? 'rt' : 'ow'}_h${new Date().getUTCHours()}`; // night surge goes by the hour
   const cached = fareCache.get(cacheKey);
   if (cached) {
     return cached;
@@ -92,6 +92,14 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
         pricingZoneId: zone?.id || null,
         tollFee: fare.tollFee,
         surgeAdjustment: fare.surgeAdjustment,
+        appliedSurges: fare.appliedSurges,
+        // Who gets what: the driver keeps the driver fare; the platform fee and GST are added on top.
+        driverFare: fare.driverFare,
+        platformFee: fare.platformFee,
+        platformFeeGst: fare.platformFeeGst,
+        fareGst: fare.fareGst,
+        fareGstTreatment: fare.fareGstTreatment,
+        roundingAdjustment: fare.roundingAdjustment,
         totalFare
       },
       totalFare,

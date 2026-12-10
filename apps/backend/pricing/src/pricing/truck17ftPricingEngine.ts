@@ -1,0 +1,80 @@
+// ============================================================================
+// VAAYU LOGISTICS — 17FT TRUCK 6.0 TON (EICHER / TATA 1109) PRICING ENGINE
+// Vehicle Code: V_17FT | Primary Cities: Hyderabad & Bengaluru
+// ----------------------------------------------------------------------------
+// The driver keeps 100% of the driver fare below. The platform fee, 18% GST on it, and
+// 5% GST on the fare are added on top (see vaayuPricingCore.ts).
+// Rate card vs. your previous version: Base ₹2850 → ₹2708; slabs ₹50 / ₹44 / ₹38 → ₹47.5 / ₹41.75 / ₹36; ₹5/min → ₹4.75/min.
+// Outstation: ₹900 driver allowance per 12 h, empty return ₹35/km beyond 60 km (one-way only), up to 800 km.
+// ============================================================================
+
+import {
+  BookingCancellationStage,
+  PricingRequest,
+  PricingResult,
+  VehicleRateCard,
+  calculateCancellation,
+  calculateFare
+} from './vaayuPricingCore';
+
+export const TRUCK_17FT_RATE_CARD: VehicleRateCard = {
+  code: 'V_17FT',
+  name: '17ft Truck 6.0 Ton (Eicher / Tata 1109)',
+  maxWeightKg: 6000,
+  maxDimensions: { length: 17.0, width: 7.0, height: 7.0 },
+  dimensionUnit: 'ft',
+  powertrain: 'Diesel MCV',
+
+  // Driver fare
+  baseFare: 2708,
+  includedKm: 5,
+  slabs: [
+    { uptoKm: 15, ratePerKm: 47.5 },
+    { uptoKm: 30, ratePerKm: 41.75 },
+    { uptoKm: Infinity, ratePerKm: 36 }
+  ],
+  perMinRate: 4.75,
+  freeLoadingMinutes: 90,
+  loadingWaitRatePerMin: 7,
+  freeTransitWaitMinutes: 20,
+  transitWaitRatePerMin: 7,
+  maxHelpers: 2,
+  singleHelperFee: 500,
+  twoHelpersMultiplier: 1.85,
+  stairCarryPerFloor: 150,
+  longCarryFee: 300,
+  extraDropFee: 150,
+  rainSurge: 1.18,
+  maxTripKm: 200,
+
+  outstation: {
+    driverAllowancePer12h: 900,
+    emptyReturnFreeKm: 60,
+    emptyReturnRatePerKm: 35,
+    maxOutstationKm: 800
+  },
+  cancellation: { afterGraceFee: 150, arrivedFee: 300, noShowBaseFee: 400 },
+
+  // Platform fee: this order's own costs, capped at 7% of the driver fare or ₹450, whichever is lower
+  supportCostPerOrder: 14,
+  platformFeeMaxPercent: 0.07,
+  platformFeeMaxRupees: 450,
+
+  notices: (req, hour) => [
+    ...(req.isDaytimeCityRestrictedZone && ((hour >= 7 && hour < 12) || (hour >= 16 && hour < 23))
+      ? ['NO_ENTRY_HOURS: 17ft trucks may not enter the city core 7 AM–12 PM and 4–11 PM. Route via the ORR or book for 10:30 PM–6:30 AM.'] : []),
+    ...(req.isInBasement ? ['BASEMENT_NOT_ALLOWED: The truck is about 3.6 m tall. Use a ground-level bay or factory dock.'] : [])
+  ]
+};
+
+export class Truck17ftPricingEngine {
+  public static readonly rateCard = TRUCK_17FT_RATE_CARD;
+
+  public static calculate(req: PricingRequest): PricingResult {
+    return calculateFare(TRUCK_17FT_RATE_CARD, req);
+  }
+
+  public static calculateCancellation(stage: BookingCancellationStage, driverWaitMinutesAtPickup = 0) {
+    return calculateCancellation(TRUCK_17FT_RATE_CARD, stage, driverWaitMinutesAtPickup);
+  }
+}

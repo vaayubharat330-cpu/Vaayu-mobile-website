@@ -575,7 +575,7 @@ class PostgresLedgerRepository {
     }
   }
 
-  async settleTrip({ tripId, driverId, amountPaise = null, platformCommissionPaise = null, idempotencyKey = null, expectedVersion = null, commissionBps = 1000, gstBps = 1800 }) {
+  async settleTrip({ tripId, driverId, amountPaise = null, platformCommissionPaise = null, driverEarningsPaise: explicitDriverPaise = null, idempotencyKey = null, expectedVersion = null, commissionBps = 1000, gstBps = 1800 }) {
     if (!tripId || !driverId) throw new LedgerError('INVALID_PARAMS', 'tripId and driverId are required.');
     const paymentId = `PAY_${tripId}`;
     const key = idempotencyKey || `VAAYU:${tripId}:SETTLE`;
@@ -636,7 +636,14 @@ class PostgresLedgerRepository {
       let gstAmountPaise;
       let driverEarningsPaise;
 
-      if (platformCommissionPaise !== null && platformCommissionPaise !== undefined) {
+      const explicitOk = explicitDriverPaise !== null && explicitDriverPaise !== undefined && platformCommissionPaise !== null && platformCommissionPaise !== undefined
+        && explicitDriverPaise >= 0 && platformCommissionPaise >= 0 && explicitDriverPaise + platformCommissionPaise <= settleAmountPaise;
+      if (explicitOk) {
+        // Priced by the Vaayu engines: the driver fare and the platform fee are known; the rest is GST.
+        driverEarningsPaise = explicitDriverPaise;
+        commissionAmountPaise = platformCommissionPaise;
+        gstAmountPaise = settleAmountPaise - commissionAmountPaise - driverEarningsPaise;
+      } else if (platformCommissionPaise !== null && platformCommissionPaise !== undefined) {
         commissionAmountPaise = platformCommissionPaise;
         gstAmountPaise = Math.floor((commissionAmountPaise * effGstBps) / 10000);
         driverEarningsPaise = settleAmountPaise - commissionAmountPaise - gstAmountPaise;

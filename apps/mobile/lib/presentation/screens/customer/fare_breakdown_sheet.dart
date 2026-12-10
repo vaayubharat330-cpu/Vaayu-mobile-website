@@ -42,6 +42,12 @@ class FareBreakdownSheet extends StatelessWidget {
     final surgeAdjustment = (breakdown['surgeAdjustment'] as num?)?.toDouble() ?? 0.0;
     final surgeMultiplier = (breakdown['surgeMultiplier'] as num?)?.toDouble() ?? 1.0;
     final hasSurge = surgeMultiplier > 1.0 || surgeAdjustment > 0;
+    // Priced by the Vaayu engines: the driver keeps the driver fare; the platform fee and GST are added on top.
+    final platformFee = (breakdown['platformFee'] as num?)?.toDouble();
+    final platformFeeGst = (breakdown['platformFeeGst'] as num?)?.toDouble() ?? 0.0;
+    final fareGst = (breakdown['fareGst'] as num?)?.toDouble() ?? 0.0;
+    final surgeTypes = (breakdown['appliedSurges'] as List?)?.whereType<Map>().map((s) => s['type']).toSet() ?? const {};
+    final surgeLabel = surgeTypes.contains('NIGHT') ? 'Night charge' : 'Demand adjustment';
     final totalFare = (estimate.estimatedFare ?? 0.0) + previousCancellationFee;
 
     return Container(
@@ -122,12 +128,18 @@ class FareBreakdownSheet extends StatelessWidget {
               _buildRow('Unpaid cancellation fee from an earlier order', '₹${previousCancellationFee.toStringAsFixed(2)}', colors, valueColor: colors.warning),
             if (hasSurge)
               _buildRow(
-                'Dynamic Demand Adjustment (${surgeMultiplier.toStringAsFixed(1)}x)',
+                surgeTypes.isNotEmpty ? surgeLabel : 'Dynamic Demand Adjustment (${surgeMultiplier.toStringAsFixed(1)}x)',
                 surgeAdjustment > 0 ? '₹${surgeAdjustment.toStringAsFixed(2)}' : 'Applied',
                 colors,
                 valueColor: colors.warning,
               ),
-            _buildRow('Platform & Regulatory Compliance', 'Included', colors),
+            if (platformFee == null)
+              _buildRow('Platform & Regulatory Compliance', 'Included', colors)
+            else ...[
+              _buildRow('Platform fee', '₹${platformFee.toStringAsFixed(2)}', colors),
+              _buildRow('GST on platform fee (18%)', '₹${platformFeeGst.toStringAsFixed(2)}', colors),
+              if (fareGst > 0) _buildRow('GST on transport (5%)', '₹${fareGst.toStringAsFixed(2)}', colors),
+            ],
             const SizedBox(height: VaayuSpacing.sm),
             const Divider(),
             const SizedBox(height: VaayuSpacing.sm),

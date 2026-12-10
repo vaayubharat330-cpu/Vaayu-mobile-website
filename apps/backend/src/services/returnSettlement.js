@@ -11,7 +11,7 @@
 // Every step is safe to repeat: the ledger settlement has a fixed idempotency key, and both the earning
 // entry and the adjustment are recorded once per order.
 
-const { splitFarePaise } = require('./pricing/basicFareSplit');
+const { splitFarePaise, splitTripPaise } = require('./pricing/basicFareSplit');
 const orderPolicy = require('./orderPolicy');
 
 function hasLedgerPayment(trip) {
@@ -29,7 +29,8 @@ async function settleReturnedTrip({ db, paymentService, orderId }) {
 
   if (assignedDriverId && hasLedgerPayment(trip) && paymentService && paymentService.settleTrip) {
     try {
-      out.paymentSettlement = await paymentService.settleTrip({ tripId: orderId, driverId: assignedDriverId, amountPaise: farePaise, idempotencyKey: `VAAYU:${orderId}:SETTLEMENT` });
+      const split = splitTripPaise(trip, farePaise);
+      out.paymentSettlement = await paymentService.settleTrip({ tripId: orderId, driverId: assignedDriverId, amountPaise: farePaise, ...(split.byPricing ? { platformCommissionPaise: split.commissionPaise, driverEarningsPaise: split.driverNetPaise } : {}), idempotencyKey: `VAAYU:${orderId}:SETTLEMENT` });
     } catch (error) {
       out.paymentSettlement = { success: false, error: { code: 'SETTLEMENT_EXCEPTION', message: error.message || 'Settlement could not be completed.' } };
     }
@@ -42,10 +43,10 @@ async function settleReturnedTrip({ db, paymentService, orderId }) {
   let netPaise;
   let returnShare = 0;
   if (rts.paymentMethod === 'CASH') {
-    netPaise = splitFarePaise(farePaise + chargePaise).driverNetPaise;
+    netPaise = splitTripPaise(trip, farePaise).driverNetPaise + splitFarePaise(chargePaise).driverNetPaise;
   } else {
     const settled = out.paymentSettlement && out.paymentSettlement.success ? out.paymentSettlement : null;
-    netPaise = settled && Number.isFinite(Number(settled.driverEarningsPaise)) ? Number(settled.driverEarningsPaise) : splitFarePaise(farePaise).driverNetPaise;
+    netPaise = settled && Number.isFinite(Number(settled.driverEarningsPaise)) ? Number(settled.driverEarningsPaise) : splitTripPaise(trip, farePaise).driverNetPaise;
     returnShare = Math.round(Number(rts.returnCharge || 0) * orderPolicy.DRIVER_SHARE_OF_FEE);
     if (returnShare > 0) db.addDriverAdjustment?.(profile.id, { orderId, rupees: returnShare, kind: 'RETURN_TRIP' });
   }

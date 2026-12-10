@@ -506,4 +506,11 @@ const Map<String, String> stringsHi = {
   "What went wrong?": "क्या गलत हुआ?",
   "Feedback (optional)": "फ़ीडबैक (वैकल्पिक)",
   "Submit": "भेजें",
+  "Platform fee": "प्लेटफ़ॉर्म शुल्क",
+  "GST on platform fee (18%)": "प्लेटफ़ॉर्म शुल्क पर GST (18%)",
+  "GST on transport (5%)": "परिवहन पर GST (5%)",
+  "Night charge": "रात का शुल्क",
+  "Demand adjustment": "मांग समायोजन",
+  "Night or demand charge": "रात या मांग शुल्क",
+  "Platform fee and GST": "प्लेटफ़ॉर्म शुल्क और GST",
 };

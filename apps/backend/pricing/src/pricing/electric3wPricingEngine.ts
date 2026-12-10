@@ -1,0 +1,75 @@
+// ============================================================================
+// VAAYU LOGISTICS — 3-WHEELER ELECTRIC (E-LOADER) PRICING ENGINE
+// Vehicle Code: V_3W_ELECTRIC | Primary Cities: Hyderabad & Bengaluru
+// ----------------------------------------------------------------------------
+// The driver keeps 100% of the driver fare below. The platform fee, 18% GST on it, and
+// 5% GST on the fare are added on top (see vaayuPricingCore.ts).
+// Rate card vs. your previous version: Replaces the Mini 3W Electric. Base ₹99 → ₹97; slabs ₹12.5 / ₹11.5 / ₹10.5 → ₹12.25 / ₹10 / ₹8. Long trips are tapered harder so the bill with GST stays below Porter.
+// City trips only (no outstation).
+// ============================================================================
+
+import {
+  BookingCancellationStage,
+  PricingRequest,
+  PricingResult,
+  VehicleRateCard,
+  calculateCancellation,
+  calculateFare
+} from './vaayuPricingCore';
+
+export const ELECTRIC_3W_RATE_CARD: VehicleRateCard = {
+  code: 'V_3W_ELECTRIC',
+  name: '3-Wheeler Electric (E-Loader)',
+  maxWeightKg: 350,
+  maxDimensions: { length: 4.5, width: 3.5, height: 3.5 },
+  dimensionUnit: 'ft',
+  powertrain: 'Electric (EV)',
+
+  // Driver fare
+  baseFare: 97,
+  includedKm: 2,
+  slabs: [
+    { uptoKm: 15, ratePerKm: 12.25 },
+    { uptoKm: 30, ratePerKm: 10.0 },
+    { uptoKm: Infinity, ratePerKm: 8.0 }
+  ],
+  perMinRate: 0.95,
+  freeLoadingMinutes: 15,
+  loadingWaitRatePerMin: 2,
+  freeTransitWaitMinutes: 5,
+  transitWaitRatePerMin: 2,
+  maxHelpers: 2,
+  singleHelperFee: 70,
+  twoHelpersMultiplier: 1.85,
+  stairCarryPerFloor: 30,
+  longCarryFee: 40,
+  extraDropFee: 25,
+  rainSurge: 1.18,
+  maxTripKm: 50,
+
+  outstation: null,
+  cancellation: { afterGraceFee: 35, arrivedFee: 50, noShowBaseFee: 60 },
+
+  // Platform fee: this order's own costs, capped at 7% of the driver fare or ₹60, whichever is lower
+  supportCostPerOrder: 2,
+  platformFeeMaxPercent: 0.07,
+  platformFeeMaxRupees: 60,
+
+  notices: (req) => [
+    ...(req.actualDistanceKm > 35 ? [`EV_RANGE_NOTICE: ${req.actualDistanceKm} km is close to one battery charge. Offer it only to drivers with a high-range EV or charged above 80%.`] : []),
+    ...(req.isExpresswayRestrictedRoute ? ['REROUTE_APPLIED: 3-wheelers are not allowed on the PVNR Expressway or ORR fast lanes. The route uses the service roads.'] : []),
+    ...(req.isInBasement ? ['BASEMENT_OK: Fits basements with 2.0 m clearance.'] : [])
+  ]
+};
+
+export class Electric3WPricingEngine {
+  public static readonly rateCard = ELECTRIC_3W_RATE_CARD;
+
+  public static calculate(req: PricingRequest): PricingResult {
+    return calculateFare(ELECTRIC_3W_RATE_CARD, req);
+  }
+
+  public static calculateCancellation(stage: BookingCancellationStage, driverWaitMinutesAtPickup = 0) {
+    return calculateCancellation(ELECTRIC_3W_RATE_CARD, stage, driverWaitMinutesAtPickup);
+  }
+}

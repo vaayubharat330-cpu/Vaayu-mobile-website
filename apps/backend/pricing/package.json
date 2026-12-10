@@ -1,0 +1,11 @@
+{
+  "name": "vaayu-pricing",
+  "private": true,
+  "description": "Vaayu pricing engines (TypeScript source). `npm run build` writes the JavaScript the server uses into ../src/services/pricing/vaayu.",
+  "scripts": {
+    "check": "tsc -p tsconfig.json",
+    "test": "tsx --test test/benchmarks.test.ts",
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "devDependencies": { "@types/node": "^22", "tsx": "^4", "typescript": "^5" }
+}

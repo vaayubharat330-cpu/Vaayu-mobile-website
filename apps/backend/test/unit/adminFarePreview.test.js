@@ -31,20 +31,20 @@ test('other paths and methods are not handled', async () => {
   assert.equal((await call('POST', '/api/admin/fare/other')).handled, false);
 });
 
-test('a typed distance and time gives every vehicle its fare, commission, GST and driver net', async () => {
+test('a typed distance and time gives every vehicle its fare, platform fee, GST and driver share', async () => {
   const r = await call('POST', '/api/admin/fare/preview', { distanceKm: 10, durationMin: 30, helperCount: 1, extraDrops: 1, waitingMinutes: 9 });
   assert.equal(r.status, 200);
   assert.equal(r.body.trip.mode, 'MANUAL');
   const ace = r.body.rows.find((x) => x.vehicleId === 'v_ace');
-  assert.equal(ace.totalFare, 548);
-  assert.equal(ace.breakdown.extraDropsFee, 60);
-  assert.equal(ace.breakdown.waitingFee, 12);
-  // 10% commission, 18% GST on the commission, the rest to the driver
-  assert.equal(ace.commission, 54.8);
-  assert.equal(ace.gstOnCommission, 9.86);
-  assert.equal(ace.driverNet, +(548 - 54.8 - 9.86).toFixed(2));
-  assert.equal(r.body.commissionPolicy.commissionPercent, 10);
-  assert.equal(r.body.commissionPolicy.gstOnCommissionPercent, 18);
+  // Tata Ace rate card: one helper ₹130, an extra stop ₹50, 30 minutes of loading free.
+  assert.equal(ace.breakdown.helperFee, 130);
+  assert.equal(ace.breakdown.extraDropsFee, 50);
+  assert.equal(ace.breakdown.waitingFee, 0);
+  // The driver keeps the driver fare; the platform fee (with rounding) and GST are on top.
+  assert.equal(ace.driverNet, ace.breakdown.driverFare);
+  assert.ok(Math.abs(ace.driverNet + ace.commission + ace.gstOnCommission - ace.totalFare) < 0.01);
+  assert.ok(Math.abs(ace.gstOnCommission - (ace.breakdown.platformFeeGst + ace.breakdown.fareGst)) < 0.01);
+  assert.ok(ace.totalFare > ace.breakdown.driverFare);
   assert.equal(r.body.rows.length, 2);
 });
 

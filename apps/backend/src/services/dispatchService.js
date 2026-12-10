@@ -8,7 +8,7 @@ const { routingService } = require('./routingService');
 const { redisLockManager } = require('./redisLockManager');
 const { metricsService } = require('./metricsService');
 const { logger } = require('./logger');
-const { splitFareRupees } = require('./pricing/basicFareSplit');
+const { splitTripPaise } = require('./pricing/basicFareSplit');
 const { isHeldForSchedule } = require('./customerScheduleService');
 
 /**
@@ -97,7 +97,7 @@ class DispatchService {
         goodsWeightKg: trip.goodsWeightKg ?? null,
         isFragile: Boolean(trip.isFragile),
         // What the driver keeps (fare minus commission and GST), and the fare the customer pays.
-        estimatedEarnings: splitFareRupees(trip.totalFare).driverNet,
+        estimatedEarnings: splitTripPaise(trip).driverNetPaise / 100,
         fare: Number(trip.totalFare || 0),
         customerName: trip.customerName,
         customerPhone: trip.customerPhone,
@@ -422,7 +422,7 @@ class DispatchService {
       pickupAddress: trip.pickupAddress,
       dropAddress: trip.dropAddress,
       totalFare: trip.totalFare,
-      estimatedEarnings: splitFareRupees(trip.totalFare).driverNet,
+      estimatedEarnings: splitTripPaise(trip).driverNetPaise / 100,
       pickupLat: trip.pickupLat,
       pickupLng: trip.pickupLng,
       dropLat: trip.dropLat,

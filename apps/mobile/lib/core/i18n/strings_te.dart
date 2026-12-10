@@ -506,4 +506,11 @@ const Map<String, String> stringsTe = {
   "What went wrong?": "ఏం తప్పు జరిగింది?",
   "Feedback (optional)": "అభిప్రాయం (ఐచ్ఛికం)",
   "Submit": "సమర్పించు",
+  "Platform fee": "ప్లాట్‌ఫారమ్ రుసుము",
+  "GST on platform fee (18%)": "ప్లాట్‌ఫారమ్ రుసుముపై GST (18%)",
+  "GST on transport (5%)": "రవాణాపై GST (5%)",
+  "Night charge": "రాత్రి ఛార్జ్",
+  "Demand adjustment": "డిమాండ్ సర్దుబాటు",
+  "Night or demand charge": "రాత్రి లేదా డిమాండ్ ఛార్జ్",
+  "Platform fee and GST": "ప్లాట్‌ఫారమ్ రుసుము మరియు GST",
 };

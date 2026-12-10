@@ -1,0 +1,1 @@
+{ "compilerOptions": { "target": "ES2020", "module": "commonjs", "strict": true, "outDir": "../src/services/pricing/vaayu", "rootDir": "src/pricing", "removeComments": false, "skipLibCheck": true, "esModuleInterop": true }, "include": ["src/pricing"] }
