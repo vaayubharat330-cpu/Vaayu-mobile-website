@@ -7,17 +7,29 @@
 // (CUSTOMER_CANCEL_RULES). A driver who cancels without a valid reason pays 10% of the fare, at most
 // Rs 100. Valid reasons are listed in the app; dynamic pricing stays within 2x the base fare.
 
+// Every number here can be changed by a super admin in the admin panel (Pricing > Cancellations, and the
+// vehicles' free loading time and waiting rate). The constants are the built-in defaults.
 const CANCEL_FEE_RATE = 0.10;
 const CANCEL_FEE_CAP = 100;
 const CANCEL_FEE_MIN = 20;
+function policyCancel() {
+  try { return require('./pricing/pricingPolicyStore').getCancellation() || {}; } catch (_) { return {}; }
+}
+const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
+const cancelFeeRate = () => num(policyCancel().driverPenaltyRate, CANCEL_FEE_RATE);
+const cancelFeeCap = () => num(policyCancel().driverPenaltyCap, CANCEL_FEE_CAP);
+const cancelFeeMin = () => num(policyCancel().driverPenaltyMin, CANCEL_FEE_MIN);
 /** After a driver accepts, the customer may still change their mind for free for this long. */
-const FREE_CANCEL_AFTER_ACCEPT_MS = Number(process.env.VAAYU_FREE_CANCEL_AFTER_ACCEPT_SEC || 180) * 1000;
+const freeCancelAfterAcceptMs = () => (process.env.VAAYU_FREE_CANCEL_AFTER_ACCEPT_SEC !== undefined
+  ? Number(process.env.VAAYU_FREE_CANCEL_AFTER_ACCEPT_SEC) : num(policyCancel().freeCancelAfterAcceptSec, 180)) * 1000;
+const FREE_CANCEL_AFTER_ACCEPT_MS = 180 * 1000;
 /** A driver this late against the pickup time promised at acceptance makes cancelling free. */
-const DRIVER_LATE_GRACE_MS = 10 * 60 * 1000;
+const driverLateGraceMs = () => num(policyCancel().driverLateGraceMin, 10) * 60 * 1000;
 /** The highest dynamic-pricing multiplier on the base fare (MoRTH 2025). */
 const MAX_SURGE_MULTIPLIER = 2;
 /** Share of a cancellation or no-show fee that goes to the driver who spent the time. */
-const DRIVER_SHARE_OF_FEE = 0.8;
+const DRIVER_SHARE_OF_FEE_DEFAULT = 0.8;
+const driverShareOfFee = () => num(policyCancel().driverShareOfFee, DRIVER_SHARE_OF_FEE_DEFAULT);
 
 /** Free loading/unloading time (minutes) and the charge per minute after it, per vehicle. */
 const WAITING_RULES = {
@@ -61,7 +73,11 @@ function haversineKm(lat1, lng1, lat2, lng2) {
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(dLng / 2) ** 2;
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
-const customerCancelRule = (vehicleId) => CUSTOMER_CANCEL_RULES[vehicleId] || DEFAULT_CUSTOMER_CANCEL;
+const CODE_BY_VEHICLE_ID = { v_2w: 'V_2W', v_mini_3w: 'V_3W_ELECTRIC', v_3w: 'V_AUTO_CNG', v_ace: 'V_TATA_ACE', v_pickup_8ft: 'V_PICKUP_8FT', v_pickup_9ft: 'V_PICKUP_9FT', v_14ft: 'V_14FT', v_17ft: 'V_17FT' };
+const customerCancelRule = (vehicleId) => {
+  const set = (policyCancel().customer || {})[CODE_BY_VEHICLE_ID[vehicleId]];
+  return set || CUSTOMER_CANCEL_RULES[vehicleId] || DEFAULT_CUSTOMER_CANCEL;
+};
 
 /** Reasons a customer can give. `waived` ones cost nothing (checked against what the trip shows). */
 const CUSTOMER_CANCEL_REASONS = [
@@ -91,13 +107,20 @@ const BEFORE_ACCEPT = new Set(['CREATED', 'SEARCHING_DRIVER', 'DRIVER_ASSIGNED']
 const ms = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? t : null; };
 const fareOf = (trip) => Number(trip?.totalFare ?? trip?.fareBreakdown?.total ?? trip?.fare ?? 0) || 0;
 const milestone = (trip, state) => ms(trip?.milestones?.[state]);
-const waitingRule = (vehicleId) => WAITING_RULES[vehicleId] || DEFAULT_WAITING;
+// Waiting at the pickup or the drop (no-show and cancellation): per vehicle in the pricing policy
+// (admin panel: Cancellations table), WAITING_RULES by default.
+const waitingRule = (vehicleId) => {
+  const base = WAITING_RULES[vehicleId] || DEFAULT_WAITING;
+  const set = (policyCancel().customer || {})[CODE_BY_VEHICLE_ID[vehicleId]];
+  if (!set) return base;
+  return { freeMin: num(set.freeWaitMin, base.freeMin), perMin: num(set.waitPerMin, base.perMin), capRupees: num(set.waitCapRupees, base.capRupees) };
+};
 
 /** 10% of the fare, at least Rs 20, at most Rs 100, never more than the fare itself. */
 function cancellationFee(trip) {
   const fare = fareOf(trip);
   if (fare <= 0) return 0;
-  return Math.min(fare, Math.min(CANCEL_FEE_CAP, Math.max(CANCEL_FEE_MIN, Math.round(fare * CANCEL_FEE_RATE))));
+  return Math.min(fare, Math.min(cancelFeeCap(), Math.max(cancelFeeMin(), Math.round(fare * cancelFeeRate()))));
 }
 
 /**
@@ -119,7 +142,7 @@ function driverIsLate(trip, now = Date.now()) {
   if (!acceptedAt) return false;
   const promisedMin = Number(trip?.promisedPickupEtaMin);
   const promisedMs = (Number.isFinite(promisedMin) && promisedMin > 0 ? promisedMin : 15) * 60 * 1000;
-  return now > acceptedAt + promisedMs + DRIVER_LATE_GRACE_MS;
+  return now > acceptedAt + promisedMs + driverLateGraceMs();
 }
 
 /**
@@ -136,7 +159,8 @@ function customerCancellationQuote(trip, { reasonCode = null, now = Date.now(), 
   const free = (why) => ({ allowed: true, feeRupees: 0, free: true, why });
   if (BEFORE_ACCEPT.has(status)) return free('No driver has accepted yet, so cancelling is free.');
   const acceptedAt = milestone(trip, 'DRIVER_ACCEPTED');
-  if (acceptedAt && now - acceptedAt <= FREE_CANCEL_AFTER_ACCEPT_MS) return free('Free within 3 minutes of a driver accepting.');
+  const freeMs = freeCancelAfterAcceptMs();
+  if (acceptedAt && now - acceptedAt <= freeMs) return free(`Free within ${Math.round(freeMs / 60000 * 10) / 10} minutes of a driver accepting.`);
   if (driverIsLate(trip, now)) return free('Free because your driver is running late.');
   const reason = CUSTOMER_CANCEL_REASONS.find((r) => r.code === reasonCode);
   if (reason && reason.waived) return free('No charge for this reason. We will check it with the driver.');
@@ -260,7 +284,9 @@ function returnPlan(trip, reasonCode, now = new Date()) {
 }
 
 module.exports = {
-  CANCEL_FEE_CAP, CANCEL_FEE_RATE, FREE_CANCEL_AFTER_ACCEPT_MS, MAX_SURGE_MULTIPLIER, DRIVER_SHARE_OF_FEE,
+  CANCEL_FEE_CAP, CANCEL_FEE_RATE, FREE_CANCEL_AFTER_ACCEPT_MS, MAX_SURGE_MULTIPLIER,
+  /** The driver's share of a cancellation fee, as published in the admin panel. */
+  get DRIVER_SHARE_OF_FEE() { return driverShareOfFee(); },
   WAITING_RULES, CUSTOMER_CANCEL_REASONS, DRIVER_CANCEL_REASONS,
   CUSTOMER_CANCEL_RULES, reopenDuesCollectedOn, haversineKm, cancellationFee, customerCancellationFee, customerCancelRule, driverIsLate, customerCancellationQuote, waitingCharge, driverCancellationOutcome, clampSurge, waitingRule,
   RETURN_MIN_WAIT_MS, RETURN_REASONS, returnCharge, returnStartCheck, returnPlan, isCashTrip,

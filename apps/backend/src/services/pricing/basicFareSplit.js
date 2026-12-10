@@ -32,8 +32,8 @@ function splitTripPaise(trip, farePaiseOverride = null) {
   if (!Number.isFinite(driverFare) || driverFare <= 0) return { ...splitFarePaise(farePaise), byPricing: false };
   const paise = (v) => Math.round((Number(v) || 0) * 100);
   const forDriverGst = fb.fareGstTreatment === 'COLLECTED_FOR_DRIVER' ? paise(fb.fareGst) : 0;
-  let driverNetPaise = paise(driverFare) + paise(fb.tollFee) + paise(fb.driverTip) + forDriverGst;
-  let commissionPaise = paise(fb.platformFee) + paise(fb.roundingAdjustment) + paise(fb.previousCancellationFee) + paise(fb.businessRegistrationFee);
+  let driverNetPaise = paise(driverFare) + paise(fb.tollFee) + paise(fb.driverTip) + paise(fb.addOnsDriverShare) + forDriverGst;
+  let commissionPaise = paise(fb.platformFee) + paise(fb.roundingAdjustment) + paise(fb.previousCancellationFee) + paise(fb.businessRegistrationFee) + paise(fb.addOnsPlatformShare);
   driverNetPaise = Math.min(driverNetPaise, farePaise);
   commissionPaise = Math.max(0, Math.min(commissionPaise, farePaise - driverNetPaise));
   const gstPaise = farePaise - driverNetPaise - commissionPaise;

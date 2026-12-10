@@ -12,6 +12,7 @@
 // The server checks trip length, outstation and helper limits itself (vehicleLimits, cityGeofence), so the
 // engine is called with enforceLimits: false and never refuses a route here.
 const vaayu = require('./vaayu');
+const policyStore = require('./pricingPolicyStore');
 
 // The app's vehicle ids and the engines' codes.
 const ENGINE_BY_VEHICLE_ID = Object.freeze({
@@ -25,19 +26,22 @@ const ENGINE_BY_VEHICLE_ID = Object.freeze({
   v_17ft: 'V_17FT'
 });
 
-function engineFor(vehicle) {
+function codeFor(vehicle) {
   const code = ENGINE_BY_VEHICLE_ID[vehicle && vehicle.id] || (vehicle && vehicle.code === 'V_MINI_3W' ? 'V_3W_ELECTRIC' : vehicle && vehicle.code === 'V_3W' ? 'V_AUTO_CNG' : vehicle && vehicle.code);
-  const engine = vaayu.ENGINES[code];
-  if (!engine) throw new Error(`No pricing engine for vehicle ${vehicle && vehicle.id}`);
-  return engine;
+  if (!vaayu.ENGINES[code]) throw new Error(`No pricing engine for vehicle ${vehicle && vehicle.id}`);
+  return code;
 }
 
 // What the admin screen shows as the pricing policy.
+function deepFreeze(o) { if (o && typeof o === 'object') { Object.values(o).forEach(deepFreeze); Object.freeze(o); } return o; }
+
+// The admin panel's published policy decides every number (see pricingPolicyStore).
 const DEFAULT_FARE_RULES = Object.freeze({
-  model: 'Driver fare (driver keeps 100%) + platform fee from order cost (capped) + 18% GST on the fee + 5% GST on the fare',
-  platformCostModel: vaayu.PLATFORM_COST_MODEL,
-  tax: vaayu.TAX,
-  surges: vaayu.SURGES
+  model: 'Driver fare (driver keeps 100%) + platform fee from order cost (capped) + GST on the fee + GST on the fare + paid features',
+  // Copies, frozen: changing what a caller reads never changes the live policy.
+  get platformCostModel() { return deepFreeze(JSON.parse(JSON.stringify(policyStore.getEnginePolicy().platform))); },
+  get tax() { return deepFreeze({ ...policyStore.getEnginePolicy().tax }); },
+  get surges() { return deepFreeze(JSON.parse(JSON.stringify(policyStore.getEnginePolicy().surges))); }
 });
 
 function round1(n) { return Math.round(n * 10) / 10; }
@@ -48,7 +52,7 @@ function round2(n) { return Math.round(n * 100) / 100; }
 //   route: { distanceKm, durationMin }
 //   options: { helperCount, waitingMinutes, stopWaitMinutes, stopsCount, nearestDriverKm, isPeakHourDemand,
 //              isRaining, isOutstation, surgeMultiplier, roundTrip, pickupTimestamp, collectionMode,
-//              driverGstStatus, customerType }
+//              driverGstStatus, customerType, addOnIds, policy (engine policy; default: the published one) }
 // Tolls are not in the fare: the bill says "Tolls not included" and the customer pays them on the way.
 function computeVehicleFare(vehicle, route, options = {}) {
   const {
@@ -56,10 +60,11 @@ function computeVehicleFare(vehicle, route, options = {}) {
     nearestDriverKm, isPeakHourDemand = false, isRaining = false,
     isOutstation = false, surgeMultiplier = 1, roundTrip = false,
     pickupTimestamp = new Date().toISOString(),
-    collectionMode = 'VAAYU_COLLECTS', driverGstStatus = 'UNREGISTERED', customerType = 'INDIVIDUAL'
+    collectionMode = 'VAAYU_COLLECTS', driverGstStatus = 'UNREGISTERED', customerType = 'INDIVIDUAL',
+    addOnIds = [], policy = policyStore.getEnginePolicy()
   } = options;
-  const engine = engineFor(vehicle);
-  const r = engine.calculate({
+  const code = codeFor(vehicle);
+  const r = vaayu.calculateWithPolicy(code, {
     actualDistanceKm: Math.max(0, Number(route.distanceKm) || 0),
     durationWithTrafficMin: Math.max(0, Number(route.durationMin) || 0),
     pickupTimestamp,
@@ -76,10 +81,11 @@ function computeVehicleFare(vehicle, route, options = {}) {
     tollsAmount: 0,
     extraSurgeMultiplier: Math.max(1, Number(surgeMultiplier) || 1),
     collectionMode, driverGstStatus, customerType,
+    addOnIds: Array.isArray(addOnIds) ? addOnIds.map(String) : [],
     enforceLimits: false
-  });
+  }, policy);
   const d = r.driverFare;
-  const card = engine.rateCard;
+  const card = vaayu.effectiveRateCard(code, policy);
   return {
     // The parts of the driver fare (rupees)
     baseFare: d.baseFare,
@@ -107,9 +113,24 @@ function computeVehicleFare(vehicle, route, options = {}) {
     fareGstTreatment: r.taxes.fareGstTreatment,
     roundingAdjustment: r.roundingAdjustment,
     driverPayout: r.settlement.driverPayout,
+    addOns: r.addOns,
+    addOnsTotal: r.addOnsTotal,
+    addOnsDriverShare: round2(r.addOns.reduce((t, x) => t + x.driverShare, 0)),
+    addOnsPlatformShare: round2(r.addOns.reduce((t, x) => t + x.platformShare, 0)),
+    addOnsGst: round2(r.addOns.reduce((t, x) => t + x.gst, 0)),
     totalFare: r.customerTotal,
     quoteValidUntil: r.quoteValidUntil
   };
 }
 
-module.exports = { DEFAULT_FARE_RULES, ENGINE_BY_VEHICLE_ID, computeVehicleFare, round2 };
+// Paid features a customer can pick for this vehicle (for the booking screens).
+function optionalAddOnsFor(vehicle, { customerType = 'INDIVIDUAL', isOutstation = false } = {}) {
+  const code = codeFor(vehicle);
+  return (policyStore.getEnginePolicy().addOns || []).filter((f) => f.enabled && f.mode === 'OPTIONAL'
+    && (!f.vehicles || !f.vehicles.length || f.vehicles.includes(code))
+    && (!f.customerTypes || !f.customerTypes.length || f.customerTypes.includes(customerType))
+    && (!f.outstationOnly || isOutstation))
+    .map((f) => ({ id: f.id, name: f.name, description: f.description || '', priceType: f.priceType, amount: (f.perVehicle && Number.isFinite(f.perVehicle[code])) ? f.perVehicle[code] : f.amount, gstRate: f.gstRate }));
+}
+
+module.exports = { DEFAULT_FARE_RULES, ENGINE_BY_VEHICLE_ID, computeVehicleFare, optionalAddOnsFor, round2 };

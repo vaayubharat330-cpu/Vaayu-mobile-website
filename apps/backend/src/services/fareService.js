@@ -7,12 +7,17 @@ const { computeVehicleFare } = require('./pricing/fareRules');
 const { classifyTrip, CITY_ONLY_VEHICLES, OUTSTATION_MIN_KM } = require('./cityGeofence');
 const { haversineKm } = require('./orderPolicy');
 const { getLiveConditions } = require('./pricing/liveConditions');
-const { QUOTE_VALID_MINUTES } = require('./pricing/vaayu/vaayuPricingCore');
+const policyStore = require('./pricing/pricingPolicyStore');
+const { optionalAddOnsFor } = require('./pricing/fareRules');
 
 // Price lock: once a customer has been shown prices for a route, the same prices come back for 5 minutes,
 // even if they go back or reopen the app; only after that are they worked out again. Keyed by the customer
 // (or by the route alone when nobody is signed in) and everything that changes the price.
-const QUOTE_LOCK_MS = QUOTE_VALID_MINUTES * 60 * 1000;
+// How long a price is held, and whether it is held at all, come from the admin's pricing policy.
+const lockMinutes = () => Number(policyStore.getEnginePolicy().quoteValidMinutes) || 5;
+const lockMs = () => lockMinutes() * 60 * 1000;
+const lockOn = () => policyStore.getOperations().priceLockEnabled !== false;
+const QUOTE_LOCK_MS = 5 * 60 * 1000; // default, for tests
 const quoteLocks = new Map();
 function readLock(key, now = Date.now()) {
   const hit = quoteLocks.get(key);
@@ -22,7 +27,7 @@ function readLock(key, now = Date.now()) {
 }
 function writeLock(key, result, now = Date.now()) {
   if (quoteLocks.size > 20000) { for (const [k, v] of quoteLocks) if (now >= v.expiresAt) quoteLocks.delete(k); }
-  quoteLocks.set(key, { result, expiresAt: now + QUOTE_LOCK_MS });
+  quoteLocks.set(key, { result, expiresAt: now + lockMs() });
 }
 function clearQuoteLocks() { quoteLocks.clear(); }
 
@@ -37,6 +42,8 @@ function isRoundTrip(requested, pickupLat, pickupLng, dropLat, dropLng, stops) {
 // for the live conditions), { noLock } (admin preview and final bills are never locked).
 async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, helperCount = 0, extraDropsCount = 0, isOutstation = false, intermediateStops = [], waitingTimeMinutes = 0, pickupZone = undefined, roundTripRequested = false, opts = {}) {
   opts = opts || {};
+  const addOnIds = Array.isArray(opts.addOnIds) ? [...new Set(opts.addOnIds.map(String))].sort() : [];
+  const noLock = Boolean(opts.noLock) || !lockOn();
   // The app may ask for a round trip; it counts only when the route really comes back to the pickup.
   const roundTrip = isRoundTrip(roundTripRequested, pickupLat, pickupLng, dropLat, dropLng, intermediateStops);
   const settings = db.getSystemSettings ? db.getSystemSettings() : {};
@@ -47,9 +54,9 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
   const surgeMultiplier = clampSurge(globalSurgeMultiplier * (zone ? Math.max(1, zone.surgeMultiplier) : 1));
   // Stops change the route, so they are part of the key (two quotes with the same ends but other stops differ).
   const stopsKey = (intermediateStops || []).map((s) => `${s && s.lat},${s && s.lng}`).join(';');
-  const cacheKey = `fare_${pickupLat}_${pickupLng}_${dropLat}_${dropLng}_${helperCount}_${extraDropsCount}_${waitingTimeMinutes}_${surgeMultiplier}_${zone?.id || 'no-zone'}_${stopsKey}_${roundTrip ? 'rt' : 'ow'}_t${Math.floor(Date.now() / 1800000)}`; // night and peak surges go by the clock (IST hours start on UTC half hours)
-  const lockKey = `lock_${opts.customerKey || 'guest'}_${pickupLat}_${pickupLng}_${dropLat}_${dropLng}_${helperCount}_${waitingTimeMinutes}_${stopsKey}_${roundTrip ? 'rt' : 'ow'}`;
-  if (!opts.noLock) {
+  const cacheKey = `fare_${pickupLat}_${pickupLng}_${dropLat}_${dropLng}_${helperCount}_${extraDropsCount}_${waitingTimeMinutes}_${surgeMultiplier}_${zone?.id || 'no-zone'}_${stopsKey}_${roundTrip ? 'rt' : 'ow'}_t${Math.floor(Date.now() / 1800000)}_a${addOnIds.join('+')}`; // night and peak surges go by the clock (IST hours start on UTC half hours)
+  const lockKey = `lock_${opts.customerKey || 'guest'}_${pickupLat}_${pickupLng}_${dropLat}_${dropLng}_${helperCount}_${waitingTimeMinutes}_${stopsKey}_${roundTrip ? 'rt' : 'ow'}_${addOnIds.join('+')}`;
+  if (!noLock) {
     const locked = readLock(lockKey);
     if (locked) return locked;
   }
@@ -58,8 +65,8 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
   const liveKey = `${live.isPeakHourDemand ? 'D' : ''}${live.isRaining ? 'R' : ''}_${JSON.stringify(live.nearestDriverKmByVehicle || {})}`;
   const cached = fareCache.get(`${cacheKey}_${liveKey}`);
   if (cached) {
-    const fresh = { ...cached, priceLockedUntil: new Date(Date.now() + QUOTE_LOCK_MS).toISOString() };
-    if (!opts.noLock) writeLock(lockKey, fresh);
+    const fresh = { ...cached, priceLockedUntil: new Date(Date.now() + lockMs()).toISOString() };
+    if (!noLock) writeLock(lockKey, fresh);
     return fresh;
   }
 
@@ -84,7 +91,7 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
       helperCount, waitingMinutes: cleanWaitingTime, stopsCount,
       nearestDriverKm: (live.nearestDriverKmByVehicle || {})[v.id],
       isPeakHourDemand: live.isPeakHourDemand === true, isRaining: live.isRaining === true,
-      isOutstation, surgeMultiplier, roundTrip
+      isOutstation, surgeMultiplier, roundTrip, addOnIds
     });
     const totalFare = fare.totalFare;
 
@@ -139,8 +146,15 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
         fareGst: fare.fareGst,
         fareGstTreatment: fare.fareGstTreatment,
         roundingAdjustment: fare.roundingAdjustment,
+        addOns: fare.addOns,
+        addOnsTotal: fare.addOnsTotal,
+        addOnsDriverShare: fare.addOnsDriverShare,
+        addOnsPlatformShare: fare.addOnsPlatformShare,
+        addOnsGst: fare.addOnsGst,
         totalFare
       },
+      // Paid features the customer can tick for this vehicle (admin panel: Paid features).
+      availableAddOns: optionalAddOnsFor(v, { isOutstation }),
       totalFare,
       etaMinutes: Math.round(route.distanceKm * (isOutstation ? 1.5 : 2.5)) + 5
     };
@@ -162,13 +176,13 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
     pricingZone: zone,
     tollsExcluded: true,
     liveConditions: { isPeakHourDemand: live.isPeakHourDemand === true, isRaining: live.isRaining === true },
-    priceLockedForMinutes: QUOTE_VALID_MINUTES,
-    priceLockedUntil: new Date(Date.now() + QUOTE_LOCK_MS).toISOString(),
+    priceLockedForMinutes: lockOn() ? lockMinutes() : 0,
+    priceLockedUntil: lockOn() ? new Date(Date.now() + lockMs()).toISOString() : null,
     estimates
   };
 
   fareCache.set(`${cacheKey}_${liveKey}`, result);
-  if (!opts.noLock) writeLock(lockKey, result);
+  if (!noLock) writeLock(lockKey, result);
   return result;
 }
 

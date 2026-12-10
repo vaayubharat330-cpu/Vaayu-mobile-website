@@ -7,7 +7,7 @@ import { Pickup8ftPricingEngine } from './pickup8ftPricingEngine';
 import { Pickup9ftPricingEngine } from './pickup9ftPricingEngine';
 import { Truck14ftPricingEngine } from './truck14ftPricingEngine';
 import { Truck17ftPricingEngine } from './truck17ftPricingEngine';
-import { PricingRequest, PricingResult, VehicleCode, VehicleRateCard } from './vaayuPricingCore';
+import { DEFAULT_POLICY, PricingPolicy, PricingRequest, PricingResult, VehicleCode, VehicleRateCard, applyVehicleOverrides, calculateFare } from './vaayuPricingCore';
 
 export * from './vaayuPricingCore';
 export {
@@ -25,3 +25,15 @@ export const ENGINES: Record<VehicleCode, { rateCard: VehicleRateCard; calculate
   V_14FT: Truck14ftPricingEngine,
   V_17FT: Truck17ftPricingEngine
 };
+
+/** The rate card a vehicle is priced on under a policy: the built-in card with the policy's changes. */
+export function effectiveRateCard(code: VehicleCode, policy: PricingPolicy = DEFAULT_POLICY): VehicleRateCard {
+  const engine = ENGINES[code];
+  if (!engine) throw new Error(`UNKNOWN_VEHICLE: ${code}`);
+  return applyVehicleOverrides(engine.rateCard, policy.vehicles?.[code]);
+}
+
+/** Price one trip on one vehicle under a policy (the published one on the server). */
+export function calculateWithPolicy(code: VehicleCode, req: PricingRequest, policy: PricingPolicy = DEFAULT_POLICY): PricingResult {
+  return calculateFare(effectiveRateCard(code, policy), req, policy);
+}

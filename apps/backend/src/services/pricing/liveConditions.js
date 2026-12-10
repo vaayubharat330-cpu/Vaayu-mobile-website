@@ -8,10 +8,13 @@ const db = require('../../db/database');
 const { DELIVERY_STATES } = require('../deliveryStates');
 const { calcHaversine } = require('../driverLocationStore');
 
+// Thresholds come from the admin's pricing policy (Other rules); these are the defaults.
 const AREA_KM = 5;               // demand is counted within 5 km of the pickup
-const NEAREST_DRIVER_RADIUS_KM = 20;
-const OPEN_ORDER_MAX_AGE_MIN = 30;
 const RAIN_MM_PER_HOUR = 0.5;    // light rain or more
+function ops() {
+  try { return require('./pricingPolicyStore').getOperations(); } catch (_) { return {}; }
+}
+const areaKm = () => Number(ops().demandAreaKm) || AREA_KM;
 const RAIN_CACHE_MS = 10 * 60 * 1000;
 const RAIN_TIMEOUT_MS = 2500;
 const OPEN_STATES = new Set([DELIVERY_STATES.CREATED, DELIVERY_STATES.SEARCHING_DRIVER]);
@@ -38,7 +41,7 @@ async function isRainingAt(lat, lng, fetchImpl = globalThis.fetch) {
       if (res && res.ok) {
         const body = await res.json();
         const c = (body && body.current) || {};
-        raining = Math.max(Number(c.rain) || 0, Number(c.precipitation) || 0) >= RAIN_MM_PER_HOUR;
+        raining = Math.max(Number(c.rain) || 0, Number(c.precipitation) || 0) >= (Number(ops().rainMmPerHour) || RAIN_MM_PER_HOUR);
       }
     } finally { if (timer) clearTimeout(timer); }
   } catch (_) { raining = false; }
@@ -59,21 +62,21 @@ function openOrdersNear(lat, lng, now = Date.now()) {
   try { trips = db.getTrips ? db.getTrips() : []; } catch (_) { trips = []; }
   if (!Array.isArray(trips)) return 0;
   return trips.filter((t) => t && OPEN_STATES.has(t.status) && !t.scheduledFor
-    && (!t.createdAt || now - Date.parse(t.createdAt) <= OPEN_ORDER_MAX_AGE_MIN * 60 * 1000)
+    && (!t.createdAt || now - Date.parse(t.createdAt) <= (Number(ops().openOrderMaxAgeMin) || 30) * 60 * 1000)
     && Number.isFinite(Number(t.pickupLat)) && Number.isFinite(Number(t.pickupLng))
-    && calcHaversine(Number(lat), Number(lng), Number(t.pickupLat), Number(t.pickupLng)) <= AREA_KM).length;
+    && calcHaversine(Number(lat), Number(lng), Number(t.pickupLat), Number(t.pickupLng)) <= areaKm()).length;
 }
 
 // One call per quote. Returns { nearestDriverKmByVehicle, isPeakHourDemand, isRaining, openOrders, freeDrivers }.
 async function getLiveConditions(lat, lng, deps = {}) {
-  const drivers = deps.drivers || await freeDriversNear(lat, lng, NEAREST_DRIVER_RADIUS_KM);
+  const drivers = deps.drivers || await freeDriversNear(lat, lng, Number(ops().nearestDriverSearchKm) || 20);
   const nearestDriverKmByVehicle = {};
   for (const d of drivers) {
     if (!d || !d.vehicleId || !Number.isFinite(Number(d.distanceKm))) continue;
     const km = Number(d.distanceKm);
     if (nearestDriverKmByVehicle[d.vehicleId] === undefined || km < nearestDriverKmByVehicle[d.vehicleId]) nearestDriverKmByVehicle[d.vehicleId] = km;
   }
-  const freeDrivers = drivers.filter((d) => Number(d.distanceKm) <= AREA_KM).length;
+  const freeDrivers = drivers.filter((d) => Number(d.distanceKm) <= areaKm()).length;
   const openOrders = deps.openOrders !== undefined ? deps.openOrders : openOrdersNear(lat, lng);
   const isRaining = deps.isRaining !== undefined ? deps.isRaining : await isRainingAt(lat, lng, deps.fetch);
   return { nearestDriverKmByVehicle, isPeakHourDemand: openOrders > 0 && openOrders > freeDrivers, isRaining, openOrders, freeDrivers };

@@ -8,10 +8,11 @@
 // The bill never goes below the quote, and never above 1.75x the quote (FARE_ESCALATION_CAP).
 // Tolls are not in the fare either way.
 const { computeVehicleFare } = require('./fareRules');
-const { FARE_ESCALATION_CAP } = require('./vaayu/vaayuPricingCore');
+const policyStore = require('./pricingPolicyStore');
 const { calcHaversine } = require('../driverLocationStore');
 
-const STOP_ARRIVE_RADIUS_KM = 0.15;
+const STOP_ARRIVE_RADIUS_KM = 0.15; // default; the admin sets it in metres (Other rules)
+const stopRadiusKm = () => (Number(policyStore.getOperations().stopArriveRadiusM) || 150) / 1000;
 const round2 = (n) => Math.round(n * 100) / 100;
 
 function activeStops(trip) {
@@ -31,7 +32,7 @@ function stopWaitMinutes(trip, history = []) {
   for (const s of activeStops(trip)) {
     const done = Date.parse(s.doneAt || '');
     if (!Number.isFinite(done)) continue;
-    const arrived = pts.find((p) => p.t >= after && p.t <= done && calcHaversine(p.lat, p.lng, Number(s.lat), Number(s.lng)) <= STOP_ARRIVE_RADIUS_KM);
+    const arrived = pts.find((p) => p.t >= after && p.t <= done && calcHaversine(p.lat, p.lng, Number(s.lat), Number(s.lng)) <= stopRadiusKm());
     const minutes = arrived ? Math.max(0, Math.floor((done - arrived.t) / 60000)) : 0;
     perStop.push({ stopId: s.id, minutes });
     total += minutes;
@@ -71,7 +72,7 @@ async function computeFinalBill(trip, deps = {}) {
     surgeMultiplier: Number(quote.surgeMultiplier) || 1,
     pickupTimestamp: trip.createdAt || new Date().toISOString()
   });
-  const cap = round2(quotedFare * FARE_ESCALATION_CAP);
+  const cap = round2(quotedFare * (Number(policyStore.getEnginePolicy().fareEscalationCap) || 1.75));
   let total = fare.totalFare;
   let capped = false;
   const scaled = { driverFare: fare.driverFare, platformFee: fare.platformFee, platformFeeGst: fare.platformFeeGst, fareGst: fare.fareGst, roundingAdjustment: fare.roundingAdjustment };

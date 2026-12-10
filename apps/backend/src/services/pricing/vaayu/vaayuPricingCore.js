@@ -24,7 +24,8 @@
 // GST and TCS treatment before going live.
 // ============================================================================
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.QUOTE_VALID_MINUTES = exports.FARE_ESCALATION_CAP = exports.isPeakHour = exports.FAR_PICKUP_KM = exports.FREE_WAIT_PER_STOP_MINUTES = exports.PEAK_HOURS = exports.SURGES = exports.TAX = exports.PLATFORM_COST_MODEL = exports.BookingCancellationStage = void 0;
+exports.isNightHour = exports.isPeakHour = exports.QUOTE_VALID_MINUTES = exports.FARE_ESCALATION_CAP = exports.FAR_PICKUP_KM = exports.FREE_WAIT_PER_STOP_MINUTES = exports.PEAK_HOURS = exports.SURGES = exports.TAX = exports.PLATFORM_COST_MODEL = exports.DEFAULT_POLICY = exports.BookingCancellationStage = void 0;
+exports.applyVehicleOverrides = applyVehicleOverrides;
 exports.istHour = istHour;
 exports.calculateFare = calculateFare;
 exports.calculateCancellation = calculateCancellation;
@@ -36,42 +37,79 @@ var BookingCancellationStage;
     BookingCancellationStage["DRIVER_ARRIVED_AT_PICKUP"] = "DRIVER_ARRIVED_AT_PICKUP";
     BookingCancellationStage["CUSTOMER_NO_SHOW"] = "CUSTOMER_NO_SHOW";
 })(BookingCancellationStage || (exports.BookingCancellationStage = BookingCancellationStage = {}));
-// ----------------------------------------------------------------------------
-// Shared policy numbers
-// ----------------------------------------------------------------------------
-/**
- * What one order costs Vaayu to run, before support. These are maximum (worst-case) values:
- * the real cost per order goes down as volumes and contracts improve; lower them here.
- */
+exports.DEFAULT_POLICY = Object.freeze({
+    surges: {
+        nightEnabled: true, night: 1.25, nightFromHour: 22, nightToHour: 6,
+        peakEnabled: true, peak: 1.15, peakHours: [[8, 11], [17, 21]],
+        demandEnabled: true, rainEnabled: true, maxCombined: 2.0
+    },
+    waiting: { freeWaitPerStopMinutes: 3 },
+    farPickup: { enabled: true, km: 3 },
+    fareEscalationCap: 1.75,
+    quoteValidMinutes: 5,
+    tax: { fareGstRate: 0.05, platformFeeGstRate: 0.18, tcsRate: 0.005 },
+    platform: {
+        costs: [
+            { id: 'maps', name: 'Maps: route, ETA and place search', unit: 'PER_ORDER', amount: 1.0, enabled: true },
+            { id: 'maps_km', name: 'Maps: ETA refreshes along the way', unit: 'PER_KM', amount: 0.04, enabled: true },
+            { id: 'tracking', name: 'Live GPS tracking', unit: 'PER_MINUTE', amount: 0.02, enabled: true },
+            { id: 'messaging', name: 'OTPs and notifications (SMS)', unit: 'PER_ORDER', amount: 1.2, enabled: true },
+            { id: 'hosting', name: 'Servers, database and photo storage', unit: 'PER_ORDER', amount: 0.5, enabled: true },
+            { id: 'margin', name: "Vaayu's margin", unit: 'PERCENT_OF_DRIVER_FARE', amount: 0.012, enabled: true }
+        ],
+        gatewayPercent: 0.02,
+        minimumFee: 3.0
+    },
+    addOns: [],
+    vehicles: {}
+});
+// The defaults under their older names, for callers that read them directly.
+const costAmount = (id) => exports.DEFAULT_POLICY.platform.costs.find((c) => c.id === id)?.amount ?? 0;
 exports.PLATFORM_COST_MODEL = Object.freeze({
-    mapsPerOrder: 1.0, // route, ETA, place search for the booking
-    mapsPerKm: 0.04, // ETA refreshes and re-routes along the way
-    trackingPerMinute: 0.02, // live GPS pings and the customer's tracking socket
-    messagingPerOrder: 1.2, // pickup and delivery OTPs, notifications
-    hostingPerOrder: 0.5, // servers, database, storage, proof-of-delivery photos
-    gatewayPercent: 0.02, // payment gateway on what is collected online (0 for cash)
-    marginPercent: 0.012, // Vaayu's own margin on the driver fare (target 1%–2%)
-    minimumFee: 3.0 // never below this
+    mapsPerOrder: costAmount('maps'),
+    mapsPerKm: costAmount('maps_km'),
+    trackingPerMinute: costAmount('tracking'),
+    messagingPerOrder: costAmount('messaging'),
+    hostingPerOrder: costAmount('hosting'),
+    gatewayPercent: exports.DEFAULT_POLICY.platform.gatewayPercent,
+    marginPercent: costAmount('margin'),
+    minimumFee: exports.DEFAULT_POLICY.platform.minimumFee
 });
-exports.TAX = Object.freeze({
-    fareGstRate: 0.05, // GST on goods transport
-    platformFeeGstRate: 0.18, // GST on the platform (technology) fee
-    tcsRate: 0.005 // TCS when Vaayu collects for a GST-registered / GTA driver (0.25% CGST + 0.25% SGST)
-});
-exports.SURGES = Object.freeze({
-    night: 1.25, // 10:00 PM – 06:00 AM IST
-    peak: 1.15, // peak hours, or more open orders than free drivers
-    maxCombined: 2.0
-});
-/** Peak hours in IST, as [from, to) hours of the day. */
-exports.PEAK_HOURS = Object.freeze([[8, 11], [17, 21]]);
-exports.FREE_WAIT_PER_STOP_MINUTES = 3;
-exports.FAR_PICKUP_KM = 3;
-const isPeakHour = (hourIst) => exports.PEAK_HOURS.some(([from, to]) => hourIst >= from && hourIst < to);
-exports.isPeakHour = isPeakHour;
-exports.FARE_ESCALATION_CAP = 1.75;
+exports.TAX = Object.freeze({ ...exports.DEFAULT_POLICY.tax });
+exports.SURGES = Object.freeze({ night: exports.DEFAULT_POLICY.surges.night, peak: exports.DEFAULT_POLICY.surges.peak, maxCombined: exports.DEFAULT_POLICY.surges.maxCombined });
+exports.PEAK_HOURS = Object.freeze(exports.DEFAULT_POLICY.surges.peakHours.map((w) => Object.freeze([w[0], w[1]])));
+exports.FREE_WAIT_PER_STOP_MINUTES = exports.DEFAULT_POLICY.waiting.freeWaitPerStopMinutes;
+exports.FAR_PICKUP_KM = exports.DEFAULT_POLICY.farPickup.km;
+exports.FARE_ESCALATION_CAP = exports.DEFAULT_POLICY.fareEscalationCap;
 /** A quote holds its price for this long, for the same customer and trip. */
-exports.QUOTE_VALID_MINUTES = 5;
+exports.QUOTE_VALID_MINUTES = exports.DEFAULT_POLICY.quoteValidMinutes;
+const isPeakHour = (hourIst, policy = exports.DEFAULT_POLICY) => policy.surges.peakHours.some(([from, to]) => hourIst >= from && hourIst < to);
+exports.isPeakHour = isPeakHour;
+const isNightHour = (hourIst, policy = exports.DEFAULT_POLICY) => {
+    const { nightFromHour: a, nightToHour: b } = policy.surges;
+    return a === b ? false : a < b ? hourIst >= a && hourIst < b : hourIst >= a || hourIst < b;
+};
+exports.isNightHour = isNightHour;
+/** The vehicle-specific rupee amount of a cost item or add-on. */
+const amountFor = (item, code) => {
+    const v = item.perVehicle?.[code];
+    return typeof v === 'number' && Number.isFinite(v) ? v : item.amount;
+};
+/** A rate card with an admin's overrides on top (only the fields given change). */
+function applyVehicleOverrides(card, o) {
+    if (!o)
+        return card;
+    const out = { ...card, ...o, code: card.code, notices: card.notices };
+    if (o.slabs)
+        out.slabs = o.slabs.map((sl) => ({ uptoKm: sl.uptoKm === null || sl.uptoKm === undefined || !Number.isFinite(Number(sl.uptoKm)) ? Infinity : Number(sl.uptoKm), ratePerKm: Number(sl.ratePerKm) }));
+    if (o.outstation !== undefined)
+        out.outstation = o.outstation === null ? null : { ...(card.outstation ?? { driverAllowancePer12h: 0, emptyReturnFreeKm: 0, emptyReturnRatePerKm: 0, maxOutstationKm: 0 }), ...o.outstation };
+    if (o.cancellation)
+        out.cancellation = { ...card.cancellation, ...o.cancellation };
+    if (o.maxDimensions)
+        out.maxDimensions = { ...card.maxDimensions, ...o.maxDimensions };
+    return out;
+}
 // ----------------------------------------------------------------------------
 // Helpers
 // ----------------------------------------------------------------------------
@@ -93,7 +131,8 @@ function nonNegative(name, value) {
 // ----------------------------------------------------------------------------
 // The calculator
 // ----------------------------------------------------------------------------
-function calculateFare(card, req) {
+function calculateFare(card, req, policy = exports.DEFAULT_POLICY) {
+    const P = policy;
     const lines = [];
     const alerts = [];
     const driverLine = (chargeId, name, amount, description) => lines.push({ chargeId, name, amount: r2(amount), description, paidTo: 'DRIVER' });
@@ -159,11 +198,12 @@ function calculateFare(card, req) {
         - nonNegative('driverCausedDelayMinutes', req.driverCausedDelayMinutes));
     const billableLoadingWait = Math.max(0, loadingWait - card.freeLoadingMinutes);
     const stops = Math.floor(nonNegative('stopsCount', req.stopsCount));
-    const freeAtStops = stops * exports.FREE_WAIT_PER_STOP_MINUTES;
+    const freePerStop = P.waiting.freeWaitPerStopMinutes;
+    const freeAtStops = stops * freePerStop;
     const billableTransitWait = Math.max(0, nonNegative('transitWaypointsWaitMinutes', req.transitWaypointsWaitMinutes) - freeAtStops);
     const waitingFare = billableLoadingWait * card.loadingWaitRatePerMin + billableTransitWait * card.transitWaitRatePerMin;
     if (waitingFare > 0) {
-        driverLine('CHG_WAITING', 'Waiting', waitingFare, `${billableLoadingWait} min loading after ${card.freeLoadingMinutes} free, ${billableTransitWait} min at stops after ${freeAtStops} free (${exports.FREE_WAIT_PER_STOP_MINUTES} per stop) at ₹${card.transitWaitRatePerMin}/min`);
+        driverLine('CHG_WAITING', 'Waiting', waitingFare, `${billableLoadingWait} min loading after ${card.freeLoadingMinutes} free, ${billableTransitWait} min at stops after ${freeAtStops} free (${freePerStop} per stop) at ₹${card.transitWaitRatePerMin}/min`);
     }
     // ---- STAGE 4: one helper (covers stairs and long carries too) -------------------
     const helperFee = helpers === 0 ? 0 : card.singleHelperFee;
@@ -187,15 +227,17 @@ function calculateFare(card, req) {
     const subtotal = card.baseFare + distanceFare + timeFare + waitingFare + helperFee + emptyReturnCharge;
     const applied = [];
     let multiplier = 1;
-    if (hour >= 22 || hour < 6) {
-        multiplier *= exports.SURGES.night;
-        applied.push({ type: 'NIGHT', multiplier: exports.SURGES.night });
+    const S = P.surges;
+    if (S.nightEnabled && (0, exports.isNightHour)(hour, P)) {
+        multiplier *= S.night;
+        applied.push({ type: 'NIGHT', multiplier: S.night });
     }
-    if (req.isPeakHourDemand === true || (0, exports.isPeakHour)(hour)) {
-        multiplier *= exports.SURGES.peak;
-        applied.push({ type: req.isPeakHourDemand === true ? 'PEAK_DEMAND' : 'PEAK_HOURS', multiplier: exports.SURGES.peak });
+    const demand = S.demandEnabled && req.isPeakHourDemand === true;
+    if (S.peakEnabled && (demand || (0, exports.isPeakHour)(hour, P))) {
+        multiplier *= S.peak;
+        applied.push({ type: demand ? 'PEAK_DEMAND' : 'PEAK_HOURS', multiplier: S.peak });
     }
-    if (req.isRaining) {
+    if (S.rainEnabled && req.isRaining) {
         multiplier *= card.rainSurge;
         applied.push({ type: 'RAIN', multiplier: card.rainSurge });
     }
@@ -206,16 +248,16 @@ function calculateFare(card, req) {
         multiplier *= extra;
         applied.push({ type: 'ZONE_DEMAND', multiplier: extra });
     }
-    const effectiveMultiplier = Math.min(exports.SURGES.maxCombined, Math.round(multiplier * 1000) / 1000);
+    const effectiveMultiplier = Math.min(S.maxCombined, Math.round(multiplier * 1000) / 1000);
     const surgeAmount = subtotal * (effectiveMultiplier - 1);
     if (surgeAmount > 0)
         driverLine('CHG_SURGE', 'Surge', surgeAmount, `${effectiveMultiplier}x (${applied.map((a) => a.type).join(', ')}) — all of it goes to the driver`);
     // Far pickup (Tata Ace and bigger): the nearest driver is more than 3 km away, so the driver fare goes up 10%.
     const nearest = req.nearestDriverKm;
-    const farPickupCharge = card.farPickupSurcharge && nearest !== undefined && Number.isFinite(nearest) && nearest > exports.FAR_PICKUP_KM
+    const farPickupCharge = P.farPickup.enabled && card.farPickupSurcharge && nearest !== undefined && Number.isFinite(nearest) && nearest > P.farPickup.km
         ? (subtotal + surgeAmount) * card.farPickupSurcharge : 0;
     if (farPickupCharge > 0)
-        driverLine('CHG_FAR_PICKUP', `Far pickup (+${Math.round((card.farPickupSurcharge ?? 0) * 100)}%)`, farPickupCharge, `Nearest driver ${nearest.toFixed(1)} km from the pickup`);
+        driverLine('CHG_FAR_PICKUP', `Far pickup (+${Math.round((card.farPickupSurcharge ?? 0) * 100)}%)`, farPickupCharge, `Nearest driver ${nearest.toFixed(1)} km from the pickup (more than ${P.farPickup.km} km)`);
     // Minimum fare = the base fare; the driver fare is a whole rupee.
     const beforeMinimum = subtotal + surgeAmount + farPickupCharge + driverAllowance;
     const minimumFareTopUp = Math.max(0, card.baseFare - beforeMinimum);
@@ -227,43 +269,73 @@ function calculateFare(card, req) {
     const fareGstTreatment = gstStatus === 'UNREGISTERED' ? 'COLLECTED_BY_VAAYU'
         : gstStatus === 'GTA' && customerType === 'GST_REGISTERED_BUSINESS' ? 'REVERSE_CHARGE'
             : 'COLLECTED_FOR_DRIVER';
-    const fiveP = r2(driverFare * exports.TAX.fareGstRate);
+    const T = P.tax;
+    const fiveP = r2(driverFare * T.fareGstRate);
     const fareGst = fareGstTreatment === 'REVERSE_CHARGE' ? 0 : fiveP;
     const reverseChargeGst = fareGstTreatment === 'REVERSE_CHARGE' ? fiveP : 0;
     // ---- STAGE 8: platform fee from this order's own costs -----------------------
     const parking = nonNegative('parkingCharges', req.parkingCharges);
     const tolls = nonNegative('tollsAmount', req.tollsAmount);
     const passThrough = parking + tolls;
-    const cm = exports.PLATFORM_COST_MODEL;
-    const costs = {
-        maps: r2(cm.mapsPerOrder + cm.mapsPerKm * billableKm),
-        tracking: r2(cm.trackingPerMinute * (minutes + loadingWait)),
-        messaging: cm.messagingPerOrder,
-        hosting: cm.hostingPerOrder,
-        support: card.supportCostPerOrder,
-        paymentGateway: 0,
-        margin: r2(cm.marginPercent * driverFare)
-    };
-    const beforeGateway = costs.maps + costs.tracking + costs.messaging + costs.hosting + costs.support + costs.margin;
+    // Paid features first: their price is collected online too, so it counts for the gateway.
+    const picked = new Set(req.addOnIds ?? []);
+    const addOns = [];
+    for (const f of P.addOns ?? []) {
+        if (!f || !f.enabled)
+            continue;
+        if (f.mode === 'OPTIONAL' && !picked.has(f.id))
+            continue;
+        if (f.vehicles && f.vehicles.length && !f.vehicles.includes(card.code))
+            continue;
+        if (f.customerTypes && f.customerTypes.length && !f.customerTypes.includes(customerType))
+            continue;
+        if (f.outstationOnly && !outstation)
+            continue;
+        const base = amountFor(f, card.code);
+        const price = r2(f.priceType === 'PERCENT_OF_DRIVER_FARE' ? base * driverFare : base);
+        if (!(price > 0))
+            continue;
+        const share = Math.min(1, Math.max(0, Number(f.driverShare) || 0));
+        const gst = r2(price * Math.max(0, Number(f.gstRate) || 0));
+        addOns.push({ id: f.id, name: f.name, price, gst, driverShare: r2(price * share), platformShare: r2(price - r2(price * share)) });
+    }
+    const addOnPrice = r2(addOns.reduce((t, x) => t + x.price, 0));
+    const addOnGst = r2(addOns.reduce((t, x) => t + x.gst, 0));
+    const pc = P.platform;
+    const costs = {};
+    const costMinutes = minutes + loadingWait;
+    for (const item of pc.costs ?? []) {
+        if (!item || !item.enabled)
+            continue;
+        const amt = amountFor(item, card.code);
+        const v = item.unit === 'PER_KM' ? amt * billableKm
+            : item.unit === 'PER_MINUTE' ? amt * costMinutes
+                : item.unit === 'PERCENT_OF_DRIVER_FARE' ? amt * driverFare
+                    : amt;
+        costs[item.id] = r2((costs[item.id] ?? 0) + v);
+    }
+    costs.support = card.supportCostPerOrder;
+    costs.paymentGateway = 0;
+    const beforeGateway = r2(Object.entries(costs).reduce((t, [k, v]) => (k === 'paymentGateway' ? t : t + v), 0));
     if (collectionMode === 'VAAYU_COLLECTS') {
         // The gateway charges on everything collected, its own share included: solve fee = r x (bill).
-        const g = cm.gatewayPercent;
-        const billWithoutGateway = driverFare + fareGst + passThrough + beforeGateway * (1 + exports.TAX.platformFeeGstRate);
-        costs.paymentGateway = r2((g * billWithoutGateway) / (1 - g * (1 + exports.TAX.platformFeeGstRate)));
+        const g = pc.gatewayPercent;
+        const billWithoutGateway = driverFare + fareGst + passThrough + addOnPrice + addOnGst + beforeGateway * (1 + T.platformFeeGstRate);
+        costs.paymentGateway = r2((g * billWithoutGateway) / (1 - g * (1 + T.platformFeeGstRate)));
     }
     const uncapped = r2(beforeGateway + costs.paymentGateway);
     const cap = r2(Math.min(card.platformFeeMaxPercent * driverFare, card.platformFeeMaxRupees));
-    const fee = r2(Math.max(cm.minimumFee, Math.min(uncapped, cap)));
-    const platformFeeGst = r2(fee * exports.TAX.platformFeeGstRate);
+    const fee = r2(Math.max(pc.minimumFee, Math.min(uncapped, cap)));
+    const platformFeeGst = r2(fee * T.platformFeeGstRate);
     // ---- STAGE 9: the customer's total -------------------------------------------
-    const exact = driverFare + fareGst + fee + platformFeeGst + passThrough;
+    const exact = driverFare + fareGst + fee + platformFeeGst + passThrough + addOnPrice + addOnGst;
     const customerTotal = Math.round(exact);
     const roundingAdjustment = r2(customerTotal - exact);
     lines.push({ chargeId: 'CHG_PLATFORM_FEE', name: 'Platform fee', amount: fee,
         description: `Maps, live tracking, OTPs, servers, support and payments for this order${fee < uncapped ? ' (capped)' : ''}`, paidTo: 'VAAYU' });
-    lines.push({ chargeId: 'CHG_GST_PLATFORM', name: 'GST on platform fee (18%)', amount: platformFeeGst, description: '9% CGST + 9% SGST', paidTo: 'GOVERNMENT' });
+    lines.push({ chargeId: 'CHG_GST_PLATFORM', name: `GST on platform fee (${Math.round(T.platformFeeGstRate * 100)}%)`, amount: platformFeeGst, description: '9% CGST + 9% SGST', paidTo: 'GOVERNMENT' });
     if (fareGst > 0) {
-        lines.push({ chargeId: 'CHG_GST_TRANSPORT', name: 'GST on transport (5%)', amount: fareGst,
+        lines.push({ chargeId: 'CHG_GST_TRANSPORT', name: `GST on transport (${Math.round(T.fareGstRate * 1000) / 10}%)`, amount: fareGst,
             description: fareGstTreatment === 'COLLECTED_BY_VAAYU' ? 'Billed and paid by Vaayu (driver not GST-registered)' : "Collected for the driver's GST registration",
             paidTo: fareGstTreatment === 'COLLECTED_BY_VAAYU' ? 'GOVERNMENT' : 'DRIVER' });
     }
@@ -274,32 +346,39 @@ function calculateFare(card, req) {
         lines.push({ chargeId: 'CHG_PARKING', name: 'Parking / entry', amount: parking, description: 'Paid back to the driver in full', paidTo: 'DRIVER' });
     if (tolls > 0)
         lines.push({ chargeId: 'CHG_TOLLS', name: 'Tolls', amount: tolls, description: 'Paid back to the driver in full', paidTo: 'DRIVER' });
+    for (const x of addOns) {
+        lines.push({ chargeId: `CHG_ADDON_${x.id}`, name: x.name, amount: x.price, description: x.driverShare > 0 ? `₹${x.driverShare} to the driver, ₹${x.platformShare} to Vaayu` : 'Paid feature', paidTo: x.driverShare >= x.price ? 'DRIVER' : 'VAAYU' });
+        if (x.gst > 0)
+            lines.push({ chargeId: `CHG_ADDON_GST_${x.id}`, name: `GST on ${x.name}`, amount: x.gst, description: 'GST', paidTo: 'GOVERNMENT' });
+    }
     if (roundingAdjustment !== 0)
         lines.push({ chargeId: 'CHG_ROUNDING', name: 'Rounding', amount: roundingAdjustment, description: 'To the nearest rupee', paidTo: 'VAAYU' });
     // ---- STAGE 10: who pays whom ---------------------------------------------------
-    const driverEarns = driverFare + passThrough + (fareGstTreatment === 'COLLECTED_FOR_DRIVER' ? fareGst : 0);
+    const addOnDriver = r2(addOns.reduce((t, x) => t + x.driverShare, 0));
+    const addOnPlatform = r2(addOns.reduce((t, x) => t + x.platformShare, 0));
+    const driverEarns = driverFare + passThrough + addOnDriver + (fareGstTreatment === 'COLLECTED_FOR_DRIVER' ? fareGst : 0);
     const vaayuGstOnFare = fareGstTreatment === 'COLLECTED_BY_VAAYU' ? fareGst : 0;
-    const tcs = collectionMode === 'VAAYU_COLLECTS' && gstStatus !== 'UNREGISTERED' ? r2(driverFare * exports.TAX.tcsRate) : 0;
-    const vaayuReceives = r2(fee + platformFeeGst + vaayuGstOnFare + roundingAdjustment);
+    const tcs = collectionMode === 'VAAYU_COLLECTS' && gstStatus !== 'UNREGISTERED' ? r2(driverFare * T.tcsRate) : 0;
+    const vaayuReceives = r2(fee + platformFeeGst + vaayuGstOnFare + roundingAdjustment + addOnPlatform + addOnGst);
     const settlement = {
         collectionMode,
         tcs,
         driverPayout: r2(driverEarns - tcs),
         driverOwesVaayu: collectionMode === 'CASH_TO_DRIVER' ? vaayuReceives : 0,
         vaayuReceives,
-        vaayuPaysGovernment: r2(platformFeeGst + vaayuGstOnFare + tcs)
+        vaayuPaysGovernment: r2(platformFeeGst + vaayuGstOnFare + tcs + addOnGst)
     };
     // ---- STAGE 11: fare escalation guard -----------------------------------------
     let requiresCustomerOtpReapproval = false;
-    if (req.quotedFareToLock && customerTotal > req.quotedFareToLock * exports.FARE_ESCALATION_CAP) {
+    if (req.quotedFareToLock && customerTotal > req.quotedFareToLock * P.fareEscalationCap) {
         requiresCustomerOtpReapproval = true;
-        alerts.push(`FARE_CAP_WARNING: The bill (₹${customerTotal}) is more than ${exports.FARE_ESCALATION_CAP}x the quote (₹${req.quotedFareToLock}). The customer must approve it with an OTP.`);
+        alerts.push(`FARE_CAP_WARNING: The bill (₹${customerTotal}) is more than ${P.fareEscalationCap}x the quote (₹${req.quotedFareToLock}). The customer must approve it with an OTP.`);
     }
     const d = card.maxDimensions;
     return {
         success: true,
         quoteToken: `QTE_${card.code}_${Date.now()}_${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
-        quoteValidUntil: new Date(Date.now() + exports.QUOTE_VALID_MINUTES * 60 * 1000).toISOString(),
+        quoteValidUntil: new Date(Date.now() + P.quoteValidMinutes * 60 * 1000).toISOString(),
         vehicle: { code: card.code, name: card.name, maxWeightKg: card.maxWeightKg, maxDimensions: `${d.length} x ${d.width} x ${d.height} ${card.dimensionUnit}`, powertrain: card.powertrain },
         metrics: {
             actualDistanceKm: km,
@@ -327,6 +406,8 @@ function calculateFare(card, req) {
         platformFee: { costs, uncapped, cap, fee, capped: fee < uncapped },
         taxes: { fareGstTreatment, fareGst, reverseChargeGst, platformFeeGst, totalGstOnBill: r2(fareGst + platformFeeGst) },
         passThroughs: { tolls, parking },
+        addOns,
+        addOnsTotal: r2(addOnPrice + addOnGst),
         customerTotal,
         roundingAdjustment,
         settlement,

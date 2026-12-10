@@ -105,6 +105,465 @@
       );
     }
 
+    // ============================================================================================
+    // Pricing & features: every pricing rule, editable by a super admin, live only once published.
+    // Everything on screen is drawn from the field descriptions the server sends (spec).
+    // ============================================================================================
+    const PP_TABS = [
+      ['vehicles', 'Vehicles', 'fa-truck'], ['surges', 'Surges', 'fa-bolt'], ['trip', 'Waiting & quotes', 'fa-clock'],
+      ['platform', 'Platform fee', 'fa-server'], ['addons', 'Paid features', 'fa-gift'], ['tax', 'GST & TCS', 'fa-receipt'],
+      ['cancellation', 'Cancellations', 'fa-ban'], ['operations', 'Other rules', 'fa-gear'],
+      ['publish', 'Preview & publish', 'fa-rocket'], ['history', 'History', 'fa-clock-rotate-left']
+    ];
+    const ppClone = (o) => JSON.parse(JSON.stringify(o));
+    const ppGet = (o, path) => path.split('.').reduce((x, k) => (x == null ? undefined : x[k]), o);
+    const ppSet = (o, path, v) => {
+      const out = ppClone(o); const keys = path.split('.'); let cur = out;
+      for (let i = 0; i < keys.length - 1; i++) { if (cur[keys[i]] == null || typeof cur[keys[i]] !== 'object') cur[keys[i]] = {}; cur = cur[keys[i]]; }
+      cur[keys[keys.length - 1]] = v; return out;
+    };
+    const ppDiff = (a, b, prefix = '') => {
+      const out = []; const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
+      for (const k of keys) {
+        const p = prefix ? `${prefix}.${k}` : k; const x = a ? a[k] : undefined; const y = b ? b[k] : undefined;
+        if (x && y && typeof x === 'object' && typeof y === 'object' && !Array.isArray(x) && !Array.isArray(y)) out.push(...ppDiff(x, y, p));
+        else if (JSON.stringify(x) !== JSON.stringify(y)) out.push({ path: p, from: x, to: y });
+      }
+      return out;
+    };
+    const ppHour = (h) => { const n = Number(h); if (n === 0 || n === 24) return '12 AM'; if (n === 12) return '12 PM'; return n < 12 ? `${n} AM` : `${n - 12} PM`; };
+    const ppSlug = (name, taken) => {
+      let base = String(name || 'item').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30) || 'item';
+      if (base.length < 2) base = `${base}_x`;
+      let id = base; let i = 2; while (taken.includes(id)) id = `${base}_${i++}`; return id;
+    };
+    const ppShow = (f, v) => {
+      if (v === null || v === undefined || v === '') return f && f.nullable ? 'off' : '—';
+      if (typeof v === 'boolean') return v ? 'on' : 'off';
+      if (f && f.type === 'percent') return `${Math.round(v * 10000) / 100}%`;
+      if (f && f.type === 'multiplier') return `${v}x`;
+      if (f && f.type === 'hour') return ppHour(v);
+      if (typeof v === 'object') return JSON.stringify(v);
+      return f && f.unit === '₹' ? `₹${v}` : `${v}${f && f.unit ? ` ${f.unit}` : ''}`;
+    };
+
+    function PPNumber({ f, value, onChange, disabled, was }) {
+      const pct = f.type === 'percent';
+      const shown = value === null || value === undefined ? '' : (pct ? Math.round(value * 100000) / 1000 : value);
+      return (
+        <div className="flex items-center space-x-2">
+          {f.unit === '₹' && <span className="text-slate-500">₹</span>}
+          <input type="number" disabled={disabled} step={pct ? 0.1 : (f.step || 'any')} value={shown}
+            placeholder={f.nullable ? 'off' : ''}
+            onChange={(e) => { const raw = e.target.value; if (raw === '') { onChange(f.nullable ? null : 0); return; } const n = Number(raw); onChange(pct ? Math.round(n * 1000) / 100000 : n); }}
+            className={`w-32 bg-slate-950 border rounded-xl px-3 py-2 font-mono text-white disabled:opacity-60 ${was !== undefined ? 'border-amber-500/60' : 'border-slate-800'}`} />
+          {f.unit && f.unit !== '₹' && <span className="text-slate-500">{f.unit}</span>}
+        </div>
+      );
+    }
+
+    function PPToggle({ value, onChange, disabled }) {
+      return (
+        <button type="button" disabled={disabled} onClick={() => onChange(!value)}
+          className={`relative w-12 h-6 rounded-full transition disabled:opacity-60 ${value ? 'bg-emerald-500' : 'bg-slate-700'}`}>
+          <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white transition-all ${value ? 'left-6' : 'left-0.5'}`}></span>
+        </button>
+      );
+    }
+
+    function PPField({ f, value, onChange, disabled, live, vehicles }) {
+      const changed = live !== undefined && JSON.stringify(live) !== JSON.stringify(value);
+      let input = null;
+      if (f.type === 'bool') input = <PPToggle value={Boolean(value)} onChange={onChange} disabled={disabled} />;
+      else if (f.type === 'hour') input = (
+        <select disabled={disabled} value={value} onChange={(e) => onChange(Number(e.target.value))} className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">
+          {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{ppHour(h)}</option>)}
+        </select>);
+      else if (f.type === 'select' && f.multiple) input = (
+        <div className="flex flex-wrap gap-2">{f.options.map((o) => {
+          const on = (value || []).includes(o.value);
+          return <button type="button" key={o.value} disabled={disabled} onClick={() => onChange(on ? (value || []).filter((x) => x !== o.value) : [...(value || []), o.value])} className={`px-3 py-1.5 rounded-xl border ${on ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-300' : 'border-slate-700 text-slate-400'}`}>{o.label}</button>;
+        })}</div>);
+      else if (f.type === 'select') input = (
+        <select disabled={disabled} value={value} onChange={(e) => { const o = f.options.find((x) => String(x.value) === e.target.value); onChange(o ? o.value : e.target.value); }} className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">
+          {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>);
+      else if (f.type === 'text') input = <input disabled={disabled} value={value || ''} onChange={(e) => onChange(e.target.value)} className="w-full max-w-md bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white" />;
+      else if (f.type === 'vehicles') input = (
+        <div className="flex flex-wrap gap-2">{vehicles.map((v) => {
+          const on = (value || []).includes(v.code);
+          return <button type="button" key={v.code} disabled={disabled} onClick={() => onChange(on ? (value || []).filter((x) => x !== v.code) : [...(value || []), v.code])} className={`px-3 py-1.5 rounded-xl border ${on ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-300' : 'border-slate-700 text-slate-400'}`}>{v.name}</button>;
+        })}</div>);
+      else if (f.type === 'hours') input = (
+        <div className="space-y-2">
+          {(value || []).map((w, i) => (
+            <div key={i} className="flex items-center space-x-2">
+              <select disabled={disabled} value={w[0]} onChange={(e) => { const nv = ppClone(value); nv[i][0] = Number(e.target.value); onChange(nv); }} className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{ppHour(h)}</option>)}</select>
+              <span className="text-slate-500">to</span>
+              <select disabled={disabled} value={w[1]} onChange={(e) => { const nv = ppClone(value); nv[i][1] = Number(e.target.value); onChange(nv); }} className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">{Array.from({ length: 24 }, (_, h) => h + 1).map((h) => <option key={h} value={h}>{ppHour(h)}</option>)}</select>
+              {!disabled && <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} className="text-red-400 px-2"><i className="fa-solid fa-trash"></i></button>}
+            </div>))}
+          {!disabled && (value || []).length < 6 && <button type="button" onClick={() => onChange([...(value || []), [12, 14]])} className="text-cyan-400 font-bold"><i className="fa-solid fa-plus mr-1"></i>Add a time window</button>}
+        </div>);
+      else if (f.type === 'slabs') input = (
+        <div className="space-y-2">
+          {(value || []).map((s, i) => {
+            const last = i === value.length - 1;
+            return (
+              <div key={i} className="flex items-center space-x-2 font-mono">
+                <span className="text-slate-500 w-12">{i === 0 ? 'From' : 'Then'}</span>
+                {last ? <span className="w-28 text-slate-400">and beyond</span> : (
+                  <span className="flex items-center space-x-1"><span className="text-slate-500">up to</span>
+                    <input type="number" disabled={disabled} value={s.uptoKm ?? ''} onChange={(e) => { const nv = ppClone(value); nv[i].uptoKm = Number(e.target.value); onChange(nv); }} className="w-20 bg-slate-950 border border-slate-800 rounded-xl px-2 py-1.5 text-white" /><span className="text-slate-500">km</span></span>)}
+                <span className="text-slate-500">₹</span>
+                <input type="number" step="0.25" disabled={disabled} value={s.ratePerKm} onChange={(e) => { const nv = ppClone(value); nv[i].ratePerKm = Number(e.target.value); onChange(nv); }} className="w-24 bg-slate-950 border border-slate-800 rounded-xl px-2 py-1.5 text-white" />
+                <span className="text-slate-500">/km</span>
+                {!disabled && value.length > 1 && <button type="button" onClick={() => { const nv = value.filter((_, j) => j !== i); nv[nv.length - 1] = { ...nv[nv.length - 1], uptoKm: null }; onChange(nv); }} className="text-red-400 px-2"><i className="fa-solid fa-trash"></i></button>}
+              </div>);
+          })}
+          {!disabled && (value || []).length < 8 && <button type="button" onClick={() => {
+            const nv = ppClone(value || []); const prev = nv.length > 1 ? nv[nv.length - 2].uptoKm || 0 : 0;
+            nv.splice(nv.length - 1, 0, { uptoKm: prev + 10, ratePerKm: nv.length ? nv[nv.length - 1].ratePerKm : 10 }); onChange(nv);
+          }} className="text-cyan-400 font-bold"><i className="fa-solid fa-plus mr-1"></i>Add a distance band</button>}
+        </div>);
+      else if (f.type === 'outstation') input = (
+        <div className="space-y-3">
+          <div className="flex items-center space-x-3"><PPToggle disabled={disabled} value={value !== null && value !== undefined} onChange={(on) => onChange(on ? { driverAllowancePer12h: 400, emptyReturnFreeKm: 50, emptyReturnRatePerKm: 15, maxOutstationKm: 300 } : null)} /><span className="text-slate-300">{value ? 'Takes outstation trips' : 'City trips only'}</span></div>
+          {value && f.fields.map((g) => (
+            <div key={g.path} className="flex items-center justify-between max-w-xl"><span className="text-slate-400">{g.label}</span>
+              <PPNumber f={g} value={value[g.path]} disabled={disabled} onChange={(v) => onChange({ ...value, [g.path]: v })} /></div>))}
+        </div>);
+      else input = <PPNumber f={f} value={value} onChange={onChange} disabled={disabled} was={changed ? live : undefined} />;
+      return (
+        <div className={`py-3 border-b border-slate-800/70 ${f.type === 'slabs' || f.type === 'outstation' || f.type === 'hours' ? '' : 'md:flex md:items-center md:justify-between'}`}>
+          <div className="mb-2 md:mb-0 md:pr-4">
+            <p className="text-slate-200 font-semibold">{f.label}</p>
+            {f.help && <p className="text-slate-500 text-[11px]">{f.help}</p>}
+            {changed && <p className="text-amber-400 text-[11px]">Live now: {ppShow(f, live)}</p>}
+          </div>
+          {input}
+        </div>
+      );
+    }
+
+    function PPListEditor({ items, liveItems, spec, onChange, disabled, vehicles, addLabel, newItem, emptyText }) {
+      const [openVehicles, setOpenVehicles] = useState({});
+      const update = (i, path, v) => { const nv = ppClone(items); nv[i] = { ...nv[i], [path]: v }; onChange(nv); };
+      return (
+        <div className="space-y-4">
+          {!items.length && <p className="text-slate-500">{emptyText}</p>}
+          {items.map((item, i) => {
+            const live = (liveItems || []).find((x) => x.id === item.id);
+            const pctUnit = item.unit === 'PERCENT_OF_DRIVER_FARE' || item.priceType === 'PERCENT_OF_DRIVER_FARE';
+            return (
+              <div key={item.id} className={`bg-slate-950 border rounded-2xl p-4 ${live ? 'border-slate-800' : 'border-emerald-500/40'}`}>
+                <div className="flex justify-between items-center mb-1">
+                  <p className="text-white font-bold">{item.name || 'New item'} <span className="text-slate-600 font-mono text-[10px] ml-2">{item.id}</span>{!live && <span className="ml-2 text-emerald-400 text-[10px] font-bold">NEW</span>}</p>
+                  {!disabled && <button type="button" onClick={() => onChange(items.filter((_, j) => j !== i))} className="text-red-400 font-bold"><i className="fa-solid fa-trash mr-1"></i>Remove</button>}
+                </div>
+                {spec.fields.map((f) => f.type === 'amount'
+                  ? <PPField key={f.path} f={{ ...f, type: pctUnit ? 'percent' : 'number', unit: pctUnit ? '%' : '₹', label: pctUnit ? 'Share of the driver fare' : 'Amount', min: 0 }} value={item.amount} live={live ? live.amount : undefined} disabled={disabled} onChange={(v) => update(i, 'amount', v)} vehicles={vehicles} />
+                  : <PPField key={f.path} f={f} value={item[f.path]} live={live ? live[f.path] : undefined} disabled={disabled} onChange={(v) => update(i, f.path, v)} vehicles={vehicles} />)}
+                <button type="button" onClick={() => setOpenVehicles({ ...openVehicles, [item.id]: !openVehicles[item.id] })} className="mt-3 text-cyan-400 font-bold">
+                  <i className={`fa-solid ${openVehicles[item.id] ? 'fa-chevron-up' : 'fa-chevron-down'} mr-1`}></i>Different amount for some vehicles{item.perVehicle && Object.keys(item.perVehicle).length ? ` (${Object.keys(item.perVehicle).length})` : ''}
+                </button>
+                {openVehicles[item.id] && (
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3">
+                    {vehicles.map((v) => {
+                      const pv = item.perVehicle && item.perVehicle[v.code];
+                      return (
+                        <label key={v.code} className="block"><span className="text-slate-400">{v.name}</span>
+                          <input type="number" disabled={disabled} placeholder={`same (${pctUnit ? `${Math.round(item.amount * 10000) / 100}%` : `₹${item.amount}`})`}
+                            value={pv === undefined ? '' : (pctUnit ? Math.round(pv * 100000) / 1000 : pv)}
+                            onChange={(e) => { const per = { ...(item.perVehicle || {}) }; if (e.target.value === '') delete per[v.code]; else per[v.code] = pctUnit ? Number(e.target.value) / 100 : Number(e.target.value); update(i, 'perVehicle', per); }}
+                            className="mt-1 w-full bg-slate-900 border border-slate-800 rounded-xl px-2 py-1.5 text-white font-mono" /></label>);
+                    })}
+                  </div>)}
+              </div>);
+          })}
+          {!disabled && <button type="button" onClick={() => onChange([...items, newItem(items.map((x) => x.id))])} className="px-4 py-2.5 bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold rounded-xl"><i className="fa-solid fa-plus mr-1"></i>{addLabel}</button>}
+        </div>
+      );
+    }
+
+    function PricingPolicyPanel({ adminUser }) {
+      const [state, setState] = useState(null);
+      const [work, setWork] = useState(null);
+      const [tab, setTab] = useState('vehicles');
+      const [vehicle, setVehicle] = useState('V_TATA_ACE');
+      const [msg, setMsg] = useState(null);
+      const [busy, setBusy] = useState(false);
+      const [preview, setPreview] = useState(null);
+      const [trip, setTrip] = useState({ distanceKm: '12', durationMin: '35', at: '14:30', helperCount: false, isRaining: false, isOutstation: false, stopsCount: '0', nearestDriverKm: '' });
+      const [note, setNote] = useState('');
+      const [confirmPublish, setConfirmPublish] = useState(false);
+      const [versionView, setVersionView] = useState(null);
+
+      const load = async () => {
+        try {
+          const r = await fetch('/api/admin/pricing-policy'); const d = await r.json();
+          if (!r.ok || !d.success) { setMsg({ kind: 'error', text: d.error || 'Could not load pricing.' }); return; }
+          setState(d); setWork(ppClone(d.draft ? d.draft.policy : d.published.policy));
+        } catch (_) { setMsg({ kind: 'error', text: 'Could not reach the server.' }); }
+      };
+      useEffect(() => { load(); }, []);
+      if (!state || !work) return <div className="text-slate-400 p-6">{msg ? msg.text : 'Loading pricing…'}</div>;
+
+      const spec = state.spec; const canEdit = state.canEdit; const disabled = !canEdit;
+      const live = state.published.policy;
+      const saved = state.draft ? state.draft.policy : live;
+      const unsaved = JSON.stringify(work) !== JSON.stringify(saved);
+      const changes = ppDiff(live, work);
+      const vehicles = spec.vehicles;
+      const set = (path, v) => setWork(ppSet(work, path, v));
+
+      // Plain names for changed paths
+      const labelFor = (path) => {
+        for (const s of spec.sections) for (const f of s.fields) if (f.path === path) return { label: `${s.title}: ${f.label}`, f };
+        const parts = path.split('.');
+        if (parts[0] === 'vehicles') {
+          const v = vehicles.find((x) => x.code === parts[1]); const f = spec.vehicleFields.find((x) => x.path === parts[2]);
+          const sub = f && f.fields && parts[3] ? f.fields.find((g) => g.path === parts[3]) : null;
+          return { label: `${v ? v.name : parts[1]}: ${f ? f.label : parts[2]}${sub ? ` — ${sub.label}` : ''}`, f: sub || f };
+        }
+        if (parts[0] === 'cancellation' && parts[1] === 'customer') {
+          const v = vehicles.find((x) => x.code === parts[2]); const f = spec.cancelVehicleFields.find((x) => x.path === parts[3]);
+          return { label: `${v ? v.name : parts[2]} cancellation: ${f ? f.label : parts[3]}`, f };
+        }
+        if (path === 'platform.costs') return { label: 'Platform fee: running costs list' };
+        if (path === 'addOns') return { label: 'Paid features list' };
+        return { label: path };
+      };
+      const describe = (c) => {
+        const { label, f } = labelFor(c.path);
+        if (c.path === 'platform.costs' || c.path === 'addOns') {
+          const a = c.from || []; const b = c.to || [];
+          const added = b.filter((x) => !a.some((y) => y.id === x.id)).map((x) => `added ${x.name}`);
+          const removed = a.filter((x) => !b.some((y) => y.id === x.id)).map((x) => `removed ${x.name}`);
+          const edited = b.filter((x) => { const y = a.find((z) => z.id === x.id); return y && JSON.stringify(y) !== JSON.stringify(x); }).map((x) => `changed ${x.name}`);
+          return `${label}: ${[...added, ...removed, ...edited].join(', ')}`;
+        }
+        if (f && (f.type === 'slabs' || f.type === 'hours' || f.type === 'outstation')) return `${label} changed`;
+        return `${label}: ${ppShow(f, c.from)} → ${ppShow(f, c.to)}`;
+      };
+
+      const call = async (method, path, body) => {
+        setBusy(true); setMsg(null);
+        try {
+          const r = await fetch(`/api/admin/pricing-policy${path}`, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+          const d = await r.json(); setBusy(false); return { ok: r.ok && d.success !== false, d };
+        } catch (_) { setBusy(false); return { ok: false, d: { error: 'Could not reach the server.' } }; }
+      };
+      const errorsText = (d) => (d.errors && d.errors.length ? d.errors.map((e) => e.message) : [d.error || 'Something went wrong.']);
+      const saveDraft = async () => {
+        const { ok, d } = await call('PUT', '/draft', { policy: work });
+        if (!ok) { setMsg({ kind: 'error', lines: errorsText(d) }); return; }
+        setMsg(d.errors.length ? { kind: 'warn', text: 'Draft saved. Fix these before publishing:', lines: d.errors.map((e) => e.message) } : { kind: 'ok', text: 'Draft saved. Nothing changes for customers until you publish.' });
+        await load();
+      };
+      const discard = async () => { const { ok, d } = await call('DELETE', '/draft'); if (ok) { setMsg({ kind: 'ok', text: 'Draft thrown away.' }); setPreview(null); await load(); } else setMsg({ kind: 'error', lines: errorsText(d) }); };
+      const runPreview = async () => {
+        const t = { ...trip, helperCount: trip.helperCount ? 1 : 0, nearestDriverKm: trip.nearestDriverKm === '' ? undefined : Number(trip.nearestDriverKm) };
+        const { ok, d } = await call('POST', '/preview', { policy: work, trip: t });
+        if (!ok) { setPreview(null); setMsg({ kind: 'error', text: 'Fix these first:', lines: errorsText(d) }); return; }
+        setPreview(d);
+      };
+      const publish = async () => {
+        const { ok, d } = await call('POST', '/publish', { policy: work, note });
+        setConfirmPublish(false);
+        if (!ok) { setMsg({ kind: 'error', text: 'Not published. Fix these first:', lines: errorsText(d) }); return; }
+        setMsg({ kind: 'ok', text: `Version ${d.version} is live. New quotes use it now.` }); setNote(''); setPreview(null); await load();
+      };
+      const restore = async (version) => {
+        const { ok, d } = await call('POST', '/rollback', { version });
+        if (!ok) { setMsg({ kind: 'error', lines: errorsText(d) }); return; }
+        setMsg({ kind: 'ok', text: `Restored. Version ${d.version} is live.` }); setVersionView(null); await load();
+      };
+      const viewVersion = async (version) => {
+        const r = await fetch(`/api/admin/pricing-policy/version/${version}`); const d = await r.json();
+        if (d.success) setVersionView(d);
+      };
+
+      const card = 'bg-slate-900 p-5 rounded-3xl border border-slate-800 space-y-1 text-xs';
+      const sectionBlock = (id) => {
+        const s = spec.sections.find((x) => x.id === id);
+        return (
+          <div className={card}>
+            <h3 className="text-base font-bold text-white">{s.title}</h3>
+            {s.help && <p className="text-slate-400 pb-2">{s.help}</p>}
+            {s.fields.map((f) => <PPField key={f.path} f={f} value={ppGet(work, f.path)} live={ppGet(live, f.path)} disabled={disabled} vehicles={vehicles} onChange={(v) => set(f.path, v)} />)}
+          </div>);
+      };
+      const vname = (code) => (vehicles.find((v) => v.code === code) || {}).name || code;
+
+      return (
+        <div className="space-y-5 max-w-6xl mx-auto text-xs" data-testid="pricing-policy-panel">
+          <div className="bg-slate-900 p-5 rounded-3xl border border-slate-800 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-bold text-white flex items-center"><i className="fa-solid fa-sliders text-cyan-400 mr-2.5"></i> Pricing & features</h2>
+              <p className="text-slate-400">Live: <span className="text-white font-bold">{state.published.version ? `version ${state.published.version}` : 'built-in defaults'}</span>
+                {state.published.publishedAt ? ` · published ${new Date(state.published.publishedAt).toLocaleString()} by ${state.published.publishedBy || 'unknown'}` : ''}</p>
+              <p className={changes.length ? 'text-amber-400 font-semibold' : 'text-slate-500'}>
+                {changes.length ? `${changes.length} change${changes.length === 1 ? '' : 's'} not live yet${unsaved ? ' (not saved)' : ' (saved as draft)'}` : 'No changes waiting'}
+              </p>
+            </div>
+            {canEdit ? (
+              <div className="flex flex-wrap gap-2">
+                <button disabled={busy || !unsaved} onClick={saveDraft} className="px-4 py-2.5 bg-slate-800 border border-slate-700 text-white font-bold rounded-xl disabled:opacity-40"><i className="fa-solid fa-floppy-disk mr-1"></i>Save draft</button>
+                <button disabled={busy || !changes.length} onClick={() => { setTab('publish'); runPreview(); }} className="px-4 py-2.5 bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 font-bold rounded-xl disabled:opacity-40"><i className="fa-solid fa-eye mr-1"></i>Preview & publish</button>
+                <button disabled={busy || (!state.draft && !unsaved)} onClick={() => { if (state.draft) discard(); else { setWork(ppClone(live)); setMsg({ kind: 'ok', text: 'Changes undone.' }); } }} className="px-4 py-2.5 border border-red-500/30 text-red-300 font-bold rounded-xl disabled:opacity-40"><i className="fa-solid fa-rotate-left mr-1"></i>Undo all changes</button>
+              </div>
+            ) : <p className="text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">View only. A super admin can change pricing.</p>}
+          </div>
+
+          {msg && (
+            <div className={`rounded-2xl px-4 py-3 border ${msg.kind === 'error' ? 'bg-red-500/10 border-red-500/30 text-red-200' : msg.kind === 'warn' ? 'bg-amber-500/10 border-amber-500/30 text-amber-200' : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'}`}>
+              {msg.text && <p className="font-semibold">{msg.text}</p>}
+              {msg.lines && <ul className="list-disc ml-5 mt-1 space-y-0.5">{msg.lines.slice(0, 15).map((l, i) => <li key={i}>{l}</li>)}</ul>}
+            </div>)}
+
+          <div className="flex flex-wrap gap-2">
+            {PP_TABS.map(([id, label, icon]) => (
+              <button key={id} onClick={() => setTab(id)} className={`px-3.5 py-2 rounded-xl font-bold border transition ${tab === id ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-300' : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'}`}>
+                <i className={`fa-solid ${icon} mr-1.5`}></i>{label}
+              </button>))}
+          </div>
+
+          {tab === 'vehicles' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-2">
+                {vehicles.map((v) => {
+                  const n = changes.filter((c) => c.path.startsWith(`vehicles.${v.code}.`)).length;
+                  return <button key={v.code} onClick={() => setVehicle(v.code)} className={`px-3 py-2 rounded-xl border font-bold ${vehicle === v.code ? 'bg-white text-slate-900 border-white' : 'bg-slate-900 border-slate-800 text-slate-300'}`}>{v.name}{n ? <span className="ml-1.5 text-amber-500">•{n}</span> : ''}</button>;
+                })}
+              </div>
+              <div className={card}>
+                <h3 className="text-base font-bold text-white">{vname(vehicle)} — driver fare</h3>
+                <p className="text-slate-400 pb-2">The driver keeps all of the driver fare. The platform fee and GST are added on top.</p>
+                {spec.vehicleFields.map((f) => <PPField key={f.path} f={f} value={work.vehicles[vehicle][f.path]} live={live.vehicles[vehicle][f.path]} disabled={disabled} vehicles={vehicles} onChange={(v) => set(`vehicles.${vehicle}.${f.path}`, v)} />)}
+              </div>
+            </div>)}
+
+          {tab === 'surges' && sectionBlock('surges')}
+          {tab === 'trip' && sectionBlock('trip')}
+          {tab === 'tax' && sectionBlock('tax')}
+          {tab === 'operations' && sectionBlock('operations')}
+
+          {tab === 'platform' && (
+            <div className="space-y-4">
+              {sectionBlock('platform')}
+              <div className={card}>
+                <h3 className="text-base font-bold text-white">Running costs per order</h3>
+                <p className="text-slate-400 pb-2">What the platform spends to run one order: maps, SMS, servers, a new service you add. Their sum (with support per vehicle and the gateway) is the platform fee, up to each vehicle's cap.</p>
+                <PPListEditor items={work.platform.costs} liveItems={live.platform.costs} spec={spec.costItem} disabled={disabled} vehicles={vehicles}
+                  addLabel="Add a running cost" emptyText="No running costs: the platform fee is only support, the gateway and the minimum."
+                  newItem={(taken) => ({ id: ppSlug(`cost_${Date.now().toString(36)}`, taken), name: 'New cost', unit: 'PER_ORDER', amount: 0.5, enabled: true })}
+                  onChange={(v) => set('platform.costs', v)} />
+              </div>
+            </div>)}
+
+          {tab === 'addons' && (
+            <div className={card}>
+              <h3 className="text-base font-bold text-white">Paid features</h3>
+              <p className="text-slate-400 pb-2">Extras on the customer's bill, such as goods insurance, fragile handling or express pickup. "Customer picks it" features are offered in booking; "Always added" ones go on every bill they apply to. Set the driver's share and GST for each.</p>
+              <PPListEditor items={work.addOns} liveItems={live.addOns} spec={spec.addOnItem} disabled={disabled} vehicles={vehicles}
+                addLabel="Add a paid feature" emptyText="No paid features yet."
+                newItem={(taken) => ({ id: ppSlug(`feature_${Date.now().toString(36)}`, taken), name: 'New feature', description: '', enabled: false, mode: 'OPTIONAL', priceType: 'FLAT', amount: 49, driverShare: 0, gstRate: 0.18, vehicles: [], customerTypes: [], outstationOnly: false })}
+                onChange={(v) => set('addOns', v)} />
+            </div>)}
+
+          {tab === 'cancellation' && (
+            <div className="space-y-4">
+              {sectionBlock('cancellation')}
+              <div className={`${card} overflow-x-auto`}>
+                <h3 className="text-base font-bold text-white pb-2">Per vehicle</h3>
+                <table className="w-full text-left">
+                  <thead className="text-slate-400"><tr><th className="py-2 pr-3">Vehicle</th>{spec.cancelVehicleFields.map((f) => <th key={f.path} className="pr-3">{f.label}{f.unit ? ` (${f.unit})` : ''}</th>)}</tr></thead>
+                  <tbody>
+                    {vehicles.map((v) => (
+                      <tr key={v.code} className="border-t border-slate-800">
+                        <td className="py-2 pr-3 text-white font-bold">{v.name}</td>
+                        {spec.cancelVehicleFields.map((f) => {
+                          const val = work.cancellation.customer[v.code][f.path]; const lv = live.cancellation.customer[v.code][f.path];
+                          return <td key={f.path} className="pr-3"><input type="number" disabled={disabled} value={val} onChange={(e) => set(`cancellation.customer.${v.code}.${f.path}`, Number(e.target.value))} className={`w-20 bg-slate-950 border rounded-xl px-2 py-1.5 text-white font-mono ${val !== lv ? 'border-amber-500/60' : 'border-slate-800'}`} /></td>;
+                        })}
+                      </tr>))}
+                  </tbody>
+                </table>
+              </div>
+            </div>)}
+
+          {tab === 'publish' && (
+            <div className="space-y-4">
+              <div className={card}>
+                <h3 className="text-base font-bold text-white">What will change</h3>
+                {!changes.length ? <p className="text-slate-500">Nothing: these are the live prices.</p> : (
+                  <ul className="list-disc ml-5 space-y-1 text-slate-200">{changes.map((c) => <li key={c.path}>{describe(c)}</li>)}</ul>)}
+              </div>
+              <div className={card}>
+                <h3 className="text-base font-bold text-white">Sample fares: live vs. your changes</h3>
+                <p className="text-slate-400 pb-2">Customer totals for every vehicle on a few typical trips, and one of your own.</p>
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-3 pb-3">
+                  {[['distanceKm', 'Distance (km)'], ['durationMin', 'Time (min)'], ['stopsCount', 'Stops'], ['nearestDriverKm', 'Nearest driver (km)']].map(([k, l]) => (
+                    <label key={k} className="block"><span className="text-slate-400">{l}</span><input type="number" value={trip[k]} onChange={(e) => setTrip({ ...trip, [k]: e.target.value })} className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white" /></label>))}
+                  <label className="block"><span className="text-slate-400">Time of day</span><input type="time" value={trip.at} onChange={(e) => setTrip({ ...trip, at: e.target.value })} className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white" /></label>
+                  {[['helperCount', 'Helper'], ['isRaining', 'Raining'], ['isOutstation', 'Outstation']].map(([k, l]) => (
+                    <label key={k} className="flex items-center space-x-2"><input type="checkbox" checked={trip[k]} onChange={(e) => setTrip({ ...trip, [k]: e.target.checked })} /><span className="text-slate-300">{l}</span></label>))}
+                </div>
+                <button disabled={busy} onClick={runPreview} className="px-4 py-2.5 bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 font-bold rounded-xl disabled:opacity-40">{busy ? 'Working…' : 'Show sample fares'}</button>
+                {preview && preview.trips.map((t) => (
+                  <div key={t.id} className="pt-4">
+                    <p className="text-white font-bold pb-1">{t.label}</p>
+                    <table className="w-full text-left font-mono">
+                      <thead className="text-slate-500"><tr><th className="py-1 pr-3">Vehicle</th><th className="pr-3">Live</th><th className="pr-3">New</th><th className="pr-3">Change</th><th className="pr-3">Driver gets</th><th>Platform fee</th></tr></thead>
+                      <tbody>{preview.rows.filter((r) => r.trip === t.id).map((r) => (
+                        <tr key={r.vehicle} className="border-t border-slate-800/60">
+                          <td className="py-1.5 pr-3 text-white">{r.vehicleName}</td><td className="pr-3">₹{r.now.total}</td><td className="pr-3 text-white font-bold">₹{r.next.total}</td>
+                          <td className={`pr-3 font-bold ${r.change > 0 ? 'text-amber-400' : r.change < 0 ? 'text-emerald-400' : 'text-slate-500'}`}>{r.change > 0 ? '+' : ''}{r.change === 0 ? '—' : `₹${r.change}`}</td>
+                          <td className="pr-3 text-emerald-300">₹{r.next.driverPayout}</td><td>₹{r.next.platformFee}</td>
+                        </tr>))}</tbody>
+                    </table>
+                  </div>))}
+              </div>
+              {canEdit && (
+                <div className={card}>
+                  <h3 className="text-base font-bold text-white">Publish</h3>
+                  <p className="text-slate-400 pb-2">New quotes use the published prices at once. Prices already shown to a customer stay held for their few minutes; booked orders keep their price.</p>
+                  <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What changed and why (shown in History)" className="w-full max-w-xl bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white mb-3" />
+                  {!confirmPublish
+                    ? <button disabled={busy || !changes.length} onClick={() => setConfirmPublish(true)} className="px-5 py-2.5 bg-emerald-500 text-slate-950 font-black rounded-xl disabled:opacity-40"><i className="fa-solid fa-rocket mr-1"></i>Publish {changes.length} change{changes.length === 1 ? '' : 's'}</button>
+                    : <div className="flex items-center gap-2"><span className="text-amber-300 font-semibold">Make these prices live for everyone?</span>
+                        <button disabled={busy} onClick={publish} className="px-4 py-2 bg-emerald-500 text-slate-950 font-black rounded-xl">Yes, publish</button>
+                        <button onClick={() => setConfirmPublish(false)} className="px-4 py-2 border border-slate-700 text-slate-300 rounded-xl">Cancel</button></div>}
+                </div>)}
+            </div>)}
+
+          {tab === 'history' && (
+            <div className={card}>
+              <h3 className="text-base font-bold text-white pb-2">Published versions</h3>
+              {!state.history.length && <p className="text-slate-500">Nothing published yet: the built-in defaults are live.</p>}
+              {[...state.history, { version: 0, note: 'Built-in defaults', publishedAt: null, publishedBy: null }].map((h) => (
+                <div key={h.version} className="flex flex-col md:flex-row md:items-center md:justify-between py-2.5 border-b border-slate-800/70 gap-2">
+                  <div>
+                    <p className="text-white font-bold">{h.version ? `Version ${h.version}` : 'Built-in defaults'}{h.version === state.published.version ? <span className="ml-2 text-emerald-400 text-[10px]">LIVE</span> : ''}</p>
+                    <p className="text-slate-400">{h.note || 'No note'}{h.publishedAt ? ` · ${new Date(h.publishedAt).toLocaleString()} · ${h.publishedBy || ''}` : ''}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <button onClick={() => viewVersion(h.version)} className="px-3 py-1.5 border border-slate-700 text-slate-300 rounded-xl font-bold">See differences</button>
+                    {canEdit && h.version !== state.published.version && <button disabled={busy} onClick={() => restore(h.version)} className="px-3 py-1.5 border border-amber-500/40 text-amber-300 rounded-xl font-bold">Restore</button>}
+                  </div>
+                </div>))}
+              {versionView && (
+                <div className="mt-4 bg-slate-950 border border-slate-800 rounded-2xl p-4">
+                  <div className="flex justify-between"><p className="text-white font-bold">{versionView.version ? `Version ${versionView.version}` : 'Built-in defaults'} compared with the live prices</p><button onClick={() => setVersionView(null)} className="text-slate-400"><i className="fa-solid fa-xmark"></i></button></div>
+                  {!versionView.changesFromLive.length ? <p className="text-slate-500 pt-2">Same as live.</p> : (
+                    <ul className="list-disc ml-5 pt-2 space-y-1 text-slate-300">{versionView.changesFromLive.map((c) => <li key={c.path}>{describe({ ...c, from: c.from, to: c.to })}</li>)}</ul>)}
+                </div>)}
+            </div>)}
+        </div>
+      );
+    }
+
     function AdminApp() {
       // Admin RBAC User Authentication State
       const [adminUser, setAdminUser] = useState(null);
@@ -783,7 +1242,7 @@
                 { id: 'PAYOUTS', icon: 'fa-money-bill-transfer', label: 'Driver Payout Requests' },
                 { id: 'KYC_AUDIT', icon: 'fa-shield-halved', label: 'KYC Document Review' },
                 { id: 'CUSTOMERS', icon: 'fa-users', label: 'Customer Wallets' },
-                { id: 'PRICING', icon: 'fa-sliders', label: 'Minute Fare Pricing' },
+                { id: 'PRICING', icon: 'fa-sliders', label: 'Pricing & features' },
                 { id: 'ROLLOUTS', icon: 'fa-rocket', label: 'OTA & Feature Flags' },
                 { id: 'SUPPORT', icon: 'fa-headset', label: 'Customer Support' },
                 { id: 'DISPUTES', icon: 'fa-scale-balanced', label: 'Disputes & Refunds' },
@@ -1241,68 +1700,26 @@
 
               {/* TAB 5: MINUTE PRICING CONFIGURATOR */}
               {activeTab === 'PRICING' && hasPermission('PRICING') && (
-                <div className="space-y-6 max-w-5xl mx-auto">
-                  <div className="bg-slate-900 p-5 rounded-3xl border border-slate-800 flex justify-between items-center">
+                <div className="space-y-6">
+                  <PricingPolicyPanel adminUser={adminUser} />
+
+                  <div className="bg-slate-900 p-5 rounded-3xl border border-slate-800 flex justify-between items-center max-w-6xl mx-auto">
                     <div>
-                      <h2 className="text-xl font-bold text-white flex items-center">
-                        <i className="fa-solid fa-sliders text-cyan-400 mr-2.5"></i> Dynamic Vehicle Fare Configurator
-                      </h2>
-                      <p className="text-xs text-slate-400">Configure base fares, per km rates, per min rates & helper charges across all fleet classes</p>
+                      <h3 className="text-base font-bold text-white">Manual surge (all trips)</h3>
+                      <p className="text-xs text-slate-400">For emergencies. Stacks with the surges above; the total never passes their cap.</p>
                     </div>
-
-                    <div className="flex items-center space-x-3 bg-slate-950 px-4 py-2 rounded-2xl border border-slate-800">
-                      <span className="text-xs text-slate-400 font-semibold">Global Surge:</span>
-                      <select value={settings.surgeMultiplier || 1.0} onChange={(e) => handleUpdateSurge(parseFloat(e.target.value))} className="bg-slate-900 text-cyan-400 font-mono font-bold text-xs border border-slate-700 rounded-lg px-2 py-1 focus:outline-none">
-                        <option value="1.0">1.0x (Normal)</option>
-                        <option value="1.2">1.2x (Mild Surge)</option>
-                        <option value="1.5">1.5x (Peak Surge)</option>
-                        <option value="2.0">2.0x (High Surge)</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {vehicles.map(v => (
-                      <div key={v.id} className="bg-slate-900 p-5 rounded-3xl border border-slate-800 shadow-2xl space-y-3 text-xs">
-                        <div className="flex justify-between items-center border-b border-slate-800 pb-2">
-                          <h3 className="font-bold text-white text-base">{v.icon} {v.name}</h3>
-                          <span className="font-mono text-cyan-400 font-bold">{v.capacityKg} kg</span>
-                        </div>
-
-                        <div className="space-y-1.5 bg-slate-950 p-3.5 rounded-2xl border border-slate-800 font-mono">
-                          <div className="flex justify-between text-slate-400">
-                            <span>Base Fare:</span>
-                            <span className="text-white font-bold">₹{v.baseFare}</span>
-                          </div>
-                          <div className="flex justify-between text-slate-400">
-                            <span>Included Distance:</span>
-                            <span className="text-white font-bold">{v.includedKm} km</span>
-                          </div>
-                          <div className="flex justify-between text-slate-400">
-                            <span>Per Km Rate:</span>
-                            <span className="text-white font-bold">₹{v.perKmRate}/km</span>
-                          </div>
-                          <div className="flex justify-between text-slate-400">
-                            <span>Per Min Rate:</span>
-                            <span className="text-white font-bold">₹{v.perMinRate}/min</span>
-                          </div>
-                          <div className="flex justify-between text-slate-400">
-                            <span>Helper Charge:</span>
-                            <span className="text-white font-bold">₹{v.helperCharge}</span>
-                          </div>
-                        </div>
-
-                        <button onClick={() => setPricingEditVehicle(v)} className="w-full py-2.5 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-400 font-bold border border-cyan-500/30 rounded-xl transition">
-                          ✏️ Edit Pricing Parameters
-                        </button>
-                      </div>
-                    ))}
+                    <select value={settings.surgeMultiplier || 1.0} onChange={(e) => handleUpdateSurge(parseFloat(e.target.value))} className="bg-slate-950 text-cyan-400 font-mono font-bold text-xs border border-slate-800 rounded-xl px-3 py-2">
+                      <option value="1.0">1.0x (Normal)</option>
+                      <option value="1.2">1.2x (Mild Surge)</option>
+                      <option value="1.5">1.5x (Peak Surge)</option>
+                      <option value="2.0">2.0x (High Surge)</option>
+                    </select>
                   </div>
 
                   <div className="bg-slate-900 p-5 rounded-3xl border border-slate-800 shadow-2xl space-y-4 text-xs" data-testid="fare-preview">
                     <div>
-                      <h3 className="text-lg font-bold text-white flex items-center"><i className="fa-solid fa-calculator text-cyan-400 mr-2.5"></i> Fare preview</h3>
-                      <p className="text-slate-400">Type a distance and time to see what every vehicle would charge, with the platform commission, GST on it, and what the driver nets. Nothing is booked.</p>
+                      <h3 className="text-lg font-bold text-white flex items-center"><i className="fa-solid fa-calculator text-cyan-400 mr-2.5"></i> Try a trip at live prices</h3>
+                      <p className="text-slate-400">Type a distance and time to see what every vehicle charges now (published prices), with the platform fee, GST and what the driver nets. Nothing is booked.</p>
                     </div>
                     <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
                       {[['distanceKm', 'Distance (km)'], ['durationMin', 'Time (min)'], ['helperCount', 'Helper (0-1)'], ['extraDrops', 'Extra drops'], ['waitingMinutes', 'Waiting (min)']].map(([key, label]) => (

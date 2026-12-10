@@ -27,7 +27,8 @@ class FareQuoteProvider {
       waitingTimeMinutes = 0,
       roundTrip = false,
       customerKey = '',
-      noLock = false
+      noLock = false,
+      addOnIds = []
     } = options;
 
     const pLat = Number(pickupLat);
@@ -55,7 +56,7 @@ class FareQuoteProvider {
       waitingTimeMinutes,
       pickupZone,
       Boolean(roundTrip),
-      { customerKey: customerKey ? String(customerKey) : '', noLock: Boolean(noLock) }
+      { customerKey: customerKey ? String(customerKey) : '', noLock: Boolean(noLock), addOnIds: Array.isArray(addOnIds) ? addOnIds.slice(0, 20).map(String) : [] }
     );
 
     let selectedVehicleEstimate = null;

@@ -2,7 +2,10 @@ const fs = require('fs');
 
 const path = require('path');
 const crypto = require('crypto');
-const BUSINESS_REGISTRATION_FEE_RUPEES = 250;
+// The one-time business registration fee, from the admin's pricing policy (250 by default).
+function businessRegistrationFeeRupees() {
+  try { return Number(require('../services/pricing/pricingPolicyStore').getOperations().businessRegistrationFee) || 0; } catch (_) { return 250; }
+}
 
 
 // A problem on a live order, money, a damaged or missing parcel, a driver complaint, a call-back request or
@@ -735,6 +738,18 @@ module.exports = {
       writeDb(db);
     }
     return vehicle;
+  },
+
+  /** The admin-edited pricing policy: { published, draft, history } (see services/pricing/pricingPolicyStore). */
+  getPricingPolicyState: () => {
+    const db = readDb();
+    return db.pricing_policy || {};
+  },
+  savePricingPolicyState: (state) => {
+    const db = readDb();
+    db.pricing_policy = state;
+    writeDb(db);
+    return db.pricing_policy;
   },
 
   getSystemSettings: () => {
@@ -1551,7 +1566,7 @@ module.exports = {
       creditUsed: 0,
       status: 'ACTIVE',
       // One-time business registration fee (GST included), added to the first booking.
-      registrationFee: { rupees: BUSINESS_REGISTRATION_FEE_RUPEES, status: 'DUE', collectedOnOrderId: null },
+      registrationFee: { rupees: businessRegistrationFeeRupees(), status: 'DUE', collectedOnOrderId: null },
       createdAt: new Date().toISOString()
     };
     db.merchants.push(newMerchant);
