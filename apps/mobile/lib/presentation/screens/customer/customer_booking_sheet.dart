@@ -23,6 +23,39 @@ import 'fare_breakdown_sheet.dart';
 import 'offer_strip.dart';
 import '../../../core/i18n/app_language.dart';
 
+/// How a booking can be started from the Home tab.
+enum BookingStart { pickup, drop, later, outstation, bike, auto }
+
+/// An order in progress, as the Home tab shows it so the customer can continue it.
+typedef BookingDraft = ({String? pickup, String? drop, String step, String? kind});
+
+/// Joins the Home tab to the booking in the Send tab: Home starts or continues the order,
+/// and the booking reports what is filled in so far (null when nothing is).
+class BookingLink {
+  final ValueNotifier<BookingDraft?> draft = ValueNotifier<BookingDraft?>(null);
+  void Function(BookingStart start)? _handler;
+  Object? _owner;
+
+  /// Hands the start to the booking; false when no booking is open (for example during a live trip).
+  bool start(BookingStart s) {
+    final h = _handler;
+    if (h == null) return false;
+    h(s);
+    return true;
+  }
+
+  bool _disposed = false;
+
+  void _setDraft(BookingDraft? d) {
+    if (!_disposed) draft.value = d;
+  }
+
+  void dispose() {
+    _disposed = true;
+    draft.dispose();
+  }
+}
+
 /// Parcel booking: pickup and drop are searched on the server, vehicles come from the server,
 /// and the price is the server's estimate. Bookings carry an idempotency key.
 class CustomerBookingSheet extends StatefulWidget {
@@ -37,7 +70,11 @@ class CustomerBookingSheet extends StatefulWidget {
     required this.controller,
     this.myName,
     this.myPhone,
+    this.link,
   });
+
+  /// Set inside the app shell so the Home tab can start and resume this booking.
+  final BookingLink? link;
 
   @override
   State<CustomerBookingSheet> createState() => _CustomerBookingSheetState();
@@ -176,8 +213,61 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
     });
   }
 
+  /// Started from Home: open the address search or the chosen path on this booking.
+  void _startFromHome(BookingStart s) {
+    switch (s) {
+      case BookingStart.pickup:
+        if (_cur != _Screen.route) setState(() => _step = _screens.indexOf(_Screen.route));
+        _pickAddress(pickup: true);
+      case BookingStart.drop:
+        if (_cur != _Screen.route) setState(() => _step = _screens.indexOf(_Screen.route));
+        _pickAddress(pickup: false);
+      case BookingStart.later:
+        if (_flow != _Flow.later) _startFlow(_Flow.later);
+      case BookingStart.outstation:
+        if (_flow != _Flow.outstation) _startFlow(_Flow.outstation);
+      case BookingStart.bike:
+      case BookingStart.auto:
+        final id = s == BookingStart.bike ? 'v_2w' : 'v_3w';
+        if (_flow == _Flow.fixedVehicle && _selectedVehicleId == id) return;
+        if (!_hasVehicle(id)) return;
+        if (_flow == _Flow.later || _flow == _Flow.outstation) _exitFlow();
+        _chooseFixedVehicle(id);
+    }
+  }
+
+  BookingDraft? get _draft {
+    if (_pickup == null && _dropoff == null && _flow == _Flow.normal && _step == 0) return null;
+    final kind = switch (_flow) {
+      _Flow.later => 'Book later',
+      _Flow.outstation => _outCity == null ? 'Outstation' : 'Outstation to ${_outCity!.name}',
+      _Flow.fixedVehicle => _selectedVehicleId == 'v_2w' ? 'Bike' : (_selectedVehicleId == 'v_3w' ? 'Auto' : null),
+      _Flow.normal => null,
+    };
+    return (pickup: _pickup?.address, drop: _dropoff?.address, step: _cur.title, kind: kind);
+  }
+
+  bool _draftQueued = false;
+  void _publishDraft() {
+    final link = widget.link;
+    if (link == null || _draftQueued) return;
+    _draftQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _draftQueued = false;
+      if (!mounted || link._owner != this) return;
+      link._setDraft(_draft);
+    });
+  }
+
   @override
   void dispose() {
+    final link = widget.link;
+    if (link != null && link._owner == this) {
+      link._handler = null;
+      link._owner = null;
+      // The tree is locked while disposing: clear the draft right after.
+      Future.microtask(() { if (link._owner == null) link._setDraft(null); });
+    }
     _nearbyTimer?.cancel();
     _receiverNameController.dispose();
     _receiverPhoneController.dispose();
@@ -190,6 +280,11 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   @override
   void initState() {
     super.initState();
+    final link = widget.link;
+    if (link != null) {
+      link._owner = this;
+      link._handler = _startFromHome;
+    }
     // A fresh sheet starts with no addresses, so a price left from the last booking must not show.
     widget.controller.clearEstimate();
     _loadVehicles();
@@ -704,6 +799,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   @override
   Widget build(BuildContext context) {
     final colors = VaayuTheme.colorsOf(context);
+    _publishDraft();
 
     return StreamBuilder<ViewState<FareEstimateResult>>(
       stream: widget.controller.estimateStream,
@@ -766,7 +862,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _AddressRow(
+                          BookingAddressRow(
                             key: const ValueKey('pickup_address_row'),
                             label: tr('Pickup'),
                             value: _pickup?.address,
@@ -774,7 +870,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                             onTap: () => _pickAddress(pickup: true),
                           ),
                           Divider(key: const ValueKey('pickup_drop_divider'), height: VaayuSpacing.sm * 1.5, thickness: 1, color: colors.divider),
-                          _AddressRow(
+                          BookingAddressRow(
                             key: const ValueKey('drop_address_row'),
                             label: tr('Drop'),
                             value: _dropoff?.address,
@@ -882,14 +978,14 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 Row(
                   key: const ValueKey('booking_quick_options'),
                   children: [
-                    _QuickOption(
+                    QuickOptionTile(
                       key: const ValueKey('quick_book_later'),
                       icon: Icons.schedule,
                       label: tr('Book later'),
                       selected: false,
                       onTap: () => _startFlow(_Flow.later),
                     ),
-                    _QuickOption(
+                    QuickOptionTile(
                       key: const ValueKey('quick_outstation'),
                       icon: Icons.route_outlined,
                       label: tr('Outstation'),
@@ -897,7 +993,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                       onTap: () => _startFlow(_Flow.outstation),
                     ),
                     if (_hasVehicle('v_2w'))
-                      _QuickOption(
+                      QuickOptionTile(
                         key: const ValueKey('quick_bike'),
                         icon: Icons.two_wheeler,
                         label: tr('Bike'),
@@ -905,7 +1001,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                         onTap: () => _chooseFixedVehicle('v_2w'),
                       ),
                     if (_hasVehicle('v_3w'))
-                      _QuickOption(
+                      QuickOptionTile(
                         key: const ValueKey('quick_auto'),
                         icon: Icons.electric_rickshaw,
                         label: tr('Auto'),
@@ -1338,13 +1434,13 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   }
 }
 
-class _AddressRow extends StatelessWidget {
+class BookingAddressRow extends StatelessWidget {
   final String label;
   final String? value;
   final String placeholder;
   final VoidCallback onTap;
 
-  const _AddressRow({super.key, required this.label, required this.value, required this.placeholder, required this.onTap});
+  const BookingAddressRow({super.key, required this.label, required this.value, required this.placeholder, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -1408,12 +1504,12 @@ class _StepHeader extends StatelessWidget {
 }
 
 /// One shortcut tile on the first booking step: an icon with a short label, highlighted when chosen.
-class _QuickOption extends StatelessWidget {
+class QuickOptionTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  const _QuickOption({super.key, required this.icon, required this.label, required this.selected, required this.onTap});
+  const QuickOptionTile({super.key, required this.icon, required this.label, required this.selected, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

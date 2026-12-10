@@ -13,13 +13,16 @@ import '../../common/widgets/vaayu_brand.dart';
 import '../../state/customer_trip_controller.dart';
 import '../business/business_mode_screen.dart';
 import '../common/account_screen.dart';
+import 'customer_booking_sheet.dart';
 import 'customer_home_screen.dart';
+import 'customer_landing_screen.dart';
 import 'customer_orders_screen.dart';
 import 'customer_wallet_screen.dart';
 import 'incoming_deliveries_screen.dart';
 import '../../../core/i18n/app_language.dart';
 
-/// The customer app after sign-in: Book, Orders, Parcels for me, Wallet, Account.
+/// The customer app after sign-in: Home, Send, Wallet, Account.
+/// The app opens on Home; starting an order moves to Send, and going back Home pauses it there.
 class CustomerAppShell extends StatefulWidget {
   final AuthSession? session;
   final CustomerTripController controller;
@@ -51,10 +54,20 @@ class CustomerAppShell extends StatefulWidget {
 }
 
 class _CustomerAppShellState extends State<CustomerAppShell> {
-  int _index = 0;
+  static const int _home = 0, _send = 1, _wallet = 2;
+  int _index = _home;
   bool _business = false;
   // Bumped each time a tab is opened so lists and balances reload with fresh data.
-  final List<int> _visits = [0, 0, 0, 0, 0];
+  final List<int> _visits = [0, 0, 0, 0];
+  final BookingLink _bookingLink = BookingLink();
+  // Changed to throw away a paused order.
+  int _bookingGeneration = 0;
+
+  @override
+  void dispose() {
+    _bookingLink.dispose();
+    super.dispose();
+  }
 
   void _select(int i) => setState(() {
         _index = i;
@@ -62,33 +75,60 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
       });
 
   Future<void> _openActiveTrip(String tripId) async {
-    _select(0);
+    _select(_send);
     await widget.controller.resumeTrip(tripId);
   }
+
+  void _startOrder(BookingStart start) {
+    _select(_send);
+    // The booking in Send is already built (the tabs stay alive), so it can open the search straight away.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _bookingLink.start(start));
+  }
+
+  void _openForMe() => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => IncomingDeliveriesScreen(controller: widget.controller)),
+      );
+
+  void _openOrders() => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (ctx) => CustomerOrdersScreen(
+            controller: widget.controller,
+            onOpenActiveTrip: (tripId) async {
+              Navigator.of(ctx).pop();
+              await _openActiveTrip(tripId);
+            },
+            onTip: (tripId, amount) async { await widget.walletService.tipDriver(tripId: tripId, amount: amount); },
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     final biz = widget.businessService;
     final pages = <Widget>[
+      CustomerLandingScreen(
+        controller: widget.controller,
+        link: _bookingLink,
+        onStart: _startOrder,
+        onResume: () => _select(_send),
+        onDiscard: () => setState(() => _bookingGeneration++),
+        onOpenForMe: _openForMe,
+        onOpenOrders: _openOrders,
+      ),
       CustomerHomeScreen(
         // With the Personal/Business switch the shell's top row stands in for the home app bar.
         showAppBar: biz == null,
         myName: widget.session?.name,
         myPhone: widget.session?.phone,
+        bookingLink: _bookingLink,
+        bookingGeneration: _bookingGeneration,
         controller: widget.controller,
         locationStore: widget.locationStore,
         webSocketClient: widget.webSocketClient,
         onRateDriver: (tripId, rating, tags, comment) => widget.walletService.rateDriver(tripId: tripId, rating: rating, tags: tags, comment: comment),
         onTipDriver: (tripId, amount) async { await widget.walletService.tipDriver(tripId: tripId, amount: amount); },
       ),
-      CustomerOrdersScreen(
-        key: ValueKey('orders_${_visits[1]}'),
-        controller: widget.controller,
-        onOpenActiveTrip: _openActiveTrip,
-        onTip: (tripId, amount) async { await widget.walletService.tipDriver(tripId: tripId, amount: amount); },
-      ),
-      IncomingDeliveriesScreen(key: ValueKey('incoming_${_visits[2]}'), controller: widget.controller),
-      CustomerWalletScreen(key: ValueKey('wallet_${_visits[3]}'), walletService: widget.walletService),
+      CustomerWalletScreen(key: ValueKey('wallet_${_visits[_wallet]}'), walletService: widget.walletService),
       AccountScreen(
         session: widget.session,
         onSignOut: widget.onSignOut,
@@ -156,9 +196,8 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
         selectedIndex: _index,
         onDestinationSelected: _select,
         destinations: [
+          NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: tr('Home')),
           NavigationDestination(icon: const Icon(Icons.local_shipping_outlined), selectedIcon: const Icon(Icons.local_shipping), label: tr('Send')),
-          NavigationDestination(icon: const Icon(Icons.receipt_long_outlined), selectedIcon: const Icon(Icons.receipt_long), label: tr('Orders')),
-          NavigationDestination(icon: const Icon(Icons.move_to_inbox_outlined), selectedIcon: const Icon(Icons.move_to_inbox), label: tr('For me')),
           NavigationDestination(icon: const Icon(Icons.account_balance_wallet_outlined), selectedIcon: const Icon(Icons.account_balance_wallet), label: tr('Wallet')),
           NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: tr('Account')),
         ],

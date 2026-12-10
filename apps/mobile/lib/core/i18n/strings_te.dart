@@ -491,4 +491,10 @@ const Map<String, String> stringsTe = {
   "I am the sender": "నేనే పంపుతున్నాను",
   "I am the receiver": "నేనే స్వీకరిస్తున్నాను",
   "Name": "పేరు",
+  "Your delivery is on its way": "మీ డెలివరీ దారిలో ఉంది",
+  "Tap to track it": "ట్రాక్ చేయడానికి నొక్కండి",
+  "Continue your order": "మీ ఆర్డర్ కొనసాగించండి",
+  "Swipe left or right to delete it.": "తొలగించడానికి ఎడమకు లేదా కుడికి స్వైప్ చేయండి.",
+  "Delete": "తొలగించు",
+  "Next": "తదుపరి",
 };

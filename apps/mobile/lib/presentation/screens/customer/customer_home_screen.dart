@@ -30,6 +30,12 @@ class CustomerHomeScreen extends StatelessWidget {
   final String? myName;
   final String? myPhone;
 
+  /// Lets the Home tab start, pause and resume this booking (see [BookingLink]).
+  final BookingLink? bookingLink;
+
+  /// Changed by the shell to throw away a paused order and start a fresh booking.
+  final int bookingGeneration;
+
   const CustomerHomeScreen({
     super.key,
     required this.controller,
@@ -41,6 +47,8 @@ class CustomerHomeScreen extends StatelessWidget {
     this.showAppBar = true,
     this.myName,
     this.myPhone,
+    this.bookingLink,
+    this.bookingGeneration = 0,
   });
 
   @override
@@ -126,11 +134,15 @@ class CustomerHomeScreen extends StatelessWidget {
                   onRateDriver: onRateDriver,
                   onTipDriver: onTipDriver,
                 )
-              : CustomerBookingSheet(
-                  key: const ValueKey('customer_booking_sheet'),
-                  controller: controller,
-                  myName: myName,
-                  myPhone: myPhone,
+              : KeyedSubtree(
+                  key: ValueKey('booking_generation_$bookingGeneration'),
+                  child: CustomerBookingSheet(
+                    key: const ValueKey('customer_booking_sheet'),
+                    controller: controller,
+                    myName: myName,
+                    myPhone: myPhone,
+                    link: bookingLink,
+                  ),
                 );
 
           if (disableAnimations) {

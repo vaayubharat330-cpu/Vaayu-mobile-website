@@ -13,6 +13,7 @@ import 'package:vaayu_mobile/core/session/session_manager.dart';
 import 'package:vaayu_mobile/core/theme/vaayu_theme.dart';
 import 'package:vaayu_mobile/domain/customer/customer_trip_service.dart';
 import 'package:vaayu_mobile/presentation/screens/customer/customer_booking_sheet.dart';
+import 'package:vaayu_mobile/presentation/screens/customer/customer_landing_screen.dart';
 import 'package:vaayu_mobile/presentation/state/customer_trip_controller.dart';
 
 /// The booking screen uses the server's address search and vehicle list; nothing is pre-filled.
@@ -429,6 +430,61 @@ void main() {
     await tester.tap(find.byKey(const Key('booking_helpers_minus')));
     await tester.pumpAndSettle();
     expect(estimateBodies.last['helperCount'], 1);
+  });
+  testWidgets('Home: an order left half-way shows to continue, swipes away, and Home can start a path', (tester) async {
+    final c = controllerAgainst();
+    final link = BookingLink();
+    var gen = 0;
+    var resumed = 0;
+    await tester.binding.setSurfaceSize(const Size(800, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(
+      theme: VaayuTheme.dark(),
+      home: StatefulBuilder(
+        builder: (context, setState) => Scaffold(
+          body: Column(children: [
+            Expanded(
+              child: CustomerLandingScreen(
+                controller: c,
+                link: link,
+                onStart: (s) => link.start(s),
+                onResume: () => resumed++,
+                onDiscard: () => setState(() => gen++),
+                onOpenForMe: () {},
+                onOpenOrders: () {},
+              ),
+            ),
+            Expanded(child: KeyedSubtree(key: ValueKey('gen_$gen'), child: CustomerBookingSheet(controller: c, link: link))),
+          ]),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Continue your order'), findsNothing);
+    expect(find.byKey(const ValueKey('landing_for_me')), findsOneWidget);
+
+    await pick(tester, const ValueKey('pickup_address_row'), 'charminar');
+    await tester.pumpAndSettle();
+    expect(link.draft.value?.pickup, contains('Charminar'));
+    expect(find.text('Continue your order'), findsOneWidget);
+    await tester.tap(find.text('Continue your order'));
+    expect(resumed, 1);
+
+    await tester.drag(find.byKey(const ValueKey('paused_order')), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Continue your order'), findsNothing);
+    expect(gen, 1);
+    expect(link.draft.value, isNull);
+    expect(find.text('Where should the driver collect the parcel?'), findsWidgets);
+
+    // Book later from Home opens the date and time on the booking.
+    await tester.tap(find.byKey(const ValueKey('landing_book_later')));
+    await tester.pumpAndSettle();
+    // Shown as the booking's question and as the next step on the Continue card.
+    expect(find.text('When should the driver come?'), findsNWidgets(2));
+    expect(find.text('Continue your order'), findsOneWidget);
+    expect(find.text('Book later'), findsWidgets);
+    link.dispose();
   });
 }
 

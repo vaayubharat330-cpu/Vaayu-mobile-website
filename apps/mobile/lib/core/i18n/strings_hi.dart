@@ -491,4 +491,10 @@ const Map<String, String> stringsHi = {
   "I am the sender": "मैं भेज रहा/रही हूँ",
   "I am the receiver": "मैं ले रहा/रही हूँ",
   "Name": "नाम",
+  "Your delivery is on its way": "आपकी डिलीवरी रास्ते में है",
+  "Tap to track it": "ट्रैक करने के लिए टैप करें",
+  "Continue your order": "अपना ऑर्डर जारी रखें",
+  "Swipe left or right to delete it.": "हटाने के लिए बाएँ या दाएँ स्वाइप करें।",
+  "Delete": "हटाएँ",
+  "Next": "अगला",
 };
