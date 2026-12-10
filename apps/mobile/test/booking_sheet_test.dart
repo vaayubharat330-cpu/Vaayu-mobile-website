@@ -128,7 +128,8 @@ void main() {
     expect(find.text('Where should the driver collect the parcel?'), findsOneWidget);
     expect(find.text('Where should it be delivered?'), findsOneWidget);
     expect(find.byKey(const ValueKey('booking_step_header')), findsOneWidget);
-    expect(find.text('Step 1 of 5'), findsOneWidget);
+    expect(find.text('Where to?'), findsOneWidget);
+    expect(find.text('Step 1 of 5'), findsNothing, reason: 'the step number is no longer shown');
     expect(tester.widget<VaayuButton>(find.byKey(const Key('booking_next'))).onPressed, isNull,
         reason: 'cannot continue without addresses');
     expect(find.textContaining('Charminar'), findsNothing);
@@ -144,7 +145,7 @@ void main() {
     await next(tester);
     await fillParcel(tester);
     await next(tester);
-    expect(find.text('Step 4 of 5'), findsOneWidget);
+    expect(find.text('Choose a vehicle'), findsOneWidget);
     expect(find.text('Vaayu Express (2W)'), findsOneWidget);
     expect(find.text('Up to 750 kg • Home shifting'), findsOneWidget);
 

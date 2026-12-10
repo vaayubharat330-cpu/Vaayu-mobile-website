@@ -1201,7 +1201,8 @@ class _AddressRow extends StatelessWidget {
   }
 }
 
-/// "Step 2 of 5" with a progress bar and the question for this step.
+/// The question for this step with a progress bar. The step number is not shown, to save room at the top;
+/// screen readers still hear "Step 2 of 5" from the progress bar.
 class _StepHeader extends StatelessWidget {
   final int step;
   final List<String> titles;
@@ -1215,14 +1216,13 @@ class _StepHeader extends StatelessWidget {
       key: const ValueKey('booking_step_header'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Step ${step + 1} of ${titles.length}', style: theme.labelMedium),
-        const SizedBox(height: 4),
         Text(titles[step], style: theme.headlineMedium),
         const SizedBox(height: VaayuSpacing.sm),
         ClipRRect(
           borderRadius: VaayuRadius.pillBorder,
           child: LinearProgressIndicator(
             value: (step + 1) / titles.length,
+            semanticsLabel: 'Step ${step + 1} of ${titles.length}',
             minHeight: 6,
             backgroundColor: colors.divider,
             valueColor: AlwaysStoppedAnimation<Color>(colors.cta),

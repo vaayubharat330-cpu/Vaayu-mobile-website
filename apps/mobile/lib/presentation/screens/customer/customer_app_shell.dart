@@ -8,6 +8,8 @@ import '../../../core/websocket/websocket_client.dart';
 import '../../../domain/business/business_service.dart';
 import '../../../domain/support/support_service.dart';
 import '../../../domain/wallet/wallet_service.dart';
+import '../../common/widgets/status_badge.dart';
+import '../../common/widgets/vaayu_brand.dart';
 import '../../state/customer_trip_controller.dart';
 import '../business/business_mode_screen.dart';
 import '../common/account_screen.dart';
@@ -66,8 +68,11 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
 
   @override
   Widget build(BuildContext context) {
+    final biz = widget.businessService;
     final pages = <Widget>[
       CustomerHomeScreen(
+        // With the Personal/Business switch the shell's top row stands in for the home app bar.
+        showAppBar: biz == null,
         controller: widget.controller,
         locationStore: widget.locationStore,
         webSocketClient: widget.webSocketClient,
@@ -93,18 +98,37 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
       ),
     ];
 
-    final biz = widget.businessService;
     final switcher = biz == null
         ? null
         : SegmentedButton<bool>(
             key: const ValueKey('mode_switch'),
             showSelectedIcon: false,
+            style: const ButtonStyle(visualDensity: VisualDensity.compact),
             segments: const [
               ButtonSegment(value: false, label: FittedBox(fit: BoxFit.scaleDown, child: Text('Personal', maxLines: 1, softWrap: false)), icon: Icon(Icons.person_outline)),
               ButtonSegment(value: true, label: FittedBox(fit: BoxFit.scaleDown, child: Text('Business', maxLines: 1, softWrap: false)), icon: Icon(Icons.business_center_outlined)),
             ],
             selected: {_business},
             onSelectionChanged: (s) => setState(() => _business = s.first),
+          );
+    // One compact top row: the Vaayu symbol on the left, the Personal/Business switch on the right.
+    final topRow = switcher == null
+        ? null
+        : Row(
+            key: const ValueKey('customer_top_row'),
+            children: [
+              const VaayuMonogram(size: 32),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    _LiveUpdatesBadge(client: widget.webSocketClient),
+                    Flexible(child: switcher),
+                  ]),
+                ),
+              ),
+            ],
           );
     if (biz != null && _business) {
       return Scaffold(
@@ -114,7 +138,7 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
           contactName: widget.session?.name,
           search: (q) => widget.controller.searchPlaces(q),
           addressAt: widget.controller.addressAt,
-          modeSwitch: switcher!,
+          modeSwitch: topRow!,
         ),
       );
     }
@@ -123,7 +147,7 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
       body: switcher == null
           ? IndexedStack(index: _index, children: pages)
           : Column(children: [
-              SafeArea(bottom: false, child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: switcher)),
+              SafeArea(bottom: false, child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: topRow)),
               Expanded(child: IndexedStack(index: _index, children: pages)),
             ]),
       bottomNavigationBar: NavigationBar(
@@ -137,6 +161,29 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
           NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: tr('Account')),
         ],
       ),
+    );
+  }
+}
+
+/// Shows a small badge only while live updates are down; customers do not need to know when they are up.
+class _LiveUpdatesBadge extends StatelessWidget {
+  final WebSocketClient client;
+  const _LiveUpdatesBadge({required this.client});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<WebSocketStatus>(
+      stream: client.statusStream,
+      initialData: client.status,
+      builder: (context, snapshot) {
+        final status = snapshot.data ?? client.status;
+        if (status == WebSocketStatus.connected) return const SizedBox.shrink();
+        final reconnecting = status == WebSocketStatus.reconnecting || status == WebSocketStatus.connecting;
+        return Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: StatusBadge.connection(isConnected: false, isReconnecting: reconnecting),
+        );
+      },
     );
   }
 }
