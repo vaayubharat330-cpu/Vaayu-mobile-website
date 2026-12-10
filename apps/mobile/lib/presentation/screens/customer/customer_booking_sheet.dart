@@ -364,6 +364,148 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
 
   bool _hasVehicle(String id) => _vehicles.any((v) => v.id == id);
 
+  /// "Today" / "Tomorrow" / "Sat 13" and "10 AM" for the Book later box.
+  String _laterLabel() {
+    final d = _schedDate;
+    final t = _schedSlot;
+    if (d == null || t == null) return tr('Book later');
+    final day = d == istDateString(0) ? tr('Today') : d == istDateString(1) ? tr('Tomorrow') : () {
+      final p = d.split('-');
+      final dt = DateTime(int.parse(p[0]), int.parse(p[1]), int.parse(p[2]));
+      const w = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      return '${w[dt.weekday - 1]} ${dt.day}';
+    }();
+    final start = t.split(' - ').first.replaceAll(':00', '').replaceFirst(RegExp(r'^0'), '');
+    return '$day, $start';
+  }
+
+  /// The small Book later box beside pickup and drop: a clock and "Book later", or the chosen time.
+  Widget _bookLaterTile(VaayuColors colors) {
+    final on = _later && _schedDate != null && _schedSlot != null;
+    return Material(
+      color: on ? colors.primary.withValues(alpha: 0.08) : Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(VaayuRadius.md),
+        side: BorderSide(color: on ? colors.primary : colors.border, width: on ? 1.5 : 1),
+      ),
+      child: InkWell(
+        key: const ValueKey('route_book_later'),
+        borderRadius: BorderRadius.circular(VaayuRadius.md),
+        onTap: _openLaterSheet,
+        child: SizedBox(
+          width: 84,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.access_time, size: 22, color: on ? colors.primary : colors.textPrimary),
+                const SizedBox(height: 6),
+                Text(
+                  on ? _laterLabel() : tr('Book later'),
+                  key: const ValueKey('route_book_later_label'),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? colors.primary : colors.textPrimary),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Day and time for a later booking, in a sheet; "Book now instead" goes back to now.
+  Future<void> _openLaterSheet() async {
+    final dates = bookableDates();
+    String? date = (_schedDate != null && dates.contains(_schedDate)) ? _schedDate : (dates.isEmpty ? null : dates.first);
+    String? slot = (date != null && _schedSlot != null && bookableSlots(date).contains(_schedSlot)) ? _schedSlot : (date == null || bookableSlots(date).isEmpty ? null : bookableSlots(date).first);
+    final result = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setSheet) {
+        String dayLabel(String d) {
+          if (d == istDateString(0)) return tr('Today');
+          if (d == istDateString(1)) return tr('Tomorrow');
+          final p = d.split('-');
+          final dt = DateTime(int.parse(p[0]), int.parse(p[1]), int.parse(p[2]));
+          const w = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+          return '${w[dt.weekday - 1]} ${dt.day}';
+        }
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(VaayuSpacing.lg, 0, VaayuSpacing.lg, VaayuSpacing.lg),
+            child: Column(
+              key: const ValueKey('later_sheet'),
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(tr('Book later'), style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: VaayuSpacing.md),
+                if (date == null)
+                  Text(tr('No time slots are open right now. Book now instead.'))
+                else ...[
+                  Text(tr('Day'), style: Theme.of(ctx).textTheme.labelMedium),
+                  const SizedBox(height: 6),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final d in dates)
+                      ChoiceChip(
+                        key: ValueKey('later_day_$d'),
+                        label: Text(dayLabel(d)),
+                        selected: d == date,
+                        onSelected: (_) => setSheet(() {
+                          date = d;
+                          final s = bookableSlots(d);
+                          if (slot == null || !s.contains(slot)) slot = s.isEmpty ? null : s.first;
+                        }),
+                      ),
+                  ]),
+                  const SizedBox(height: VaayuSpacing.md),
+                  Text(tr('Time'), style: Theme.of(ctx).textTheme.labelMedium),
+                  const SizedBox(height: 6),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final t in bookableSlots(date!))
+                      ChoiceChip(
+                        key: ValueKey('later_slot_$t'),
+                        label: Text(t.split(' - ').first.replaceAll(':00', '').replaceFirst(RegExp(r'^0'), '')),
+                        selected: t == slot,
+                        onSelected: (_) => setSheet(() => slot = t),
+                      ),
+                  ]),
+                  const SizedBox(height: VaayuSpacing.sm),
+                  Text(tr('A driver is sent shortly before your slot. You can cancel before pickup.'), style: Theme.of(ctx).textTheme.bodySmall),
+                ],
+                const SizedBox(height: VaayuSpacing.md),
+                FilledButton(
+                  key: const ValueKey('later_done'),
+                  onPressed: date == null || slot == null ? null : () => Navigator.of(ctx).pop('later'),
+                  child: Text(tr('Done')),
+                ),
+                TextButton(
+                  key: const ValueKey('later_now_instead'),
+                  onPressed: () => Navigator.of(ctx).pop('now'),
+                  child: Text(tr('Book now instead')),
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+    );
+    if (!mounted || result == null) return;
+    setState(() {
+      if (result == 'later' && date != null && slot != null) {
+        _later = true;
+        _schedDate = date;
+        _schedSlot = slot;
+      } else if (result == 'now') {
+        _later = false;
+      }
+    });
+  }
+
   /// Ticking "I am the sender/receiver" fills in the signed-in customer; unticking empties the fields again.
   void _setMe({required bool sender, required bool me}) {
     final name = sender ? _senderNameController : _receiverNameController;
@@ -857,7 +999,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
               ],
               // 1. Pickup & Destination Spatial Route Card
               if (_cur == _Screen.route) VaayuCard(
-                child: Row(
+                child: IntrinsicHeight(child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Column(
@@ -895,8 +1037,13 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                           ],
                       ),
                     ),
+                    // Book later, on the right between pickup and drop (outstation always has a date already).
+                    if (_flow != _Flow.outstation) ...[
+                      const SizedBox(width: VaayuSpacing.sm),
+                      Center(child: _bookLaterTile(colors)),
+                    ],
                   ],
-                ),
+                )),
               ),
 
               if (_cur == _Screen.route && _pickup != null && _dropoff != null) ...[

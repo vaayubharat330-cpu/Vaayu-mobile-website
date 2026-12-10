@@ -185,6 +185,24 @@ void main() {
     expect(find.byKey(const ValueKey('nearby_summary')), findsNothing);
   });
 
+  testWidgets('Book later box beside pickup and drop: pick a day and time, the box shows it; Book now instead clears it', (tester) async {
+    await tester.pumpWidget(host(controllerAgainst()));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('route_book_later')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('route_book_later')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('later_sheet')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('later_done')));
+    await tester.pumpAndSettle();
+    final inBox = find.descendant(of: find.byKey(const ValueKey('route_book_later')), matching: find.text('Book later'));
+    expect(inBox, findsNothing, reason: 'the box shows the chosen day and time');
+    await tester.tap(find.byKey(const ValueKey('route_book_later')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('later_now_instead')));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const ValueKey('route_book_later')), matching: find.text('Book later')), findsOneWidget);
+  });
+
   testWidgets('Book later: date and time first, then the addresses, then the vehicle', (tester) async {
     await tester.pumpWidget(host(controllerAgainst()));
     await tester.pumpAndSettle();
