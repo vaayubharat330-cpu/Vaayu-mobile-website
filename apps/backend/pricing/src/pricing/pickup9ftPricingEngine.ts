@@ -38,7 +38,7 @@ export const PICKUP_9FT_RATE_CARD: VehicleRateCard = {
   loadingWaitRatePerMin: 4,
   freeTransitWaitMinutes: 15,
   transitWaitRatePerMin: 4,
-  maxHelpers: 2,
+  maxHelpers: 1,
   singleHelperFee: 250,
   twoHelpersMultiplier: 1.85,
   stairCarryPerFloor: 75,

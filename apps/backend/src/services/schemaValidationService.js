@@ -48,7 +48,7 @@ class SchemaValidationService {
         dropLat: isNaN(dropLat) ? 17.4401 : dropLat,
         dropLng: isNaN(dropLng) ? 78.3489 : dropLng,
         vehicleId,
-        helperCount: Math.max(0, parseInt(data.helperCount || 0, 10)),
+        helperCount: Math.min(1, Math.max(0, parseInt(data.helperCount || 0, 10) || 0)), // one helper at most
         extraDropsCount: Math.max(0, parseInt(data.extraDropsCount || 0, 10)),
         waitingTimeMinutes: Math.max(0, parseInt(data.waitingTimeMinutes || 0, 10)),
         driverTip: Math.max(0, parseInt(data.driverTip || 0, 10))

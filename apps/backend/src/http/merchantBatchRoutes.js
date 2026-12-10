@@ -71,7 +71,7 @@ function createMerchantBatchRoutes({ db, authService, fareQuoteProvider, dispatc
             const pickupLng = Number(booking.pickupLng);
             const dropLat = Number(booking.dropLat);
             const dropLng = Number(booking.dropLng);
-            const helperCount = Math.max(0, Math.min(4, parseInt(booking.helperCount || 0, 10) || 0));
+            const helperCount = Math.max(0, Math.min(1, parseInt(booking.helperCount || 0, 10) || 0));
             const quote = await fareQuoteProvider.getFareQuote(pickupLat, pickupLng, dropLat, dropLng, { vehicleId: booking.vehicleId || 'v_ace', helperCount });
             if (!quote.success || !quote.selectedEstimate || quote.selectedEstimate.vehicleId !== (booking.vehicleId || 'v_ace')) {
               throw new Error(quote.error || `A current fare quote is unavailable for ${booking.vehicleName || booking.vehicleId || 'the selected vehicle'}.`);

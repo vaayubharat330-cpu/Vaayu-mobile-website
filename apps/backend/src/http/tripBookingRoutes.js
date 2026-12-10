@@ -35,7 +35,7 @@ function createTripBookingRoutes({
         if (data.vehicleId === 'v_17ft' && !isAdminFeatureEnabled('enable17ftTruck')) { res.writeHead(403, {'Content-Type':'application/json'}); return res.end(JSON.stringify({success:false,error:'The 17ft truck category is currently disabled.'})); }
         const pLat=Number(data.pickupLat),pLng=Number(data.pickupLng),dLat=Number(data.dropLat),dLng=Number(data.dropLng);
         if ([[pLat,pLng],[dLat,dLng]].some(([lat,lng])=>!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)) { res.writeHead(400, {'Content-Type':'application/json'}); return res.end(JSON.stringify({success:false,error:'Valid pickup and drop coordinates are required.'})); }
-        const helperCount=parseInt(data.helperCount||0,10),extraDropsCount=parseInt(data.extraDropsCount||0,10),waitingTimeMinutes=isAdminFeatureEnabled('enableWaitingTimeBilling')?parseInt(data.waitingTimeMinutes||0,10):0;
+        const helperCount=Math.min(1,Math.max(0,parseInt(data.helperCount||0,10)||0)),extraDropsCount=parseInt(data.extraDropsCount||0,10),waitingTimeMinutes=isAdminFeatureEnabled('enableWaitingTimeBilling')?parseInt(data.waitingTimeMinutes||0,10):0;
         const stopCheck=tripStops.normalizeStops(data.intermediateStops);if(!stopCheck.ok){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,error:stopCheck.error}));}
         const quote=await fareQuoteProvider.getFareQuote(pLat,pLng,dLat,dLng,{vehicleId:data.vehicleId,helperCount,extraDropsCount,isOutstation:Boolean(data.isOutstation),intermediateStops:stopCheck.stops,waitingTimeMinutes,roundTrip:data.roundTrip===true});
         if(!quote.success){res.writeHead(quote.code==='INVALID_VEHICLE'?400:403,{'Content-Type':'application/json'});return res.end(JSON.stringify(quote));}
@@ -68,7 +68,7 @@ function createTripBookingRoutes({
           const receiverPhoneDigits=data.receiverPhone==null||data.receiverPhone===''?null:String(data.receiverPhone).replace(/\D/g,'').slice(-10);
           if(!validateFields(res,[[receiverPhoneDigits===null||/^[6-9]\d{9}$/.test(receiverPhoneDigits),'receiverPhone must be a valid 10-digit Indian mobile number']]))return;
           const receiverPhone=receiverPhoneDigits;
-          const vehicleId=data.vehicleId||'v_ace',helperCount=parseInt(data.helperCount||0,10),extraDropsCount=parseInt(data.extraDropsCount||0,10),waitingTimeMinutes=isAdminFeatureEnabled('enableWaitingTimeBilling')?parseInt(data.waitingTimeMinutes||0,10):0,driverTip=Math.max(0,parseInt(data.driverTip||0,10));
+          const vehicleId=data.vehicleId||'v_ace',helperCount=Math.min(1,Math.max(0,parseInt(data.helperCount||0,10)||0)),extraDropsCount=parseInt(data.extraDropsCount||0,10),waitingTimeMinutes=isAdminFeatureEnabled('enableWaitingTimeBilling')?parseInt(data.waitingTimeMinutes||0,10):0,driverTip=Math.max(0,parseInt(data.driverTip||0,10));
           const stopCheck=tripStops.normalizeStops(data.intermediateStops,{withCodes:true});if(!stopCheck.ok){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,error:stopCheck.error}));}
           const intermediateStops=stopCheck.stops;
           const goodsCategory=data.goodsCategory?String(data.goodsCategory).slice(0,80):null,isFragile=Boolean(data.isFragile),goodsNotes=data.goodsNotes||'',dispatchMode=String(data.dispatchMode||'NOW').toUpperCase()==='SCHEDULED'?'SCHEDULED':'NOW';

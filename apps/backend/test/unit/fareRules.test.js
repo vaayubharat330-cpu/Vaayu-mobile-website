@@ -91,3 +91,11 @@ test('a round trip request counts only when the route comes back to the pickup t
     delete require.cache[fareServicePath];
   }
 });
+
+test('one helper at most: asking for more is priced as one', () => {
+  const o = { pickupTimestamp: AFTERNOON };
+  const one = computeVehicleFare({ id: 'v_ace' }, { distanceKm: 8, durationMin: 25 }, { ...o, helperCount: 1 });
+  const two = computeVehicleFare({ id: 'v_ace' }, { distanceKm: 8, durationMin: 25 }, { ...o, helperCount: 2 });
+  assert.equal(one.helperFee, 130);
+  assert.deepEqual(two, one);
+});

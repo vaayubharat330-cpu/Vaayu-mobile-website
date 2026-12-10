@@ -31,7 +31,7 @@ exports.AUTO_CNG_RATE_CARD = {
     loadingWaitRatePerMin: 2.5,
     freeTransitWaitMinutes: 10,
     transitWaitRatePerMin: 2.5,
-    maxHelpers: 2,
+    maxHelpers: 1,
     singleHelperFee: 90,
     twoHelpersMultiplier: 1.85,
     stairCarryPerFloor: 30,

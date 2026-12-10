@@ -513,4 +513,5 @@ const Map<String, String> stringsTe = {
   "Demand adjustment": "డిమాండ్ సర్దుబాటు",
   "Night or demand charge": "రాత్రి లేదా డిమాండ్ ఛార్జ్",
   "Platform fee and GST": "ప్లాట్‌ఫారమ్ రుసుము మరియు GST",
+  "One person helps the driver load and unload": "ఒక వ్యక్తి డ్రైవర్‌కు లోడ్ చేయడానికి మరియు దించడానికి సహాయం చేస్తారు",
 };

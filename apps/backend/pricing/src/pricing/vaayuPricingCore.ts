@@ -78,7 +78,7 @@ export interface PricingRequest {
   isDaytimeCityRestrictedZone?: boolean;  // police no-entry zone for trucks
 
   // Labour & stops
-  helperCount?: number;           // 0, 1 or 2
+  helperCount?: number;           // 0 or 1 (one helper at most)
   stairFloorCount?: number;       // floor the goods are carried to (ground = 1)
   isLongDistanceCarry?: boolean;  // more than 50 m from the vehicle to the door
   extraDropsCount?: number;
@@ -157,8 +157,9 @@ export interface VehicleRateCard {
   loadingWaitRatePerMin: number;
   freeTransitWaitMinutes: number;
   transitWaitRatePerMin: number;
-  maxHelpers: number;          // 0 = no helpers on this vehicle
+  maxHelpers: number;          // 0 = no helpers on this vehicle; at most 1 (one person) everywhere
   singleHelperFee: number;
+  /** Kept for older rate cards; unused while a booking takes one helper at most. */
   twoHelpersMultiplier: number;
   stairCarryPerFloor: number;
   longCarryFee: number;

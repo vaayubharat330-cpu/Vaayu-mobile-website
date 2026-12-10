@@ -513,4 +513,5 @@ const Map<String, String> stringsHi = {
   "Demand adjustment": "मांग समायोजन",
   "Night or demand charge": "रात या मांग शुल्क",
   "Platform fee and GST": "प्लेटफ़ॉर्म शुल्क और GST",
+  "One person helps the driver load and unload": "एक व्यक्ति ड्राइवर के साथ सामान चढ़ाने और उतारने में मदद करता है",
 };

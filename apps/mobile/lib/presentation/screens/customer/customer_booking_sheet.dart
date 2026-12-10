@@ -90,7 +90,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
 
   /// Weight band the customer picked (its upper limit in kg). Required before booking.
   double? _weightKg;
-  /// Loaders to help carry the goods: 0, 1 or 2. The server prices them per vehicle.
+  /// A loading helper: 0 or 1 (one person at most). The server prices it per vehicle.
   int _helpers = 0;
   final List<TripStopInput> _stops = [];
   static const List<(String, double)> _weightBands = [
@@ -1358,26 +1358,19 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
               // Loading help is asked with the people, not on the vehicle or review screens.
               if (_cur == _Screen.people) ...[
                 const SizedBox(height: VaayuSpacing.md),
-                Row(
+                // One helper at most: most loads have only one person to help.
+                Material(
                   key: const Key('booking_helpers_row'),
-                  children: [
-                    Icon(Icons.people_outline, color: colors.textSecondary, size: 20),
-                    const SizedBox(width: VaayuSpacing.sm),
-                    Expanded(child: Text(_helpers == 0 ? 'Need loading help?' : '$_helpers helper${_helpers == 1 ? '' : 's'} to load and unload', style: TextStyle(color: colors.textPrimary))),
-                    IconButton(
-                      key: const Key('booking_helpers_minus'),
-                      tooltip: tr('Fewer helpers'),
-                      onPressed: _helpers == 0 ? null : () { setState(() => _helpers--); _fetchEstimate(); },
-                      icon: const Icon(Icons.remove_circle_outline),
-                    ),
-                    Text('$_helpers', key: const Key('booking_helpers_count'), style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w700)),
-                    IconButton(
-                      key: const Key('booking_helpers_plus'),
-                      tooltip: tr('More helpers'),
-                      onPressed: _helpers >= 2 ? null : () { setState(() => _helpers++); _fetchEstimate(); },
-                      icon: const Icon(Icons.add_circle_outline),
-                    ),
-                  ],
+                  color: Colors.transparent,
+                  child: SwitchListTile(
+                    key: const Key('booking_helper_switch'),
+                    contentPadding: EdgeInsets.zero,
+                    secondary: Icon(Icons.people_outline, color: colors.textSecondary, size: 20),
+                    title: Text(_helpers == 0 ? 'Need loading help?' : '1 helper to load and unload', style: TextStyle(color: colors.textPrimary)),
+                    subtitle: Text(tr('One person helps the driver load and unload'), style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                    value: _helpers > 0,
+                    onChanged: (on) { setState(() => _helpers = on ? 1 : 0); _fetchEstimate(); },
+                  ),
                 ),
               ],
 

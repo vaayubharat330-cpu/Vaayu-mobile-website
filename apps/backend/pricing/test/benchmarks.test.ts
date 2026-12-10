@@ -106,6 +106,12 @@ test('outstation: only 7ft and bigger; one-way pays the empty return, round trip
   assert.throws(() => TataAcePricingEngine.calculate({ actualDistanceKm: 120, durationWithTrafficMin: 180, pickupTimestamp: AFTERNOON, cargoWeightKg: 500 }), /CITY_TRIP_TOO_FAR/);
 });
 
+test('one helper at most on every vehicle', () => {
+  assert.throws(() => TataAcePricingEngine.calculate({ actualDistanceKm: 5, durationWithTrafficMin: 15, pickupTimestamp: AFTERNOON, cargoWeightKg: 5, helperCount: 2 }), /HELPERS_LIMIT/);
+  const one = TataAcePricingEngine.calculate({ actualDistanceKm: 5, durationWithTrafficMin: 15, pickupTimestamp: AFTERNOON, cargoWeightKg: 5, helperCount: 1 });
+  assert.equal(one.driverFare.labour.helperFee, 130);
+});
+
 test('limits: weight, size, helpers, hazardous goods', () => {
   assert.throws(() => BikePricingEngine.calculate({ actualDistanceKm: 5, durationWithTrafficMin: 15, pickupTimestamp: AFTERNOON, cargoWeightKg: 25 }), /PAYLOAD_LIMIT_EXCEEDED/);
   assert.throws(() => BikePricingEngine.calculate({ actualDistanceKm: 5, durationWithTrafficMin: 15, pickupTimestamp: AFTERNOON, cargoWeightKg: 5, dimensions: { length: 50, width: 30, height: 30 } }), /DIMENSION_LIMIT_EXCEEDED/);
@@ -129,7 +135,7 @@ test.after(() => { console.table(rows); });
 test('server mode: limits left to the caller, zone surge stacks under the cap', () => {
   const r = AutoCngPricingEngine.calculate({ actualDistanceKm: 90, durationWithTrafficMin: 120, pickupTimestamp: AFTERNOON, cargoWeightKg: 0, isOutstation: true, helperCount: 3, enforceLimits: false });
   assert.equal(r.driverFare.outstation.driverAllowance, 0);
-  assert.equal(r.metrics.helpersCount, 2);
+  assert.equal(r.metrics.helpersCount, 1);
   const z = TataAcePricingEngine.calculate({ actualDistanceKm: 10, durationWithTrafficMin: 30, pickupTimestamp: '2026-09-29T23:00:00+05:30', cargoWeightKg: 0, extraSurgeMultiplier: 1.8 });
   assert.equal(z.driverFare.surge.effectiveMultiplier, 2);
 });

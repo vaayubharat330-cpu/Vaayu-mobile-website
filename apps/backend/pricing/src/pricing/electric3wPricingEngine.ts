@@ -38,7 +38,7 @@ export const ELECTRIC_3W_RATE_CARD: VehicleRateCard = {
   loadingWaitRatePerMin: 2,
   freeTransitWaitMinutes: 5,
   transitWaitRatePerMin: 2,
-  maxHelpers: 2,
+  maxHelpers: 1,
   singleHelperFee: 70,
   twoHelpersMultiplier: 1.85,
   stairCarryPerFloor: 30,

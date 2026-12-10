@@ -26,7 +26,7 @@ function createAdminFareRoutes({ db, parseJsonBody, isLatitude, isLongitude }) {
       const data = parseJsonBody(res, body);
       if (!data) return;
       try {
-        const helperCount = Math.max(0, Math.min(2, parseInt(data.helperCount || 0, 10) || 0));
+        const helperCount = Math.max(0, Math.min(1, parseInt(data.helperCount || 0, 10) || 0));
         const extraDrops = Math.max(0, Math.min(20, parseInt(data.extraDrops || 0, 10) || 0));
         const waitingMinutes = Math.max(0, Math.min(600, parseInt(data.waitingMinutes || 0, 10) || 0));
 

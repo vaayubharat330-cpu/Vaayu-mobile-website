@@ -38,7 +38,7 @@ export const TRUCK_17FT_RATE_CARD: VehicleRateCard = {
   loadingWaitRatePerMin: 7,
   freeTransitWaitMinutes: 20,
   transitWaitRatePerMin: 7,
-  maxHelpers: 2,
+  maxHelpers: 1,
   singleHelperFee: 500,
   twoHelpersMultiplier: 1.85,
   stairCarryPerFloor: 150,

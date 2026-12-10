@@ -31,7 +31,7 @@ exports.TATA_ACE_RATE_CARD = {
     loadingWaitRatePerMin: 3,
     freeTransitWaitMinutes: 10,
     transitWaitRatePerMin: 3,
-    maxHelpers: 2,
+    maxHelpers: 1,
     singleHelperFee: 130,
     twoHelpersMultiplier: 1.85,
     stairCarryPerFloor: 50,

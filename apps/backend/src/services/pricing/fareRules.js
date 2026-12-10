@@ -61,7 +61,7 @@ function computeVehicleFare(vehicle, route, options = {}) {
     durationWithTrafficMin: Math.max(0, Number(route.durationMin) || 0),
     pickupTimestamp,
     cargoWeightKg: 0,
-    helperCount,
+    helperCount: Math.min(1, Math.max(0, Number(helperCount) || 0)), // one helper at most
     extraDropsCount: extraDrops,
     loadingUnloadingWaitMinutes: waitingMinutes,
     isOutstation,

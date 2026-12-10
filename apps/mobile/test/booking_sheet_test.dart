@@ -400,7 +400,7 @@ void main() {
     expect(find.textContaining('RequestOptions'), findsNothing);
   });
 
-  testWidgets('helpers: only on the sender and receiver step, 0 to 2, and each change asks the server for a new price', (tester) async {
+  testWidgets('helper: only on the sender and receiver step, one person at most, and each change asks the server for a new price', (tester) async {
     estimateBodies.clear();
     final c = controllerAgainst();
     await tester.pumpWidget(host(c));
@@ -410,27 +410,22 @@ void main() {
     // Not on the vehicle step.
     expect(find.byKey(const Key('booking_helpers_row')), findsNothing);
     await next(tester);
-    await tester.ensureVisible(find.byKey(const Key('booking_helpers_row')));
-    expect(find.byKey(const Key('booking_helpers_row')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('booking_helper_switch')));
     expect(estimateBodies.last['helperCount'], 0);
-    // Cannot go below zero.
-    expect(tester.widget<IconButton>(find.byKey(const Key('booking_helpers_minus'))).onPressed, isNull);
+    expect(find.text('Need loading help?'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('booking_helpers_plus')));
+    await tester.tap(find.byKey(const Key('booking_helper_switch')));
     await tester.pumpAndSettle();
     expect(estimateBodies.last['helperCount'], 1);
     expect(find.text('1 helper to load and unload'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('booking_helpers_plus')));
-    await tester.pumpAndSettle();
-    expect(estimateBodies.last['helperCount'], 2);
-    expect(find.text('2 helpers to load and unload'), findsOneWidget);
-    // Cannot go above two.
-    expect(tester.widget<IconButton>(find.byKey(const Key('booking_helpers_plus'))).onPressed, isNull);
+    // A switch: there is no way to ask for a second helper.
+    expect(find.byKey(const Key('booking_helpers_plus')), findsNothing);
 
-    await tester.tap(find.byKey(const Key('booking_helpers_minus')));
+    await tester.tap(find.byKey(const Key('booking_helper_switch')));
     await tester.pumpAndSettle();
-    expect(estimateBodies.last['helperCount'], 1);
+    expect(estimateBodies.last['helperCount'], 0);
   });
+
   testWidgets('Home: an order left half-way shows to continue, swipes away, and Home can start a path', (tester) async {
     final c = controllerAgainst();
     final link = BookingLink();
