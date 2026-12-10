@@ -278,7 +278,7 @@
             {showSwitch && (
               <div className="v2-switch" role="tablist" data-testid="mode-switch">
                 <button type="button" role="tab" aria-selected="true" className="on" data-testid="mode-customer"><i className="fa-regular fa-user"></i>Customer</button>
-                <button type="button" role="tab" aria-selected="false" disabled={businessBusy} onClick={onBusiness || (() => { window.location.href = '/merchant.html'; })} data-testid="mode-business"><i className="fa-solid fa-briefcase"></i>{businessBusy ? 'Opening…' : 'Business'}</button>
+                <button type="button" role="tab" aria-selected="false" disabled={businessBusy} onClick={onBusiness || (() => { window.location.href = '/business-new'; })} data-testid="mode-business"><i className="fa-solid fa-briefcase"></i>{businessBusy ? 'Opening…' : 'Business'}</button>
               </div>
             )}
             <div className="v2-top-actions">{children}</div>
@@ -307,7 +307,7 @@
               <p className="made">Made proudly in Bharath</p>
             </div>
             <nav>
-              <a href="/merchant.html">Vaayu for business</a>
+              <a href="/business-new">Vaayu for business</a>
               <a href="/driver/">Drive with Vaayu Partner</a>
             </nav>
           </div>
@@ -464,7 +464,7 @@
                   <h2>Send goods every day?</h2>
                   <p>Book many deliveries at once, pay on a credit line and get GST invoices.</p>
                 </div>
-                <a className="v2-btn" href="/merchant.html">Vaayu for business</a>
+                <a className="v2-btn" href="/business-new">Vaayu for business</a>
               </div>
             </section>
           </main>
@@ -1016,7 +1016,7 @@
         setProfileSwitchError('');
         if (!business || !business.available) {
           // No business on this number yet: the business screens open on the registration form.
-          window.location.href = '/merchant.html?register=1';
+          window.location.href = '/business-new?register=1';
           return;
         }
         setIsSwitchingProfile(true);
@@ -1025,7 +1025,7 @@
           const data = await res.json();
           if (!res.ok || !data.success) throw new Error(typeof data.error === 'string' ? data.error : 'Could not open your business profile.');
           sessionStorage.setItem('vaayu_merchant_token', data.token);
-          window.location.href = '/merchant.html';
+          window.location.href = '/business-new';
         } catch (err) {
           setProfileSwitchError(err.message || 'Could not open your business profile.');
         } finally {
@@ -1810,8 +1810,18 @@
           <TopBar onLogo={() => setShowAuth(false)} showSwitch={false} />
           <div className="v2-auth">
             <aside className="v2-auth-side">
-              <h1>Book a vehicle in seconds</h1>
-              <p>Enter your mobile number to continue.</p>
+              {/[?&]profile=business/.test(window.location.search) ? (
+                <>
+                  <span className="v2-eyebrow" style={{ color: 'var(--orange)' }}>Vaayu for business</span>
+                  <h1 style={{ marginTop: 10 }}>Sign in to your business profile</h1>
+                  <p>Use the mobile number you book with. Your business profile opens next.</p>
+                </>
+              ) : (
+                <>
+                  <h1>Book a vehicle in seconds</h1>
+                  <p>Enter your mobile number to continue.</p>
+                </>
+              )}
               <p style={{ fontSize: 14, marginTop: 18 }}>Fair fares for you, better pay for drivers.</p>
               <p className="made">Made proudly in Bharath</p>
             </aside>

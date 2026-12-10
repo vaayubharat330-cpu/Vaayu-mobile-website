@@ -803,6 +803,15 @@ const server = http.createServer(async (req, res) => {
   if (targetPath === '/new' || targetPath === '/new/') {
     targetPath = '/customer-v2.html';
   }
+  if (targetPath === '/business-new' || targetPath === '/business-new/') {
+    targetPath = '/merchant-v2.html';
+  }
+  // The new Vaayu Partner page loads its files relative to /driver/, so send the browser there.
+  if (targetPath === '/driver-new' || targetPath === '/driver-new/') {
+    res.writeHead(302, { Location: '/driver/v2.html', 'Cache-Control': 'no-store' });
+    res.end();
+    return;
+  }
   if (targetPath === '/merchant' || targetPath === '/merchant/') {
     targetPath = '/merchant.html';
   }
@@ -815,6 +824,7 @@ const server = http.createServer(async (req, res) => {
   const PUBLIC_ASSETS = new Set([
     '/', '/index.html', '/admin.html', '/merchant.html', '/public-track.html',
     '/customer-v2.html', '/built/customer-v2.js', '/brand-v2.css',
+    '/merchant-v2.html', '/built/merchant-v2.js', '/driver/v2.html', '/driver/driver-v2.css',
     '/brand.css', '/brand/logo.png', '/brand/logo-reversed.png', '/brand/monogram.png', '/brand/monogram-reversed.png', '/brand/icon.png', '/otp-console.html', '/otp-console.js', '/map-engine.js', '/delivery-proof.js', '/manifest.json', '/favicon.ico', '/favicon.svg',
     '/driver/index.html', '/driver/app.js', '/driver/style.css',
     '/driver/leaflet.js', '/driver/leaflet.css', '/driver/hero_driver.jpg', '/driver/manifest.json',

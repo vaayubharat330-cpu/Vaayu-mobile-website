@@ -1,0 +1,55 @@
+/* ==========================================================================================
+   Vaayu Partner (driver web), new design (served at /driver-new). Brand Guidelines v1.0:
+   same layout as the customer side with an orange accent and the name "Vaayu Partner".
+   Drivers read in sunlight: big numbers, 7:1 contrast for anything read at a glance.
+   ========================================================================================== */
+body.vp { background: var(--cloud); color: var(--navy); font-family: var(--text); }
+.vp .font-display { font-family: var(--display) !important; letter-spacing: 0; }
+.vp .font-mono { font-family: var(--text) !important; }
+
+/* Login hero */
+.vp #loginPageScreen img[src*="hero_driver"] { filter: brightness(.5); }
+.vp #loginPageScreen [class*="bg-gradient-to-t"] { background: linear-gradient(to top, rgba(8, 35, 70, .96), rgba(8, 35, 70, .6) 55%, rgba(8, 35, 70, .35)) !important; }
+.vp-lockup { display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 14px; border-radius: 18px; background: rgba(8, 35, 70, .85); border: 1px solid rgba(255, 255, 255, .12); }
+.vp-lockup img { width: 200px; display: block; }
+.vp-lockup span { font: 700 15px/20px var(--display); color: var(--orange); padding-left: 12px; border-left: 1px solid rgba(255, 255, 255, .25); }
+.vp #loginHeroHeadline { color: #fff !important; font-weight: 800; }
+.vp #loginHeroSubtext { color: #FFD3A6 !important; }
+.vp #heroSlideContainer > span { background: rgba(254, 128, 6, .16) !important; border-color: rgba(254, 128, 6, .45) !important; color: #FFB066 !important; font-family: var(--display) !important; letter-spacing: .12em; }
+.vp #loginPageScreen .lang-pill.active { background: var(--orange) !important; color: var(--navy) !important; }
+.vp #loginPageScreen .carousel-dot.active { background: var(--orange) !important; }
+
+/* Cockpit header: navy bar, reversed logo, "Vaayu Partner" in orange */
+.vp #cockpitScreen > div:first-child { background: var(--navy) !important; border-bottom: 0 !important; box-shadow: none !important; padding-top: 12px; padding-bottom: 12px; }
+.vp-head-brand { display: flex; align-items: center; gap: 14px; }
+.vp-head-brand img { width: 200px; display: block; }
+.vp-head-name { display: block; font: 700 15px/20px var(--display); color: var(--orange); }
+.vp-head-sub { margin: 0; font-size: 12px; line-height: 16px; color: rgba(255, 255, 255, .72); }
+.vp #cockpitScreen > div:first-child .nav-tab { color: rgba(255, 255, 255, .78) !important; font-size: 14px; font-family: var(--text); }
+.vp #cockpitScreen > div:first-child .nav-tab.active { background: var(--orange) !important; color: var(--navy) !important; }
+.vp #cockpitScreen > div:first-child > div:nth-child(2) { background: rgba(255, 255, 255, .08) !important; border-color: rgba(255, 255, 255, .12) !important; }
+.vp #cockpitScreen > div:first-child button:not(.nav-tab):not(#dutyToggleBtn) { background: rgba(255, 255, 255, .08) !important; color: #fff !important; border-color: rgba(255, 255, 255, .16) !important; }
+.vp #btnTopHelp { color: #FFC2CC !important; }
+.vp #dutyToggleBtn { font-size: 14px; padding: 8px 16px; }
+
+/* Cards and numbers */
+.vp #sectionContainer { background: var(--cloud); }
+.vp section [class*="rounded-3xl"], .vp section [class*="rounded-2xl"].border { box-shadow: var(--shadow) !important; }
+.vp #todayOrderCount, .vp #todayEarningsTop, .vp #todayAcceptanceRate, .vp #todayDriverRating { font-size: 30px !important; line-height: 36px; }
+.vp #todayEarningsTop { color: #047857 !important; }
+.vp #shiftTimer { font-size: 18px !important; color: var(--navy) !important; }
+.vp #dutyStatusBar { background: #fff !important; border-color: var(--line) !important; }
+.vp #dutyStatusBar .text-sm { font-size: 18px !important; line-height: 26px; font-family: var(--display); }
+.vp .text-\[9px\], .vp .text-\[10px\] { font-size: 12px !important; line-height: 16px; }
+.vp .text-xs { font-size: 13px !important; }
+
+/* Actions: orange with navy labels; never white on orange */
+.vp [class*="from-emerald-500"], .vp [class*="from-teal-500"], .vp .bg-emerald-500:not(#dutyPulseDot) { --tw-gradient-from: var(--orange) var(--tw-gradient-from-position); --tw-gradient-to: var(--orange) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); background-color: var(--orange); color: var(--navy) !important; }
+.vp #dutyPulseDot, .vp #dutyPulsePing { background-color: #22C55E !important; }
+.vp .text-emerald-400, .vp .text-emerald-300 { color: #047857; }
+.vp .text-sky-400, .vp .text-sky-300, .vp .text-cyan-300, .vp .text-cyan-400 { color: var(--navy-light); }
+
+@media (max-width: 640px) {
+  .vp-head-brand img { width: 40px; content: url('/brand/monogram-reversed.png'); }
+  .vp-lockup img { width: 40px; content: url('/brand/monogram-reversed.png'); }
+}
