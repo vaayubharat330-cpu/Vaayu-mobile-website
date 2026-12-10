@@ -507,3 +507,14 @@ body.vx-light { background-color: var(--vaayu-cloud); color: var(--vaayu-navy); 
 .vx-light .peer:checked ~ .peer-checked\:bg-vaayu-500{background-color:#FE8006 !important;color:#082346;}
 .peer:checked ~ .peer-checked\:bg-vaayu-600{background-color:#FE8006 !important;color:#082346;}
 .vx-light .peer:checked ~ .peer-checked\:bg-vaayu-600{background-color:#FE8006 !important;color:#082346;}
+
+/* Customer website: one top bar (logo left; wallet and menu, or log in / sign up, on the right). */
+.vx-topbar { justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+.vx-topbar-logo { display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit; }
+.vx-topbar-actions { display: flex; align-items: center; gap: 10px; }
+.vx-topbar-wallet { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 12px; border: 1px solid #d5ddea; background: var(--vaayu-cloud); color: var(--vaayu-navy); font-weight: 800; font-size: 14px; cursor: pointer; }
+.vx-topbar-wallet i { color: var(--vaayu-orange); }
+.vx-topbar-wallet:hover { border-color: var(--vaayu-orange); }
+.vx-topbar-menu { width: 40px; height: 40px; border-radius: 12px; border: 1px solid #d5ddea; background: var(--vaayu-cloud); color: var(--vaayu-deep-orange); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.vx-topbar-menu:hover { border-color: var(--vaayu-orange); }
+@media (max-width: 480px) { .vx-topbar .vx-tag { display: none; } .vx-topbar { padding: 0 12px; } }
