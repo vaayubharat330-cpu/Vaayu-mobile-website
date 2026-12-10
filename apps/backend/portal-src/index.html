@@ -421,6 +421,7 @@
       const [placePicker, setPlacePicker] = useState(null);
       const [recentPlaces, setRecentPlaces] = useState([]);
       const [searchMsg, setSearchMsg] = useState('');
+      const [laterOpen, setLaterOpen] = useState(false);
 
       function handleAddStop() {
         if (intermediateStops.length >= 3) {
@@ -2242,113 +2243,109 @@
                           </div>
                         </div>
 
-                        {/* 2. WHERE TO: pickup, a line, the drop (and stops), like the app; Book later on the right */}
-                        <div className="bg-slate-900 p-5 rounded-3xl border border-slate-800 shadow-2xl" data-testid="search-card">
-                          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-                            <div className="lg:col-span-2 space-y-3">
-                              <div className="flex items-stretch gap-3">
-                                <div className="flex-1 min-w-0">
-                                  {[
-                                    { key: 'PICKUP', dot: 'bg-emerald-500', label: 'Pickup', value: pickupAddress, placeholder: 'Where should we pick up?', testid: 'search-pickup' },
-                                    ...intermediateStops.map((s, i) => ({ key: s.id, dot: 'bg-sky-500', label: `Stop ${i + 1}`, value: s.address, placeholder: 'Where is this stop?', testid: `search-stop-${i}`, stop: s })),
-                                    { key: 'DROP', dot: 'bg-orange-500', label: 'Drop', value: dropAddress, placeholder: 'Where should we deliver?', testid: 'search-drop', square: true }
-                                  ].map((f, i, all) => (
-                                    <div key={f.key} className="flex items-stretch">
-                                      <div className="w-6 flex flex-col items-center pt-[22px]">
-                                        <span className={`w-3 h-3 ${f.square ? 'rounded-sm' : 'rounded-full'} ${f.dot} ring-4 ring-slate-900 shrink-0`}></span>
-                                        {i < all.length - 1 && <span className="flex-1 w-0 border-l-2 border-dashed border-slate-600 my-1"></span>}
-                                      </div>
-                                      <div className="flex-1 min-w-0 pb-2 flex items-center gap-2">
-                                        <button type="button" data-testid={f.testid} onClick={() => setPlacePicker({ target: f.key, title: f.key === 'PICKUP' ? 'Pickup location' : f.key === 'DROP' ? 'Drop location' : f.label })}
-                                          className="flex-1 min-w-0 text-left bg-slate-950 border border-slate-800 hover:border-cyan-500 rounded-2xl px-4 py-2.5 transition">
-                                          <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">{f.label}</span>
-                                          <span className={`block text-sm truncate ${f.value ? 'text-white font-semibold' : 'text-slate-500'}`}>{f.value || f.placeholder}</span>
-                                        </button>
-                                        {f.stop && <button type="button" onClick={() => handleRemoveStop(f.stop.id)} className="w-9 h-9 rounded-xl text-slate-400 hover:text-red-400" aria-label={`Remove ${f.label}`} data-testid={`remove-stop-${i - 1}`}><i className="fa-solid fa-xmark"></i></button>}
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-                                <div className="flex items-center">
-                                  <button type="button" onClick={handleSwapLocations} title="Swap pickup and drop" data-testid="search-swap"
-                                    className="w-10 h-10 rounded-xl bg-slate-950 border border-slate-800 text-cyan-400 hover:border-cyan-500 flex items-center justify-center">
-                                    <i className="fa-solid fa-arrow-right-arrow-left rotate-90"></i>
-                                  </button>
-                                </div>
+                        {/* 2. WHERE TO: pickup and drop (and stops) on the left; Book later and Find vehicles on the right */}
+                        <div className="bg-slate-900 p-4 rounded-3xl border border-slate-800 shadow-2xl" data-testid="search-card">
+                          <div className="grid grid-cols-1 md:grid-cols-[1fr_230px] gap-3 items-start">
+                            <div>
+                              <div className="relative space-y-2">
+                                {/* the dashed line joining the dots */}
+                                <span className="pointer-events-none absolute left-[22px] top-7 bottom-7 border-l-2 border-dashed border-slate-500 z-10"></span>
+                                {[
+                                  { key: 'PICKUP', dot: 'rounded-full bg-emerald-500', label: 'Pickup', value: pickupAddress, placeholder: 'Where should we pick up?', testid: 'search-pickup' },
+                                  ...intermediateStops.map((s, i) => ({ key: s.id, dot: 'rounded-full bg-sky-500', label: `Stop ${i + 1}`, value: s.address, placeholder: 'Where is this stop?', testid: `search-stop-${i}`, stop: s, index: i })),
+                                  { key: 'DROP', dot: 'rounded-sm bg-orange-500', label: 'Drop', value: dropAddress, placeholder: 'Where should we deliver?', testid: 'search-drop' }
+                                ].map((f) => (
+                                  <div key={f.key} className="relative">
+                                    <span className={`absolute left-[17px] top-1/2 -translate-y-1/2 w-3 h-3 ${f.dot} z-20`}></span>
+                                    <button type="button" data-testid={f.testid} onClick={() => setPlacePicker({ target: f.key, title: f.key === 'PICKUP' ? 'Pickup location' : f.key === 'DROP' ? 'Drop location' : f.label })}
+                                      className={`w-full h-14 text-left bg-slate-950 border border-slate-800 hover:border-cyan-500 rounded-2xl pl-11 pr-14 transition flex flex-col justify-center`}>
+                                      <span className="block text-[10px] leading-none font-bold uppercase tracking-wider text-slate-500 mb-1">{f.label}</span>
+                                      <span className={`block text-sm leading-tight truncate ${f.value ? 'text-white font-semibold' : 'text-slate-500'}`}>{f.value || f.placeholder}</span>
+                                    </button>
+                                    {f.stop && <button type="button" onClick={() => handleRemoveStop(f.stop.id)} className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slate-400 hover:text-red-400" aria-label={`Remove ${f.label}`} data-testid={`remove-stop-${f.index}`}><i className="fa-solid fa-xmark"></i></button>}
+                                  </div>
+                                ))}
+                                {/* swap, on the right edge between pickup and drop */}
+                                <button type="button" onClick={handleSwapLocations} title="Swap pickup and drop" data-testid="search-swap"
+                                  className="absolute right-3 top-[42px] z-30 w-9 h-9 rounded-full bg-slate-900 border border-slate-700 text-cyan-400 hover:border-cyan-500 shadow flex items-center justify-center text-sm">
+                                  <i className="fa-solid fa-arrow-right-arrow-left rotate-90"></i>
+                                </button>
                               </div>
-                              {searchMsg && <p role="status" className="text-xs text-amber-300 pl-9">{searchMsg}</p>}
-                              <div className="flex flex-wrap items-center gap-2 pl-9">
+                              <div className="flex flex-wrap items-center gap-2 mt-2 pl-1">
                                 {intermediateStops.length < 3 && (
                                   <button type="button" data-testid="search-add-stop" onClick={() => {
                                     const id = Date.now();
                                     setIntermediateStops(prev => [...prev, { id, address: '', lat: null, lng: null, type: 'DROP', contactPhone: '', searchResults: [] }]);
                                     setPlacePicker({ target: id, title: `Stop ${intermediateStops.length + 1}` });
-                                  }} className="px-3 py-1.5 rounded-xl border border-dashed border-slate-600 text-xs font-bold text-cyan-400 hover:border-cyan-500">
-                                    <i className="fa-solid fa-plus mr-1"></i> Add stop
+                                  }} className="px-2.5 py-1 rounded-lg text-xs font-bold text-cyan-400 hover:bg-slate-800">
+                                    <i className="fa-solid fa-plus mr-1"></i>Add stop
                                   </button>
                                 )}
                                 {savedAddresses.slice(0, 4).map(addr => (
                                   <button key={addr.id} type="button" onClick={() => { setDropAddress(addr.address); setDropCoords({ lat: Number(addr.lat), lng: Number(addr.lng) }); setSearchMsg(''); }}
-                                    className="px-3 py-1.5 bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-xl text-xs font-semibold" title={`Deliver to ${addr.address}`}>
+                                    className="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800" title={`Deliver to ${addr.address}`}>
                                     <i className="fa-solid fa-star text-amber-400 mr-1 text-[10px]"></i>{addr.label}
                                   </button>
                                 ))}
                               </div>
-                              <div className="pl-9">
-                                <button type="button" data-testid="find-vehicles" onClick={() => {
-                                  if (!pickupAddress.trim() || !pickupCoordinatesConfirmed) { setSearchMsg('Choose the pickup location first.'); setPlacePicker({ target: 'PICKUP', title: 'Pickup location' }); return; }
-                                  if (!dropAddress.trim()) { setSearchMsg('Choose where to deliver.'); setPlacePicker({ target: 'DROP', title: 'Drop location' }); return; }
-                                  const emptyStop = intermediateStops.findIndex(s => !s.address || !Number.isFinite(Number(s.lat)));
-                                  if (emptyStop >= 0) { setSearchMsg(`Choose the address for stop ${emptyStop + 1}, or remove it.`); setPlacePicker({ target: intermediateStops[emptyStop].id, title: `Stop ${emptyStop + 1}` }); return; }
-                                  if (dispatchMode === 'SCHEDULED' && !isSlotBookable(scheduledDate, scheduledTimeSlot)) { setSearchMsg('That time slot is too soon. Choose another in Book later.'); return; }
-                                  setSearchMsg('');
-                                  fetchFareEstimates();
-                                  setBookingStep('VEHICLE');
-                                }} className="w-full py-3 bg-orange-500 hover:bg-orange-400 text-slate-950 font-black rounded-2xl text-sm shadow-lg transition">
-                                  {dispatchMode === 'SCHEDULED' ? `Find vehicles for ${scheduledDate === istDateString(0) ? 'today' : scheduledDate === istDateString(1) ? 'tomorrow' : scheduledDate}, ${scheduledTimeSlot.split(' - ')[0]} →` : 'Find vehicles →'}
-                                </button>
-                              </div>
+                              {searchMsg && <p role="status" className="text-xs text-amber-300 mt-1 pl-1">{searchMsg}</p>}
                             </div>
 
-                            {/* BOOK LATER BOX */}
-                            <div className={`rounded-2xl border p-4 space-y-3 ${dispatchMode === 'SCHEDULED' ? 'border-orange-400 bg-orange-500/5' : 'border-slate-800 bg-slate-950'}`} data-testid="book-later-box">
-                              <div className="flex items-center justify-between">
-                                <p className="font-black text-white text-sm"><i className="fa-regular fa-calendar mr-2 text-orange-500"></i>Book later</p>
-                                {dispatchMode === 'SCHEDULED' && <button type="button" onClick={() => setDispatchMode('NOW')} className="text-xs font-bold text-slate-400 hover:text-white" data-testid="book-now-instead">Book now instead</button>}
-                              </div>
-                              {dispatchMode !== 'SCHEDULED' ? (
-                                <>
-                                  <p className="text-xs text-slate-400">Choose a day and an hour slot up to 7 days ahead. We find your driver shortly before the slot.</p>
-                                  <button type="button" data-testid="book-later-open" onClick={() => {
-                                    setDispatchMode('SCHEDULED');
-                                    if (!isSlotBookable(scheduledDate, scheduledTimeSlot)) {
-                                      for (let d = 0; d < 7; d++) { const ds = istDateString(d); const s = SCHEDULE_SLOTS.find(x => isSlotBookable(ds, x)); if (s) { setScheduledDate(ds); setScheduledTimeSlot(s); break; } }
-                                    }
-                                  }} className="w-full py-2.5 rounded-xl border border-orange-400 text-orange-500 font-bold text-sm hover:bg-orange-500/10">Pick a date and time</button>
-                                </>
-                              ) : (
-                                <>
+                            {/* RIGHT: Book later (small), and Find vehicles under it once pickup and drop are chosen */}
+                            <div className="space-y-2 relative">
+                              <button type="button" data-testid="book-later-open" onClick={() => {
+                                if (dispatchMode !== 'SCHEDULED') {
+                                  setDispatchMode('SCHEDULED');
+                                  if (!isSlotBookable(scheduledDate, scheduledTimeSlot)) {
+                                    for (let d = 0; d < 7; d++) { const ds = istDateString(d); const s = SCHEDULE_SLOTS.find(x => isSlotBookable(ds, x)); if (s) { setScheduledDate(ds); setScheduledTimeSlot(s); break; } }
+                                  }
+                                }
+                                setLaterOpen(!laterOpen);
+                              }} className={`w-full h-14 rounded-2xl border px-4 flex items-center gap-3 text-left transition ${dispatchMode === 'SCHEDULED' ? 'border-orange-400 bg-orange-500/10' : 'border-slate-800 bg-slate-950 hover:border-orange-400'}`}>
+                                <i className="fa-regular fa-calendar text-orange-500 text-lg"></i>
+                                <span className="min-w-0 flex-1">
+                                  <span className="block text-sm font-black text-white leading-tight">Book later</span>
+                                  {dispatchMode === 'SCHEDULED' && <span className="block text-xs text-orange-500 font-bold truncate" data-testid="book-later-chosen">{scheduledDate === istDateString(0) ? 'Today' : scheduledDate === istDateString(1) ? 'Tomorrow' : new Date(`${scheduledDate}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}, {scheduledTimeSlot.split(' - ')[0].replace(':00', '').replace(/^0/, '')}</span>}
+                                </span>
+                                <i className={`fa-solid fa-chevron-${laterOpen ? 'up' : 'down'} text-slate-500 text-xs`}></i>
+                              </button>
+
+                              {laterOpen && dispatchMode === 'SCHEDULED' && (
+                                <div className="absolute right-0 top-[60px] z-40 w-[300px] max-w-[90vw] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-3 space-y-3" data-testid="book-later-panel">
                                   <div>
                                     <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Day</p>
                                     <div className="flex flex-wrap gap-1.5">
                                       {Array.from({ length: 7 }, (_, d) => istDateString(d)).filter(ds => SCHEDULE_SLOTS.some(s => isSlotBookable(ds, s))).map((ds, i) => {
-                                        const dt = new Date(`${ds}T00:00:00`);
-                                        const label = ds === istDateString(0) ? 'Today' : ds === istDateString(1) ? 'Tomorrow' : dt.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' });
+                                        const label = ds === istDateString(0) ? 'Today' : ds === istDateString(1) ? 'Tomorrow' : new Date(`${ds}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' });
                                         return <button key={ds} type="button" data-testid={`later-day-${i}`} onClick={() => { setScheduledDate(ds); if (!isSlotBookable(ds, scheduledTimeSlot)) { const s = SCHEDULE_SLOTS.find(x => isSlotBookable(ds, x)); if (s) setScheduledTimeSlot(s); } }}
-                                          className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border ${scheduledDate === ds ? 'bg-orange-500 text-slate-950 border-orange-500' : 'border-slate-700 text-slate-300'}`}>{label}</button>;
+                                          className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${scheduledDate === ds ? 'bg-orange-500 text-slate-950 border-orange-500' : 'border-slate-700 text-slate-300'}`}>{label}</button>;
                                       })}
                                     </div>
                                   </div>
                                   <div>
                                     <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Time</p>
-                                    <div className="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto pr-1">
+                                    <div className="grid grid-cols-3 gap-1.5 max-h-40 overflow-y-auto">
                                       {SCHEDULE_SLOTS.filter(s => isSlotBookable(scheduledDate, s)).map(s => (
-                                        <button key={s} type="button" onClick={() => setScheduledTimeSlot(s)} className={`px-2 py-1.5 rounded-xl text-[11px] font-bold border ${scheduledTimeSlot === s ? 'bg-orange-500 text-slate-950 border-orange-500' : 'border-slate-700 text-slate-300'}`}>
-                                          {s.replace(':00 ', ' ').replace(':00 ', ' ')}
+                                        <button key={s} type="button" onClick={() => { setScheduledTimeSlot(s); setLaterOpen(false); }} className={`px-1.5 py-1 rounded-lg text-[11px] font-bold border ${scheduledTimeSlot === s ? 'bg-orange-500 text-slate-950 border-orange-500' : 'border-slate-700 text-slate-300'}`}>
+                                          {s.split(' - ')[0].replace(':00', '').replace(/^0/, '')}
                                         </button>))}
                                     </div>
                                   </div>
-                                </>
+                                  <button type="button" onClick={() => { setDispatchMode('NOW'); setLaterOpen(false); }} className="w-full py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white border border-slate-700" data-testid="book-now-instead">Book now instead</button>
+                                </div>
+                              )}
+
+                              {pickupAddress.trim() && pickupCoordinatesConfirmed && dropAddress.trim() && (
+                                <button type="button" data-testid="find-vehicles" onClick={() => {
+                                  const emptyStop = intermediateStops.findIndex(s => !s.address || s.lat === null || !Number.isFinite(Number(s.lat)));
+                                  if (emptyStop >= 0) { setSearchMsg(`Choose the address for stop ${emptyStop + 1}, or remove it.`); setPlacePicker({ target: intermediateStops[emptyStop].id, title: `Stop ${emptyStop + 1}` }); return; }
+                                  if (dispatchMode === 'SCHEDULED' && !isSlotBookable(scheduledDate, scheduledTimeSlot)) { setSearchMsg('That time slot is too soon. Choose another in Book later.'); setLaterOpen(true); return; }
+                                  setSearchMsg(''); setLaterOpen(false);
+                                  fetchFareEstimates();
+                                  setBookingStep('VEHICLE');
+                                }} className="w-full h-14 bg-orange-500 hover:bg-orange-400 text-slate-950 font-black rounded-2xl text-sm shadow-lg transition">
+                                  Find vehicles →
+                                </button>
                               )}
                             </div>
                           </div>
