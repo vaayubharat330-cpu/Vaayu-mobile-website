@@ -5,15 +5,27 @@ const { zoneService } = require('./zoneService');
 const { checkTripDistance, effectiveCapacityKg } = require('./vehicleLimits');
 const { computeVehicleFare } = require('./pricing/fareRules');
 const { classifyTrip, CITY_ONLY_VEHICLES, OUTSTATION_MIN_KM } = require('./cityGeofence');
+const { haversineKm } = require('./orderPolicy');
 
-async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, helperCount = 0, extraDropsCount = 0, isOutstation = false, intermediateStops = [], waitingTimeMinutes = 0, pickupZone = undefined) {
+// A round trip goes out through at least one stop and ends back where it started (within 300 m).
+const ROUND_TRIP_MAX_RETURN_KM = 0.3;
+function isRoundTrip(requested, pickupLat, pickupLng, dropLat, dropLng, stops) {
+  if (!requested || !Array.isArray(stops) || stops.length === 0) return false;
+  return haversineKm(Number(pickupLat), Number(pickupLng), Number(dropLat), Number(dropLng)) <= ROUND_TRIP_MAX_RETURN_KM;
+}
+
+async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, helperCount = 0, extraDropsCount = 0, isOutstation = false, intermediateStops = [], waitingTimeMinutes = 0, pickupZone = undefined, roundTripRequested = false) {
+  // The app may ask for a round trip; it counts only when the route really comes back to the pickup.
+  const roundTrip = isRoundTrip(roundTripRequested, pickupLat, pickupLng, dropLat, dropLng, intermediateStops);
   const settings = db.getSystemSettings ? db.getSystemSettings() : {};
   const zone = pickupZone === undefined ? zoneService.findPickupZone(Number(pickupLat), Number(pickupLng)) : pickupZone;
   // Dynamic pricing stays within 2x of the base fare (Motor Vehicle Aggregator Guidelines 2025).
   const { clampSurge } = require('./orderPolicy');
   const globalSurgeMultiplier = clampSurge(settings.surgeMultiplier);
   const surgeMultiplier = clampSurge(globalSurgeMultiplier * (zone ? Math.max(1, zone.surgeMultiplier) : 1));
-  const cacheKey = `fare_${pickupLat}_${pickupLng}_${dropLat}_${dropLng}_${helperCount}_${extraDropsCount}_${waitingTimeMinutes}_${surgeMultiplier}_${zone?.id || 'no-zone'}`;
+  // Stops change the route, so they are part of the key (two quotes with the same ends but other stops differ).
+  const stopsKey = (intermediateStops || []).map((s) => `${s && s.lat},${s && s.lng}`).join(';');
+  const cacheKey = `fare_${pickupLat}_${pickupLng}_${dropLat}_${dropLng}_${helperCount}_${extraDropsCount}_${waitingTimeMinutes}_${surgeMultiplier}_${zone?.id || 'no-zone'}_${stopsKey}_${roundTrip ? 'rt' : 'ow'}`;
   const cached = fareCache.get(cacheKey);
   if (cached) {
     return cached;
@@ -36,7 +48,7 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
     // All the fare arithmetic lives in pricing/fareRules.js (one rule set, easy to replace).
     const fare = computeVehicleFare(v, route, {
       helperCount, extraDrops: effectiveExtraDrops, waitingMinutes: cleanWaitingTime,
-      isOutstation, surgeMultiplier, tollFee
+      isOutstation, surgeMultiplier, tollFee, roundTrip
     });
     const totalFare = fare.totalFare;
 
@@ -95,6 +107,7 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
     routeQuality: route.routeQuality || (route.isDegraded ? 'ESTIMATED' : 'ROAD_NETWORK'),
     isDegraded: Boolean(route.isDegraded),
     isOutstation,
+    roundTrip,
     leavesCity: cityTrip.leavesCity,
     pickupInCity: cityTrip.pickupInCity,
     dropInCity: cityTrip.dropInCity,

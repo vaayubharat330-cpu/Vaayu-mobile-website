@@ -24,7 +24,8 @@ class FareQuoteProvider {
       extraDropsCount = 0,
       isOutstation = false,
       intermediateStops = [],
-      waitingTimeMinutes = 0
+      waitingTimeMinutes = 0,
+      roundTrip = false
     } = options;
 
     const pLat = Number(pickupLat);
@@ -50,7 +51,8 @@ class FareQuoteProvider {
       isOutstation,
       intermediateStops,
       waitingTimeMinutes,
-      pickupZone
+      pickupZone,
+      Boolean(roundTrip)
     );
 
     let selectedVehicleEstimate = null;
@@ -76,6 +78,7 @@ class FareQuoteProvider {
       pricingZone: rawEstimates.pricingZone,
       // Decided from the city boundary and route length, not from what the app sent.
       isOutstation: Boolean(rawEstimates.isOutstation),
+      roundTrip: Boolean(rawEstimates.roundTrip),
       leavesCity: Boolean(rawEstimates.leavesCity),
       outstationMinKm: rawEstimates.outstationMinKm,
       estimates: rawEstimates.estimates,

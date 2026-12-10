@@ -91,3 +91,41 @@ test('a different rule set changes the fare without touching the code', () => {
 test('the default rule set cannot be changed by accident', () => {
   assert.throws(() => { 'use strict'; DEFAULT_FARE_RULES.waiting.ratePerMinute = 99; }, TypeError);
 });
+
+test('a round trip is not charged for an empty return; the allowance still applies', () => {
+  const ace = { id: 'v_ace', baseFare: 200, includedKm: 2, perKmRate: 18, perMinRate: 1, helperCharge: 150 };
+  const route = { distanceKm: 300, durationMin: 360 };
+  const oneWay = computeVehicleFare(ace, route, { isOutstation: true });
+  const round = computeVehicleFare(ace, route, { isOutstation: true, roundTrip: true });
+  assert.ok(oneWay.returnTripCharge > 0);
+  assert.equal(round.returnTripCharge, 0);
+  assert.equal(round.driverAllowance, oneWay.driverAllowance);
+  assert.equal(oneWay.totalFare - round.totalFare, oneWay.returnTripCharge);
+});
+
+test('a round trip request counts only when the route comes back to the pickup through a stop', async () => {
+  const fareServicePath = require.resolve('../../src/services/fareService');
+  // calculateFareEstimates needs the database and routing; here only the round-trip check is exercised,
+  // through the price difference with a stubbed route and one vehicle.
+  const stubs = {
+    [require.resolve('../../src/db/database')]: { getSystemSettings: () => ({}), getVehicles: () => [{ id: 'v_ace', name: 'Ace', baseFare: 200, includedKm: 2, perKmRate: 18, perMinRate: 1, helperCharge: 150, capacityKg: 750 }] },
+    [require.resolve('../../src/services/routingService')]: { calculateRoute: async () => ({ distanceKm: 300, durationMin: 360, routePoints: [] }) },
+  };
+  const saved = {};
+  for (const [k, v] of Object.entries(stubs)) { saved[k] = require.cache[k]; require.cache[k] = { id: k, filename: k, loaded: true, exports: v }; }
+  delete require.cache[fareServicePath];
+  try {
+    const { calculateFareEstimates } = require(fareServicePath);
+    const hyd = [17.385, 78.4867], vij = { lat: 16.5062, lng: 80.648 };
+    const back = await calculateFareEstimates(hyd[0], hyd[1], hyd[0] + 0.001, hyd[1], 0, 0, false, [vij], 0, null, true);
+    const notBack = await calculateFareEstimates(hyd[0], hyd[1], 16.5, 80.6, 0, 0, false, [vij], 0, null, true);
+    const noStop = await calculateFareEstimates(hyd[0], hyd[1], hyd[0] + 0.001, hyd[1] + 0.0001, 0, 0, false, [], 0, null, true);
+    assert.equal(back.roundTrip, true);
+    assert.equal(back.estimates[0].fareBreakdown.returnTripCharge, 0);
+    assert.equal(notBack.roundTrip, false, 'a drop far from the pickup is not a round trip');
+    assert.equal(noStop.roundTrip, false, 'a round trip needs a stop to go out to');
+  } finally {
+    for (const [k, v] of Object.entries(saved)) { if (v) require.cache[k] = v; else delete require.cache[k]; }
+    delete require.cache[fareServicePath];
+  }
+});

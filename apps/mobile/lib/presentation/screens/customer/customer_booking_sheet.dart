@@ -83,9 +83,33 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   }
   bool _isBooking = false;
 
-  /// The booking is a short flow, one question per screen: route, people, parcel, vehicle, review.
+  /// The booking is a short flow, one question per screen. Each path has its own screens:
+  ///   normal:      route, vehicle, people, parcel, review
+  ///   later:       date and time first, then the normal screens
+  ///   outstation:  destination city, date and time, route, one-way or return, then the normal screens
+  ///   bike / auto: the vehicle is already chosen, so its screen is skipped
+  _Flow _flow = _Flow.normal;
   int _step = 0;
-  static const List<String> _stepTitles = ['Where to?', 'Who is involved?', 'What are you sending?', 'Choose a vehicle', 'Review and book'];
+  List<_Screen> get _screens => switch (_flow) {
+        _Flow.normal => const [_Screen.route, _Screen.vehicle, _Screen.people, _Screen.parcel, _Screen.review],
+        _Flow.later => const [_Screen.when, _Screen.route, _Screen.vehicle, _Screen.people, _Screen.parcel, _Screen.review],
+        _Flow.outstation => const [_Screen.city, _Screen.when, _Screen.route, _Screen.tripType, _Screen.vehicle, _Screen.people, _Screen.parcel, _Screen.review],
+        _Flow.fixedVehicle => const [_Screen.route, _Screen.people, _Screen.parcel, _Screen.review],
+      };
+  _Screen get _cur => _screens[_step];
+  bool get _onLast => _step == _screens.length - 1;
+  List<String> get _stepTitles => [for (final sc in _screens) sc.title];
+
+  /// Outstation: the city the parcel goes to (narrows the drop search) and whether the vehicle comes back.
+  _OutCity? _outCity;
+  bool _roundTrip = false;
+
+  /// A return trip goes out to the drop as a stop and ends back at the pickup; the server checks it and then
+  /// does not charge for an empty return. These are the stops and final drop that are actually sent.
+  List<TripStopInput> get _sentStops => _roundTrip && _dropoff != null
+      ? [..._stops, TripStopInput(isPickup: false, address: _dropoff!.address, lat: _dropoff!.lat, lng: _dropoff!.lng)]
+      : List.of(_stops);
+  PlaceResult? get _sentDrop => _roundTrip ? _pickup : _dropoff;
 
   /// Optional description of the parcel; the server refuses one that names a banned item.
   final TextEditingController _goodsNotesController = TextEditingController();
@@ -117,7 +141,6 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   // The map before and during booking: where the customer is and the free vehicles around the pickup.
   GeoPoint? _me;
   List<NearbyVehicle> _nearby = const [];
-  bool _nearbyLoaded = false;
   Timer? _nearbyTimer;
   int _nearbyReq = 0;
   static final bool _inWidgetTest = Platform.environment.containsKey('FLUTTER_TEST');
@@ -143,17 +166,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
     if (!mounted || id != _nearbyReq) return;
     setState(() {
       _nearby = list;
-      _nearbyLoaded = true;
     });
-  }
-
-  String? get _nearbyLine {
-    if (!_nearbyLoaded || _nearbyCenter == null) return null;
-    final name = _selectedVehicleName ?? 'vehicle';
-    // When none is free nearby we say nothing: booking still works and dispatch keeps looking.
-    if (_nearby.isEmpty) return null;
-    final nearest = _nearby.map((v) => v.etaMinutes ?? 99).reduce(min);
-    return '${_nearby.length} $name nearby · nearest about $nearest min away';
   }
 
   @override
@@ -217,11 +230,12 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
     widget.controller.requestEstimate(TripEstimateRequest(
       pickupLat: _pickup!.lat,
       pickupLng: _pickup!.lng,
-      dropLat: _dropoff!.lat,
-      dropLng: _dropoff!.lng,
+      dropLat: _sentDrop!.lat,
+      dropLng: _sentDrop!.lng,
       vehicleId: _selectedVehicleId!,
       helperCount: _helpers,
-      stops: List.of(_stops),
+      stops: _sentStops,
+      roundTrip: _roundTrip,
     ));
   }
 
@@ -236,30 +250,89 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
         }
       });
 
-  /// The customer tapped Outstation: they mean to send it out of the city, so ask for that drop.
-  /// Whether a trip counts as outstation (leaves Hyderabad, over 75 km) is still decided by the server.
-  bool _outstationIntent = false;
-
   bool _hasVehicle(String id) => _vehicles.any((v) => v.id == id);
+
+  /// Book later and Outstation open their own screens. Outstation trips are always booked for a date and time;
+  /// whether a trip is charged as outstation (leaves Hyderabad, over 75 km) is still decided by the server.
+  void _startFlow(_Flow flow) {
+    setState(() {
+      _flow = flow;
+      _step = 0;
+      _roundTrip = false;
+      if (flow != _Flow.outstation) _outCity = null;
+    });
+    if (flow == _Flow.later || flow == _Flow.outstation) _setLater(true);
+  }
+
+  /// Bike or Auto: that vehicle is booked, so the vehicle screen is skipped. Tapping it again goes back.
+  void _chooseFixedVehicle(String vehicleId) {
+    if (_flow == _Flow.fixedVehicle && _selectedVehicleId == vehicleId) {
+      _exitFlow();
+      return;
+    }
+    setState(() {
+      _flow = _Flow.fixedVehicle;
+      _step = 0;
+    });
+    _onVehicleSelected(vehicleId);
+  }
+
+  /// Back from the first screen of a special path returns to the normal booking.
+  void _exitFlow() {
+    setState(() {
+      _flow = _Flow.normal;
+      _step = 0;
+      _later = false;
+      _roundTrip = false;
+      _outCity = null;
+      _route = null;
+    });
+    _fetchEstimate();
+    _loadRoute();
+  }
+
+  void _setRoundTrip(bool roundTrip) {
+    setState(() {
+      _roundTrip = roundTrip;
+      _route = null;
+    });
+    _fetchEstimate();
+    _loadRoute();
+  }
+
+  /// The chosen vehicle's load limit in kg, or 0 when unknown.
+  double get _selectedCapacityKg {
+    for (final v in _vehicles) {
+      if (v.id == _selectedVehicleId) return v.capacityKg;
+    }
+    return 0;
+  }
 
   void _onVehicleSelected(String vehicleId) {
     setState(() {
       _selectedVehicleId = vehicleId;
+      // The vehicle is chosen before the parcel now: a weight it cannot carry has to be chosen again.
+      final cap = _selectedCapacityKg;
+      if (_weightKg != null && cap > 0 && _weightKg! > cap) _weightKg = null;
     });
     _fetchEstimate();
     _loadNearby();
   }
 
   Future<void> _pickAddress({required bool pickup}) async {
+    // Outstation: the drop is searched around the chosen city, not around the pickup in Hyderabad.
+    final city = !pickup && _flow == _Flow.outstation && _outCity?.lat != null ? _outCity : null;
     final near = pickup ? _dropoff : _pickup;
     final current = pickup ? _pickup : _dropoff;
-    final start = current ?? near;
+    final start = current ?? (city == null ? near : null);
+    final nearLat = city?.lat ?? near?.lat;
+    final nearLng = city?.lng ?? near?.lng;
     final place = await AddressSearchSheet.show(
       context,
-      title: pickup ? 'Pickup address' : 'Drop address',
-      search: (q) => widget.controller.searchPlaces(q, nearLat: near?.lat, nearLng: near?.lng),
+      title: pickup ? 'Pickup address' : (city == null ? 'Drop address' : 'Drop address in ${city.name}'),
+      search: (q) => widget.controller.searchPlaces(q, nearLat: nearLat, nearLng: nearLng),
       addressAt: widget.controller.addressAt,
-      mapStart: start == null ? null : (start.lat, start.lng),
+      mapStart: start != null ? (start.lat, start.lng) : (city == null ? null : (city.lat!, city.lng!)),
       places: PlacesSource(
         saved: widget.controller.savedPlaces,
         recent: widget.controller.recentPlaces,
@@ -308,10 +381,10 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   RouteLine? _route;
   int _routeReq = 0;
   Future<void> _loadRoute() async {
-    final p = _pickup, d = _dropoff;
-    if (p == null || d == null) return;
+    final p = _pickup, d = _sentDrop;
+    if (p == null || d == null || _dropoff == null) return;
     final id = ++_routeReq;
-    final route = await widget.controller.routeBetween(p.lat, p.lng, d.lat, d.lng, vehicleId: _selectedVehicleId, via: [for (final s in _stops) (s.lat, s.lng)]);
+    final route = await widget.controller.routeBetween(p.lat, p.lng, d.lat, d.lng, vehicleId: _selectedVehicleId, via: [for (final s in _sentStops) (s.lat, s.lng)]);
     if (!mounted || id != _routeReq) return;
     setState(() => _route = route);
   }
@@ -369,12 +442,13 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       pickupLat: _pickup!.lat,
       pickupLng: _pickup!.lng,
       pickupAddress: _pickup!.address,
-      dropLat: _dropoff!.lat,
-      dropLng: _dropoff!.lng,
-      dropAddress: _dropoff!.address,
+      dropLat: _sentDrop!.lat,
+      dropLng: _sentDrop!.lng,
+      dropAddress: _sentDrop!.address,
       vehicleId: _selectedVehicleId!,
       helperCount: _helpers,
-      stops: List.of(_stops),
+      stops: _sentStops,
+      roundTrip: _roundTrip,
       goodsWeightKg: _weightKg,
       goodsCategory: _goodsType,
       goodsNotes: _goodsNotesController.text,
@@ -455,31 +529,78 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   }
 
   /// Why the current step cannot continue yet, or null when it can.
+  /// An empty hint only disables the button; the screen itself shows what is missing.
+  bool get _slotOk => !_later || (_schedDate != null && _schedSlot != null && isSlotBookable(_schedDate!, _schedSlot!));
+
   String? _stepHint(String? blockedReason) {
-    switch (_step) {
-      case 0:
-        return (_pickup == null || _dropoff == null) ? 'Choose the pickup and drop addresses to continue.' : null;
-      case 1:
+    switch (_cur) {
+      case _Screen.city:
+        return _outCity == null ? '' : null;
+      case _Screen.when:
+        return _slotOk ? null : '';
+      case _Screen.route:
+        if (_pickup == null || _dropoff == null) return '';
+        // Bike or Auto chosen up front, but this route is not one it can do: the reason is shown above the button.
+        if (_flow == _Flow.fixedVehicle && blockedReason != null) return '';
+        return null;
+      case _Screen.tripType:
+        return null;
+      case _Screen.vehicle:
+        return (_selectedVehicleId == null || blockedReason != null) ? '' : null;
+      case _Screen.people:
         if (!_iAmSender && normalizeIndianMobile(_senderPhoneController.text) == null) return tr('Enter the sender\'s 10-digit mobile number.');
         if (!_iAmReceiver && normalizeIndianMobile(_receiverPhoneController.text) == null) return tr('Enter the receiver\'s 10-digit mobile number.');
         return null;
-      case 2:
+      case _Screen.parcel:
         return (_weightKg == null || _goodsType == null || !_declaredNoProhibited) ? '' : null;
-      case 3:
-        if (_selectedVehicleId == null || blockedReason != null) return '';
-        if (_later && (_schedDate == null || _schedSlot == null || !isSlotBookable(_schedDate!, _schedSlot!))) {
-          return tr('Choose a date and time slot at least 45 minutes from now, or book now.');
-        }
-        return null;
-      default:
+      case _Screen.review:
+        if (!_slotOk) return tr('Choose a date and time slot at least 45 minutes from now.');
         return (_weightKg != null && _goodsType != null && _declaredNoProhibited && blockedReason == null) ? null : '';
     }
   }
 
+  /// Outstation: the charges that come with leaving the city, shown before booking.
+  Widget _outstationCharges(VaayuColors colors, FareEstimateResult? estimate) {
+    if (estimate == null || !estimate.success || !_readyToPrice) return const SizedBox.shrink();
+    double amt(String k) => ((estimate.fareBreakdown ?? const {})[k] as num?)?.toDouble() ?? 0;
+    Widget line(String label, double value, String key) => Padding(
+          key: ValueKey(key),
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(children: [
+            Expanded(child: Text(label, style: TextStyle(fontSize: 13, color: colors.textSecondary))),
+            Text('₹${value.toStringAsFixed(0)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.textPrimary)),
+          ]),
+        );
+    final lines = <Widget>[
+      line('Base and distance', amt('baseFare') + amt('distanceFare') + amt('timeFare'), 'charge_trip'),
+      if (amt('driverAllowance') > 0) line('Driver allowance (outstation)', amt('driverAllowance'), 'charge_allowance'),
+      if (amt('returnTripCharge') > 0) line('Empty return to Hyderabad', amt('returnTripCharge'), 'charge_return'),
+      if (amt('tollFee') > 0) line('Tolls', amt('tollFee'), 'charge_tolls'),
+      if (amt('helperFee') > 0) line('Helpers', amt('helperFee'), 'charge_helpers'),
+    ];
+    return VaayuCard(
+      key: const ValueKey('outstation_charges'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(tr('Outstation charges'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.textPrimary)),
+        const SizedBox(height: 4),
+        ...lines,
+        if (!estimate.isOutstation)
+          Text(tr('This route stays under 75 km or inside Hyderabad, so there is no outstation charge.'),
+              key: const ValueKey('charge_not_outstation'), style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+        if (_roundTrip)
+          Text(tr('Return trip: the vehicle comes back to the pickup, so there is no empty-return charge.'),
+              key: const ValueKey('charge_round_trip'), style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+      ]),
+    );
+  }
+
   /// The last screen: everything that will be booked, with a way back to change each part.
   Widget _reviewCard(VaayuColors colors, FareEstimateResult? estimate) {
-    Widget row(String label, String value, int step) => InkWell(
-          onTap: () => setState(() => _step = step),
+    Widget row(String label, String value, _Screen screen) => InkWell(
+          onTap: () {
+            final i = _screens.indexOf(screen);
+            if (i >= 0) setState(() => _step = i);
+          },
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -493,13 +614,14 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
     return VaayuCard(
       key: const ValueKey('booking_review_card'),
       child: Column(children: [
-        row('Pickup', _pickup?.address ?? '', 0),
-        row('Drop', '${_dropoff?.address ?? ''}$stops', 0),
-        row('Sender', _iAmSender ? 'You' : '${_senderNameController.text.trim().isEmpty ? 'Sender' : _senderNameController.text.trim()} · ${_senderPhoneController.text.trim()}', 1),
-        row('Receiver', _iAmReceiver ? 'You' : '${_receiverNameController.text.trim().isEmpty ? 'Receiver' : _receiverNameController.text.trim()} · ${_receiverPhoneController.text.trim()}', 1),
-        row('Parcel', '${_goodsType ?? ''}${_weightKg == null ? '' : ' · up to ${_weightKg! >= 1000 ? '${(_weightKg! / 1000).toStringAsFixed(1)} t' : '${_weightKg!.toStringAsFixed(0)} kg'}'}', 2),
-        row('Vehicle', '${_selectedVehicleName ?? ''}${_helpers == 0 ? '' : ' · $_helpers helper${_helpers == 1 ? '' : 's'}'}', 3),
-        row('When', _later && _schedDate != null ? '$_schedDate · $_schedSlot' : 'Now', 3),
+        row('Pickup', _pickup?.address ?? '', _Screen.route),
+        row('Drop', '${_dropoff?.address ?? ''}$stops', _Screen.route),
+        if (_flow == _Flow.outstation) row('Trip', _roundTrip ? 'Return to the pickup' : 'One-way', _Screen.tripType),
+        row('Sender', _iAmSender ? 'You' : '${_senderNameController.text.trim().isEmpty ? 'Sender' : _senderNameController.text.trim()} · ${_senderPhoneController.text.trim()}', _Screen.people),
+        row('Receiver', _iAmReceiver ? 'You' : '${_receiverNameController.text.trim().isEmpty ? 'Receiver' : _receiverNameController.text.trim()} · ${_receiverPhoneController.text.trim()}', _Screen.people),
+        row('Parcel', '${_goodsType ?? ''}${_weightKg == null ? '' : ' · up to ${_weightKg! >= 1000 ? '${(_weightKg! / 1000).toStringAsFixed(1)} t' : '${_weightKg!.toStringAsFixed(0)} kg'}'}', _Screen.parcel),
+        row('Vehicle', '${_selectedVehicleName ?? ''}${_helpers == 0 ? '' : ' · $_helpers helper${_helpers == 1 ? '' : 's'}'}', _Screen.vehicle),
+        row('When', _later && _schedDate != null ? '$_schedDate · $_schedSlot' : 'Now', _Screen.when),
       ]),
     );
   }
@@ -523,7 +645,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
         final isLoadingEstimate = estimateState.isLoading;
         // The default (or last) vehicle can't do this trip: move to the first one that can,
         // so the price shown is always for a vehicle the customer can actually book.
-        if (selectedBlockedReason != null && (!isLoadingEstimate || _weightBlocked.containsKey(_selectedVehicleId))) {
+        if (_flow != _Flow.fixedVehicle && selectedBlockedReason != null && (!isLoadingEstimate || _weightBlocked.containsKey(_selectedVehicleId))) {
           final firstOk = _vehicles.where((v) => !blocked.containsKey(v.id)).map((v) => v.id).firstOrNull;
           if (firstOk != null && firstOk != _selectedVehicleId) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -536,19 +658,19 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
           children: [
             Expanded(
               child: SingleChildScrollView(
-              key: ValueKey('booking_scroll_$_step'),
+              key: ValueKey('booking_scroll_${_flow.name}_$_step'),
           padding: const EdgeInsets.fromLTRB(VaayuSpacing.md, VaayuSpacing.md, VaayuSpacing.md, VaayuSpacing.sm),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _StepHeader(step: _step, titles: _stepTitles),
               const SizedBox(height: VaayuSpacing.md),
-              if (_step == 0 && _offers.isNotEmpty) ...[
+              if (_cur == _Screen.route && _flow == _Flow.normal && _offers.isNotEmpty) ...[
                 OfferStrip(offers: _offers, onOpened: widget.controller.offerOpened),
                 const SizedBox(height: VaayuSpacing.md),
               ],
               // 1. Pickup & Destination Spatial Route Card
-              if (_step == 0) VaayuCard(
+              if (_cur == _Screen.route) VaayuCard(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -581,7 +703,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                             key: const ValueKey('drop_address_row'),
                             label: tr('Drop'),
                             value: _dropoff?.address,
-                            placeholder: 'Where should it be delivered?',
+                            placeholder: _flow == _Flow.outstation && _outCity?.lat != null ? 'Where in ${_outCity!.name} should it be delivered?' : 'Where should it be delivered?',
                             onTap: () => _pickAddress(pickup: false),
                           ),
                           ],
@@ -591,7 +713,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 ),
               ),
 
-              if (_step == 0 && _pickup != null && _dropoff != null) ...[
+              if (_cur == _Screen.route && _pickup != null && _dropoff != null) ...[
                 const SizedBox(height: VaayuSpacing.sm),
                 for (var i = 0; i < _stops.length; i++)
                   Padding(
@@ -638,7 +760,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                       ),
                     ),
                   ),
-                if (_stops.length < TripStopInput.max)
+                if (_stops.length < TripStopInput.max - (_roundTrip ? 1 : 0))
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
@@ -655,7 +777,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                   ),
               ],
 
-              if (_step == 0 && (_pickup != null || _dropoff != null || _me != null || _nearby.isNotEmpty)) ...[
+              if (_cur == _Screen.route && (_pickup != null || _dropoff != null || _me != null || _nearby.isNotEmpty)) ...[
                 const SizedBox(height: VaayuSpacing.md),
                 VaayuTripMap(
                   key: const ValueKey('booking_route_map'),
@@ -663,7 +785,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                   drop: _dropoff == null ? null : (_dropoff!.lat, _dropoff!.lng),
                   stops: [for (final s in _stops) ((s.lat, s.lng), s.isPickup)],
                   route: _route?.points ?? const [],
-                  nearby: _nearby,
+                  nearby: _pickup != null && _dropoff != null ? const [] : _nearby,
                   me: _pickup == null ? _me : null,
                   height: 200,
                 ),
@@ -677,14 +799,10 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                     style: TextStyle(fontSize: 12, color: colors.textSecondary),
                   ),
                 ],
-                if (_nearbyLine != null) ...[
-                  const SizedBox(height: 2),
-                  Text(_nearbyLine!, key: const ValueKey('nearby_summary'), style: TextStyle(fontSize: 12, color: colors.textSecondary)),
-                ],
               ],
 
               // Shortcuts: book for later, send out of the city, or go straight for a bike or an auto.
-              if (_step == 0) ...[
+              if (_cur == _Screen.route && (_flow == _Flow.normal || _flow == _Flow.fixedVehicle) && !(_pickup != null && _dropoff != null)) ...[
                 const SizedBox(height: VaayuSpacing.md),
                 Row(
                   key: const ValueKey('booking_quick_options'),
@@ -693,50 +811,118 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                       key: const ValueKey('quick_book_later'),
                       icon: Icons.schedule,
                       label: tr('Book later'),
-                      selected: _later,
-                      onTap: () => _setLater(!_later),
+                      selected: false,
+                      onTap: () => _startFlow(_Flow.later),
                     ),
                     _QuickOption(
                       key: const ValueKey('quick_outstation'),
                       icon: Icons.route_outlined,
                       label: tr('Outstation'),
-                      selected: _outstationIntent,
-                      onTap: () {
-                        setState(() => _outstationIntent = !_outstationIntent);
-                        if (_outstationIntent) _pickAddress(pickup: false);
-                      },
+                      selected: false,
+                      onTap: () => _startFlow(_Flow.outstation),
                     ),
                     if (_hasVehicle('v_2w'))
                       _QuickOption(
                         key: const ValueKey('quick_bike'),
                         icon: Icons.two_wheeler,
                         label: tr('Bike'),
-                        selected: _selectedVehicleId == 'v_2w',
-                        onTap: () => _onVehicleSelected('v_2w'),
+                        selected: _flow == _Flow.fixedVehicle && _selectedVehicleId == 'v_2w',
+                        onTap: () => _chooseFixedVehicle('v_2w'),
                       ),
                     if (_hasVehicle('v_3w'))
                       _QuickOption(
                         key: const ValueKey('quick_auto'),
                         icon: Icons.electric_rickshaw,
                         label: tr('Auto'),
-                        selected: _selectedVehicleId == 'v_3w',
-                        onTap: () => _onVehicleSelected('v_3w'),
+                        selected: _flow == _Flow.fixedVehicle && _selectedVehicleId == 'v_3w',
+                        onTap: () => _chooseFixedVehicle('v_3w'),
                       ),
                   ],
                 ),
-                if (_later) ...[
-                  const SizedBox(height: VaayuSpacing.xs),
-                  Text(tr('Pick the date and time on the vehicle step.'), key: const ValueKey('quick_later_note'), style: TextStyle(fontSize: 12, color: colors.textSecondary)),
-                ],
-                if (_outstationIntent) ...[
-                  const SizedBox(height: VaayuSpacing.xs),
-                  Text(tr('Choose a drop outside Hyderabad. Trips over 75 km include an outstation charge.'), key: const ValueKey('quick_outstation_note'), style: TextStyle(fontSize: 12, color: colors.textSecondary)),
-                ],
+              ],
+
+              // Outstation: which city the parcel goes to.
+              if (_cur == _Screen.city) ...[
+                Wrap(
+                  key: const ValueKey('outstation_cities'),
+                  spacing: VaayuSpacing.sm,
+                  runSpacing: VaayuSpacing.sm,
+                  children: [
+                    for (final c in _outstationCities)
+                      ChoiceChip(
+                        key: ValueKey('city_${c.name}'),
+                        label: Text(c.name),
+                        selected: _outCity?.name == c.name,
+                        onSelected: (_) => setState(() {
+                          _outCity = c;
+                          _dropoff = null;
+                          _route = null;
+                        }),
+                      ),
+                  ],
+                ),
+              ],
+
+              // Book later and outstation: the date and the time slot.
+              if (_cur == _Screen.when) VaayuCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_schedDate == null)
+                      Text(tr('No time slots are open right now. Book now instead.'), key: const ValueKey('when_none'), style: TextStyle(color: colors.warning, fontSize: 12))
+                    else ...[
+                      DropdownButtonFormField<String>(
+                        key: const ValueKey('when_date'),
+                        initialValue: _schedDate,
+                        decoration: InputDecoration(labelText: tr('Date')),
+                        items: [for (final d in bookableDates()) DropdownMenuItem(value: d, child: Text(d))],
+                        onChanged: (d) => setState(() {
+                          _schedDate = d;
+                          final slots = d == null ? const <String>[] : bookableSlots(d);
+                          _schedSlot = slots.isEmpty ? null : slots.first;
+                        }),
+                      ),
+                      const SizedBox(height: VaayuSpacing.sm),
+                      DropdownButtonFormField<String>(
+                        key: ValueKey('when_slot_$_schedDate'),
+                        initialValue: _schedSlot,
+                        decoration: InputDecoration(labelText: tr('Time slot')),
+                        items: [for (final t in bookableSlots(_schedDate!)) DropdownMenuItem(value: t, child: Text(t))],
+                        onChanged: (t) => setState(() => _schedSlot = t),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(tr('A driver is sent shortly before your slot. You can cancel before pickup.'), style: TextStyle(fontSize: 11, color: colors.textSecondary)),
+                    ],
+                  ],
+                ),
+              ),
+
+              // Outstation: one-way, or out and back to the pickup.
+              if (_cur == _Screen.tripType) ...[
+                _TripTypeCard(
+                  key: const ValueKey('trip_one_way'),
+                  icon: Icons.arrow_forward,
+                  title: tr('One-way'),
+                  subtitle: 'The parcel is dropped in ${_outCity?.name ?? 'the city'} and the trip ends there.',
+                  selected: !_roundTrip,
+                  onTap: () => _setRoundTrip(false),
+                ),
+                const SizedBox(height: VaayuSpacing.sm),
+                _TripTypeCard(
+                  key: const ValueKey('trip_return'),
+                  icon: Icons.sync_alt,
+                  title: tr('Return'),
+                  subtitle: _stops.length >= TripStopInput.max
+                      ? tr('Remove an extra stop to book a return trip.')
+                      : 'The vehicle goes to ${_outCity?.name ?? 'the drop'} and comes back to the pickup. No empty-return charge.',
+                  selected: _roundTrip,
+                  onTap: _stops.length >= TripStopInput.max ? null : () => _setRoundTrip(true),
+                ),
               ],
               const SizedBox(height: VaayuSpacing.md),
 
               // 3. Parcel weight: decides which vehicles can take it.
-              if (_step == 2) ...[
+              if (_cur == _Screen.parcel) ...[
               Text(tr('How heavy is it?'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textPrimary)),
               const SizedBox(height: VaayuSpacing.sm),
               Wrap(
@@ -748,20 +934,25 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                       key: ValueKey('weight_${kg.toStringAsFixed(0)}'),
                       label: Text(label),
                       selected: _weightKg == kg,
-                      onSelected: (_) => setState(() => _weightKg = kg),
+                      onSelected: _selectedCapacityKg > 0 && kg > _selectedCapacityKg ? null : (_) => setState(() => _weightKg = kg),
                     ),
                 ],
               ),
+              if (_selectedCapacityKg > 0 && _weightBands.any((b) => b.$2 > _selectedCapacityKg)) ...[
+                const SizedBox(height: VaayuSpacing.xs),
+                Text('${_selectedVehicleName ?? 'This vehicle'} carries up to ${_selectedCapacityKg.toStringAsFixed(0)} kg.',
+                    key: const ValueKey('weight_vehicle_limit'), style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+              ],
               const SizedBox(height: VaayuSpacing.md),
               ],
 
               // 3. Vehicle Tier Selection
-              if (_step == 3 && _loadingVehicles)
+              if (_cur == _Screen.vehicle && _loadingVehicles)
                 const Padding(
                   padding: EdgeInsets.all(VaayuSpacing.md),
                   child: Center(child: CircularProgressIndicator()),
                 )
-              else if (_vehiclesError != null)
+              else if ((_cur == _Screen.vehicle || _cur == _Screen.route) && _vehiclesError != null)
                 VaayuCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -771,7 +962,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                     ],
                   ),
                 )
-              else if (_step == 3)
+              else if (_cur == _Screen.vehicle)
               VehicleTierSelector(
                 vehicles: _vehicles,
                 selectedVehicleId: _selectedVehicleId,
@@ -788,7 +979,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
 
               const SizedBox(height: VaayuSpacing.md),
 
-              if (_step == 3 && _readyToPrice) ...[
+              if ((_cur == _Screen.vehicle || (_flow == _Flow.fixedVehicle && _cur == _Screen.review)) && _readyToPrice) ...[
                 Row(
                   key: const Key('booking_helpers_row'),
                   children: [
@@ -814,7 +1005,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
               ],
 
               // 4. Server Estimate Summary Card
-              if (_step >= 3) if (_readyToPrice && estimate != null && estimate.success && selectedBlockedReason == null)
+              if (_cur == _Screen.vehicle || _cur == _Screen.review) if (_readyToPrice && estimate != null && estimate.success && selectedBlockedReason == null)
                 VaayuCard(
                   backgroundColor: colors.surface,
                   child: Row(
@@ -926,14 +1117,18 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                   style: TextStyle(fontSize: 13, color: colors.textSecondary),
                 ),
 
-              if (_step == 4) ...[
+              if (_flow == _Flow.outstation && (_cur == _Screen.vehicle || _cur == _Screen.review)) ...[
+                const SizedBox(height: VaayuSpacing.md),
+                _outstationCharges(colors, estimate),
+              ],
+              if (_cur == _Screen.review) ...[
                 const SizedBox(height: VaayuSpacing.md),
                 _reviewCard(colors, estimate),
               ],
               const SizedBox(height: VaayuSpacing.lg),
 
               // 4b. What is in the parcel.
-              if (_step == 2) ...[
+              if (_cur == _Screen.parcel) ...[
               Text(tr('What are you sending?'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textPrimary)),
               const SizedBox(height: VaayuSpacing.sm),
               Wrap(
@@ -995,7 +1190,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
               ],
 
               // 5. Receiver
-              if (_step == 1) ...[
+              if (_cur == _Screen.people) ...[
               VaayuCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1097,55 +1292,6 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
 
               ],
 
-              // 5b. When: now or a later slot
-              if (_step == 3) VaayuCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(tr('When should the driver come?'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.textPrimary)),
-                    const SizedBox(height: VaayuSpacing.sm),
-                    SegmentedButton<bool>(
-                      key: const ValueKey('when_toggle'),
-                      showSelectedIcon: false,
-                      segments: [
-                        ButtonSegment(value: false, label: Text(tr('Now'))),
-                        ButtonSegment(value: true, label: Text(tr('Later'))),
-                      ],
-                      selected: {_later},
-                      onSelectionChanged: (v) => _setLater(v.first),
-                    ),
-                    if (_later) ...[
-                      const SizedBox(height: VaayuSpacing.sm),
-                      if (_schedDate == null)
-                        Text(tr('No time slots are open right now. Book now instead.'), key: const ValueKey('when_none'), style: TextStyle(color: colors.warning, fontSize: 12))
-                      else ...[
-                        DropdownButtonFormField<String>(
-                          key: const ValueKey('when_date'),
-                          initialValue: _schedDate,
-                          decoration: InputDecoration(labelText: tr('Date')),
-                          items: [for (final d in bookableDates()) DropdownMenuItem(value: d, child: Text(d))],
-                          onChanged: (d) => setState(() {
-                            _schedDate = d;
-                            final slots = d == null ? const <String>[] : bookableSlots(d);
-                            _schedSlot = slots.isEmpty ? null : slots.first;
-                          }),
-                        ),
-                        const SizedBox(height: VaayuSpacing.sm),
-                        DropdownButtonFormField<String>(
-                          key: ValueKey('when_slot_$_schedDate'),
-                          initialValue: _schedSlot,
-                          decoration: InputDecoration(labelText: tr('Time slot')),
-                          items: [for (final t in bookableSlots(_schedDate!)) DropdownMenuItem(value: t, child: Text(t))],
-                          onChanged: (t) => setState(() => _schedSlot = t),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(tr('A driver is sent shortly before your slot. You can cancel before pickup.'), style: TextStyle(fontSize: 11, color: colors.textSecondary)),
-                      ],
-                    ],
-                  ],
-                ),
-              ),
-
               const SizedBox(height: VaayuSpacing.lg),
 
             ],
@@ -1160,29 +1306,29 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
               // 6. Notices and the step buttons
-              if (_step == 4 && _readyToPrice && estimate != null && estimate.isOutstation) ...[
+              if (_onLast && _flow != _Flow.outstation && _readyToPrice && estimate != null && estimate.isOutstation) ...[
                 Text(tr('Outstation trip: it leaves Hyderabad and is over 75 km, so an outstation charge is included.'),
                     key: const Key('booking_outstation_note'), style: TextStyle(color: colors.warning, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
-              if (_step >= 3 && _readyToPrice && estimate != null && estimate.previousCancellationFee > 0) ...[
+              if ((_cur == _Screen.vehicle || _cur == _Screen.review) && _readyToPrice && estimate != null && estimate.previousCancellationFee > 0) ...[
                 Text('An unpaid cancellation fee of ₹${estimate.previousCancellationFee.toStringAsFixed(0)} from an earlier order will be added to this booking.',
                     key: const Key('booking_previous_fee_note'), style: TextStyle(color: colors.warning, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
-              if (_step == 2 && _weightKg == null) ...[
+              if (_cur == _Screen.parcel && _weightKg == null) ...[
                 Text(tr('Choose how heavy the parcel is to book.'), key: const Key('booking_weight_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
-              if (_step == 2 && _goodsType == null) ...[
+              if (_cur == _Screen.parcel && _goodsType == null) ...[
                 Text(tr('Choose what you are sending to book.'), key: const Key('booking_goods_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
-              if (_step == 2 && !_declaredNoProhibited) ...[
+              if (_cur == _Screen.parcel && !_declaredNoProhibited) ...[
                 Text(tr('Confirm the parcel has no prohibited items to book.'), key: const Key('booking_declaration_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
-              if (_step >= 3 && selectedBlockedReason != null) ...[
+              if ((_cur == _Screen.vehicle || _cur == _Screen.review || (_flow == _Flow.fixedVehicle && _cur == _Screen.route && _pickup != null && _dropoff != null)) && selectedBlockedReason != null) ...[
                 Text(selectedBlockedReason, key: const Key('booking_vehicle_blocked'), style: TextStyle(color: colors.danger, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
@@ -1192,13 +1338,13 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
               ],
               Row(
                 children: [
-                  if (_step > 0) ...[
+                  if (_step > 0 || _flow != _Flow.normal) ...[
                     Expanded(
                       child: VaayuButton(
                         key: const Key('booking_back'),
                         label: tr('Back'),
                         variant: VaayuButtonVariant.outlined,
-                        onPressed: _isBooking ? null : () => setState(() => _step--),
+                        onPressed: _isBooking ? null : (_step > 0 ? () => setState(() => _step--) : _exitFlow),
                       ),
                     ),
                     const SizedBox(width: VaayuSpacing.sm),
@@ -1206,11 +1352,13 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                   Expanded(
                     flex: 2,
                     child: VaayuButton(
-                      key: Key(_step == 4 ? 'booking_book' : 'booking_next'),
-                      label: _step == 4 ? 'Book delivery' : 'Continue',
-                      leadingIcon: _step == 4 ? Icons.local_shipping_outlined : null,
+                      key: Key(_onLast ? 'booking_book' : 'booking_next'),
+                      // From the addresses straight to the vehicles: say so on the button.
+                      label: _onLast ? 'Book delivery' : (_screens[_step + 1] == _Screen.vehicle ? 'Select vehicle' : 'Continue'),
+                      leadingIcon: _onLast ? Icons.local_shipping_outlined : null,
+                      trailingIcon: !_onLast && _screens[_step + 1] == _Screen.vehicle ? Icons.arrow_forward : null,
                       isLoading: _isBooking,
-                      onPressed: _stepHint(selectedBlockedReason) == null ? (_step == 4 ? _handleBookRide : () => setState(() => _step++)) : null,
+                      onPressed: _stepHint(selectedBlockedReason) == null ? (_onLast ? _handleBookRide : () => setState(() => _step++)) : null,
                     ),
                   ),
                 ],
@@ -1334,6 +1482,97 @@ class _QuickOption extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The booking paths: plain, booked for later, outstation, and Bike or Auto chosen up front.
+enum _Flow { normal, later, outstation, fixedVehicle }
+
+/// One booking screen and the question it asks.
+enum _Screen {
+  when('When should the driver come?'),
+  city('Which city is it going to?'),
+  route('Where to?'),
+  tripType('One-way or return?'),
+  vehicle('Choose a vehicle'),
+  people('Who is involved?'),
+  parcel('What are you sending?'),
+  review('Review and book');
+
+  final String title;
+  const _Screen(this.title);
+}
+
+/// A destination city for outstation trips; its centre narrows the drop address search.
+class _OutCity {
+  final String name;
+  final double? lat;
+  final double? lng;
+  const _OutCity(this.name, [this.lat, this.lng]);
+}
+
+const List<_OutCity> _outstationCities = [
+  _OutCity('Warangal', 17.9689, 79.5941),
+  _OutCity('Karimnagar', 18.4386, 79.1288),
+  _OutCity('Nizamabad', 18.6725, 78.0941),
+  _OutCity('Khammam', 17.2473, 80.1514),
+  _OutCity('Nalgonda', 17.0575, 79.2671),
+  _OutCity('Mahbubnagar', 16.7488, 78.0035),
+  _OutCity('Vijayawada', 16.5062, 80.6480),
+  _OutCity('Guntur', 16.3067, 80.4365),
+  _OutCity('Kurnool', 15.8281, 78.0373),
+  _OutCity('Visakhapatnam', 17.6868, 83.2185),
+  _OutCity('Bengaluru', 12.9716, 77.5946),
+  _OutCity('Chennai', 13.0827, 80.2707),
+  _OutCity('Pune', 18.5204, 73.8567),
+  _OutCity('Mumbai', 19.0760, 72.8777),
+  _OutCity('Another city'),
+];
+
+/// One-way or return: a large selectable card.
+class _TripTypeCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback? onTap;
+  const _TripTypeCard({super.key, required this.icon, required this.title, required this.subtitle, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = VaayuTheme.colorsOf(context);
+    final enabled = onTap != null;
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: enabled,
+      child: Material(
+        color: selected ? colors.cta.withValues(alpha: 0.10) : colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: selected ? colors.cta : colors.border, width: selected ? 1.5 : 1),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(VaayuSpacing.md),
+            child: Row(children: [
+              Icon(icon, color: enabled ? (selected ? colors.cta : colors.primary) : colors.textTertiary),
+              const SizedBox(width: VaayuSpacing.md),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: enabled ? colors.textPrimary : colors.textTertiary)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                ]),
+              ),
+              if (selected) Icon(Icons.check_circle, color: colors.cta),
+            ]),
           ),
         ),
       ),

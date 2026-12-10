@@ -66,9 +66,11 @@ void main() {
     expect(sender.status.value, 'Sharing your location');
 
     await sender.stop();
+    // A ping already on its way when stop() ran may still land; after that nothing more is sent.
+    await Future<void>.delayed(const Duration(milliseconds: 50));
     final after = requests.length;
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    expect(requests.length, after);
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    expect(requests.length, after, reason: 'no pings after the driver goes off duty');
   });
 
   test('without location permission nothing is sent and the driver is told why', () async {

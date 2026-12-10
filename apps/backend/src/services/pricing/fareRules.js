@@ -32,11 +32,13 @@ function round1(n) { return Math.round(n * 10) / 10; }
 // Fare for one vehicle on one route. Pure: same inputs, same result.
 //   vehicle: { id, baseFare, includedKm, perKmRate, perMinRate, helperCharge }
 //   route: { distanceKm, durationMin }
-//   options: { helperCount, extraDrops, waitingMinutes, isOutstation, surgeMultiplier, tollFee }
+//   options: { helperCount, extraDrops, waitingMinutes, isOutstation, surgeMultiplier, tollFee, roundTrip }
+//   roundTrip: the route already comes back to the pickup, so the customer pays for the return leg and
+//   there is no empty return to charge for.
 function computeVehicleFare(vehicle, route, options = {}, rules = DEFAULT_FARE_RULES) {
   const {
     helperCount = 0, extraDrops = 0, waitingMinutes = 0,
-    isOutstation = false, surgeMultiplier = 1, tollFee = 0
+    isOutstation = false, surgeMultiplier = 1, tollFee = 0, roundTrip = false
   } = options;
 
   const baseFare = vehicle.baseFare;
@@ -48,7 +50,7 @@ function computeVehicleFare(vehicle, route, options = {}, rules = DEFAULT_FARE_R
   const driverAllowance = isOutstation
     ? tierAmount(vehicle.id, rules.outstation.allowance.small, rules.outstation.allowance.medium, rules.outstation.allowance.large)
     : 0;
-  const returnTripCharge = isOutstation ? Math.round(distanceFare * rules.outstation.returnShareOfDistanceFare) : 0;
+  const returnTripCharge = isOutstation && !roundTrip ? Math.round(distanceFare * rules.outstation.returnShareOfDistanceFare) : 0;
   const outstationCharge = driverAllowance + returnTripCharge;
 
   let helperFee = 0;

@@ -41,6 +41,8 @@ class TripEstimateRequest {
   final bool isOutstation;
   final int waitingTimeMinutes;
   final List<TripStopInput> stops;
+  /// Out through the stops and back to the pickup. The server checks the route really returns.
+  final bool roundTrip;
 
   const TripEstimateRequest({
     required this.pickupLat,
@@ -53,11 +55,13 @@ class TripEstimateRequest {
     this.isOutstation = false,
     this.waitingTimeMinutes = 0,
     this.stops = const [],
+    this.roundTrip = false,
   });
 
   Map<String, dynamic> toJson() {
     return {
       if (stops.isNotEmpty) 'intermediateStops': stops.map((s) => s.toJson()).toList(),
+      if (roundTrip) 'roundTrip': true,
       'pickupLat': pickupLat,
       'pickupLng': pickupLng,
       'dropLat': dropLat,
@@ -187,6 +191,8 @@ class CreateBookingRequest {
   /// Booking for later: the date (YYYY-MM-DD) and the slot text, e.g. "09:00 AM - 10:00 AM". Both null means now.
   final String? scheduledDate;
   final String? scheduledTimeSlot;
+  /// Out through the stops and back to the pickup (outstation return trip).
+  final bool roundTrip;
 
   const CreateBookingRequest({
     required this.idempotencyKey,
@@ -212,6 +218,7 @@ class CreateBookingRequest {
     this.senderPhone,
     this.scheduledDate,
     this.scheduledTimeSlot,
+    this.roundTrip = false,
   });
 
   CreateBookingRequest copyWith({
@@ -238,6 +245,7 @@ class CreateBookingRequest {
     String? senderPhone,
     String? scheduledDate,
     String? scheduledTimeSlot,
+    bool? roundTrip,
   }) {
     return CreateBookingRequest(
       idempotencyKey: idempotencyKey ?? this.idempotencyKey,
@@ -263,6 +271,7 @@ class CreateBookingRequest {
       senderPhone: senderPhone ?? this.senderPhone,
       scheduledDate: scheduledDate ?? this.scheduledDate,
       scheduledTimeSlot: scheduledTimeSlot ?? this.scheduledTimeSlot,
+      roundTrip: roundTrip ?? this.roundTrip,
     );
   }
 
@@ -281,6 +290,7 @@ class CreateBookingRequest {
       'extraDropsCount': extraDropsCount,
       'isOutstation': isOutstation,
       if (stops.isNotEmpty) 'intermediateStops': stops.map((s) => s.toJson()).toList(),
+      if (roundTrip) 'roundTrip': true,
       if (goodsWeightKg != null) 'goodsWeightKg': goodsWeightKg,
       if (goodsCategory != null) 'goodsCategory': goodsCategory,
       if (goodsNotes != null && goodsNotes!.trim().isNotEmpty) 'goodsNotes': goodsNotes!.trim(),
