@@ -155,6 +155,23 @@ void main() {
     expect(find.text('₹212'), findsWidgets);
   });
 
+  testWidgets('step 1: a line between pickup and drop, shortcuts below, and no "none free nearby" line', (tester) async {
+    await tester.pumpWidget(host(controllerAgainst()));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('pickup_drop_divider')), findsOneWidget);
+    expect(find.byKey(const ValueKey('quick_book_later')), findsOneWidget);
+    expect(find.byKey(const ValueKey('quick_outstation')), findsOneWidget);
+    expect(find.textContaining('free near the pickup'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('quick_book_later')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('quick_later_note')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('quick_book_later')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('quick_later_note')), findsNothing);
+  });
+
   testWidgets('when the default bike cannot do the trip, the next vehicle that can is chosen and priced', (tester) async {
     await tester.pumpWidget(host(controllerAgainst(bikeBlocked: true)));
     await tester.pumpAndSettle();

@@ -468,4 +468,10 @@ const Map<String, String> stringsTe = {
   "Credit from Vaayu support": "Vaayu సపోర్ట్ నుండి క్రెడిట్",
   "Wallet entry": "వాలెట్ ఎంట్రీ",
   "Withdrawable balance is earnings from wallet-paid trips after commission and GST. Cash trips are paid to you directly by the customer.": "ఉపసంహరించదగిన బ్యాలెన్స్ అంటే వాలెట్ ద్వారా చెల్లించిన ట్రిప్‌ల నుండి కమీషన్ మరియు జీఎస్టీ తర్వాత వచ్చే సంపాదన. నగదు ట్రిప్‌ల చెల్లింపు కస్టమర్ నేరుగా మీకు ఇస్తారు.",
+  "Book later": "తర్వాత బుక్ చేయండి",
+  "Outstation": "ఊరి బయటకు",
+  "Bike": "బైక్",
+  "Auto": "ఆటో",
+  "Pick the date and time on the vehicle step.": "తేదీ మరియు సమయాన్ని వాహనం దశలో ఎంచుకోండి.",
+  "Choose a drop outside Hyderabad. Trips over 75 km include an outstation charge.": "హైదరాబాద్ బయట డ్రాప్ ఎంచుకోండి. 75 కి.మీ. కంటే ఎక్కువ ట్రిప్‌లకు అవుట్‌స్టేషన్ ఛార్జ్ ఉంటుంది.",
 };

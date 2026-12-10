@@ -468,4 +468,10 @@ const Map<String, String> stringsHi = {
   "Credit from Vaayu support": "Vaayu सहायता से क्रेडिट",
   "Wallet entry": "वॉलेट प्रविष्टि",
   "Withdrawable balance is earnings from wallet-paid trips after commission and GST. Cash trips are paid to you directly by the customer.": "निकासी योग्य बैलेंस वह कमाई है जो वॉलेट से भुगतान की गई ट्रिप से कमीशन और जीएसटी के बाद मिलती है। नकद ट्रिप का भुगतान ग्राहक सीधे आपको करता है।",
+  "Book later": "बाद में बुक करें",
+  "Outstation": "शहर से बाहर",
+  "Bike": "बाइक",
+  "Auto": "ऑटो",
+  "Pick the date and time on the vehicle step.": "तारीख और समय वाहन वाले चरण में चुनें।",
+  "Choose a drop outside Hyderabad. Trips over 75 km include an outstation charge.": "हैदराबाद से बाहर का ड्रॉप चुनें। 75 किमी से ज़्यादा की ट्रिप में आउटस्टेशन शुल्क जुड़ता है।",
 };

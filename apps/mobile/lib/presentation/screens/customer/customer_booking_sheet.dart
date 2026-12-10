@@ -150,7 +150,8 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   String? get _nearbyLine {
     if (!_nearbyLoaded || _nearbyCenter == null) return null;
     final name = _selectedVehicleName ?? 'vehicle';
-    if (_nearby.isEmpty) return 'No $name free near the pickup right now. You can still book; we keep looking.';
+    // When none is free nearby we say nothing: booking still works and dispatch keeps looking.
+    if (_nearby.isEmpty) return null;
     final nearest = _nearby.map((v) => v.etaMinutes ?? 99).reduce(min);
     return '${_nearby.length} $name nearby · nearest about $nearest min away';
   }
@@ -223,6 +224,23 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       stops: List.of(_stops),
     ));
   }
+
+  /// Now or later. Later starts on the first bookable date and slot; the vehicle step lets the customer change them.
+  void _setLater(bool later) => setState(() {
+        _later = later;
+        if (_later && _schedDate == null) {
+          final dates = bookableDates();
+          _schedDate = dates.isEmpty ? null : dates.first;
+          final slots = _schedDate == null ? const <String>[] : bookableSlots(_schedDate!);
+          _schedSlot = slots.isEmpty ? null : slots.first;
+        }
+      });
+
+  /// The customer tapped Outstation: they mean to send it out of the city, so ask for that drop.
+  /// Whether a trip counts as outstation (leaves Hyderabad, over 75 km) is still decided by the server.
+  bool _outstationIntent = false;
+
+  bool _hasVehicle(String id) => _vehicles.any((v) => v.id == id);
 
   void _onVehicleSelected(String vehicleId) {
     setState(() {
@@ -558,7 +576,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                             placeholder: 'Where should the driver collect the parcel?',
                             onTap: () => _pickAddress(pickup: true),
                           ),
-                          const SizedBox(height: VaayuSpacing.sm * 1.5),
+                          Divider(key: const ValueKey('pickup_drop_divider'), height: VaayuSpacing.sm * 1.5, thickness: 1, color: colors.divider),
                           _AddressRow(
                             key: const ValueKey('drop_address_row'),
                             label: tr('Drop'),
@@ -662,6 +680,57 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 if (_nearbyLine != null) ...[
                   const SizedBox(height: 2),
                   Text(_nearbyLine!, key: const ValueKey('nearby_summary'), style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                ],
+              ],
+
+              // Shortcuts: book for later, send out of the city, or go straight for a bike or an auto.
+              if (_step == 0) ...[
+                const SizedBox(height: VaayuSpacing.md),
+                Row(
+                  key: const ValueKey('booking_quick_options'),
+                  children: [
+                    _QuickOption(
+                      key: const ValueKey('quick_book_later'),
+                      icon: Icons.schedule,
+                      label: tr('Book later'),
+                      selected: _later,
+                      onTap: () => _setLater(!_later),
+                    ),
+                    _QuickOption(
+                      key: const ValueKey('quick_outstation'),
+                      icon: Icons.route_outlined,
+                      label: tr('Outstation'),
+                      selected: _outstationIntent,
+                      onTap: () {
+                        setState(() => _outstationIntent = !_outstationIntent);
+                        if (_outstationIntent) _pickAddress(pickup: false);
+                      },
+                    ),
+                    if (_hasVehicle('v_2w'))
+                      _QuickOption(
+                        key: const ValueKey('quick_bike'),
+                        icon: Icons.two_wheeler,
+                        label: tr('Bike'),
+                        selected: _selectedVehicleId == 'v_2w',
+                        onTap: () => _onVehicleSelected('v_2w'),
+                      ),
+                    if (_hasVehicle('v_3w'))
+                      _QuickOption(
+                        key: const ValueKey('quick_auto'),
+                        icon: Icons.electric_rickshaw,
+                        label: tr('Auto'),
+                        selected: _selectedVehicleId == 'v_3w',
+                        onTap: () => _onVehicleSelected('v_3w'),
+                      ),
+                  ],
+                ),
+                if (_later) ...[
+                  const SizedBox(height: VaayuSpacing.xs),
+                  Text(tr('Pick the date and time on the vehicle step.'), key: const ValueKey('quick_later_note'), style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                ],
+                if (_outstationIntent) ...[
+                  const SizedBox(height: VaayuSpacing.xs),
+                  Text(tr('Choose a drop outside Hyderabad. Trips over 75 km include an outstation charge.'), key: const ValueKey('quick_outstation_note'), style: TextStyle(fontSize: 12, color: colors.textSecondary)),
                 ],
               ],
               const SizedBox(height: VaayuSpacing.md),
@@ -1043,15 +1112,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                         ButtonSegment(value: true, label: Text(tr('Later'))),
                       ],
                       selected: {_later},
-                      onSelectionChanged: (v) => setState(() {
-                        _later = v.first;
-                        if (_later && _schedDate == null) {
-                          final dates = bookableDates();
-                          _schedDate = dates.isEmpty ? null : dates.first;
-                          final slots = _schedDate == null ? const <String>[] : bookableSlots(_schedDate!);
-                          _schedSlot = slots.isEmpty ? null : slots.first;
-                        }
-                      }),
+                      onSelectionChanged: (v) => _setLater(v.first),
                     ),
                     if (_later) ...[
                       const SizedBox(height: VaayuSpacing.sm),
@@ -1229,6 +1290,53 @@ class _StepHeader extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// One shortcut tile on the first booking step: an icon with a short label, highlighted when chosen.
+class _QuickOption extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  const _QuickOption({super.key, required this.icon, required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = VaayuTheme.colorsOf(context);
+    final fg = selected ? colors.cta : colors.primary;
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Semantics(
+          button: true,
+          selected: selected,
+          child: Material(
+            color: selected ? colors.cta.withValues(alpha: 0.10) : colors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: selected ? colors.cta : colors.border, width: selected ? 1.5 : 1),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, color: fg, size: 24),
+                    const SizedBox(height: 4),
+                    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

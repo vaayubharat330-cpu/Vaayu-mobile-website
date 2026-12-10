@@ -33,6 +33,7 @@ import 'presentation/navigation/app_router.dart';
 import 'presentation/state/customer_trip_controller.dart';
 import 'presentation/state/driver_partner_controller.dart';
 import 'core/theme/vaayu_theme.dart';
+import 'core/theme/vaayu_scroll_behavior.dart';
 import 'presentation/common/widgets/vaayu_brand.dart';
 import 'domain/operations/operations_service.dart';
 import 'presentation/state/operations_controller.dart';
@@ -796,6 +797,7 @@ class _DeveloperToolsAppState extends State<DeveloperToolsApp> {
 
     return MaterialApp(
       title: 'Vaayu Mobility',
+      scrollBehavior: const VaayuScrollBehavior(),
       theme: VaayuTheme.light(),
       darkTheme: VaayuTheme.dark(),
       themeMode: ThemeMode.dark,
@@ -1236,6 +1238,8 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
       builder: (context, language, _) => MaterialApp(
       key: ValueKey('app_$language'),
       title: widget.appTitle,
+      // Lists stop at their ends; no rubber-band stretch.
+      scrollBehavior: const VaayuScrollBehavior(),
       debugShowCheckedModeBanner: false,
       navigatorKey: _navigatorKey,
       // Brand guide v1.0: the customer app is Cloud with navy; the driver app is Cloud with a Slate header.
