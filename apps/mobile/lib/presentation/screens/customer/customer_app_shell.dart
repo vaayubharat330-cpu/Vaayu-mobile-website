@@ -80,6 +80,11 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
   }
 
   void _startOrder(BookingStart start) {
+    if (start == BookingStart.otherVehicles) {
+      // A fresh order from the vehicle list: anything paused is discarded.
+      _bookingLink.draft.value = null;
+      setState(() => _bookingGeneration++);
+    }
     _select(_send);
     // The booking in Send is already built (the tabs stay alive), so it can open the search straight away.
     WidgetsBinding.instance.addPostFrameCallback((_) => _bookingLink.start(start));

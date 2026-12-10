@@ -488,6 +488,33 @@ void main() {
     expect(find.text('Book later'), findsWidgets);
     link.dispose();
   });
+
+  testWidgets('Other vehicles: the vehicle list comes first, and choosing one asks for pickup and drop', (tester) async {
+    final link = BookingLink();
+    await tester.pumpWidget(MaterialApp(
+      theme: VaayuTheme.dark(),
+      home: Scaffold(body: CustomerBookingSheet(controller: controllerAgainst(), link: link)),
+    ));
+    await tester.pumpAndSettle();
+    expect(link.start(BookingStart.otherVehicles), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a vehicle'), findsOneWidget);
+    // Nothing is chosen for the customer.
+    expect(tester.widget<VaayuButton>(find.byKey(const Key('booking_next'))).onPressed, isNull);
+
+    await tester.tap(find.byKey(const ValueKey('vehicle_v_ace')));
+    await tester.pumpAndSettle();
+    expect(find.text('Where to?'), findsOneWidget);
+    expect(find.byKey(const ValueKey('booking_quick_options')), findsNothing);
+    expect(link.draft.value?.kind, contains('Ace'));
+
+    await pick(tester, const ValueKey('pickup_address_row'), 'charminar');
+    await pick(tester, const ValueKey('drop_address_row'), 'kukatpally');
+    await next(tester);
+    expect(find.text('Sender and receiver'), findsOneWidget);
+    expect(estimateBodies.last['vehicleId'], 'v_ace');
+    link.dispose();
+  });
 }
 
 ResponseBody _json(int status, Map<String, dynamic> body) =>

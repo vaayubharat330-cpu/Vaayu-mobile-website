@@ -84,38 +84,6 @@ class _CustomerLandingScreenState extends State<CustomerLandingScreen> {
                 children: [
                   Text('Where to?', style: Theme.of(context).textTheme.headlineMedium),
                   const SizedBox(height: VaayuSpacing.md),
-                  if (live) ...[
-                    _ResumeCard(
-                      key: const ValueKey('landing_live_trip'),
-                      icon: Icons.local_shipping_outlined,
-                      title: 'Your delivery is on its way',
-                      subtitle: 'Tap to track it',
-                      onTap: widget.onResume,
-                    ),
-                    const SizedBox(height: VaayuSpacing.md),
-                  ] else if (draft != null) ...[
-                    Dismissible(
-                      key: const ValueKey('paused_order'),
-                      direction: DismissDirection.horizontal,
-                      background: _deleteBackground(colors, Alignment.centerLeft),
-                      secondaryBackground: _deleteBackground(colors, Alignment.centerRight),
-                      onDismissed: (_) {
-                        // Gone from the list at once; the booking behind it is thrown away by the shell.
-                        widget.link.draft.value = null;
-                        widget.onDiscard();
-                      },
-                      child: _ResumeCard(
-                        icon: Icons.pending_actions_outlined,
-                        title: 'Continue your order',
-                        subtitle: _draftSummary(draft),
-                        tag: draft.kind,
-                        onTap: widget.onResume,
-                      ),
-                    ),
-                    const SizedBox(height: VaayuSpacing.xs),
-                    Text('Swipe left or right to delete it.', style: TextStyle(fontSize: 12, color: colors.textSecondary)),
-                    const SizedBox(height: VaayuSpacing.md),
-                  ],
                   if (!live) ...[
                     VaayuCard(
                       child: Row(
@@ -157,35 +125,58 @@ class _CustomerLandingScreenState extends State<CustomerLandingScreen> {
                       const SizedBox(height: VaayuSpacing.md),
                       VaayuTripMap(key: const ValueKey('landing_map'), me: _me, nearby: _nearby, height: 200),
                     ],
-                    const SizedBox(height: VaayuSpacing.lg),
-                    Text('Services', key: const ValueKey('landing_services_title'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: VaayuSpacing.sm),
-                    IntrinsicHeight(
-                      child: Row(
-                        key: const ValueKey('landing_quick_options'),
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          QuickOptionTile(key: const ValueKey('landing_book_later'), icon: Icons.schedule, label: tr('Book later'), selected: false, compact: true, onTap: () => widget.onStart(BookingStart.later)),
-                          QuickOptionTile(key: const ValueKey('landing_outstation'), icon: Icons.route_outlined, label: tr('Outstation'), selected: false, compact: true, onTap: () => widget.onStart(BookingStart.outstation)),
-                          QuickOptionTile(key: const ValueKey('landing_bike'), icon: Icons.two_wheeler, label: tr('Bike'), selected: false, compact: true, onTap: () => widget.onStart(BookingStart.bike)),
-                          QuickOptionTile(key: const ValueKey('landing_auto'), icon: Icons.electric_rickshaw, label: tr('Auto'), selected: false, compact: true, onTap: () => widget.onStart(BookingStart.auto)),
-                          QuickOptionTile(key: const ValueKey('landing_other_vehicles'), icon: Icons.local_shipping_outlined, label: tr('Other vehicles'), selected: false, compact: true, onTap: () => widget.onStart(BookingStart.otherVehicles)),
-                        ],
-                      ),
-                    ),
+                  ],
+                  const SizedBox(height: VaayuSpacing.lg),
+                  Text('Services', key: const ValueKey('landing_services_title'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: VaayuSpacing.sm),
+                  // Three to a row. Booking shortcuts are hidden while a delivery is live.
+                  if (!live) ...[
+                    Row(key: const ValueKey('landing_quick_options'), children: [
+                      QuickOptionTile(key: const ValueKey('landing_book_later'), icon: Icons.schedule, label: tr('Book later'), selected: false, onTap: () => widget.onStart(BookingStart.later)),
+                      QuickOptionTile(key: const ValueKey('landing_outstation'), icon: Icons.route_outlined, label: tr('Outstation'), selected: false, onTap: () => widget.onStart(BookingStart.outstation)),
+                      QuickOptionTile(key: const ValueKey('landing_bike'), icon: Icons.two_wheeler, label: tr('Bike'), selected: false, onTap: () => widget.onStart(BookingStart.bike)),
+                    ]),
                     const SizedBox(height: VaayuSpacing.sm),
                   ],
-                  Row(
-                    key: const ValueKey('landing_more_options'),
-                    children: [
-                      QuickOptionTile(key: const ValueKey('landing_for_me'), icon: Icons.move_to_inbox_outlined, label: tr('For me'), selected: false, compact: true, onTap: widget.onOpenForMe),
-                      // Same width as the service tiles above.
-                      const Spacer(),
-                      const Spacer(),
-                      const Spacer(),
-                      const Spacer(),
+                  Row(key: const ValueKey('landing_more_options'), children: [
+                    if (!live) ...[
+                      QuickOptionTile(key: const ValueKey('landing_auto'), icon: Icons.electric_rickshaw, label: tr('Auto'), selected: false, onTap: () => widget.onStart(BookingStart.auto)),
+                      QuickOptionTile(key: const ValueKey('landing_other_vehicles'), icon: Icons.local_shipping_outlined, label: tr('Other vehicles'), selected: false, onTap: () => widget.onStart(BookingStart.otherVehicles)),
                     ],
-                  ),
+                      QuickOptionTile(key: const ValueKey('landing_for_me'), icon: Icons.move_to_inbox_outlined, label: tr('For me'), selected: false, onTap: widget.onOpenForMe),
+                    if (live) ...[const Spacer(), const Spacer()],
+                  ]),
+                  const SizedBox(height: VaayuSpacing.lg),
+                  if (live) ...[
+                    _ResumeCard(
+                      key: const ValueKey('landing_live_trip'),
+                      icon: Icons.local_shipping_outlined,
+                      title: 'Track order',
+                      subtitle: 'Your delivery is on its way',
+                      onTap: widget.onResume,
+                    ),
+                  ] else if (draft != null) ...[
+                    Dismissible(
+                      key: const ValueKey('paused_order'),
+                      direction: DismissDirection.horizontal,
+                      background: _deleteBackground(colors, Alignment.centerLeft),
+                      secondaryBackground: _deleteBackground(colors, Alignment.centerRight),
+                      onDismissed: (_) {
+                        // Gone from the list at once; the booking behind it is thrown away by the shell.
+                        widget.link.draft.value = null;
+                        widget.onDiscard();
+                      },
+                      child: _ResumeCard(
+                        icon: Icons.pending_actions_outlined,
+                        title: 'Continue your order',
+                        subtitle: _draftSummary(draft),
+                        tag: draft.kind,
+                        onTap: widget.onResume,
+                      ),
+                    ),
+                    const SizedBox(height: VaayuSpacing.xs),
+                    Text('Swipe left or right to delete it.', style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                  ],
                 ],
               );
             },
@@ -248,17 +239,15 @@ class _ResumeCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(children: [
-                      Flexible(child: Text(title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: colors.textPrimary))),
-                      if (tag != null) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(color: colors.cta, borderRadius: BorderRadius.circular(6)),
-                          child: Text(tag!, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
-                        ),
-                      ],
-                    ]),
+                    Text(title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: colors.textPrimary)),
+                    if (tag != null) ...[
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(color: colors.cta, borderRadius: BorderRadius.circular(6)),
+                        child: Text(tag!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                      ),
+                    ],
                     const SizedBox(height: 2),
                     Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: colors.textSecondary)),
                   ],

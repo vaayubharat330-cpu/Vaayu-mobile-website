@@ -500,4 +500,5 @@ const Map<String, String> stringsTe = {
   "Services": "సేవలు",
   "Other vehicles": "ఇతర వాహనాలు",
   "Current and past deliveries, receipts and tips": "ప్రస్తుత మరియు గత డెలివరీలు, రసీదులు మరియు టిప్‌లు",
+  "Track order": "ఆర్డర్ ట్రాక్ చేయండి",
 };

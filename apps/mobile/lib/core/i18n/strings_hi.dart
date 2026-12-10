@@ -500,4 +500,5 @@ const Map<String, String> stringsHi = {
   "Services": "सेवाएँ",
   "Other vehicles": "दूसरे वाहन",
   "Current and past deliveries, receipts and tips": "मौजूदा और पिछली डिलीवरी, रसीदें और टिप",
+  "Track order": "ऑर्डर ट्रैक करें",
 };

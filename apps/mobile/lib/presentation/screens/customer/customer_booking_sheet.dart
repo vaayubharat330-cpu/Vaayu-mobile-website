@@ -138,8 +138,12 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
         _Flow.later => const [_Screen.when, _Screen.route, _Screen.vehicle, _Screen.people, _Screen.parcel, _Screen.review],
         _Flow.outstation => const [_Screen.city, _Screen.when, _Screen.route, _Screen.tripType, _Screen.vehicle, _Screen.people, _Screen.parcel, _Screen.review],
         _Flow.fixedVehicle => const [_Screen.route, _Screen.people, _Screen.parcel, _Screen.review],
+        _Flow.vehicleFirst => const [_Screen.vehicle, _Screen.route, _Screen.people, _Screen.parcel, _Screen.review],
       };
   _Screen get _cur => _screens[_step];
+
+  /// Bike, Auto or a vehicle picked from the list before the addresses: the route must suit that vehicle.
+  bool get _vehicleChosenFirst => _flow == _Flow.fixedVehicle || _flow == _Flow.vehicleFirst;
   bool get _onLast => _step == _screens.length - 1;
   List<String> get _stepTitles => [for (final sc in _screens) sc.title];
 
@@ -227,10 +231,9 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       case BookingStart.outstation:
         if (_flow != _Flow.outstation) _startFlow(_Flow.outstation);
       case BookingStart.otherVehicles:
-        // The plain path, with its vehicle list: start from the pickup.
-        if (_flow != _Flow.normal) _exitFlow();
-        if (_screens[_step] != _Screen.route) setState(() => _step = 0);
-        _pickAddress(pickup: true);
+        // Every vehicle first; tapping one goes on to the pickup and drop.
+        _startFlow(_Flow.vehicleFirst);
+        setState(() => _selectedVehicleId = null);
       case BookingStart.bike:
       case BookingStart.auto:
         final id = s == BookingStart.bike ? 'v_2w' : 'v_3w';
@@ -247,6 +250,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       _Flow.later => 'Book later',
       _Flow.outstation => _outCity == null ? 'Outstation' : 'Outstation to ${_outCity!.name}',
       _Flow.fixedVehicle => _selectedVehicleId == 'v_2w' ? 'Bike' : (_selectedVehicleId == 'v_3w' ? 'Auto' : null),
+      _Flow.vehicleFirst => _vehicles.where((v) => v.id == _selectedVehicleId).map((v) => v.name).firstOrNull ?? 'Other vehicles',
       _Flow.normal => null,
     };
     return (pickup: _pickup?.address, drop: _dropoff?.address, step: _cur.title, kind: kind);
@@ -311,7 +315,8 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       setState(() {
         _vehicles = vehicles;
         _loadingVehicles = false;
-        _selectedVehicleId ??= vehicles.isNotEmpty ? vehicles.first.id : null;
+        // Vehicle first: nothing is picked for the customer.
+        if (_flow != _Flow.vehicleFirst) _selectedVehicleId ??= vehicles.isNotEmpty ? vehicles.first.id : null;
       });
       _fetchEstimate();
     } catch (e) {
@@ -716,7 +721,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       case _Screen.route:
         if (_pickup == null || _dropoff == null) return '';
         // Bike or Auto chosen up front, but this route is not one it can do: the reason is shown above the button.
-        if (_flow == _Flow.fixedVehicle && blockedReason != null) return '';
+        if (_vehicleChosenFirst && blockedReason != null) return '';
         return null;
       case _Screen.tripType:
         return null;
@@ -821,7 +826,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
         final isLoadingEstimate = estimateState.isLoading;
         // The default (or last) vehicle can't do this trip: move to the first one that can,
         // so the price shown is always for a vehicle the customer can actually book.
-        if (_flow != _Flow.fixedVehicle && selectedBlockedReason != null && (!isLoadingEstimate || _weightBlocked.containsKey(_selectedVehicleId))) {
+        if (!_vehicleChosenFirst && selectedBlockedReason != null && (!isLoadingEstimate || _weightBlocked.containsKey(_selectedVehicleId))) {
           final firstOk = _vehicles.where((v) => !blocked.containsKey(v.id)).map((v) => v.id).firstOrNull;
           if (firstOk != null && firstOk != _selectedVehicleId) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1138,7 +1143,11 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
               VehicleTierSelector(
                 vehicles: _vehicles,
                 selectedVehicleId: _selectedVehicleId,
-                onTierSelected: _onVehicleSelected,
+                onTierSelected: (id) {
+                  _onVehicleSelected(id);
+                  // Vehicle first: choosing one moves straight on to the pickup and drop.
+                  if (_flow == _Flow.vehicleFirst && _cur == _Screen.vehicle && !blocked.containsKey(id)) setState(() => _step++);
+                },
                 unavailable: blocked,
                 // Prices only for the addresses on screen: no pickup or drop means no price.
                 estimatedFares: !_readyToPrice
@@ -1394,7 +1403,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                     key: const Key('booking_previous_fee_note'), style: TextStyle(color: colors.warning, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
-              if ((_cur == _Screen.vehicle || _cur == _Screen.review || (_flow == _Flow.fixedVehicle && _cur == _Screen.route && _pickup != null && _dropoff != null)) && selectedBlockedReason != null) ...[
+              if ((_cur == _Screen.vehicle || _cur == _Screen.review || (_vehicleChosenFirst && _cur == _Screen.route && _pickup != null && _dropoff != null)) && selectedBlockedReason != null) ...[
                 Text(selectedBlockedReason, key: const Key('booking_vehicle_blocked'), style: TextStyle(color: colors.danger, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
@@ -1560,7 +1569,7 @@ class QuickOptionTile extends StatelessWidget {
 }
 
 /// The booking paths: plain, booked for later, outstation, and Bike or Auto chosen up front.
-enum _Flow { normal, later, outstation, fixedVehicle }
+enum _Flow { normal, later, outstation, fixedVehicle, vehicleFirst }
 
 /// One booking screen and the question it asks.
 enum _Screen {
