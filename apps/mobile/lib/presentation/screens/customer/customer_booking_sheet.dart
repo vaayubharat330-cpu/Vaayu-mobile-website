@@ -389,38 +389,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   /// The small Book later box beside pickup and drop: a clock and "Book later", or the chosen time.
   Widget _bookLaterTile(VaayuColors colors) {
     final on = _later && _schedDate != null && _schedSlot != null;
-    return Material(
-      color: on ? colors.primary.withValues(alpha: 0.08) : Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(VaayuRadius.md),
-        side: BorderSide(color: on ? colors.primary : colors.border, width: on ? 1.5 : 1),
-      ),
-      child: InkWell(
-        key: const ValueKey('route_book_later'),
-        borderRadius: BorderRadius.circular(VaayuRadius.md),
-        onTap: _openLaterSheet,
-        child: SizedBox(
-          width: 84,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.access_time, size: 22, color: on ? colors.primary : colors.textPrimary),
-                const SizedBox(height: 6),
-                Text(
-                  on ? _laterLabel() : tr('Book later'),
-                  key: const ValueKey('route_book_later_label'),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? colors.primary : colors.textPrimary),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    return BookLaterBox(key: const ValueKey('route_book_later'), chosen: on ? _laterLabel() : null, onTap: _openLaterSheet);
   }
 
   /// Day and time for a later booking, in a sheet; "Book now instead" goes back to now.
@@ -1805,6 +1774,51 @@ class _TripTypeCard extends StatelessWidget {
               ),
               if (selected) Icon(Icons.check_circle, color: colors.cta),
             ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A clock over "Book later" in a small outlined box, placed beside pickup and drop (Home and Send).
+/// [chosen] is the picked day and time, shown in place of "Book later".
+class BookLaterBox extends StatelessWidget {
+  final String? chosen;
+  final VoidCallback onTap;
+  const BookLaterBox({super.key, this.chosen, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = VaayuTheme.colorsOf(context);
+    final on = chosen != null;
+    return Material(
+      color: on ? colors.primary.withValues(alpha: 0.08) : Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(VaayuRadius.md),
+        side: BorderSide(color: on ? colors.primary : colors.textPrimary.withValues(alpha: 0.55), width: on ? 1.5 : 1),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(VaayuRadius.md),
+        onTap: onTap,
+        child: SizedBox(
+          width: 84,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.access_time, size: 22, color: on ? colors.primary : colors.textPrimary),
+                const SizedBox(height: 6),
+                Text(
+                  chosen ?? tr('Book later'),
+                  key: const ValueKey('book_later_box_label'),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? colors.primary : colors.textPrimary),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -477,7 +477,8 @@ void main() {
     // Only the two services, as on the website.
     expect(find.byKey(const ValueKey('landing_house_shifting')), findsOneWidget);
     expect(find.byKey(const ValueKey('landing_outstation')), findsOneWidget);
-    for (final gone in ['landing_book_later', 'landing_bike', 'landing_auto', 'landing_other_vehicles', 'landing_for_me']) {
+    expect(find.byKey(const ValueKey('landing_book_later')), findsOneWidget, reason: 'Book later sits beside pickup and drop');
+    for (final gone in ['landing_bike', 'landing_auto', 'landing_other_vehicles', 'landing_for_me']) {
       expect(find.byKey(ValueKey(gone)), findsNothing, reason: gone);
     }
     expect(find.byKey(const ValueKey('landing_orders')), findsNothing);

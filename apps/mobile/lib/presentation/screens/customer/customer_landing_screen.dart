@@ -86,7 +86,7 @@ class _CustomerLandingScreenState extends State<CustomerLandingScreen> {
                   const SizedBox(height: VaayuSpacing.md),
                   if (!live) ...[
                     VaayuCard(
-                      child: Row(
+                      child: IntrinsicHeight(child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Column(children: [
@@ -118,8 +118,11 @@ class _CustomerLandingScreenState extends State<CustomerLandingScreen> {
                               ],
                             ),
                           ),
+                          // Book later, on the right between pickup and drop.
+                          const SizedBox(width: VaayuSpacing.sm),
+                          Center(child: BookLaterBox(key: const ValueKey('landing_book_later'), onTap: () => widget.onStart(BookingStart.later))),
                         ],
-                      ),
+                      )),
                     ),
                     if (_me != null) ...[
                       const SizedBox(height: VaayuSpacing.md),
