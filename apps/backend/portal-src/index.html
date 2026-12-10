@@ -81,6 +81,190 @@
     // Guest home: people can look around, search places and see prices before they sign in
     // (the same way Uber, Ola and Porter work). Signing in is asked for only when they press Book.
     // The one bar at the top of every screen: the Vaayu logo on the left, the screen's own buttons on the right.
+    // Address search, like the app's sheet: suggestions as you type, current location, pick on the map,
+    // saved and recent places, and a star to save a place. onPick({ address, lat, lng, confirmed }).
+    function PlacePicker({ title, initialQuery, refPoint, saved, recent, onPick, onClose, onSaved }) {
+      const [query, setQuery] = useState(initialQuery || '');
+      const [results, setResults] = useState([]);
+      const [searching, setSearching] = useState(false);
+      const [mode, setMode] = useState('SEARCH'); // SEARCH | MAP
+      const [mapCenter, setMapCenter] = useState(refPoint);
+      const [mapAddress, setMapAddress] = useState('');
+      const [note, setNote] = useState('');
+      const [saving, setSaving] = useState(null); // place being saved
+      const [saveLabel, setSaveLabel] = useState('Home');
+      const [customLabel, setCustomLabel] = useState('');
+      const timer = useRef(null);
+      const mapDiv = useRef(null);
+      const map = useRef(null);
+      const inputRef = useRef(null);
+
+      useEffect(() => { if (inputRef.current) inputRef.current.focus(); }, []);
+      useEffect(() => {
+        const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, []);
+
+      const search = (q) => {
+        setQuery(q);
+        if (timer.current) clearTimeout(timer.current);
+        if (!q.trim() || q.trim().length < 2) { setResults([]); setSearching(false); return; }
+        setSearching(true);
+        timer.current = setTimeout(async () => {
+          try {
+            const res = await fetch(`/api/geocoding/search?q=${encodeURIComponent(q.trim())}&refLat=${refPoint.lat}&refLng=${refPoint.lng}`);
+            const data = await res.json();
+            setResults(data.success ? (data.results || []) : []);
+          } catch (_) { setResults([]); }
+          setSearching(false);
+        }, 200);
+      };
+
+      const reverse = async (lat, lng) => {
+        try {
+          const res = await fetch(`/api/geocoding/reverse?lat=${lat}&lng=${lng}`);
+          const data = await res.json();
+          if (data.success && data.address) return data.address;
+        } catch (_) {}
+        return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      };
+
+      const openMap = (center, hint) => { setMapCenter(center); setMapAddress(''); setNote(hint || ''); setMode('MAP'); };
+
+      const choose = (r) => {
+        if (r.requiresPinConfirmation) { openMap({ lat: r.lat, lng: r.lng }, 'This address is approximate. Move the map so the pin is on the exact building or gate.'); return; }
+        onPick({ address: r.name || r.address || r.title, lat: Number(r.lat), lng: Number(r.lng), confirmed: true });
+      };
+
+      const useMyLocation = () => {
+        setNote('');
+        if (!window.isSecureContext) { setNote('Your browser shares location only on a secure (https) page. Search for the address or pick it on the map.'); return; }
+        if (!navigator.geolocation) { setNote('This browser cannot share its location. Search for the address or pick it on the map.'); return; }
+        setNote('Finding your location…');
+        navigator.geolocation.getCurrentPosition(
+          (pos) => openMap({ lat: pos.coords.latitude, lng: pos.coords.longitude }, 'Check the pin is on the exact building or gate, then confirm.'),
+          (err) => setNote(err.code === 1 ? 'Location permission was denied. Allow it for this site, or pick on the map.' : 'Could not get your location. Search for the address or pick it on the map.'),
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+        );
+      };
+
+      // The map: the pin stays in the middle; the customer moves the map under it.
+      useEffect(() => {
+        if (mode !== 'MAP' || !mapDiv.current || typeof L === 'undefined') return;
+        const m = L.map(mapDiv.current, { zoomControl: true }).setView([mapCenter.lat, mapCenter.lng], 17);
+        if (window.VaayuMapEngine && typeof window.VaayuMapEngine.attachBaseLayer === 'function') window.VaayuMapEngine.attachBaseLayer(m, {});
+        else L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(m);
+        map.current = m;
+        let t = null;
+        const update = () => {
+          const c = m.getCenter();
+          setMapCenter({ lat: c.lat, lng: c.lng });
+          setMapAddress('');
+          if (t) clearTimeout(t);
+          t = setTimeout(async () => setMapAddress(await reverse(c.lat, c.lng)), 350);
+        };
+        m.on('moveend', update);
+        update();
+        setTimeout(() => m.invalidateSize(), 50);
+        return () => { if (t) clearTimeout(t); m.remove(); map.current = null; };
+      }, [mode]);
+
+      const confirmMap = async () => {
+        const address = mapAddress || await reverse(mapCenter.lat, mapCenter.lng);
+        onPick({ address, lat: mapCenter.lat, lng: mapCenter.lng, confirmed: true });
+      };
+
+      const savePlace = async () => {
+        const label = saveLabel === 'Other' ? customLabel.trim() : saveLabel;
+        if (!label) { setNote('Give the place a name.'); return; }
+        try {
+          const res = await fetch('/api/customer/addresses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ label, address: saving.address, lat: saving.lat, lng: saving.lng }) });
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(typeof data.error === 'string' ? data.error : 'Could not save the place.');
+          onSaved && onSaved(data.addresses || []);
+          setNote(`Saved as ${label}.`); setSaving(null); setCustomLabel('');
+        } catch (e) { setNote(e.message); }
+      };
+
+      const row = (key, icon, main, sub, onClick, place, testid) => (
+        <div key={key} className="flex items-center border-b border-slate-800/70" data-testid={testid}>
+          <button type="button" onClick={onClick} className="flex-1 min-w-0 flex items-center gap-3 px-4 py-3 text-left hover:bg-slate-800/60">
+            <i className={`fa-solid ${icon} w-5 text-center text-cyan-400`}></i>
+            <span className="min-w-0"><span className="block text-sm font-bold text-white truncate">{main}</span>{sub && <span className="block text-xs text-slate-400 truncate">{sub}</span>}</span>
+          </button>
+          {place && <button type="button" title="Save this place" onClick={() => { setSaving(place); setNote(''); }} className="px-4 py-3 text-slate-400 hover:text-amber-400"><i className="fa-regular fa-star"></i></button>}
+        </div>
+      );
+
+      return (
+        <div className="fixed inset-0 z-[300] flex items-start md:items-center justify-center bg-slate-950/70 backdrop-blur-sm p-0 md:p-6" onClick={onClose}>
+          <div className="bg-slate-900 w-full md:max-w-xl h-full md:h-auto md:max-h-[85vh] md:rounded-3xl border border-slate-800 shadow-2xl flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()} data-testid="place-picker">
+            <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-800">
+              <button type="button" onClick={() => (mode === 'MAP' ? setMode('SEARCH') : onClose())} className="w-9 h-9 rounded-xl hover:bg-slate-800 text-slate-300" aria-label="Back"><i className="fa-solid fa-arrow-left"></i></button>
+              <h3 className="font-black text-white text-base">{mode === 'MAP' ? 'Pick on the map' : title}</h3>
+            </div>
+
+            {mode === 'SEARCH' && (
+              <>
+                <div className="p-4 pb-2">
+                  <div className="flex items-center gap-2 bg-slate-950 border border-slate-700 focus-within:border-cyan-500 rounded-2xl px-3">
+                    <i className="fa-solid fa-magnifying-glass text-slate-500"></i>
+                    <input ref={inputRef} value={query} onChange={(e) => search(e.target.value)} placeholder="Area, street, landmark or building" data-testid="place-search-input"
+                      className="flex-1 bg-transparent py-3 text-sm text-white placeholder-slate-500 focus:outline-none" />
+                    {searching && <i className="fa-solid fa-spinner fa-spin text-slate-500"></i>}
+                    {query && !searching && <button type="button" onClick={() => search('')} className="text-slate-500 hover:text-white" aria-label="Clear"><i className="fa-solid fa-xmark"></i></button>}
+                  </div>
+                </div>
+                {note && <p className="px-4 pb-2 text-xs text-amber-300" role="status">{note}</p>}
+                {saving && (
+                  <div className="mx-4 mb-3 p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+                    <p className="text-xs text-slate-300">Save <b className="text-white">{saving.address}</b> as</p>
+                    <div className="flex flex-wrap gap-2">
+                      {['Home', 'Shop', 'Warehouse', 'Office', 'Other'].map((l) => <button key={l} type="button" onClick={() => setSaveLabel(l)} className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${saveLabel === l ? 'bg-cyan-500 text-slate-950 border-cyan-500' : 'border-slate-700 text-slate-300'}`}>{l}</button>)}
+                    </div>
+                    {saveLabel === 'Other' && <input value={customLabel} maxLength={40} onChange={(e) => setCustomLabel(e.target.value)} placeholder="Name, e.g. Godown 2" className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />}
+                    <div className="flex gap-2"><button type="button" onClick={savePlace} className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 text-xs font-black">Save</button><button type="button" onClick={() => setSaving(null)} className="px-4 py-2 rounded-xl border border-slate-700 text-slate-300 text-xs font-bold">Cancel</button></div>
+                  </div>)}
+                <div className="flex-1 overflow-y-auto">
+                  {query.trim().length >= 2 ? (
+                    <>
+                      {results.map((r, i) => row(`r${i}`, 'fa-location-dot', r.title || r.name, [r.subtitle, r.distanceKm !== undefined ? `${r.distanceKm} km away` : null].filter(Boolean).join(' · '), () => choose(r), { address: r.name || r.title, lat: Number(r.lat), lng: Number(r.lng) }, `place-result-${i}`))}
+                      {!searching && !results.length && <p className="px-4 py-3 text-sm text-slate-400">No match. Try a landmark or area name, or pick it on the map.</p>}
+                      {row('map2', 'fa-map-pin', 'Pick on the map', 'Drop a pin on the exact building or gate', () => openMap(refPoint), null, 'place-pick-map-2')}
+                    </>
+                  ) : (
+                    <>
+                      {row('gps', 'fa-crosshairs', 'Use my current location', 'Then fine-tune the pin on the map', useMyLocation, null, 'place-use-location')}
+                      {row('map', 'fa-map-pin', 'Pick on the map', 'Drop a pin on the exact building or gate', () => openMap(refPoint), null, 'place-pick-map')}
+                      {saved.length > 0 && <p className="px-4 pt-4 pb-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Saved places</p>}
+                      {saved.map((a) => row(`s${a.id}`, 'fa-star', a.label, a.address, () => onPick({ address: a.address, lat: Number(a.lat), lng: Number(a.lng), confirmed: true }), null, `place-saved-${a.id}`))}
+                      {recent.length > 0 && <p className="px-4 pt-4 pb-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Recent</p>}
+                      {recent.map((a, i) => row(`h${i}`, 'fa-clock-rotate-left', a.address.split(',')[0], a.address.split(',').slice(1).join(',').trim(), () => onPick({ address: a.address, lat: Number(a.lat), lng: Number(a.lng), confirmed: true }), { address: a.address, lat: Number(a.lat), lng: Number(a.lng) }, `place-recent-${i}`))}
+                    </>
+                  )}
+                </div>
+              </>
+            )}
+
+            {mode === 'MAP' && (
+              <div className="flex-1 flex flex-col min-h-[420px]">
+                <div className="relative flex-1 min-h-[320px]">
+                  <div ref={mapDiv} className="absolute inset-0"></div>
+                  <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full z-[500] text-4xl text-orange-500 drop-shadow-lg"><i className="fa-solid fa-location-dot"></i></div>
+                </div>
+                <div className="p-4 space-y-3 border-t border-slate-800">
+                  {note && <p className="text-xs text-amber-300">{note}</p>}
+                  <p className="text-sm text-white font-semibold min-h-[20px]" data-testid="map-address">{mapAddress || 'Finding the address…'}</p>
+                  <button type="button" onClick={confirmMap} className="w-full py-3 rounded-2xl bg-orange-500 hover:bg-orange-400 text-slate-950 font-black" data-testid="map-confirm">Confirm this location</button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
     // Next to the logo, a Customer / Business switch (as in the mobile app): Business opens the business screens.
     function TopBar({ onLogo, onBusiness, businessBusy, children }) {
       return (
@@ -233,6 +417,10 @@
 
       // Multi-Stop Routing State (Intermediate Stops)
       const [intermediateStops, setIntermediateStops] = useState([]);
+      // The address search sheet: { target: 'PICKUP' | 'DROP' | <stop id>, title }
+      const [placePicker, setPlacePicker] = useState(null);
+      const [recentPlaces, setRecentPlaces] = useState([]);
+      const [searchMsg, setSearchMsg] = useState('');
 
       function handleAddStop() {
         if (intermediateStops.length >= 3) {
@@ -250,6 +438,31 @@
         };
         setIntermediateStops([...intermediateStops, newStop]);
       }
+
+      // A place chosen in the address search goes to the pickup, the drop or a stop.
+      function applyPickedPlace(target, place) {
+        if (target === 'PICKUP') {
+          setPickupAddress(place.address); setPickupCoords({ lat: place.lat, lng: place.lng });
+          setPickupCoordinatesConfirmed(true); setGpsAccuracy(null); setGpsError(''); setPickupSearchResults([]);
+        } else if (target === 'DROP') {
+          setDropAddress(place.address); setDropCoords({ lat: place.lat, lng: place.lng }); setDropSearchResults([]);
+        } else {
+          setIntermediateStops(prev => prev.map(s => s.id === target ? { ...s, address: place.address, lat: place.lat, lng: place.lng, searchResults: [] } : s));
+        }
+        setSearchMsg('');
+        setPlacePicker(null);
+      }
+      function closePlacePicker() {
+        // A stop that was just added and never given an address is taken away again.
+        if (placePicker && placePicker.target !== 'PICKUP' && placePicker.target !== 'DROP') {
+          setIntermediateStops(prev => prev.filter(s => s.id !== placePicker.target || (s.address && Number.isFinite(Number(s.lat)))));
+        }
+        setPlacePicker(null);
+      }
+      useEffect(() => {
+        if (!placePicker || !currentUser) return;
+        fetch('/api/customer/addresses/recent').then(r => r.json()).then(d => { if (d && d.success) setRecentPlaces(d.recent || []); }).catch(() => {});
+      }, [Boolean(placePicker)]);
 
       function handleRemoveStop(stopId) {
         setIntermediateStops(intermediateStops.filter(s => s.id !== stopId));
@@ -1376,6 +1589,7 @@
 
               // Intermediate Stop Markers (CLEAN AMBER DOT)
               intermediateStops.forEach((stop, i) => {
+                if (!Number.isFinite(Number(stop.lat)) || !Number.isFinite(Number(stop.lng)) || stop.lat === null) return; // not chosen yet
                 const stopM = L.marker([stop.lat, stop.lng], {
                   draggable: true,
                   icon: L.divIcon({
@@ -1677,6 +1891,18 @@
               <i className="fa-solid fa-bars"></i>
             </button>
           </TopBar>
+          {placePicker && (
+            <PlacePicker
+              title={placePicker.title}
+              initialQuery=""
+              refPoint={pickupCoordinatesConfirmed ? pickupCoords : { lat: 17.385, lng: 78.4867 }}
+              saved={savedAddresses}
+              recent={recentPlaces}
+              onPick={(place) => applyPickedPlace(placePicker.target, place)}
+              onClose={closePlacePicker}
+              onSaved={(list) => setSavedAddresses(list)}
+            />
+          )}
 
           {/* COLLAPSIBLE SIDEBAR DRAWER OVERLAY */}
           {isSidebarOpen && (
@@ -2016,119 +2242,115 @@
                           </div>
                         </div>
 
-                        {/* 2. TOP INTERACTIVE SEARCH BAR & SAVED PLACES (REPLACES 1-TAP CARDS) */}
-                        <div className="bg-slate-900 p-5 rounded-3xl border border-cyan-500/40 shadow-2xl space-y-4">
-                          <div className="flex justify-between items-center border-b border-slate-800 pb-2">
-                            <span className="text-xs font-bold text-cyan-400 uppercase tracking-wider flex items-center">
-                              <i className="fa-solid fa-magnifying-glass text-cyan-400 mr-2"></i> SEARCH PICKUP & DROP LOCATIONS
-                            </span>
-                            <div className="flex items-center space-x-2">
-                              {gpsAccuracy && (
-                                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border bg-emerald-500/20 text-emerald-400 border-emerald-500/40 flex items-center shadow-sm">
-                                  GPS accuracy ±{gpsAccuracy}m
-                                </span>
-                              )}
-                              <button type="button" onClick={handleUseCurrentGPS} className="text-[11px] text-emerald-400 hover:underline font-bold flex items-center">
-                                <i className={`fa-solid ${isRefiningGps ? 'fa-spinner fa-spin' : 'fa-crosshairs'} mr-1`}></i> {isRefiningGps ? 'Getting GPS fix...' : 'Current GPS Location'}
-                              </button>
-                            </div>
-                          </div>
-                          {gpsError && <p role="status" className="text-xs text-amber-300">{gpsError}</p>}
-
-                          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
-                            {/* PICKUP ADDRESS INPUT */}
-                            <div className="lg:col-span-5 relative">
-                              <label className="text-[10px] font-bold text-emerald-400 uppercase block mb-1">PICKUP POINT</label>
-                              <input 
-                                type="text" 
-                                value={pickupAddress} 
-                                onChange={(e) => searchPickupAddress(e.target.value)} 
-                                placeholder="Enter pickup location, street..." 
-                                className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none font-medium" 
-                              />
-                              {pickupSearchResults.length > 0 && (
-                                <div className="absolute left-0 right-0 top-full mt-1 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl z-50 max-h-56 overflow-y-auto">
-                                  {pickupSearchResults.map((res, idx) => (
-                                    <div key={idx} onClick={() => selectPickupResult(res)} className="p-3 hover:bg-slate-800 cursor-pointer border-b border-slate-800/60 transition flex justify-between items-center group">
-                                      <div className="min-w-0 flex-1 pr-2">
-                                        <p className="text-xs font-bold text-white group-hover:text-emerald-400 truncate">{res.title || res.name}</p>
-                                        <p className="text-[11px] text-slate-400 truncate">{res.subtitle || 'Telangana, India'}</p>
+                        {/* 2. WHERE TO: pickup, a line, the drop (and stops), like the app; Book later on the right */}
+                        <div className="bg-slate-900 p-5 rounded-3xl border border-slate-800 shadow-2xl" data-testid="search-card">
+                          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                            <div className="lg:col-span-2 space-y-3">
+                              <div className="flex items-stretch gap-3">
+                                <div className="flex-1 min-w-0">
+                                  {[
+                                    { key: 'PICKUP', dot: 'bg-emerald-500', label: 'Pickup', value: pickupAddress, placeholder: 'Where should we pick up?', testid: 'search-pickup' },
+                                    ...intermediateStops.map((s, i) => ({ key: s.id, dot: 'bg-sky-500', label: `Stop ${i + 1}`, value: s.address, placeholder: 'Where is this stop?', testid: `search-stop-${i}`, stop: s })),
+                                    { key: 'DROP', dot: 'bg-orange-500', label: 'Drop', value: dropAddress, placeholder: 'Where should we deliver?', testid: 'search-drop', square: true }
+                                  ].map((f, i, all) => (
+                                    <div key={f.key} className="flex items-stretch">
+                                      <div className="w-6 flex flex-col items-center pt-[22px]">
+                                        <span className={`w-3 h-3 ${f.square ? 'rounded-sm' : 'rounded-full'} ${f.dot} ring-4 ring-slate-900 shrink-0`}></span>
+                                        {i < all.length - 1 && <span className="flex-1 w-0 border-l-2 border-dashed border-slate-600 my-1"></span>}
                                       </div>
-                                      {res.distanceKm !== undefined && (
-                                        <span className="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 font-mono text-[10px] font-bold text-emerald-400 flex-shrink-0">
-                                          {res.distanceKm} km
-                                        </span>
-                                      )}
+                                      <div className="flex-1 min-w-0 pb-2 flex items-center gap-2">
+                                        <button type="button" data-testid={f.testid} onClick={() => setPlacePicker({ target: f.key, title: f.key === 'PICKUP' ? 'Pickup location' : f.key === 'DROP' ? 'Drop location' : f.label })}
+                                          className="flex-1 min-w-0 text-left bg-slate-950 border border-slate-800 hover:border-cyan-500 rounded-2xl px-4 py-2.5 transition">
+                                          <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">{f.label}</span>
+                                          <span className={`block text-sm truncate ${f.value ? 'text-white font-semibold' : 'text-slate-500'}`}>{f.value || f.placeholder}</span>
+                                        </button>
+                                        {f.stop && <button type="button" onClick={() => handleRemoveStop(f.stop.id)} className="w-9 h-9 rounded-xl text-slate-400 hover:text-red-400" aria-label={`Remove ${f.label}`} data-testid={`remove-stop-${i - 1}`}><i className="fa-solid fa-xmark"></i></button>}
+                                      </div>
                                     </div>
                                   ))}
                                 </div>
-                              )}
-                            </div>
-
-                            {/* SWAP ICON */}
-                            <div className="hidden lg:flex lg:col-span-1 justify-center pt-5">
-                              <button type="button" onClick={handleSwapLocations} className="w-8 h-8 rounded-xl bg-slate-950 border border-slate-800 text-cyan-400 hover:bg-cyan-500/20 flex items-center justify-center text-xs">
-                                ⇄
-                              </button>
-                            </div>
-
-                            {/* DROP ADDRESS INPUT */}
-                            <div className="lg:col-span-4 relative">
-                              <label className="text-[10px] font-bold text-amber-400 uppercase block mb-1">DESTINATION DROP</label>
-                              <input 
-                                type="text" 
-                                value={dropAddress} 
-                                onChange={(e) => searchDropAddress(e.target.value)} 
-                                placeholder="Where to send goods? Enter drop..." 
-                                className="w-full bg-slate-950 border border-slate-800 focus:border-cyan-500 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none font-medium" 
-                              />
-                              {dropSearchResults.length > 0 && (
-                                <div className="absolute left-0 right-0 top-full mt-1 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl z-50 max-h-56 overflow-y-auto">
-                                  {dropSearchResults.map((res, idx) => (
-                                    <div key={idx} onClick={() => selectDropResult(res)} className="p-3 hover:bg-slate-800 cursor-pointer border-b border-slate-800/60 transition flex justify-between items-center group">
-                                      <div className="min-w-0 flex-1 pr-2">
-                                        <p className="text-xs font-bold text-rose-400 group-hover:text-rose-300 truncate">{res.title || res.name}</p>
-                                        <p className="text-[11px] text-slate-400 truncate">{res.subtitle || 'Telangana, India'}</p>
-                                      </div>
-                                      {res.distanceKm !== undefined && (
-                                        <span className="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 font-mono text-[10px] font-bold text-emerald-400 flex-shrink-0">
-                                          {res.distanceKm} km
-                                        </span>
-                                      )}
-                                    </div>
-                                  ))}
+                                <div className="flex items-center">
+                                  <button type="button" onClick={handleSwapLocations} title="Swap pickup and drop" data-testid="search-swap"
+                                    className="w-10 h-10 rounded-xl bg-slate-950 border border-slate-800 text-cyan-400 hover:border-cyan-500 flex items-center justify-center">
+                                    <i className="fa-solid fa-arrow-right-arrow-left rotate-90"></i>
+                                  </button>
                                 </div>
-                              )}
-                            </div>
-
-                            {/* ACTION BUTTON */}
-                            <div className="lg:col-span-2 pt-4 lg:pt-5">
-                              <button 
-                                type="button" 
-                                onClick={() => {
-                                  if (!dropAddress || !dropAddress.trim()) {
-                                    alert('Please enter a destination drop location to view vehicle options.');
-                                    return;
-                                  }
+                              </div>
+                              {searchMsg && <p role="status" className="text-xs text-amber-300 pl-9">{searchMsg}</p>}
+                              <div className="flex flex-wrap items-center gap-2 pl-9">
+                                {intermediateStops.length < 3 && (
+                                  <button type="button" data-testid="search-add-stop" onClick={() => {
+                                    const id = Date.now();
+                                    setIntermediateStops(prev => [...prev, { id, address: '', lat: null, lng: null, type: 'DROP', contactPhone: '', searchResults: [] }]);
+                                    setPlacePicker({ target: id, title: `Stop ${intermediateStops.length + 1}` });
+                                  }} className="px-3 py-1.5 rounded-xl border border-dashed border-slate-600 text-xs font-bold text-cyan-400 hover:border-cyan-500">
+                                    <i className="fa-solid fa-plus mr-1"></i> Add stop
+                                  </button>
+                                )}
+                                {savedAddresses.slice(0, 4).map(addr => (
+                                  <button key={addr.id} type="button" onClick={() => { setDropAddress(addr.address); setDropCoords({ lat: Number(addr.lat), lng: Number(addr.lng) }); setSearchMsg(''); }}
+                                    className="px-3 py-1.5 bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-xl text-xs font-semibold" title={`Deliver to ${addr.address}`}>
+                                    <i className="fa-solid fa-star text-amber-400 mr-1 text-[10px]"></i>{addr.label}
+                                  </button>
+                                ))}
+                              </div>
+                              <div className="pl-9">
+                                <button type="button" data-testid="find-vehicles" onClick={() => {
+                                  if (!pickupAddress.trim() || !pickupCoordinatesConfirmed) { setSearchMsg('Choose the pickup location first.'); setPlacePicker({ target: 'PICKUP', title: 'Pickup location' }); return; }
+                                  if (!dropAddress.trim()) { setSearchMsg('Choose where to deliver.'); setPlacePicker({ target: 'DROP', title: 'Drop location' }); return; }
+                                  const emptyStop = intermediateStops.findIndex(s => !s.address || !Number.isFinite(Number(s.lat)));
+                                  if (emptyStop >= 0) { setSearchMsg(`Choose the address for stop ${emptyStop + 1}, or remove it.`); setPlacePicker({ target: intermediateStops[emptyStop].id, title: `Stop ${emptyStop + 1}` }); return; }
+                                  if (dispatchMode === 'SCHEDULED' && !isSlotBookable(scheduledDate, scheduledTimeSlot)) { setSearchMsg('That time slot is too soon. Choose another in Book later.'); return; }
+                                  setSearchMsg('');
                                   fetchFareEstimates();
                                   setBookingStep('VEHICLE');
-                                }}
-                                className="w-full py-2.5 bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-slate-950 font-black rounded-xl text-xs shadow-lg transition"
-                              >
-                                Find Vehicles ➔
-                              </button>
+                                }} className="w-full py-3 bg-orange-500 hover:bg-orange-400 text-slate-950 font-black rounded-2xl text-sm shadow-lg transition">
+                                  {dispatchMode === 'SCHEDULED' ? `Find vehicles for ${scheduledDate === istDateString(0) ? 'today' : scheduledDate === istDateString(1) ? 'tomorrow' : scheduledDate}, ${scheduledTimeSlot.split(' - ')[0]} →` : 'Find vehicles →'}
+                                </button>
+                              </div>
                             </div>
-                          </div>
 
-                          {/* QUICK SAVED ADDRESS CHIPS */}
-                          <div className="flex items-center space-x-2 pt-1 overflow-x-auto no-scrollbar border-t border-slate-800/80">
-                            <span className="text-[11px] font-semibold text-slate-400 flex-shrink-0">Quick Saved Places:</span>
-                            {savedAddresses.map(addr => (
-                              <button key={addr.id} onClick={() => { setDropAddress(addr.address); setDropCoords({ lat: addr.lat, lng: addr.lng }); setBookingStep('LOCATION'); }} className="px-3 py-1 bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-xl text-xs font-bold transition flex items-center space-x-1 flex-shrink-0">
-                                <i className="fa-solid fa-location-dot text-cyan-400 text-[10px]"></i>
-                                <span>{addr.label}</span>
-                              </button>
-                            ))}
+                            {/* BOOK LATER BOX */}
+                            <div className={`rounded-2xl border p-4 space-y-3 ${dispatchMode === 'SCHEDULED' ? 'border-orange-400 bg-orange-500/5' : 'border-slate-800 bg-slate-950'}`} data-testid="book-later-box">
+                              <div className="flex items-center justify-between">
+                                <p className="font-black text-white text-sm"><i className="fa-regular fa-calendar mr-2 text-orange-500"></i>Book later</p>
+                                {dispatchMode === 'SCHEDULED' && <button type="button" onClick={() => setDispatchMode('NOW')} className="text-xs font-bold text-slate-400 hover:text-white" data-testid="book-now-instead">Book now instead</button>}
+                              </div>
+                              {dispatchMode !== 'SCHEDULED' ? (
+                                <>
+                                  <p className="text-xs text-slate-400">Choose a day and an hour slot up to 7 days ahead. We find your driver shortly before the slot.</p>
+                                  <button type="button" data-testid="book-later-open" onClick={() => {
+                                    setDispatchMode('SCHEDULED');
+                                    if (!isSlotBookable(scheduledDate, scheduledTimeSlot)) {
+                                      for (let d = 0; d < 7; d++) { const ds = istDateString(d); const s = SCHEDULE_SLOTS.find(x => isSlotBookable(ds, x)); if (s) { setScheduledDate(ds); setScheduledTimeSlot(s); break; } }
+                                    }
+                                  }} className="w-full py-2.5 rounded-xl border border-orange-400 text-orange-500 font-bold text-sm hover:bg-orange-500/10">Pick a date and time</button>
+                                </>
+                              ) : (
+                                <>
+                                  <div>
+                                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Day</p>
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {Array.from({ length: 7 }, (_, d) => istDateString(d)).filter(ds => SCHEDULE_SLOTS.some(s => isSlotBookable(ds, s))).map((ds, i) => {
+                                        const dt = new Date(`${ds}T00:00:00`);
+                                        const label = ds === istDateString(0) ? 'Today' : ds === istDateString(1) ? 'Tomorrow' : dt.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' });
+                                        return <button key={ds} type="button" data-testid={`later-day-${i}`} onClick={() => { setScheduledDate(ds); if (!isSlotBookable(ds, scheduledTimeSlot)) { const s = SCHEDULE_SLOTS.find(x => isSlotBookable(ds, x)); if (s) setScheduledTimeSlot(s); } }}
+                                          className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border ${scheduledDate === ds ? 'bg-orange-500 text-slate-950 border-orange-500' : 'border-slate-700 text-slate-300'}`}>{label}</button>;
+                                      })}
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Time</p>
+                                    <div className="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto pr-1">
+                                      {SCHEDULE_SLOTS.filter(s => isSlotBookable(scheduledDate, s)).map(s => (
+                                        <button key={s} type="button" onClick={() => setScheduledTimeSlot(s)} className={`px-2 py-1.5 rounded-xl text-[11px] font-bold border ${scheduledTimeSlot === s ? 'bg-orange-500 text-slate-950 border-orange-500' : 'border-slate-700 text-slate-300'}`}>
+                                          {s.replace(':00 ', ' ').replace(':00 ', ' ')}
+                                        </button>))}
+                                    </div>
+                                  </div>
+                                </>
+                              )}
+                            </div>
                           </div>
                         </div>
 
