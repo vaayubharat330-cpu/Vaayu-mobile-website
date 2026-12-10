@@ -517,4 +517,10 @@ body.vx-light { background-color: var(--vaayu-cloud); color: var(--vaayu-navy); 
 .vx-topbar-wallet:hover { border-color: var(--vaayu-orange); }
 .vx-topbar-menu { width: 40px; height: 40px; border-radius: 12px; border: 1px solid #d5ddea; background: var(--vaayu-cloud); color: var(--vaayu-deep-orange); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .vx-topbar-menu:hover { border-color: var(--vaayu-orange); }
-@media (max-width: 480px) { .vx-topbar .vx-tag { display: none; } .vx-topbar { padding: 0 12px; } }
+.vx-topbar-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.vx-mode-switch { display: flex; padding: 3px; border-radius: 12px; background: var(--vaayu-cloud); border: 1px solid #d5ddea; }
+.vx-mode-switch button { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--vaayu-slate); font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.vx-mode-switch button.vx-mode-on { background: var(--vaayu-navy); color: #fff; cursor: default; }
+.vx-mode-switch button:not(.vx-mode-on):hover { color: var(--vaayu-navy); }
+.vx-mode-switch button:disabled { opacity: .6; }
+@media (max-width: 560px) { .vx-topbar { padding: 0 10px; gap: 8px; } .vx-topbar img { height: 24px; } .vx-mode-switch button { padding: 0 8px; } .vx-mode-switch button i { display: none; } .vx-topbar-wallet { padding: 0 10px; } }

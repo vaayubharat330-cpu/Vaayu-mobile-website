@@ -81,13 +81,19 @@
     // Guest home: people can look around, search places and see prices before they sign in
     // (the same way Uber, Ola and Porter work). Signing in is asked for only when they press Book.
     // The one bar at the top of every screen: the Vaayu logo on the left, the screen's own buttons on the right.
-    function TopBar({ onLogo, children }) {
+    // Next to the logo, a Customer / Business switch (as in the mobile app): Business opens the business screens.
+    function TopBar({ onLogo, onBusiness, businessBusy, children }) {
       return (
         <header className="vx-brandbar vx-topbar" data-testid="top-bar">
-          <button type="button" className="vx-topbar-logo" onClick={onLogo} aria-label="Vaayu home" data-testid="top-bar-logo">
-            <img src="/brand/logo.png" alt="Vaayu" />
-            <span className="vx-tag">Customer</span>
-          </button>
+          <div className="vx-topbar-left">
+            <button type="button" className="vx-topbar-logo" onClick={onLogo} aria-label="Vaayu home" data-testid="top-bar-logo">
+              <img src="/brand/logo.png" alt="Vaayu" />
+            </button>
+            <div className="vx-mode-switch" role="tablist" data-testid="mode-switch">
+              <button type="button" role="tab" aria-selected="true" className="vx-mode-on" data-testid="mode-customer"><i className="fa-regular fa-user"></i><span>Customer</span></button>
+              <button type="button" role="tab" aria-selected="false" disabled={businessBusy} onClick={onBusiness || (() => { window.location.href = '/merchant.html'; })} data-testid="mode-business"><i className="fa-solid fa-briefcase"></i><span>{businessBusy ? 'Opening…' : 'Business'}</span></button>
+            </div>
+          </div>
           <div className="vx-topbar-actions">{children}</div>
         </header>
       );
@@ -1662,7 +1668,7 @@
         <div className="min-h-screen flex flex-col bg-slate-950 relative">
           
           {/* THE ONE TOP BAR: logo, wallet, menu */}
-          <TopBar onLogo={() => { setCurrentView('BOOKING'); setBookingStep('HOME'); }}>
+          <TopBar onLogo={() => { setCurrentView('BOOKING'); setBookingStep('HOME'); }} onBusiness={() => openBusinessProfile()} businessBusy={isSwitchingProfile}>
             <button type="button" data-testid="top-bar-wallet" onClick={() => { setCurrentView('WALLET'); setIsSidebarOpen(false); }} className="vx-topbar-wallet" title="Vaayu wallet">
               <i className="fa-solid fa-wallet"></i>
               <span>₹{Number(walletBalance || 0).toLocaleString('en-IN')}</span>
@@ -2007,10 +2013,6 @@
                             <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-widest block">Vaayu LOGISTICS PLATFORM</span>
                             <h2 className="text-xl sm:text-2xl font-black text-white mt-0.5">Hello, {currentUser.name} 👋</h2>
                             <p className="text-xs text-slate-400">Where would you like to transport your goods today?</p>
-                          </div>
-                          <div className="flex px-4 py-2 bg-slate-950 border border-slate-800 rounded-2xl items-center space-x-2 shadow">
-                            <span className="text-xs text-slate-400 font-semibold">Wallet:</span>
-                            <span className="text-sm font-black text-emerald-400 font-mono">₹{walletBalance}</span>
                           </div>
                         </div>
 
