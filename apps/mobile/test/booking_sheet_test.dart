@@ -255,7 +255,6 @@ void main() {
     await next(tester);
     expect(find.text('What are you sending?'), findsWidgets);
     expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('weight_100'))).onSelected, isNull);
-    expect(find.byKey(const ValueKey('weight_vehicle_limit')), findsOneWidget);
     final last = requests.lastWhere((r) => r.path.endsWith('/api/trips/estimate'));
     expect(Map<String, dynamic>.from(last.data as Map)['vehicleId'], 'v_2w');
   });
@@ -307,9 +306,9 @@ void main() {
     await tester.pumpWidget(host(controllerAgainst()));
     await tester.pumpAndSettle();
     await toParcel(tester);
-    expect(find.byKey(const Key('booking_weight_needed')), findsOneWidget);
+    expect(find.textContaining('to book.'), findsNothing, reason: 'no notes under the parcel step');
+    expect(tester.widget<VaayuButton>(find.byKey(const Key('booking_next'))).onPressed, isNull);
     expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('weight_100'))).onSelected, isNull, reason: 'the bike carries up to 20 kg');
-    expect(find.textContaining('carries up to 20 kg'), findsOneWidget);
 
     // Back to the vehicles, choose the Ace, and the heavier weights open up.
     for (var i = 0; i < 2; i++) {
@@ -322,7 +321,7 @@ void main() {
     await next(tester);
     expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('weight_100'))).onSelected, isNotNull);
     await fillParcel(tester, weight: 'weight_100');
-    expect(find.byKey(const Key('booking_weight_needed')), findsNothing);
+    expect(tester.widget<VaayuButton>(find.byKey(const Key('booking_next'))).onPressed, isNotNull);
   });
 
   testWidgets('the price names its vehicle and booking waits for the goods type', (tester) async {
@@ -338,11 +337,10 @@ void main() {
     await tester.ensureVisible(find.byKey(const ValueKey('weight_15')));
     await tester.tap(find.byKey(const ValueKey('weight_15')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('booking_goods_needed')), findsOneWidget);
+    expect(tester.widget<VaayuButton>(find.byKey(const Key('booking_next'))).onPressed, isNull, reason: 'the goods type is still missing');
     await tester.ensureVisible(find.byKey(const ValueKey('goods_Electronics')));
     await tester.tap(find.byKey(const ValueKey('goods_Electronics')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('booking_goods_needed')), findsNothing);
     await fillParcel(tester);
     await next(tester);
     expect(find.text('Review and book'), findsWidgets);
@@ -363,7 +361,7 @@ void main() {
     await tester.ensureVisible(find.byKey(const ValueKey('goods_Documents')));
     await tester.tap(find.byKey(const ValueKey('goods_Documents')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('booking_declaration_needed')), findsOneWidget);
+    expect(tester.widget<VaayuButton>(find.byKey(const Key('booking_next'))).onPressed, isNull, reason: 'the declaration is still missing');
 
     await tester.ensureVisible(find.byKey(const ValueKey('prohibited_list_button')));
     await tester.tap(find.byKey(const ValueKey('prohibited_list_button')));
@@ -375,7 +373,7 @@ void main() {
     await tester.ensureVisible(find.byKey(const ValueKey('prohibited_declaration')));
     await tester.tap(find.byKey(const ValueKey('prohibited_declaration')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('booking_declaration_needed')), findsNothing);
+    expect(tester.widget<VaayuButton>(find.byKey(const Key('booking_next'))).onPressed, isNotNull);
   });
 
   testWidgets('a new booking does not show the price left from the previous one', (tester) async {

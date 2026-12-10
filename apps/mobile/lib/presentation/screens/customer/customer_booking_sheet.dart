@@ -994,7 +994,8 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                   onTap: _stops.length >= TripStopInput.max ? null : () => _setRoundTrip(true),
                 ),
               ],
-              const SizedBox(height: VaayuSpacing.md),
+              if (_cur == _Screen.route || _cur == _Screen.city || _cur == _Screen.when || _cur == _Screen.tripType)
+                const SizedBox(height: VaayuSpacing.md),
 
               // 3. Parcel weight: decides which vehicles can take it.
               if (_cur == _Screen.parcel) ...[
@@ -1013,11 +1014,6 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                     ),
                 ],
               ),
-              if (_selectedCapacityKg > 0 && _weightBands.any((b) => b.$2 > _selectedCapacityKg)) ...[
-                const SizedBox(height: VaayuSpacing.xs),
-                Text('${_selectedVehicleName ?? 'This vehicle'} carries up to ${_selectedCapacityKg.toStringAsFixed(0)} kg.',
-                    key: const ValueKey('weight_vehicle_limit'), style: TextStyle(fontSize: 12, color: colors.textSecondary)),
-              ],
               const SizedBox(height: VaayuSpacing.md),
               ],
 
@@ -1052,7 +1048,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                             : null),
               ),
 
-              const SizedBox(height: VaayuSpacing.md),
+              if (_cur == _Screen.vehicle) const SizedBox(height: VaayuSpacing.md),
 
               if ((_cur == _Screen.vehicle || (_flow == _Flow.fixedVehicle && _cur == _Screen.review)) && _readyToPrice) ...[
                 Row(
@@ -1200,7 +1196,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                 const SizedBox(height: VaayuSpacing.md),
                 _reviewCard(colors, estimate),
               ],
-              const SizedBox(height: VaayuSpacing.lg),
+              if (_cur == _Screen.vehicle || _cur == _Screen.review) const SizedBox(height: VaayuSpacing.lg),
 
               // 4b. What is in the parcel.
               if (_cur == _Screen.parcel) ...[
@@ -1271,7 +1267,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
               _personCard(colors, sender: false),
               ],
 
-              const SizedBox(height: VaayuSpacing.lg),
+              const SizedBox(height: VaayuSpacing.sm),
 
             ],
           ),
@@ -1293,18 +1289,6 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
               if ((_cur == _Screen.vehicle || _cur == _Screen.review) && _readyToPrice && estimate != null && estimate.previousCancellationFee > 0) ...[
                 Text('An unpaid cancellation fee of ₹${estimate.previousCancellationFee.toStringAsFixed(0)} from an earlier order will be added to this booking.',
                     key: const Key('booking_previous_fee_note'), style: TextStyle(color: colors.warning, fontSize: 13)),
-                const SizedBox(height: VaayuSpacing.sm),
-              ],
-              if (_cur == _Screen.parcel && _weightKg == null) ...[
-                Text(tr('Choose how heavy the parcel is to book.'), key: const Key('booking_weight_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
-                const SizedBox(height: VaayuSpacing.sm),
-              ],
-              if (_cur == _Screen.parcel && _goodsType == null) ...[
-                Text(tr('Choose what you are sending to book.'), key: const Key('booking_goods_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
-                const SizedBox(height: VaayuSpacing.sm),
-              ],
-              if (_cur == _Screen.parcel && !_declaredNoProhibited) ...[
-                Text(tr('Confirm the parcel has no prohibited items to book.'), key: const Key('booking_declaration_needed'), style: TextStyle(color: colors.textSecondary, fontSize: 13)),
                 const SizedBox(height: VaayuSpacing.sm),
               ],
               if ((_cur == _Screen.vehicle || _cur == _Screen.review || (_flow == _Flow.fixedVehicle && _cur == _Screen.route && _pickup != null && _dropoff != null)) && selectedBlockedReason != null) ...[
