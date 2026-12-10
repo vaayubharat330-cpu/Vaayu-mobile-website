@@ -2,7 +2,8 @@
 // VAAYU LOGISTICS — 3-WHEELER ELECTRIC (E-LOADER) PRICING ENGINE
 // Vehicle Code: V_3W_ELECTRIC | Primary Cities: Hyderabad & Bengaluru
 // ----------------------------------------------------------------------------
-// The driver keeps 100% of the driver fare below. The platform fee, 18% GST on it, and
+// The driver keeps 100% of the driver fare below. One helper at most (also covers stairs and long carries);
+// stops have no fee, 3 free minutes of waiting each; tolls are quoted as not included. The platform fee, 18% GST on it, and
 // 5% GST on the fare are added on top (see vaayuPricingCore.ts).
 // Rate card vs. your previous version: Replaces the Mini 3W Electric. Base ₹99 → ₹97; slabs ₹12.5 / ₹11.5 / ₹10.5 → ₹12.25 / ₹10 / ₹8. Long trips are tapered harder so the bill with GST stays below Porter.
 // City trips only (no outstation).
@@ -36,15 +37,11 @@ export const ELECTRIC_3W_RATE_CARD: VehicleRateCard = {
   perMinRate: 0.95,
   freeLoadingMinutes: 15,
   loadingWaitRatePerMin: 2,
-  freeTransitWaitMinutes: 5,
-  transitWaitRatePerMin: 2,
+  transitWaitRatePerMin: 3,
   maxHelpers: 1,
   singleHelperFee: 70,
-  twoHelpersMultiplier: 1.85,
-  stairCarryPerFloor: 30,
-  longCarryFee: 40,
-  extraDropFee: 25,
   rainSurge: 1.18,
+  farPickupSurcharge: null,
   maxTripKm: 50,
 
   outstation: null,

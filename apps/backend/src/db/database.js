@@ -2,6 +2,7 @@ const fs = require('fs');
 
 const path = require('path');
 const crypto = require('crypto');
+const BUSINESS_REGISTRATION_FEE_RUPEES = 250;
 
 
 // A problem on a live order, money, a damaged or missing parcel, a driver complaint, a call-back request or
@@ -1549,6 +1550,8 @@ module.exports = {
       creditLimit: parseInt(merchantData.creditLimit || 50000, 10),
       creditUsed: 0,
       status: 'ACTIVE',
+      // One-time business registration fee (GST included), added to the first booking.
+      registrationFee: { rupees: BUSINESS_REGISTRATION_FEE_RUPEES, status: 'DUE', collectedOnOrderId: null },
       createdAt: new Date().toISOString()
     };
     db.merchants.push(newMerchant);
@@ -1655,6 +1658,13 @@ module.exports = {
       }
       return { ...booking, fare };
     });
+    // A new business pays its one-time registration fee with its first booking.
+    const regFeeDue = merchant.registrationFee && merchant.registrationFee.status === 'DUE' ? Number(merchant.registrationFee.rupees) || 0 : 0;
+    if (regFeeDue > 0) {
+      const first = normalizedBookings[0];
+      first.fare = Math.round((first.fare + regFeeDue) * 100) / 100;
+      first.fareBreakdown = { ...(first.fareBreakdown || {}), businessRegistrationFee: regFeeDue };
+    }
     const requestedTotal = normalizedBookings.reduce((sum, booking) => sum + booking.fare, 0);
     const creditLimit = Number(merchant.creditLimit) || 0;
     const creditUsed = Number(merchant.creditUsed) || 0;
@@ -1706,6 +1716,10 @@ module.exports = {
       createdTrips.push(trip);
     });
 
+    if (regFeeDue > 0 && createdTrips[0]) {
+      merchant.registrationFee = { ...merchant.registrationFee, status: 'COLLECTED', collectedOnOrderId: createdTrips[0].id, collectedAt: new Date().toISOString() };
+    }
+
     // Update merchant credit used
     if (merchant) {
       merchant.creditUsed = (merchant.creditUsed || 0) + totalBatchFare;
@@ -1732,6 +1746,10 @@ module.exports = {
     const amount = Number(trip.totalFare) || 0;
     merchant.creditUsed = Math.max(0, (Number(merchant.creditUsed) || 0) - amount);
     trip.creditReleased = true;
+    // The registration fee rode on this order; with the order cancelled it is due again on the next one.
+    if (merchant.registrationFee && merchant.registrationFee.collectedOnOrderId === trip.id) {
+      merchant.registrationFee = { ...merchant.registrationFee, status: 'DUE', collectedOnOrderId: null, collectedAt: null };
+    }
     writeDb(db);
     return { released: true, amount };
   },

@@ -132,6 +132,45 @@ test('minimum fare, fare lock warning, truck no-entry notice, cancellation', () 
 
 test.after(() => { console.table(rows); });
 
+test('peak hours by the clock, demand peak from the caller, both under the cap', () => {
+  const quiet = TataAcePricingEngine.calculate({ actualDistanceKm: 10, durationWithTrafficMin: 30, pickupTimestamp: '2026-09-29T14:30:00+05:30', cargoWeightKg: 0 });
+  const rush = TataAcePricingEngine.calculate({ actualDistanceKm: 10, durationWithTrafficMin: 30, pickupTimestamp: '2026-09-29T18:30:00+05:30', cargoWeightKg: 0 });
+  const busy = TataAcePricingEngine.calculate({ actualDistanceKm: 10, durationWithTrafficMin: 30, pickupTimestamp: '2026-09-29T14:30:00+05:30', cargoWeightKg: 0, isPeakHourDemand: true });
+  assert.equal(quiet.driverFare.surge.effectiveMultiplier, 1);
+  assert.equal(rush.driverFare.surge.applied[0].type, 'PEAK_HOURS');
+  assert.equal(busy.driverFare.surge.applied[0].type, 'PEAK_DEMAND');
+  assert.equal(rush.driverFare.total, busy.driverFare.total);
+  const rain = TataAcePricingEngine.calculate({ actualDistanceKm: 10, durationWithTrafficMin: 30, pickupTimestamp: '2026-09-29T18:30:00+05:30', cargoWeightKg: 0, isRaining: true });
+  assert.equal(rain.driverFare.surge.effectiveMultiplier, 1.357);
+});
+
+test('stops: no fee, 3 free minutes each, then ₹3 / ₹4 / ₹5 a minute', () => {
+  const base = { actualDistanceKm: 10, durationWithTrafficMin: 30, pickupTimestamp: AFTERNOON, cargoWeightKg: 0 } as const;
+  const none = TataAcePricingEngine.calculate(base);
+  const twoStops = TataAcePricingEngine.calculate({ ...base, stopsCount: 2, transitWaypointsWaitMinutes: 6 });
+  assert.equal(twoStops.driverFare.total, none.driverFare.total, 'two stops with 6 minutes in all: free');
+  const longer = TataAcePricingEngine.calculate({ ...base, stopsCount: 2, transitWaypointsWaitMinutes: 10 });
+  assert.equal(longer.driverFare.waitingFare, 16); // 4 minutes over at ₹4
+  assert.equal(AutoCngPricingEngine.calculate({ ...base, stopsCount: 1, transitWaypointsWaitMinutes: 5 }).driverFare.waitingFare, 6);
+  assert.equal(Truck14ftPricingEngine.calculate({ ...base, cargoWeightKg: 100, stopsCount: 1, transitWaypointsWaitMinutes: 5 }).driverFare.waitingFare, 10);
+});
+
+test('far pickup: +10% for Tata Ace and bigger when the nearest driver is over 3 km away', () => {
+  const base = { actualDistanceKm: 10, durationWithTrafficMin: 30, pickupTimestamp: AFTERNOON, cargoWeightKg: 0 } as const;
+  const near = TataAcePricingEngine.calculate({ ...base, nearestDriverKm: 2.5 });
+  const far = TataAcePricingEngine.calculate({ ...base, nearestDriverKm: 4.2 });
+  assert.equal(near.driverFare.farPickupCharge, 0);
+  assert.equal(far.driverFare.total, Math.round(near.driverFare.subtotalBeforeSurge * 1.1));
+  assert.equal(AutoCngPricingEngine.calculate({ ...base, nearestDriverKm: 6 }).driverFare.farPickupCharge, 0, 'not for 3-wheelers');
+  assert.equal(BikePricingEngine.calculate({ ...base, cargoWeightKg: 1, nearestDriverKm: 6 }).driverFare.farPickupCharge, 0, 'not for bikes');
+});
+
+test('a quote holds for 5 minutes', () => {
+  const r = TataAcePricingEngine.calculate({ actualDistanceKm: 10, durationWithTrafficMin: 30, pickupTimestamp: AFTERNOON, cargoWeightKg: 0 });
+  const mins = (Date.parse(r.quoteValidUntil) - Date.now()) / 60000;
+  assert.ok(mins > 4.9 && mins <= 5.01);
+});
+
 test('server mode: limits left to the caller, zone surge stacks under the cap', () => {
   const r = AutoCngPricingEngine.calculate({ actualDistanceKm: 90, durationWithTrafficMin: 120, pickupTimestamp: AFTERNOON, cargoWeightKg: 0, isOutstation: true, helperCount: 3, enforceLimits: false });
   assert.equal(r.driverFare.outstation.driverAllowance, 0);

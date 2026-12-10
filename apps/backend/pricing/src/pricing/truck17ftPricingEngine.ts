@@ -2,7 +2,8 @@
 // VAAYU LOGISTICS — 17FT TRUCK 6.0 TON (EICHER / TATA 1109) PRICING ENGINE
 // Vehicle Code: V_17FT | Primary Cities: Hyderabad & Bengaluru
 // ----------------------------------------------------------------------------
-// The driver keeps 100% of the driver fare below. The platform fee, 18% GST on it, and
+// The driver keeps 100% of the driver fare below. One helper at most (also covers stairs and long carries);
+// stops have no fee, 3 free minutes of waiting each; tolls are quoted as not included. The platform fee, 18% GST on it, and
 // 5% GST on the fare are added on top (see vaayuPricingCore.ts).
 // Rate card vs. your previous version: Base ₹2850 → ₹2708; slabs ₹50 / ₹44 / ₹38 → ₹47.5 / ₹41.75 / ₹36; ₹5/min → ₹4.75/min.
 // Outstation: ₹900 driver allowance per 12 h, empty return ₹35/km beyond 60 km (one-way only), up to 800 km.
@@ -36,15 +37,11 @@ export const TRUCK_17FT_RATE_CARD: VehicleRateCard = {
   perMinRate: 4.75,
   freeLoadingMinutes: 90,
   loadingWaitRatePerMin: 7,
-  freeTransitWaitMinutes: 20,
-  transitWaitRatePerMin: 7,
+  transitWaitRatePerMin: 5,
   maxHelpers: 1,
   singleHelperFee: 500,
-  twoHelpersMultiplier: 1.85,
-  stairCarryPerFloor: 150,
-  longCarryFee: 300,
-  extraDropFee: 150,
   rainSurge: 1.18,
+  farPickupSurcharge: 0.1,
   maxTripKm: 200,
 
   outstation: {

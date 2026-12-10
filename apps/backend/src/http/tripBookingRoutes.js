@@ -37,7 +37,7 @@ function createTripBookingRoutes({
         if ([[pLat,pLng],[dLat,dLng]].some(([lat,lng])=>!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)) { res.writeHead(400, {'Content-Type':'application/json'}); return res.end(JSON.stringify({success:false,error:'Valid pickup and drop coordinates are required.'})); }
         const helperCount=Math.min(1,Math.max(0,parseInt(data.helperCount||0,10)||0)),extraDropsCount=parseInt(data.extraDropsCount||0,10),waitingTimeMinutes=isAdminFeatureEnabled('enableWaitingTimeBilling')?parseInt(data.waitingTimeMinutes||0,10):0;
         const stopCheck=tripStops.normalizeStops(data.intermediateStops);if(!stopCheck.ok){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,error:stopCheck.error}));}
-        const quote=await fareQuoteProvider.getFareQuote(pLat,pLng,dLat,dLng,{vehicleId:data.vehicleId,helperCount,extraDropsCount,isOutstation:Boolean(data.isOutstation),intermediateStops:stopCheck.stops,waitingTimeMinutes,roundTrip:data.roundTrip===true});
+        const quote=await fareQuoteProvider.getFareQuote(pLat,pLng,dLat,dLng,{vehicleId:data.vehicleId,helperCount,extraDropsCount,isOutstation:Boolean(data.isOutstation),intermediateStops:stopCheck.stops,waitingTimeMinutes,roundTrip:data.roundTrip===true,customerKey:req.user?req.user.id:''});
         if(!quote.success){res.writeHead(quote.code==='INVALID_VEHICLE'?400:403,{'Content-Type':'application/json'});return res.end(JSON.stringify(quote));}
         // A signed-in customer sees any unpaid cancellation fee before booking, not after.
         if(req.user&&db.getCustomerDues){const fee=db.getCustomerDues(req.user.id).reduce((t,d)=>t+Number(d.rupees||0),0);if(fee>0)quote.previousCancellationFee=fee;}
@@ -80,7 +80,7 @@ function createTripBookingRoutes({
           // A scheduled booking is held until shortly before its slot; a NOW booking carries no slot at all.
           let scheduledDate=null,scheduledTimeSlot=null,scheduledFor=null,dispatchAt=null;
           if(dispatchMode==='SCHEDULED'){const sched=customerScheduleService.validateSchedule(data.scheduledDate,data.scheduledTimeSlot);if(!validateFields(res,[[sched.ok,sched.error]]))return;scheduledDate=String(data.scheduledDate);scheduledTimeSlot=String(data.scheduledTimeSlot).trim();scheduledFor=sched.scheduledFor;dispatchAt=sched.dispatchAt;}
-          const quoteRes=await fareQuoteProvider.getFareQuote(pLat,pLng,dLat,dLng,{vehicleId,helperCount,extraDropsCount,intermediateStops,waitingTimeMinutes,roundTrip:data.roundTrip===true});
+          const quoteRes=await fareQuoteProvider.getFareQuote(pLat,pLng,dLat,dLng,{vehicleId,helperCount,extraDropsCount,intermediateStops,waitingTimeMinutes,roundTrip:data.roundTrip===true,customerKey:req.user?req.user.id:''});
           if(!quoteRes.success){res.writeHead(quoteRes.code==='INVALID_VEHICLE'?400:403,{'Content-Type':'application/json'});return res.end(JSON.stringify(quoteRes));}
           // Outstation is decided by the server from the city boundary (Outer Ring Road) and the route length.
           const isOutstation=Boolean(quoteRes.isOutstation),leavesCity=Boolean(quoteRes.leavesCity);

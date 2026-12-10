@@ -298,6 +298,35 @@ function createOrderRoutes({
               db.saveTrip?.(saved);
               result.waitingCharges = saved.waitingCharges;
             }
+            // Final bill: real waiting (pickup, drop, stops) and, if the stops changed, the real route.
+            // Never below the quote, never above 1.75x it. Cash: the driver collects the final amount.
+            // Wallet: the quote is settled as paid; the extra becomes a due on the customer's next booking
+            // and the driver's share of it is credited to him now.
+            if (action === 'complete' && saved && !result.duplicate && !(saved.fareBreakdown && saved.fareBreakdown.finalBill)) {
+              try {
+                const { computeFinalBill } = require('../services/pricing/finalBill');
+                const { calculateRoute } = require('../services/routingService');
+                const drvId = saved.driver?.id || saved.driver?.userId;
+                let history = [];
+                if (drvId && driverLocationService.getDriverHistory) { try { history = await driverLocationService.getDriverHistory(drvId, orderId) || []; } catch (_) { history = []; } }
+                const bill = await computeFinalBill(saved, { history, calculateRoute });
+                if (bill.applied) {
+                  const extraTip = Number(saved.fareBreakdown.driverTip || 0) + Number(saved.fareBreakdown.previousCancellationFee || 0);
+                  const wallet = hasLedgerPayment(saved);
+                  if (wallet) {
+                    saved.fareBreakdown = { ...saved.fareBreakdown, finalBill: { ...bill.breakdown.finalBill, collectedAs: 'NEXT_BOOKING_DUE' } };
+                    if (saved.customerId) db.addCustomerDue?.(saved.customerId, { orderId, rupees: bill.extra, reason: 'Extra waiting or route on your last order' });
+                    if (drvId && bill.extraDriverFare > 0) db.addDriverAdjustment?.(drvId, { orderId, rupees: bill.extraDriverFare, kind: 'FINAL_BILL_EXTRA' });
+                  } else {
+                    saved.fareBreakdown = { ...bill.breakdown, finalBill: { ...bill.breakdown.finalBill, collectedAs: 'CASH' } };
+                    saved.totalFare = Math.round((bill.finalFare + extraTip) * 100) / 100;
+                  }
+                  db.saveTrip?.(saved);
+                  result.finalBill = saved.fareBreakdown.finalBill;
+                  for (const k of ['trip', 'order']) { if (result[k] && typeof result[k] === 'object') { result[k].fareBreakdown = saved.fareBreakdown; result[k].totalFare = saved.totalFare; } }
+                }
+              } catch (_) { /* the quoted fare stands */ }
+            }
           }
           if (result.success && action === 'cancel' && cancelQuote) {
             const saved = db.getTripById(orderId);

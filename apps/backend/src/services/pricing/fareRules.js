@@ -46,12 +46,15 @@ function round2(n) { return Math.round(n * 100) / 100; }
 // Fare for one vehicle on one route. Pure for a given pickup time.
 //   vehicle: { id, code }
 //   route: { distanceKm, durationMin }
-//   options: { helperCount, extraDrops, waitingMinutes, isOutstation, surgeMultiplier, tollFee, roundTrip,
-//              pickupTimestamp, collectionMode, driverGstStatus, customerType }
+//   options: { helperCount, waitingMinutes, stopWaitMinutes, stopsCount, nearestDriverKm, isPeakHourDemand,
+//              isRaining, isOutstation, surgeMultiplier, roundTrip, pickupTimestamp, collectionMode,
+//              driverGstStatus, customerType }
+// Tolls are not in the fare: the bill says "Tolls not included" and the customer pays them on the way.
 function computeVehicleFare(vehicle, route, options = {}) {
   const {
-    helperCount = 0, extraDrops = 0, waitingMinutes = 0,
-    isOutstation = false, surgeMultiplier = 1, tollFee = 0, roundTrip = false,
+    helperCount = 0, waitingMinutes = 0, stopWaitMinutes = 0, stopsCount = 0,
+    nearestDriverKm, isPeakHourDemand = false, isRaining = false,
+    isOutstation = false, surgeMultiplier = 1, roundTrip = false,
     pickupTimestamp = new Date().toISOString(),
     collectionMode = 'VAAYU_COLLECTS', driverGstStatus = 'UNREGISTERED', customerType = 'INDIVIDUAL'
   } = options;
@@ -62,11 +65,15 @@ function computeVehicleFare(vehicle, route, options = {}) {
     pickupTimestamp,
     cargoWeightKg: 0,
     helperCount: Math.min(1, Math.max(0, Number(helperCount) || 0)), // one helper at most
-    extraDropsCount: extraDrops,
-    loadingUnloadingWaitMinutes: waitingMinutes,
+    stopsCount: Math.max(0, Math.floor(Number(stopsCount) || 0)),
+    loadingUnloadingWaitMinutes: Math.max(0, Number(waitingMinutes) || 0),
+    transitWaypointsWaitMinutes: Math.max(0, Number(stopWaitMinutes) || 0),
+    nearestDriverKm: Number.isFinite(Number(nearestDriverKm)) && nearestDriverKm !== null ? Number(nearestDriverKm) : undefined,
+    isPeakHourDemand: isPeakHourDemand === true,
+    isRaining: isRaining === true,
     isOutstation,
     isRoundTrip: roundTrip,
-    tollsAmount: tollFee,
+    tollsAmount: 0,
     extraSurgeMultiplier: Math.max(1, Number(surgeMultiplier) || 1),
     collectionMode, driverGstStatus, customerType,
     enforceLimits: false
@@ -84,9 +91,12 @@ function computeVehicleFare(vehicle, route, options = {}) {
     returnTripCharge: Math.round(d.outstation.emptyReturnCharge),
     outstationCharge: Math.round(d.outstation.driverAllowance + d.outstation.emptyReturnCharge),
     helperFee: d.labour.helperFee,
-    extraDropsFee: d.extraDropsFee,
+    extraDropsFee: 0, // stops have no fee of their own; the detour is in the distance
     waitingFee: Math.round(d.waitingFare),
-    tollFee: r.passThroughs.tolls,
+    farPickupCharge: Math.round(d.farPickupCharge || 0),
+    stopsCount: r.metrics.stopsCount,
+    tollFee: 0,
+    tollsExcluded: true,
     surgeAdjustment: Math.round(d.surge.amount),
     appliedSurges: d.surge.applied,
     // Who gets what
@@ -97,7 +107,8 @@ function computeVehicleFare(vehicle, route, options = {}) {
     fareGstTreatment: r.taxes.fareGstTreatment,
     roundingAdjustment: r.roundingAdjustment,
     driverPayout: r.settlement.driverPayout,
-    totalFare: r.customerTotal
+    totalFare: r.customerTotal,
+    quoteValidUntil: r.quoteValidUntil
   };
 }
 

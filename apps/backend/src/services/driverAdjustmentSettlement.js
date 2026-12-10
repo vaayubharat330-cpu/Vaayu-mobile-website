@@ -7,7 +7,7 @@
 // Safe to repeat: every credit has a fixed idempotency key per order and kind, so a second call, a
 // retry, or the fee being re-collected after a cancelled booking never pays the driver twice.
 
-const PAYABLE_KINDS = new Set(['CANCELLATION_COMPENSATION', 'RETURN_TRIP']);
+const PAYABLE_KINDS = new Set(['CANCELLATION_COMPENSATION', 'RETURN_TRIP', 'FINAL_BILL_EXTRA']);
 
 async function settleCollectedDues({ db, paymentService, onOrderId }) {
   const out = { credited: [], failed: [] };

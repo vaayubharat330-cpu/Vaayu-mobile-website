@@ -757,7 +757,8 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       if (amt('returnTripCharge') > 0) line('Empty return to Hyderabad', amt('returnTripCharge'), 'charge_return'),
       if (amt('tollFee') > 0) line('Tolls', amt('tollFee'), 'charge_tolls'),
       if (amt('helperFee') > 0) line('Helpers', amt('helperFee'), 'charge_helpers'),
-      if (amt('surgeAdjustment') > 0) line('Night or demand charge', amt('surgeAdjustment'), 'charge_surge'),
+      if (amt('farPickupCharge') > 0) line('Far pickup', amt('farPickupCharge'), 'charge_far_pickup'),
+      if (amt('surgeAdjustment') > 0) line('Night, peak or rain charge', amt('surgeAdjustment'), 'charge_surge'),
       if (amt('platformFee') > 0) line('Platform fee and GST', amt('platformFee') + amt('platformFeeGst') + amt('fareGst'), 'charge_platform'),
     ];
     return VaayuCard(
@@ -766,6 +767,8 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
         Text(tr('Outstation charges'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.textPrimary)),
         const SizedBox(height: 4),
         ...lines,
+        Text(tr('Tolls are not included; pay them on the way if the route has any.'),
+            key: const ValueKey('charge_tolls_excluded'), style: TextStyle(fontSize: 12, color: colors.textSecondary)),
         if (!estimate.isOutstation)
           Text(tr('This route stays under 75 km or inside Hyderabad, so there is no outstation charge.'),
               key: const ValueKey('charge_not_outstation'), style: TextStyle(fontSize: 12, color: colors.textSecondary)),

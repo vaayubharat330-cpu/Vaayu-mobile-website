@@ -47,7 +47,15 @@ class FareBreakdownSheet extends StatelessWidget {
     final platformFeeGst = (breakdown['platformFeeGst'] as num?)?.toDouble() ?? 0.0;
     final fareGst = (breakdown['fareGst'] as num?)?.toDouble() ?? 0.0;
     final surgeTypes = (breakdown['appliedSurges'] as List?)?.whereType<Map>().map((s) => s['type']).toSet() ?? const {};
-    final surgeLabel = surgeTypes.contains('NIGHT') ? 'Night charge' : 'Demand adjustment';
+    final surgeLabel = surgeTypes.contains('NIGHT')
+        ? 'Night charge'
+        : surgeTypes.contains('RAIN')
+            ? 'Rain charge'
+            : surgeTypes.contains('PEAK_HOURS')
+                ? 'Peak hours charge'
+                : 'Demand adjustment';
+    final farPickupCharge = (breakdown['farPickupCharge'] as num?)?.toDouble() ?? 0.0;
+    final stopsCount = (breakdown['stopsCount'] as num?)?.toInt() ?? 0;
     final totalFare = (estimate.estimatedFare ?? 0.0) + previousCancellationFee;
 
     return Container(
@@ -124,8 +132,10 @@ class FareBreakdownSheet extends StatelessWidget {
               _buildRow('Toll & Zone Fee', '₹${tollFee.toStringAsFixed(2)}', colors),
             if (outstationCharge > 0)
               _buildRow('Outstation charge (driver allowance & return trip)', '₹${outstationCharge.toStringAsFixed(2)}', colors),
+            if (farPickupCharge > 0)
+              _buildRow('Far pickup (nearest driver over 3 km away)', '₹${farPickupCharge.toStringAsFixed(2)}', colors),
             if (previousCancellationFee > 0)
-              _buildRow('Unpaid cancellation fee from an earlier order', '₹${previousCancellationFee.toStringAsFixed(2)}', colors, valueColor: colors.warning),
+              _buildRow('Unpaid charges from an earlier order', '₹${previousCancellationFee.toStringAsFixed(2)}', colors, valueColor: colors.warning),
             if (hasSurge)
               _buildRow(
                 surgeTypes.isNotEmpty ? surgeLabel : 'Dynamic Demand Adjustment (${surgeMultiplier.toStringAsFixed(1)}x)',
@@ -166,6 +176,17 @@ class FareBreakdownSheet extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: VaayuSpacing.sm),
+            Text(
+              [
+                'Tolls are not included; pay them on the way if the route has any.',
+                if (stopsCount > 0) 'At each stop the first 3 minutes of waiting are free, then a per-minute charge applies.',
+                'Waiting beyond the free time is added to the final bill.',
+                'This price is held for 5 minutes.',
+              ].join('\n'),
+              key: const ValueKey('fare_notes'),
+              style: TextStyle(fontSize: 12, color: colors.textSecondary),
             ),
             const SizedBox(height: VaayuSpacing.lg),
             VaayuButton(

@@ -45,7 +45,7 @@ function createAdminFareRoutes({ db, parseJsonBody, isLatitude, isLongitude }) {
           const isOutstation = Boolean(data.isOutstation);
           const tollFee = Math.max(0, num(data.tollFee) || 0);
           estimates = db.getVehicles().map((v) => {
-            const fare = computeVehicleFare(v, { distanceKm, durationMin }, { helperCount, extraDrops, waitingMinutes, isOutstation, surgeMultiplier, tollFee });
+            const fare = computeVehicleFare(v, { distanceKm, durationMin }, { helperCount, stopsCount: extraDrops, waitingMinutes, isOutstation, surgeMultiplier });
             return { vehicleId: v.id, vehicleName: v.name, serviceable: true, totalFare: fare.totalFare, fareBreakdown: { ...fare, surgeMultiplier } };
           });
           trip = { mode: 'MANUAL', distanceKm, durationMin, isOutstation, surgeMultiplier };
@@ -56,7 +56,7 @@ function createAdminFareRoutes({ db, parseJsonBody, isLatitude, isLongitude }) {
           if (![pickupLat, dropLat].every((x) => Number.isFinite(num(x)) && okLat(num(x))) || ![pickupLng, dropLng].every((x) => Number.isFinite(num(x)) && okLng(num(x)))) {
             return send(res, 400, { success: false, error: 'Give pickup and drop coordinates, or a distance and time to price directly.' });
           }
-          const r = await calculateFareEstimates(num(pickupLat), num(pickupLng), num(dropLat), num(dropLng), helperCount, extraDrops, false, [], waitingMinutes);
+          const r = await calculateFareEstimates(num(pickupLat), num(pickupLng), num(dropLat), num(dropLng), helperCount, extraDrops, false, [], waitingMinutes, undefined, false, { noLock: true });
           estimates = r.estimates;
           trip = { mode: 'ROUTE', distanceKm: r.distanceKm, durationMin: r.durationMin, isOutstation: r.isOutstation, routeProvider: r.routeProvider, routeQuality: r.routeQuality, pricingZone: r.pricingZone ? r.pricingZone.id || r.pricingZone.name || true : null };
         }

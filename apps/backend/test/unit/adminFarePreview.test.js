@@ -36,9 +36,9 @@ test('a typed distance and time gives every vehicle its fare, platform fee, GST 
   assert.equal(r.status, 200);
   assert.equal(r.body.trip.mode, 'MANUAL');
   const ace = r.body.rows.find((x) => x.vehicleId === 'v_ace');
-  // Tata Ace rate card: one helper ₹130, an extra stop ₹50, 30 minutes of loading free.
+  // Tata Ace rate card: one helper ₹130, stops have no fee of their own, 30 minutes of loading free.
   assert.equal(ace.breakdown.helperFee, 130);
-  assert.equal(ace.breakdown.extraDropsFee, 50);
+  assert.equal(ace.breakdown.extraDropsFee, 0);
   assert.equal(ace.breakdown.waitingFee, 0);
   // The driver keeps the driver fare; the platform fee (with rounding) and GST are on top.
   assert.equal(ace.driverNet, ace.breakdown.driverFare);

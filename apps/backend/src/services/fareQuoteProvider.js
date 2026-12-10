@@ -25,7 +25,9 @@ class FareQuoteProvider {
       isOutstation = false,
       intermediateStops = [],
       waitingTimeMinutes = 0,
-      roundTrip = false
+      roundTrip = false,
+      customerKey = '',
+      noLock = false
     } = options;
 
     const pLat = Number(pickupLat);
@@ -52,7 +54,8 @@ class FareQuoteProvider {
       intermediateStops,
       waitingTimeMinutes,
       pickupZone,
-      Boolean(roundTrip)
+      Boolean(roundTrip),
+      { customerKey: customerKey ? String(customerKey) : '', noLock: Boolean(noLock) }
     );
 
     let selectedVehicleEstimate = null;
@@ -81,6 +84,10 @@ class FareQuoteProvider {
       roundTrip: Boolean(rawEstimates.roundTrip),
       leavesCity: Boolean(rawEstimates.leavesCity),
       outstationMinKm: rawEstimates.outstationMinKm,
+      tollsExcluded: true,
+      liveConditions: rawEstimates.liveConditions,
+      priceLockedForMinutes: rawEstimates.priceLockedForMinutes,
+      priceLockedUntil: rawEstimates.priceLockedUntil,
       estimates: rawEstimates.estimates,
       selectedEstimate: selectedVehicleEstimate || rawEstimates.estimates[0]
     };

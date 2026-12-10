@@ -5,8 +5,8 @@
 // One calculator, one rate card per vehicle (see the eight *PricingEngine.ts files).
 //
 // HOW A BILL IS BUILT
-//   1. Driver fare      — base + distance slabs + time + waiting + labour + extra drops
-//                         + surges (+ outstation charges for 7ft and bigger).
+//   1. Driver fare      — base + distance slabs + time + waiting (loading and at stops)
+//                         + one helper + surges (+ far pickup and outstation for 7ft and bigger).
 //                         The driver keeps 100% of it.
 //   2. Platform fee     — what this one order costs Vaayu to run (maps, live tracking,
 //                         SMS/OTP, hosting, support, payment gateway) + a small margin.
@@ -14,7 +14,8 @@
 //   3. GST              — 18% on the platform fee, always.
 //                         5% on the driver fare, paid by the customer, except when a
 //                         GST-registered business books a GTA driver (reverse charge).
-//   4. Pass-throughs    — tolls and parking, paid back to the driver in full.
+//   4. Pass-throughs    — tolls and parking. Vaayu quotes them as not included (the server sends 0);
+//                         if given, they are paid back to the driver in full.
 //   5. Settlement       — Vaayu collects online, or the driver collects cash:
 //                         who owes whom, and TCS 0.5% where it applies.
 //
@@ -23,7 +24,7 @@
 // GST and TCS treatment before going live.
 // ============================================================================
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.QUOTE_VALID_MINUTES = exports.FARE_ESCALATION_CAP = exports.SURGES = exports.TAX = exports.PLATFORM_COST_MODEL = exports.BookingCancellationStage = void 0;
+exports.QUOTE_VALID_MINUTES = exports.FARE_ESCALATION_CAP = exports.isPeakHour = exports.FAR_PICKUP_KM = exports.FREE_WAIT_PER_STOP_MINUTES = exports.PEAK_HOURS = exports.SURGES = exports.TAX = exports.PLATFORM_COST_MODEL = exports.BookingCancellationStage = void 0;
 exports.istHour = istHour;
 exports.calculateFare = calculateFare;
 exports.calculateCancellation = calculateCancellation;
@@ -59,11 +60,18 @@ exports.TAX = Object.freeze({
 });
 exports.SURGES = Object.freeze({
     night: 1.25, // 10:00 PM – 06:00 AM IST
-    peak: 1.15,
+    peak: 1.15, // peak hours, or more open orders than free drivers
     maxCombined: 2.0
 });
+/** Peak hours in IST, as [from, to) hours of the day. */
+exports.PEAK_HOURS = Object.freeze([[8, 11], [17, 21]]);
+exports.FREE_WAIT_PER_STOP_MINUTES = 3;
+exports.FAR_PICKUP_KM = 3;
+const isPeakHour = (hourIst) => exports.PEAK_HOURS.some(([from, to]) => hourIst >= from && hourIst < to);
+exports.isPeakHour = isPeakHour;
 exports.FARE_ESCALATION_CAP = 1.75;
-exports.QUOTE_VALID_MINUTES = 15;
+/** A quote holds its price for this long, for the same customer and trip. */
+exports.QUOTE_VALID_MINUTES = 5;
 // ----------------------------------------------------------------------------
 // Helpers
 // ----------------------------------------------------------------------------
@@ -150,26 +158,17 @@ function calculateFare(card, req) {
     const loadingWait = Math.max(0, nonNegative('loadingUnloadingWaitMinutes', req.loadingUnloadingWaitMinutes)
         - nonNegative('driverCausedDelayMinutes', req.driverCausedDelayMinutes));
     const billableLoadingWait = Math.max(0, loadingWait - card.freeLoadingMinutes);
-    const billableTransitWait = Math.max(0, nonNegative('transitWaypointsWaitMinutes', req.transitWaypointsWaitMinutes) - card.freeTransitWaitMinutes);
+    const stops = Math.floor(nonNegative('stopsCount', req.stopsCount));
+    const freeAtStops = stops * exports.FREE_WAIT_PER_STOP_MINUTES;
+    const billableTransitWait = Math.max(0, nonNegative('transitWaypointsWaitMinutes', req.transitWaypointsWaitMinutes) - freeAtStops);
     const waitingFare = billableLoadingWait * card.loadingWaitRatePerMin + billableTransitWait * card.transitWaitRatePerMin;
     if (waitingFare > 0) {
-        driverLine('CHG_WAITING', 'Waiting', waitingFare, `${billableLoadingWait} min loading after ${card.freeLoadingMinutes} free, ${billableTransitWait} min at stops after ${card.freeTransitWaitMinutes} free`);
+        driverLine('CHG_WAITING', 'Waiting', waitingFare, `${billableLoadingWait} min loading after ${card.freeLoadingMinutes} free, ${billableTransitWait} min at stops after ${freeAtStops} free (${exports.FREE_WAIT_PER_STOP_MINUTES} per stop) at ₹${card.transitWaitRatePerMin}/min`);
     }
-    // ---- STAGE 4: labour and stops -----------------------------------------------
-    const helperFee = helpers === 0 ? 0 : helpers === 1 ? card.singleHelperFee : Math.round(card.singleHelperFee * card.twoHelpersMultiplier);
+    // ---- STAGE 4: one helper (covers stairs and long carries too) -------------------
+    const helperFee = helpers === 0 ? 0 : card.singleHelperFee;
     if (helperFee > 0)
-        driverLine('CHG_HELPERS', `Helpers (${helpers})`, helperFee, 'Loading and unloading');
-    const floors = Math.floor(nonNegative('stairFloorCount', req.stairFloorCount));
-    const stairsFee = floors > 1 ? (floors - 1) * card.stairCarryPerFloor : 0;
-    if (stairsFee > 0)
-        driverLine('CHG_STAIRS', 'Carrying up stairs', stairsFee, `${floors - 1} floor(s) at ₹${card.stairCarryPerFloor}/floor`);
-    const longCarryFee = req.isLongDistanceCarry ? card.longCarryFee : 0;
-    if (longCarryFee > 0)
-        driverLine('CHG_LONG_CARRY', 'Long carry (over 50 m)', longCarryFee, 'Carried more than 50 m from the vehicle');
-    const drops = Math.floor(nonNegative('extraDropsCount', req.extraDropsCount));
-    const extraDropsFee = drops * card.extraDropFee;
-    if (extraDropsFee > 0)
-        driverLine('CHG_EXTRA_DROPS', 'Extra stops', extraDropsFee, `${drops} stop(s) at ₹${card.extraDropFee}`);
+        driverLine('CHG_HELPER', 'Loading helper (1 person)', helperFee, 'Loading, unloading, stairs and long carries');
     // ---- STAGE 5: outstation (7ft and bigger) ------------------------------------
     let driverAllowance = 0;
     let emptyReturnCharge = 0;
@@ -185,16 +184,16 @@ function calculateFare(card, req) {
         }
     }
     // ---- STAGE 6: surges (allowance is a fixed daily rate and is not surged) ------
-    const subtotal = card.baseFare + distanceFare + timeFare + waitingFare + helperFee + stairsFee + longCarryFee + extraDropsFee + emptyReturnCharge;
+    const subtotal = card.baseFare + distanceFare + timeFare + waitingFare + helperFee + emptyReturnCharge;
     const applied = [];
     let multiplier = 1;
     if (hour >= 22 || hour < 6) {
         multiplier *= exports.SURGES.night;
         applied.push({ type: 'NIGHT', multiplier: exports.SURGES.night });
     }
-    if (req.isPeakHourDemand) {
+    if (req.isPeakHourDemand === true || (0, exports.isPeakHour)(hour)) {
         multiplier *= exports.SURGES.peak;
-        applied.push({ type: 'PEAK_DEMAND', multiplier: exports.SURGES.peak });
+        applied.push({ type: req.isPeakHourDemand === true ? 'PEAK_DEMAND' : 'PEAK_HOURS', multiplier: exports.SURGES.peak });
     }
     if (req.isRaining) {
         multiplier *= card.rainSurge;
@@ -211,8 +210,14 @@ function calculateFare(card, req) {
     const surgeAmount = subtotal * (effectiveMultiplier - 1);
     if (surgeAmount > 0)
         driverLine('CHG_SURGE', 'Surge', surgeAmount, `${effectiveMultiplier}x (${applied.map((a) => a.type).join(', ')}) — all of it goes to the driver`);
+    // Far pickup (Tata Ace and bigger): the nearest driver is more than 3 km away, so the driver fare goes up 10%.
+    const nearest = req.nearestDriverKm;
+    const farPickupCharge = card.farPickupSurcharge && nearest !== undefined && Number.isFinite(nearest) && nearest > exports.FAR_PICKUP_KM
+        ? (subtotal + surgeAmount) * card.farPickupSurcharge : 0;
+    if (farPickupCharge > 0)
+        driverLine('CHG_FAR_PICKUP', `Far pickup (+${Math.round((card.farPickupSurcharge ?? 0) * 100)}%)`, farPickupCharge, `Nearest driver ${nearest.toFixed(1)} km from the pickup`);
     // Minimum fare = the base fare; the driver fare is a whole rupee.
-    const beforeMinimum = subtotal + surgeAmount + driverAllowance;
+    const beforeMinimum = subtotal + surgeAmount + farPickupCharge + driverAllowance;
     const minimumFareTopUp = Math.max(0, card.baseFare - beforeMinimum);
     const driverFare = Math.round(beforeMinimum + minimumFareTopUp);
     // ---- STAGE 7: GST on the transport fare --------------------------------------
@@ -302,7 +307,7 @@ function calculateFare(card, req) {
             durationWithTrafficMin: minutes,
             billableLoadingWaitMin: billableLoadingWait,
             billableTransitWaitMin: billableTransitWait,
-            extraDropsCount: drops,
+            stopsCount: stops,
             helpersCount: helpers,
             pickupHourIst: hour
         },
@@ -311,8 +316,8 @@ function calculateFare(card, req) {
             distanceFare: { slabs: slabFares, total: r2(distanceFare) },
             timeFare: r2(timeFare),
             waitingFare: r2(waitingFare),
-            labour: { helperFee, stairsFee, longCarryFee },
-            extraDropsFee,
+            labour: { helperFee },
+            farPickupCharge: r2(farPickupCharge),
             outstation: { driverAllowance, emptyReturnCharge: r2(emptyReturnCharge) },
             subtotalBeforeSurge: r2(subtotal),
             surge: { applied, effectiveMultiplier, amount: r2(surgeAmount) },

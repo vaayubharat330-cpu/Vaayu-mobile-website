@@ -97,6 +97,13 @@ class _BusinessRegisterScreenState extends State<BusinessRegisterScreen> {
         TextField(key: const ValueKey('biz_gstin'), controller: _gstin, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'GST number (optional)', border: OutlineInputBorder())),
         const SizedBox(height: 10),
         TextField(key: const ValueKey('biz_address'), controller: _address, maxLines: 2, decoration: const InputDecoration(labelText: 'Business address (optional)', border: OutlineInputBorder())),
+        const SizedBox(height: 12),
+        Container(
+          key: const ValueKey('biz_reg_fee_note'),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: Colors.amber.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+          child: const Text('One-time registration fee: ₹250 (GST included). It is added to your first business booking.', style: TextStyle(fontSize: 13)),
+        ),
         if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, key: const ValueKey('biz_error'), style: const TextStyle(color: Colors.redAccent))),
         const SizedBox(height: 14),
         SizedBox(width: double.infinity, child: FilledButton(key: const ValueKey('biz_submit'), onPressed: _busy ? null : _submit, child: Text(_busy ? 'Registering...' : 'Register business'))),

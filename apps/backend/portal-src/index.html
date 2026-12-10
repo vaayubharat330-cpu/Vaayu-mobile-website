@@ -3074,9 +3074,27 @@
                                 </div>
                               )}
                               <div className="flex justify-between text-amber-400">
-                                <span>Driver Waiting Time ({waitingTimeMinutes} mins • first 5m free):</span>
+                                <span>Loading wait ({waitingTimeMinutes} mins, free time depends on the vehicle):</span>
                                 <span className="font-mono">{selectedEst.fareBreakdown.waitingFee > 0 ? `+₹${selectedEst.fareBreakdown.waitingFee}` : 'FREE'}</span>
                               </div>
+                              {selectedEst.fareBreakdown.surgeAdjustment > 0 && (
+                                <div className="flex justify-between text-amber-400">
+                                  <span>{(selectedEst.fareBreakdown.appliedSurges || []).map(x => ({ NIGHT: 'Night', PEAK_HOURS: 'Peak hours', PEAK_DEMAND: 'High demand', RAIN: 'Rain' }[x.type] || x.type)).join(' + ') || 'Demand'} charge:</span>
+                                  <span className="font-mono">+₹{selectedEst.fareBreakdown.surgeAdjustment}</span>
+                                </div>
+                              )}
+                              {selectedEst.fareBreakdown.farPickupCharge > 0 && (
+                                <div className="flex justify-between text-amber-400">
+                                  <span>Far pickup (nearest driver over 3 km away):</span>
+                                  <span className="font-mono">+₹{selectedEst.fareBreakdown.farPickupCharge}</span>
+                                </div>
+                              )}
+                              {selectedEst.fareBreakdown.platformFee > 0 && (
+                                <div className="flex justify-between">
+                                  <span>Platform fee + GST:</span>
+                                  <span className="text-white font-mono">₹{Math.round(((selectedEst.fareBreakdown.platformFee || 0) + (selectedEst.fareBreakdown.platformFeeGst || 0) + (selectedEst.fareBreakdown.fareGst || 0)) * 100) / 100}</span>
+                                </div>
+                              )}
                               {driverTip > 0 && (
                                 <div className="flex justify-between text-emerald-400 font-bold">
                                   <span>Driver Partner Tip:</span>
@@ -3087,6 +3105,7 @@
                                 <span>TOTAL FARE PAYABLE:</span>
                                 <span className="font-mono text-lg">₹{selectedEst.totalFare + driverTip}</span>
                               </div>
+                              <p data-testid="fare-notes" className="text-[10px] text-slate-500 leading-relaxed pt-1">Tolls are not included; pay them on the way if the route has any. At each stop the first 3 minutes of waiting are free, then a per-minute charge applies. Extra waiting is added to the final bill. This price is held for 5 minutes.</p>
                             </div>
                           )}
 

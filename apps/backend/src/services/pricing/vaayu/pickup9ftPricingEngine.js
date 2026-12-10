@@ -3,7 +3,8 @@
 // VAAYU LOGISTICS — PICKUP 9FT / 1.7 TON (BOLERO XL / BADA DOST) PRICING ENGINE
 // Vehicle Code: V_PICKUP_9FT | Primary Cities: Hyderabad & Bengaluru
 // ----------------------------------------------------------------------------
-// The driver keeps 100% of the driver fare below. The platform fee, 18% GST on it, and
+// The driver keeps 100% of the driver fare below. One helper at most (also covers stairs and long carries);
+// stops have no fee, 3 free minutes of waiting each; tolls are quoted as not included. The platform fee, 18% GST on it, and
 // 5% GST on the fare are added on top (see vaayuPricingCore.ts).
 // Rate card vs. your previous version: Base ₹420 → ₹452 (short trips were far below Porter, so the driver gets more); slabs ₹28 / ₹24 / ₹19 → ₹26.5 / ₹20 / ₹14.5; ₹2.5/min → ₹2.25/min.
 // Outstation: ₹550 driver allowance per 12 h, empty return ₹20/km beyond 50 km (one-way only), up to 400 km.
@@ -29,15 +30,11 @@ exports.PICKUP_9FT_RATE_CARD = {
     perMinRate: 2.25,
     freeLoadingMinutes: 50,
     loadingWaitRatePerMin: 4,
-    freeTransitWaitMinutes: 15,
     transitWaitRatePerMin: 4,
     maxHelpers: 1,
     singleHelperFee: 250,
-    twoHelpersMultiplier: 1.85,
-    stairCarryPerFloor: 75,
-    longCarryFee: 120,
-    extraDropFee: 90,
     rainSurge: 1.18,
+    farPickupSurcharge: 0.1,
     maxTripKm: 100,
     outstation: {
         driverAllowancePer12h: 550,

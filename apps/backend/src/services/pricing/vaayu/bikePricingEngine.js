@@ -3,7 +3,8 @@
 // VAAYU LOGISTICS — 2-WHEELER (BIKE COURIER) PRICING ENGINE
 // Vehicle Code: V_2W | Primary Cities: Hyderabad & Bengaluru
 // ----------------------------------------------------------------------------
-// The driver keeps 100% of the driver fare below. The platform fee, 18% GST on it, and
+// The driver keeps 100% of the driver fare below. One helper at most (also covers stairs and long carries);
+// stops have no fee, 3 free minutes of waiting each; tolls are quoted as not included. The platform fee, 18% GST on it, and
 // 5% GST on the fare are added on top (see vaayuPricingCore.ts).
 // Rate card vs. your previous version: Base ₹40 → ₹38; slabs ₹8 / ₹9.5 / ₹11 → ₹7.5 / ₹9 / ₹10.5; ₹1/min → ₹0.95/min. Waiting: 5 + 5 free minutes (pickup + drop) are now 10 free minutes in total.
 // City trips only (no outstation).
@@ -29,15 +30,11 @@ exports.BIKE_RATE_CARD = {
     perMinRate: 0.95,
     freeLoadingMinutes: 10,
     loadingWaitRatePerMin: 1.5,
-    freeTransitWaitMinutes: 5,
-    transitWaitRatePerMin: 1.5,
+    transitWaitRatePerMin: 3,
     maxHelpers: 0,
     singleHelperFee: 0,
-    twoHelpersMultiplier: 1.85,
-    stairCarryPerFloor: 0,
-    longCarryFee: 0,
-    extraDropFee: 30,
     rainSurge: 1.25,
+    farPickupSurcharge: null,
     maxTripKm: 35,
     outstation: null,
     cancellation: { afterGraceFee: 25, arrivedFee: 35, noShowBaseFee: 40 },

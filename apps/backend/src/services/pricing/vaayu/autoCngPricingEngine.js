@@ -3,7 +3,8 @@
 // VAAYU LOGISTICS — 3-WHEELER AUTO (CNG) PRICING ENGINE
 // Vehicle Code: V_AUTO_CNG | Primary Cities: Hyderabad & Bengaluru
 // ----------------------------------------------------------------------------
-// The driver keeps 100% of the driver fare below. The platform fee, 18% GST on it, and
+// The driver keeps 100% of the driver fare below. One helper at most (also covers stairs and long carries);
+// stops have no fee, 3 free minutes of waiting each; tolls are quoted as not included. The platform fee, 18% GST on it, and
 // 5% GST on the fare are added on top (see vaayuPricingCore.ts).
 // Rate card vs. your previous version: Replaces the 3W Auto Cargo. Base ₹139 → ₹137; slabs ₹17 / ₹16 / ₹15 → ₹16.25 / ₹15.25 / ₹14.25; ₹1.5/min → ₹1.4/min.
 // City trips only (no outstation).
@@ -29,15 +30,11 @@ exports.AUTO_CNG_RATE_CARD = {
     perMinRate: 1.4,
     freeLoadingMinutes: 25,
     loadingWaitRatePerMin: 2.5,
-    freeTransitWaitMinutes: 10,
-    transitWaitRatePerMin: 2.5,
+    transitWaitRatePerMin: 3,
     maxHelpers: 1,
     singleHelperFee: 90,
-    twoHelpersMultiplier: 1.85,
-    stairCarryPerFloor: 30,
-    longCarryFee: 50,
-    extraDropFee: 50,
     rainSurge: 1.18,
+    farPickupSurcharge: null,
     maxTripKm: 60,
     outstation: null,
     cancellation: { afterGraceFee: 40, arrivedFee: 60, noShowBaseFee: 80 },

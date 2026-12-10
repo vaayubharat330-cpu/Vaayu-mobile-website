@@ -674,7 +674,7 @@
           });
           const result = await response.json();
           if (!response.ok || !result.success) throw new Error(result.error || 'CSV deliveries could not be imported.');
-          setBookingSuccessMsg(`${result.count} CSV deliveries created (₹${Number(result.totalFare || 0).toLocaleString()}) and sent to driver dispatch.`);
+          setBookingSuccessMsg(`${result.count} CSV deliveries created (₹${Number(result.totalFare || 0).toLocaleString()}) and sent to driver dispatch. Tolls not included.`);
           setExcelValidation(null);
           fetchOrders();
         } catch (error) { setMerchantActionError(error.message || 'CSV import failed.'); }
@@ -907,6 +907,7 @@
                     <label className="text-slate-400 font-bold block mb-1 uppercase text-[10px]">Pickup / depot address</label>
                     <input type="text" value={regAddress} onChange={(e) => setRegAddress(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white" placeholder="Where drivers collect parcels" />
                   </div>
+                  <p data-testid="business-register-fee" className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">One-time registration fee: ₹250 (GST included), added to your first business booking.</p>
                   <button data-testid="business-register-submit" type="submit" disabled={isAuthSubmitting} className="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 text-slate-950 font-black rounded-2xl transition text-xs uppercase disabled:opacity-50">
                     {isAuthSubmitting ? 'Creating business profile…' : 'Create business profile'}
                   </button>
@@ -1592,6 +1593,7 @@
                           <div className="flex justify-between items-center pt-2 border-t border-slate-950">
                             <div className="flex items-center space-x-3">
                               <span className="font-mono text-emerald-400 font-bold text-sm">Fare: ₹{order.totalFare}</span>
+                              <span className="text-[10px] text-slate-500">Tolls not included{order.fareBreakdown && order.fareBreakdown.businessRegistrationFee ? ` · includes ₹${order.fareBreakdown.businessRegistrationFee} registration fee` : ''}</span>
                               <span className="text-[10px] text-amber-400 font-mono font-bold bg-amber-500/10 px-2 py-0.5 rounded-md">SLA Target: {requiredSlaTime} (On-Time ✓)</span>
                             </div>
 

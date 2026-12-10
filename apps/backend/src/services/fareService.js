@@ -6,6 +6,25 @@ const { checkTripDistance, effectiveCapacityKg } = require('./vehicleLimits');
 const { computeVehicleFare } = require('./pricing/fareRules');
 const { classifyTrip, CITY_ONLY_VEHICLES, OUTSTATION_MIN_KM } = require('./cityGeofence');
 const { haversineKm } = require('./orderPolicy');
+const { getLiveConditions } = require('./pricing/liveConditions');
+const { QUOTE_VALID_MINUTES } = require('./pricing/vaayu/vaayuPricingCore');
+
+// Price lock: once a customer has been shown prices for a route, the same prices come back for 5 minutes,
+// even if they go back or reopen the app; only after that are they worked out again. Keyed by the customer
+// (or by the route alone when nobody is signed in) and everything that changes the price.
+const QUOTE_LOCK_MS = QUOTE_VALID_MINUTES * 60 * 1000;
+const quoteLocks = new Map();
+function readLock(key, now = Date.now()) {
+  const hit = quoteLocks.get(key);
+  if (!hit) return null;
+  if (now >= hit.expiresAt) { quoteLocks.delete(key); return null; }
+  return hit.result;
+}
+function writeLock(key, result, now = Date.now()) {
+  if (quoteLocks.size > 20000) { for (const [k, v] of quoteLocks) if (now >= v.expiresAt) quoteLocks.delete(k); }
+  quoteLocks.set(key, { result, expiresAt: now + QUOTE_LOCK_MS });
+}
+function clearQuoteLocks() { quoteLocks.clear(); }
 
 // A round trip goes out through at least one stop and ends back where it started (within 300 m).
 const ROUND_TRIP_MAX_RETURN_KM = 0.3;
@@ -14,7 +33,10 @@ function isRoundTrip(requested, pickupLat, pickupLng, dropLat, dropLng, stops) {
   return haversineKm(Number(pickupLat), Number(pickupLng), Number(dropLat), Number(dropLng)) <= ROUND_TRIP_MAX_RETURN_KM;
 }
 
-async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, helperCount = 0, extraDropsCount = 0, isOutstation = false, intermediateStops = [], waitingTimeMinutes = 0, pickupZone = undefined, roundTripRequested = false) {
+// opts: { customerKey } (user id for the price lock; '' when nobody is signed in), { live } (test override
+// for the live conditions), { noLock } (admin preview and final bills are never locked).
+async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, helperCount = 0, extraDropsCount = 0, isOutstation = false, intermediateStops = [], waitingTimeMinutes = 0, pickupZone = undefined, roundTripRequested = false, opts = {}) {
+  opts = opts || {};
   // The app may ask for a round trip; it counts only when the route really comes back to the pickup.
   const roundTrip = isRoundTrip(roundTripRequested, pickupLat, pickupLng, dropLat, dropLng, intermediateStops);
   const settings = db.getSystemSettings ? db.getSystemSettings() : {};
@@ -25,10 +47,20 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
   const surgeMultiplier = clampSurge(globalSurgeMultiplier * (zone ? Math.max(1, zone.surgeMultiplier) : 1));
   // Stops change the route, so they are part of the key (two quotes with the same ends but other stops differ).
   const stopsKey = (intermediateStops || []).map((s) => `${s && s.lat},${s && s.lng}`).join(';');
-  const cacheKey = `fare_${pickupLat}_${pickupLng}_${dropLat}_${dropLng}_${helperCount}_${extraDropsCount}_${waitingTimeMinutes}_${surgeMultiplier}_${zone?.id || 'no-zone'}_${stopsKey}_${roundTrip ? 'rt' : 'ow'}_h${new Date().getUTCHours()}`; // night surge goes by the hour
-  const cached = fareCache.get(cacheKey);
+  const cacheKey = `fare_${pickupLat}_${pickupLng}_${dropLat}_${dropLng}_${helperCount}_${extraDropsCount}_${waitingTimeMinutes}_${surgeMultiplier}_${zone?.id || 'no-zone'}_${stopsKey}_${roundTrip ? 'rt' : 'ow'}_t${Math.floor(Date.now() / 1800000)}`; // night and peak surges go by the clock (IST hours start on UTC half hours)
+  const lockKey = `lock_${opts.customerKey || 'guest'}_${pickupLat}_${pickupLng}_${dropLat}_${dropLng}_${helperCount}_${waitingTimeMinutes}_${stopsKey}_${roundTrip ? 'rt' : 'ow'}`;
+  if (!opts.noLock) {
+    const locked = readLock(lockKey);
+    if (locked) return locked;
+  }
+  // What is happening near the pickup now: free drivers, open orders, rain.
+  const live = opts.live || await getLiveConditions(Number(pickupLat), Number(pickupLng));
+  const liveKey = `${live.isPeakHourDemand ? 'D' : ''}${live.isRaining ? 'R' : ''}_${JSON.stringify(live.nearestDriverKmByVehicle || {})}`;
+  const cached = fareCache.get(`${cacheKey}_${liveKey}`);
   if (cached) {
-    return cached;
+    const fresh = { ...cached, priceLockedUntil: new Date(Date.now() + QUOTE_LOCK_MS).toISOString() };
+    if (!opts.noLock) writeLock(lockKey, fresh);
+    return fresh;
   }
 
   const route = await calculateRoute(pickupLat, pickupLng, dropLat, dropLng, intermediateStops);
@@ -43,12 +75,16 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
   const effectiveExtraDrops = 0;
   const cleanWaitingTime = Math.max(0, parseInt(waitingTimeMinutes || 0, 10));
 
+  const stopsCount = Array.isArray(intermediateStops) ? intermediateStops.length : 0;
+  void effectiveExtraDrops;
   const estimates = vehicles.map(v => {
-    const tollFee = zone?.tollFee || 0;
     // All the fare arithmetic lives in pricing/fareRules.js (one rule set, easy to replace).
+    // Tolls are not included in the fare; the bill says so.
     const fare = computeVehicleFare(v, route, {
-      helperCount, extraDrops: effectiveExtraDrops, waitingMinutes: cleanWaitingTime,
-      isOutstation, surgeMultiplier, tollFee, roundTrip
+      helperCount, waitingMinutes: cleanWaitingTime, stopsCount,
+      nearestDriverKm: (live.nearestDriverKmByVehicle || {})[v.id],
+      isPeakHourDemand: live.isPeakHourDemand === true, isRaining: live.isRaining === true,
+      isOutstation, surgeMultiplier, roundTrip
     });
     const totalFare = fare.totalFare;
 
@@ -84,13 +120,16 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
         returnTripCharge: fare.returnTripCharge,
         outstationCharge: fare.outstationCharge,
         helperFee: fare.helperFee,
-        extraDropsFee: fare.extraDropsFee,
+        extraDropsFee: 0,
+        stopsCount: fare.stopsCount,
         waitingFee: fare.waitingFee,
+        farPickupCharge: fare.farPickupCharge,
         surgeMultiplier,
         globalSurgeMultiplier,
         zoneSurgeMultiplier: zone ? zone.surgeMultiplier : 1,
         pricingZoneId: zone?.id || null,
-        tollFee: fare.tollFee,
+        tollFee: 0,
+        tollsExcluded: true,
         surgeAdjustment: fare.surgeAdjustment,
         appliedSurges: fare.appliedSurges,
         // Who gets what: the driver keeps the driver fare; the platform fee and GST are added on top.
@@ -121,13 +160,20 @@ async function calculateFareEstimates(pickupLat, pickupLng, dropLat, dropLng, he
     dropInCity: cityTrip.dropInCity,
     outstationMinKm: OUTSTATION_MIN_KM,
     pricingZone: zone,
+    tollsExcluded: true,
+    liveConditions: { isPeakHourDemand: live.isPeakHourDemand === true, isRaining: live.isRaining === true },
+    priceLockedForMinutes: QUOTE_VALID_MINUTES,
+    priceLockedUntil: new Date(Date.now() + QUOTE_LOCK_MS).toISOString(),
     estimates
   };
 
-  fareCache.set(cacheKey, result);
+  fareCache.set(`${cacheKey}_${liveKey}`, result);
+  if (!opts.noLock) writeLock(lockKey, result);
   return result;
 }
 
 module.exports = {
-  calculateFareEstimates
+  calculateFareEstimates,
+  clearQuoteLocks,
+  QUOTE_LOCK_MS
 };

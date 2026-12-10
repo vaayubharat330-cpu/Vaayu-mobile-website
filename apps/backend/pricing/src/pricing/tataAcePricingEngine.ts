@@ -2,7 +2,8 @@
 // VAAYU LOGISTICS — TATA ACE 7FT (CHOTA HATHI) PRICING ENGINE
 // Vehicle Code: V_TATA_ACE | Primary Cities: Hyderabad & Bengaluru
 // ----------------------------------------------------------------------------
-// The driver keeps 100% of the driver fare below. The platform fee, 18% GST on it, and
+// The driver keeps 100% of the driver fare below. One helper at most (also covers stairs and long carries);
+// stops have no fee, 3 free minutes of waiting each; tolls are quoted as not included. The platform fee, 18% GST on it, and
 // 5% GST on the fare are added on top (see vaayuPricingCore.ts).
 // Rate card vs. your previous version: Base ₹235 → ₹221; slabs ₹20.5 / ₹19.5 / ₹18.5 → ₹19.25 / ₹18.25 / ₹17.25; ₹2/min → ₹1.8/min. Outstation added: ₹400 per 12 h allowance, empty return ₹15/km beyond 50 km.
 // Outstation: ₹400 driver allowance per 12 h, empty return ₹15/km beyond 50 km (one-way only), up to 300 km.
@@ -36,15 +37,11 @@ export const TATA_ACE_RATE_CARD: VehicleRateCard = {
   perMinRate: 1.8,
   freeLoadingMinutes: 30,
   loadingWaitRatePerMin: 3,
-  freeTransitWaitMinutes: 10,
-  transitWaitRatePerMin: 3,
+  transitWaitRatePerMin: 4,
   maxHelpers: 1,
   singleHelperFee: 130,
-  twoHelpersMultiplier: 1.85,
-  stairCarryPerFloor: 50,
-  longCarryFee: 80,
-  extraDropFee: 50,
   rainSurge: 1.18,
+  farPickupSurcharge: 0.1,
   maxTripKm: 80,
 
   outstation: {

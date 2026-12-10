@@ -2,7 +2,8 @@
 // VAAYU LOGISTICS — 14FT TRUCK 3.5 TON (EICHER / TATA 407) PRICING ENGINE
 // Vehicle Code: V_14FT | Primary Cities: Hyderabad & Bengaluru
 // ----------------------------------------------------------------------------
-// The driver keeps 100% of the driver fare below. The platform fee, 18% GST on it, and
+// The driver keeps 100% of the driver fare below. One helper at most (also covers stairs and long carries);
+// stops have no fee, 3 free minutes of waiting each; tolls are quoted as not included. The platform fee, 18% GST on it, and
 // 5% GST on the fare are added on top (see vaayuPricingCore.ts).
 // Rate card vs. your previous version: Base ₹1299 → ₹1234; slabs ₹38 / ₹34 / ₹30 → ₹36 / ₹32.25 / ₹27.75; ₹4/min → ₹3.8/min.
 // Outstation: ₹700 driver allowance per 12 h, empty return ₹25/km beyond 60 km (one-way only), up to 600 km.
@@ -36,15 +37,11 @@ export const TRUCK_14FT_RATE_CARD: VehicleRateCard = {
   perMinRate: 3.8,
   freeLoadingMinutes: 60,
   loadingWaitRatePerMin: 5,
-  freeTransitWaitMinutes: 15,
   transitWaitRatePerMin: 5,
   maxHelpers: 1,
   singleHelperFee: 400,
-  twoHelpersMultiplier: 1.85,
-  stairCarryPerFloor: 100,
-  longCarryFee: 200,
-  extraDropFee: 120,
   rainSurge: 1.18,
+  farPickupSurcharge: 0.1,
   maxTripKm: 150,
 
   outstation: {
