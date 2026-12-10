@@ -487,4 +487,8 @@ const Map<String, String> stringsHi = {
   "Remove an extra stop to book a return trip.": "वापसी ट्रिप बुक करने के लिए एक अतिरिक्त स्टॉप हटाएँ।",
   "This route stays under 75 km or inside Hyderabad, so there is no outstation charge.": "यह रास्ता 75 किमी से कम है या हैदराबाद के अंदर है, इसलिए कोई आउटस्टेशन शुल्क नहीं है।",
   "Return trip: the vehicle comes back to the pickup, so there is no empty-return charge.": "वापसी ट्रिप: वाहन पिकअप पर वापस आता है, इसलिए खाली वापसी का शुल्क नहीं है।",
+  "Sender and receiver": "भेजने वाला और पाने वाला",
+  "I am the sender": "मैं भेज रहा/रही हूँ",
+  "I am the receiver": "मैं ले रहा/रही हूँ",
+  "Name": "नाम",
 };

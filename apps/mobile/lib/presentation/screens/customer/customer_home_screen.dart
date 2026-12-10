@@ -26,6 +26,10 @@ class CustomerHomeScreen extends StatelessWidget {
   /// False when the app shell already shows the top row (Vaayu symbol and Personal/Business switch).
   final bool showAppBar;
 
+  /// The signed-in customer, for the one-tap "I am the sender/receiver" in booking.
+  final String? myName;
+  final String? myPhone;
+
   const CustomerHomeScreen({
     super.key,
     required this.controller,
@@ -35,6 +39,8 @@ class CustomerHomeScreen extends StatelessWidget {
     this.onRateDriver,
     this.onTipDriver,
     this.showAppBar = true,
+    this.myName,
+    this.myPhone,
   });
 
   @override
@@ -123,6 +129,8 @@ class CustomerHomeScreen extends StatelessWidget {
               : CustomerBookingSheet(
                   key: const ValueKey('customer_booking_sheet'),
                   controller: controller,
+                  myName: myName,
+                  myPhone: myPhone,
                 );
 
           if (disableAnimations) {

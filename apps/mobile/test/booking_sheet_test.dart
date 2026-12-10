@@ -82,7 +82,7 @@ void main() {
 
   Widget host(CustomerTripController c) => MaterialApp(
         theme: VaayuTheme.dark(),
-        home: Scaffold(body: CustomerBookingSheet(controller: c)),
+        home: Scaffold(body: CustomerBookingSheet(controller: c, myName: 'Asha Rao', myPhone: '+91 98765 00001')),
       );
 
   setUp(() => requests = []);
@@ -118,10 +118,20 @@ void main() {
     await next(tester);
   }
 
+  /// On the sender and receiver step: tick "I am the sender" and "I am the receiver".
+  Future<void> meBoth(WidgetTester tester) async {
+    for (final k in ['sender_is_me', 'receiver_is_me']) {
+      await tester.ensureVisible(find.byKey(ValueKey(k)));
+      await tester.tap(find.byKey(ValueKey(k)));
+      await tester.pumpAndSettle();
+    }
+  }
+
   /// From the vehicle step through people to the parcel step.
   Future<void> toParcel(WidgetTester tester) async {
     await toVehicles(tester);
     await next(tester);
+    await meBoth(tester);
     await next(tester);
   }
 
@@ -240,7 +250,8 @@ void main() {
     await pick(tester, const ValueKey('drop_address_row'), 'kukatpally');
     expect(find.text('Select vehicle'), findsNothing);
     await next(tester);
-    expect(find.text('Who is involved?'), findsOneWidget);
+    expect(find.text('Sender and receiver'), findsOneWidget);
+    await meBoth(tester);
     await next(tester);
     expect(find.text('What are you sending?'), findsWidgets);
     expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('weight_100'))).onSelected, isNull);
@@ -260,6 +271,36 @@ void main() {
     expect(find.text('₹1515'), findsNothing);
     expect(find.text('₹4017'), findsWidgets);
     expect(find.byKey(const Key('booking_vehicle_blocked')), findsNothing);
+  });
+
+  testWidgets('sender and receiver: nothing pre-filled; a tick fills in the customer, unticking clears it', (tester) async {
+    await tester.pumpWidget(host(controllerAgainst()));
+    await tester.pumpAndSettle();
+    await toVehicles(tester);
+    await next(tester);
+    expect(find.text('Sender and receiver'), findsOneWidget);
+    expect(tester.widget<CheckboxListTile>(find.byKey(const ValueKey('sender_is_me'))).value, isFalse);
+    expect(tester.widget<CheckboxListTile>(find.byKey(const ValueKey('receiver_is_me'))).value, isFalse);
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('sender_name_field'))).controller!.text, isEmpty);
+    expect(tester.widget<VaayuButton>(find.byKey(const Key('booking_next'))).onPressed, isNull, reason: 'both people are needed');
+
+    await tester.tap(find.byKey(const ValueKey('sender_is_me')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('sender_name_field'))).controller!.text, 'Asha Rao');
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('sender_phone_field'))).controller!.text, '9876500001');
+
+    // Someone else receives it: their name and a valid mobile number are both needed.
+    await tester.enterText(find.byKey(const ValueKey('receiver_name_field')), 'Ravi');
+    await tester.pumpAndSettle();
+    expect(tester.widget<VaayuButton>(find.byKey(const Key('booking_next'))).onPressed, isNull);
+    await tester.enterText(find.byKey(const ValueKey('receiver_phone_field')), '9123456780');
+    await tester.pumpAndSettle();
+    expect(tester.widget<VaayuButton>(find.byKey(const Key('booking_next'))).onPressed, isNotNull);
+
+    await tester.tap(find.byKey(const ValueKey('sender_is_me')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('sender_name_field'))).controller!.text, isEmpty);
+    expect(tester.widget<VaayuButton>(find.byKey(const Key('booking_next'))).onPressed, isNull);
   });
 
   testWidgets('weights the chosen vehicle cannot carry are greyed out; a bigger vehicle allows them', (tester) async {
@@ -292,6 +333,7 @@ void main() {
     await next(tester);
     expect(find.text('for Vaayu Express (2W)'), findsOneWidget);
     await next(tester);
+    await meBoth(tester);
     await next(tester);
     await tester.ensureVisible(find.byKey(const ValueKey('weight_15')));
     await tester.tap(find.byKey(const ValueKey('weight_15')));
@@ -314,6 +356,7 @@ void main() {
     await pick(tester, const ValueKey('drop_address_row'), 'kukatpally');
     await next(tester);
     await next(tester);
+    await meBoth(tester);
     await next(tester);
     await tester.ensureVisible(find.byKey(const ValueKey('weight_15')));
     await tester.tap(find.byKey(const ValueKey('weight_15')));

@@ -487,4 +487,8 @@ const Map<String, String> stringsTe = {
   "Remove an extra stop to book a return trip.": "తిరుగు ప్రయాణం బుక్ చేయడానికి ఒక అదనపు స్టాప్ తీసివేయండి.",
   "This route stays under 75 km or inside Hyderabad, so there is no outstation charge.": "ఈ మార్గం 75 కి.మీ. లోపు లేదా హైదరాబాద్ లోపలే ఉంది, కాబట్టి అవుట్‌స్టేషన్ ఛార్జ్ లేదు.",
   "Return trip: the vehicle comes back to the pickup, so there is no empty-return charge.": "తిరుగు ప్రయాణం: వాహనం పికప్‌కు తిరిగి వస్తుంది, కాబట్టి ఖాళీ తిరుగు ప్రయాణ ఛార్జ్ లేదు.",
+  "Sender and receiver": "పంపేవారు మరియు స్వీకరించేవారు",
+  "I am the sender": "నేనే పంపుతున్నాను",
+  "I am the receiver": "నేనే స్వీకరిస్తున్నాను",
+  "Name": "పేరు",
 };

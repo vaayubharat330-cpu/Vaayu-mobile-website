@@ -73,6 +73,8 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
       CustomerHomeScreen(
         // With the Personal/Business switch the shell's top row stands in for the home app bar.
         showAppBar: biz == null,
+        myName: widget.session?.name,
+        myPhone: widget.session?.phone,
         controller: widget.controller,
         locationStore: widget.locationStore,
         webSocketClient: widget.webSocketClient,

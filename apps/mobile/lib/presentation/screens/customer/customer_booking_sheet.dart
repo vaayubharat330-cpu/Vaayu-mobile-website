@@ -28,9 +28,15 @@ import '../../../core/i18n/app_language.dart';
 class CustomerBookingSheet extends StatefulWidget {
   final CustomerTripController controller;
 
+  /// The signed-in customer, used to fill the sender or receiver in one tap ("I am the sender").
+  final String? myName;
+  final String? myPhone;
+
   const CustomerBookingSheet({
     super.key,
     required this.controller,
+    this.myName,
+    this.myPhone,
   });
 
   @override
@@ -119,14 +125,15 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
 
   // Receiver. When someone else receives the parcel, the delivery code goes to their
   // phone and only they can give it to the driver; the sender keeps the pickup code.
-  bool _iAmReceiver = true;
+  // Nothing is assumed: the customer ticks "I am the receiver" or types the receiver in.
+  bool _iAmReceiver = false;
   final TextEditingController _receiverNameController = TextEditingController();
   final TextEditingController _receiverPhoneController = TextEditingController();
   String? _receiverPhoneError;
 
   // Sender. When someone other than the person booking hands the parcel over, the driver calls them at pickup;
   // the person booking still holds the pickup code.
-  bool _iAmSender = true;
+  bool _iAmSender = false;
   final TextEditingController _senderNameController = TextEditingController();
   final TextEditingController _senderPhoneController = TextEditingController();
   String? _senderPhoneError;
@@ -251,6 +258,74 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       });
 
   bool _hasVehicle(String id) => _vehicles.any((v) => v.id == id);
+
+  /// Ticking "I am the sender/receiver" fills in the signed-in customer; unticking empties the fields again.
+  void _setMe({required bool sender, required bool me}) {
+    final name = sender ? _senderNameController : _receiverNameController;
+    final phone = sender ? _senderPhoneController : _receiverPhoneController;
+    setState(() {
+      if (sender) {
+        _iAmSender = me;
+        _senderPhoneError = null;
+      } else {
+        _iAmReceiver = me;
+        _receiverPhoneError = null;
+      }
+      name.text = me ? (widget.myName ?? '') : '';
+      final digits = (widget.myPhone ?? '').replaceAll(RegExp(r'\D'), '');
+      phone.text = me && digits.length >= 10 ? digits.substring(digits.length - 10) : '';
+    });
+  }
+
+  /// One person: a heading, the "I am ..." tick box, and name and mobile fields (filled and locked when ticked).
+  Widget _personCard(VaayuColors colors, {required bool sender}) {
+    final me = sender ? _iAmSender : _iAmReceiver;
+    final who = sender ? 'sender' : 'receiver';
+    final error = sender ? _senderPhoneError : _receiverPhoneError;
+    return VaayuCard(
+      key: ValueKey('${who}_card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(sender ? tr('Sender') : tr('Receiver'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textPrimary)),
+          CheckboxListTile(
+            key: ValueKey('${who}_is_me'),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            dense: true,
+            value: me,
+            onChanged: (v) => _setMe(sender: sender, me: v ?? false),
+            title: Text(sender ? tr('I am the sender') : tr('I am the receiver'), style: TextStyle(fontSize: 14, color: colors.textPrimary)),
+          ),
+          TextField(
+            key: ValueKey('${who}_name_field'),
+            controller: sender ? _senderNameController : _receiverNameController,
+            readOnly: me,
+            maxLength: 80,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(labelText: tr('Name'), counterText: ''),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: VaayuSpacing.sm),
+          TextField(
+            key: ValueKey('${who}_phone_field'),
+            controller: sender ? _senderPhoneController : _receiverPhoneController,
+            readOnly: me,
+            keyboardType: TextInputType.phone,
+            maxLength: 14,
+            decoration: InputDecoration(labelText: tr('Mobile number'), prefixText: '+91 ', counterText: '', errorText: error),
+            onChanged: (_) => setState(() {
+              if (sender) {
+                _senderPhoneError = null;
+              } else {
+                _receiverPhoneError = null;
+              }
+            }),
+          ),
+        ],
+      ),
+    );
+  }
 
   /// Book later and Outstation open their own screens. Outstation trips are always booked for a date and time;
   /// whether a trip is charged as outstation (leaves Hyderabad, over 75 km) is still decided by the server.
@@ -548,9 +623,9 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
       case _Screen.vehicle:
         return (_selectedVehicleId == null || blockedReason != null) ? '' : null;
       case _Screen.people:
-        if (!_iAmSender && normalizeIndianMobile(_senderPhoneController.text) == null) return tr('Enter the sender\'s 10-digit mobile number.');
-        if (!_iAmReceiver && normalizeIndianMobile(_receiverPhoneController.text) == null) return tr('Enter the receiver\'s 10-digit mobile number.');
-        return null;
+        bool done(bool me, TextEditingController name, TextEditingController phone) =>
+            me || (name.text.trim().isNotEmpty && normalizeIndianMobile(phone.text) != null);
+        return done(_iAmSender, _senderNameController, _senderPhoneController) && done(_iAmReceiver, _receiverNameController, _receiverPhoneController) ? null : '';
       case _Screen.parcel:
         return (_weightKg == null || _goodsType == null || !_declaredNoProhibited) ? '' : null;
       case _Screen.review:
@@ -1189,107 +1264,11 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
               const SizedBox(height: VaayuSpacing.lg),
               ],
 
-              // 5. Receiver
+              // 5. Sender and receiver: each with an "I am ..." tick box that fills in the signed-in customer.
               if (_cur == _Screen.people) ...[
-              VaayuCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      tr('Who receives this parcel?'),
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.textPrimary),
-                    ),
-                    SwitchListTile.adaptive(
-                      key: const ValueKey('receiver_is_me_switch'),
-                      contentPadding: EdgeInsets.zero,
-                      value: _iAmReceiver,
-                      onChanged: (v) => setState(() {
-                        _iAmReceiver = v;
-                        _receiverPhoneError = null;
-                      }),
-                      title: Text(tr('I will receive it myself'), style: TextStyle(fontSize: 13, color: colors.textPrimary)),
-                      subtitle: Text(
-                        _iAmReceiver
-                            ? 'You get both codes: pickup and delivery.'
-                            : 'You get the pickup code. The receiver gets the delivery code by SMS.',
-                        style: TextStyle(fontSize: 11, color: colors.textSecondary),
-                      ),
-                    ),
-                    if (!_iAmReceiver) ...[
-                      TextField(
-                        key: const ValueKey('receiver_name_field'),
-                        controller: _receiverNameController,
-                        maxLength: 80,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: InputDecoration(labelText: tr('Receiver name'), counterText: ''),
-                      ),
-                      const SizedBox(height: VaayuSpacing.sm),
-                      TextField(
-                        key: const ValueKey('receiver_phone_field'),
-                        controller: _receiverPhoneController,
-                        keyboardType: TextInputType.phone,
-                        maxLength: 14,
-                        decoration: InputDecoration(
-                          labelText: tr('Receiver mobile number'),
-                          prefixText: '+91 ',
-                          counterText: '',
-                          errorText: _receiverPhoneError,
-                        ),
-                        onChanged: (_) {
-                          if (_receiverPhoneError != null) setState(() => _receiverPhoneError = null);
-                        },
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: VaayuSpacing.lg),
-
-              // 5a. Sender: who hands the parcel to the driver
-              VaayuCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(tr('Who hands over the parcel?'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.textPrimary)),
-                    SwitchListTile.adaptive(
-                      key: const ValueKey('sender_is_me_switch'),
-                      contentPadding: EdgeInsets.zero,
-                      value: _iAmSender,
-                      onChanged: (v) => setState(() {
-                        _iAmSender = v;
-                        _senderPhoneError = null;
-                      }),
-                      title: Text(tr('I will hand it over myself'), style: TextStyle(fontSize: 13, color: colors.textPrimary)),
-                      subtitle: Text(
-                        _iAmSender ? 'The driver calls you at pickup.' : 'The driver calls the sender at pickup. You still get the pickup code to give them.',
-                        style: TextStyle(fontSize: 11, color: colors.textSecondary),
-                      ),
-                    ),
-                    if (!_iAmSender) ...[
-                      TextField(
-                        key: const ValueKey('sender_name_field'),
-                        controller: _senderNameController,
-                        maxLength: 80,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: InputDecoration(labelText: tr('Sender name'), counterText: ''),
-                      ),
-                      const SizedBox(height: VaayuSpacing.sm),
-                      TextField(
-                        key: const ValueKey('sender_phone_field'),
-                        controller: _senderPhoneController,
-                        keyboardType: TextInputType.phone,
-                        maxLength: 14,
-                        decoration: InputDecoration(labelText: tr('Sender mobile number'), prefixText: '+91 ', counterText: '', errorText: _senderPhoneError),
-                        onChanged: (_) {
-                          if (_senderPhoneError != null) setState(() => _senderPhoneError = null);
-                        },
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-
+              _personCard(colors, sender: true),
+              const SizedBox(height: VaayuSpacing.md),
+              _personCard(colors, sender: false),
               ],
 
               const SizedBox(height: VaayuSpacing.lg),
@@ -1499,7 +1478,7 @@ enum _Screen {
   route('Where to?'),
   tripType('One-way or return?'),
   vehicle('Choose a vehicle'),
-  people('Who is involved?'),
+  people('Sender and receiver'),
   parcel('What are you sending?'),
   review('Review and book');
 
