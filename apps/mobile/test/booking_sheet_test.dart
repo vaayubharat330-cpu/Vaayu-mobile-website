@@ -451,7 +451,6 @@ void main() {
                 onResume: () => resumed++,
                 onDiscard: () => setState(() => gen++),
                 onOpenForMe: () {},
-                onOpenOrders: () {},
               ),
             ),
             Expanded(child: KeyedSubtree(key: ValueKey('gen_$gen'), child: CustomerBookingSheet(controller: c, link: link))),
@@ -462,6 +461,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Continue your order'), findsNothing);
     expect(find.byKey(const ValueKey('landing_for_me')), findsOneWidget);
+    expect(find.text('Services'), findsOneWidget);
+    expect(find.byKey(const ValueKey('landing_other_vehicles')), findsOneWidget);
+    expect(find.byKey(const ValueKey('landing_orders')), findsNothing);
 
     await pick(tester, const ValueKey('pickup_address_row'), 'charminar');
     await tester.pumpAndSettle();

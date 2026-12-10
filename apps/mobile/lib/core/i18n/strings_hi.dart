@@ -497,4 +497,7 @@ const Map<String, String> stringsHi = {
   "Swipe left or right to delete it.": "हटाने के लिए बाएँ या दाएँ स्वाइप करें।",
   "Delete": "हटाएँ",
   "Next": "अगला",
+  "Services": "सेवाएँ",
+  "Other vehicles": "दूसरे वाहन",
+  "Current and past deliveries, receipts and tips": "मौजूदा और पिछली डिलीवरी, रसीदें और टिप",
 };

@@ -113,7 +113,6 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
         onResume: () => _select(_send),
         onDiscard: () => setState(() => _bookingGeneration++),
         onOpenForMe: _openForMe,
-        onOpenOrders: _openOrders,
       ),
       CustomerHomeScreen(
         // With the Personal/Business switch the shell's top row stands in for the home app bar.
@@ -131,6 +130,16 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
       CustomerWalletScreen(key: ValueKey('wallet_${_visits[_wallet]}'), walletService: widget.walletService),
       AccountScreen(
         session: widget.session,
+        extraTiles: [
+          ListTile(
+            key: const Key('account_orders'),
+            leading: const Icon(Icons.receipt_long_outlined),
+            title: Text(tr('My orders')),
+            subtitle: Text(tr('Current and past deliveries, receipts and tips')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _openOrders,
+          ),
+        ],
         onSignOut: widget.onSignOut,
         onOpenDeveloperTools: widget.onOpenDeveloperTools,
         supportService: widget.supportService,

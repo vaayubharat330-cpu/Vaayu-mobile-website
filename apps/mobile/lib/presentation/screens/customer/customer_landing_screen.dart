@@ -30,7 +30,6 @@ class CustomerLandingScreen extends StatefulWidget {
   /// Delete the paused order.
   final VoidCallback onDiscard;
   final VoidCallback onOpenForMe;
-  final VoidCallback onOpenOrders;
 
   const CustomerLandingScreen({
     super.key,
@@ -40,7 +39,6 @@ class CustomerLandingScreen extends StatefulWidget {
     required this.onResume,
     required this.onDiscard,
     required this.onOpenForMe,
-    required this.onOpenOrders,
   });
 
   @override
@@ -159,23 +157,31 @@ class _CustomerLandingScreenState extends State<CustomerLandingScreen> {
                       const SizedBox(height: VaayuSpacing.md),
                       VaayuTripMap(key: const ValueKey('landing_map'), me: _me, nearby: _nearby, height: 200),
                     ],
-                    const SizedBox(height: VaayuSpacing.md),
-                    Row(
-                      key: const ValueKey('landing_quick_options'),
-                      children: [
-                        QuickOptionTile(key: const ValueKey('landing_book_later'), icon: Icons.schedule, label: tr('Book later'), selected: false, onTap: () => widget.onStart(BookingStart.later)),
-                        QuickOptionTile(key: const ValueKey('landing_outstation'), icon: Icons.route_outlined, label: tr('Outstation'), selected: false, onTap: () => widget.onStart(BookingStart.outstation)),
-                        QuickOptionTile(key: const ValueKey('landing_bike'), icon: Icons.two_wheeler, label: tr('Bike'), selected: false, onTap: () => widget.onStart(BookingStart.bike)),
-                        QuickOptionTile(key: const ValueKey('landing_auto'), icon: Icons.electric_rickshaw, label: tr('Auto'), selected: false, onTap: () => widget.onStart(BookingStart.auto)),
-                      ],
+                    const SizedBox(height: VaayuSpacing.lg),
+                    Text('Services', key: const ValueKey('landing_services_title'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: VaayuSpacing.sm),
+                    IntrinsicHeight(
+                      child: Row(
+                        key: const ValueKey('landing_quick_options'),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          QuickOptionTile(key: const ValueKey('landing_book_later'), icon: Icons.schedule, label: tr('Book later'), selected: false, compact: true, onTap: () => widget.onStart(BookingStart.later)),
+                          QuickOptionTile(key: const ValueKey('landing_outstation'), icon: Icons.route_outlined, label: tr('Outstation'), selected: false, compact: true, onTap: () => widget.onStart(BookingStart.outstation)),
+                          QuickOptionTile(key: const ValueKey('landing_bike'), icon: Icons.two_wheeler, label: tr('Bike'), selected: false, compact: true, onTap: () => widget.onStart(BookingStart.bike)),
+                          QuickOptionTile(key: const ValueKey('landing_auto'), icon: Icons.electric_rickshaw, label: tr('Auto'), selected: false, compact: true, onTap: () => widget.onStart(BookingStart.auto)),
+                          QuickOptionTile(key: const ValueKey('landing_other_vehicles'), icon: Icons.local_shipping_outlined, label: tr('Other vehicles'), selected: false, compact: true, onTap: () => widget.onStart(BookingStart.otherVehicles)),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: VaayuSpacing.sm),
                   ],
                   Row(
                     key: const ValueKey('landing_more_options'),
                     children: [
-                      QuickOptionTile(key: const ValueKey('landing_for_me'), icon: Icons.move_to_inbox_outlined, label: tr('For me'), selected: false, onTap: widget.onOpenForMe),
-                      QuickOptionTile(key: const ValueKey('landing_orders'), icon: Icons.receipt_long_outlined, label: tr('My orders'), selected: false, onTap: widget.onOpenOrders),
+                      QuickOptionTile(key: const ValueKey('landing_for_me'), icon: Icons.move_to_inbox_outlined, label: tr('For me'), selected: false, compact: true, onTap: widget.onOpenForMe),
+                      // Same width as the service tiles above.
+                      const Spacer(),
+                      const Spacer(),
                       const Spacer(),
                       const Spacer(),
                     ],

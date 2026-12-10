@@ -24,7 +24,7 @@ import 'offer_strip.dart';
 import '../../../core/i18n/app_language.dart';
 
 /// How a booking can be started from the Home tab.
-enum BookingStart { pickup, drop, later, outstation, bike, auto }
+enum BookingStart { pickup, drop, later, outstation, bike, auto, otherVehicles }
 
 /// An order in progress, as the Home tab shows it so the customer can continue it.
 typedef BookingDraft = ({String? pickup, String? drop, String step, String? kind});
@@ -226,6 +226,11 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
         if (_flow != _Flow.later) _startFlow(_Flow.later);
       case BookingStart.outstation:
         if (_flow != _Flow.outstation) _startFlow(_Flow.outstation);
+      case BookingStart.otherVehicles:
+        // The plain path, with its vehicle list: start from the pickup.
+        if (_flow != _Flow.normal) _exitFlow();
+        if (_screens[_step] != _Screen.route) setState(() => _step = 0);
+        _pickAddress(pickup: true);
       case BookingStart.bike:
       case BookingStart.auto:
         final id = s == BookingStart.bike ? 'v_2w' : 'v_3w';
@@ -1509,7 +1514,10 @@ class QuickOptionTile extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  const QuickOptionTile({super.key, required this.icon, required this.label, required this.selected, required this.onTap});
+
+  /// Five in a row: smaller text that may wrap to two lines.
+  final bool compact;
+  const QuickOptionTile({super.key, required this.icon, required this.label, required this.selected, required this.onTap, this.compact = false});
 
   @override
   Widget build(BuildContext context) {
@@ -1517,7 +1525,7 @@ class QuickOptionTile extends StatelessWidget {
     final fg = selected ? colors.cta : colors.primary;
     return Expanded(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: EdgeInsets.symmetric(horizontal: compact ? 3 : 4),
         child: Semantics(
           button: true,
           selected: selected,
@@ -1531,14 +1539,15 @@ class QuickOptionTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               onTap: onTap,
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                padding: EdgeInsets.symmetric(vertical: 10, horizontal: compact ? 2 : 4),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(icon, color: fg, size: 24),
                     const SizedBox(height: 4),
-                    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg)),
+                    Text(label, maxLines: compact ? 2 : 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: compact ? 11 : 12, fontWeight: FontWeight.w600, color: fg, height: 1.15)),
                   ],
                 ),
               ),

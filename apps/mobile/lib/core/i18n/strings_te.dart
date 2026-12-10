@@ -497,4 +497,7 @@ const Map<String, String> stringsTe = {
   "Swipe left or right to delete it.": "తొలగించడానికి ఎడమకు లేదా కుడికి స్వైప్ చేయండి.",
   "Delete": "తొలగించు",
   "Next": "తదుపరి",
+  "Services": "సేవలు",
+  "Other vehicles": "ఇతర వాహనాలు",
+  "Current and past deliveries, receipts and tips": "ప్రస్తుత మరియు గత డెలివరీలు, రసీదులు మరియు టిప్‌లు",
 };
