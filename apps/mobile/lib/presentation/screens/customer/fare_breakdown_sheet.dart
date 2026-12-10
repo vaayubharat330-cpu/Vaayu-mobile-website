@@ -155,27 +155,6 @@ class FareBreakdownSheet extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: VaayuSpacing.md),
-            Container(
-              padding: const EdgeInsets.all(VaayuSpacing.sm),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: VaayuRadius.mdBorder,
-                border: Border.all(color: colors.border),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.shield_outlined, size: 18, color: colors.primary),
-                  const SizedBox(width: VaayuSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      'Price lock guaranteed by Vaayu server authority upon dispatch matching.',
-                      style: TextStyle(fontSize: 11, color: colors.textSecondary),
-                    ),
-                  ),
-                ],
-              ),
-            ),
             const SizedBox(height: VaayuSpacing.lg),
             VaayuButton(
               label: 'Close',

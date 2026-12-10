@@ -1050,31 +1050,6 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
 
               if (_cur == _Screen.vehicle) const SizedBox(height: VaayuSpacing.md),
 
-              if ((_cur == _Screen.vehicle || (_flow == _Flow.fixedVehicle && _cur == _Screen.review)) && _readyToPrice) ...[
-                Row(
-                  key: const Key('booking_helpers_row'),
-                  children: [
-                    Icon(Icons.people_outline, color: colors.textSecondary, size: 20),
-                    const SizedBox(width: VaayuSpacing.sm),
-                    Expanded(child: Text(_helpers == 0 ? 'Need loading help?' : '$_helpers helper${_helpers == 1 ? '' : 's'} to load and unload', style: TextStyle(color: colors.textPrimary))),
-                    IconButton(
-                      key: const Key('booking_helpers_minus'),
-                      tooltip: tr('Fewer helpers'),
-                      onPressed: _helpers == 0 ? null : () { setState(() => _helpers--); _fetchEstimate(); },
-                      icon: const Icon(Icons.remove_circle_outline),
-                    ),
-                    Text('$_helpers', key: const Key('booking_helpers_count'), style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w700)),
-                    IconButton(
-                      key: const Key('booking_helpers_plus'),
-                      tooltip: tr('More helpers'),
-                      onPressed: _helpers >= 2 ? null : () { setState(() => _helpers++); _fetchEstimate(); },
-                      icon: const Icon(Icons.add_circle_outline),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: VaayuSpacing.sm),
-              ],
-
               // 4. Server Estimate Summary Card
               if (_cur == _Screen.vehicle || _cur == _Screen.review) if (_readyToPrice && estimate != null && estimate.success && selectedBlockedReason == null)
                 VaayuCard(
@@ -1266,6 +1241,33 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
               const SizedBox(height: VaayuSpacing.md),
               _personCard(colors, sender: false),
               ],
+
+              // Loading help is asked with the people, not on the vehicle or review screens.
+              if (_cur == _Screen.people) ...[
+                const SizedBox(height: VaayuSpacing.md),
+                Row(
+                  key: const Key('booking_helpers_row'),
+                  children: [
+                    Icon(Icons.people_outline, color: colors.textSecondary, size: 20),
+                    const SizedBox(width: VaayuSpacing.sm),
+                    Expanded(child: Text(_helpers == 0 ? 'Need loading help?' : '$_helpers helper${_helpers == 1 ? '' : 's'} to load and unload', style: TextStyle(color: colors.textPrimary))),
+                    IconButton(
+                      key: const Key('booking_helpers_minus'),
+                      tooltip: tr('Fewer helpers'),
+                      onPressed: _helpers == 0 ? null : () { setState(() => _helpers--); _fetchEstimate(); },
+                      icon: const Icon(Icons.remove_circle_outline),
+                    ),
+                    Text('$_helpers', key: const Key('booking_helpers_count'), style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w700)),
+                    IconButton(
+                      key: const Key('booking_helpers_plus'),
+                      tooltip: tr('More helpers'),
+                      onPressed: _helpers >= 2 ? null : () { setState(() => _helpers++); _fetchEstimate(); },
+                      icon: const Icon(Icons.add_circle_outline),
+                    ),
+                  ],
+                ),
+              ],
+
 
               const SizedBox(height: VaayuSpacing.sm),
 

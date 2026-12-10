@@ -399,13 +399,16 @@ void main() {
     expect(find.textContaining('RequestOptions'), findsNothing);
   });
 
-  testWidgets('helpers: hidden until priced, 0 to 2, and each change asks the server for a new price', (tester) async {
+  testWidgets('helpers: only on the sender and receiver step, 0 to 2, and each change asks the server for a new price', (tester) async {
     estimateBodies.clear();
     final c = controllerAgainst();
     await tester.pumpWidget(host(c));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('booking_helpers_row')), findsNothing);
     await toVehicles(tester);
+    // Not on the vehicle step.
+    expect(find.byKey(const Key('booking_helpers_row')), findsNothing);
+    await next(tester);
     await tester.ensureVisible(find.byKey(const Key('booking_helpers_row')));
     expect(find.byKey(const Key('booking_helpers_row')), findsOneWidget);
     expect(estimateBodies.last['helperCount'], 0);
