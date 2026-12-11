@@ -11,6 +11,8 @@ import '../../../domain/auth/auth_service.dart';
 import '../../common/widgets/vaayu_brand.dart';
 import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
+import '../../../core/ui/app_design.dart';
+import '../../../core/i18n/app_language.dart';
 
 /// Phone + OTP sign-in for customers and driver partners.
 ///
@@ -168,6 +170,73 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final colors = VaayuTheme.colorsOf(context);
     final textTheme = Theme.of(context).textTheme;
+
+    // New look (customer app): a navy welcome with the reversed logo and three short promises,
+    // then the sign-in form on a white panel rising from the bottom.
+    if (AppDesign.fresh.value && widget.fixedRole == SignInRole.customer) {
+      final top = MediaQuery.of(context).padding.top;
+      Widget point(IconData icon, String text) => Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Row(children: [
+              Container(
+                width: 30, height: 30,
+                decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(9)),
+                child: Icon(icon, size: 17, color: const Color(0xFFFE8006)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Text(tr(text), style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500))),
+            ]),
+          );
+      return Scaffold(
+        backgroundColor: const Color(0xFF082346),
+        body: SingleChildScrollView(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(24, top + 28, 24, 30),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const VaayuWordmark(height: 40, reversed: true),
+                const SizedBox(height: 26),
+                Text(tr('Send anything across the city'),
+                    style: const TextStyle(color: Colors.white, fontFamily: 'Montserrat', fontSize: 28, height: 1.15, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                point(Icons.two_wheeler, 'From a bike to a 17 ft truck'),
+                point(Icons.verified_user_outlined, 'Two codes keep every delivery safe'),
+                point(Icons.near_me_outlined, 'Track the driver live'),
+              ]),
+            ),
+            Container(
+              constraints: BoxConstraints(minHeight: MediaQuery.of(context).size.height * 0.55),
+              padding: EdgeInsets.fromLTRB(24, 28, 24, 24 + MediaQuery.of(context).padding.bottom),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _challenge == null ? _buildPhoneStep(context) : _buildOtpStep(context),
+                if (_error != null) ...[
+                  const SizedBox(height: VaayuSpacing.md),
+                  Text(_error!,
+                      key: const Key('login_error'),
+                      textAlign: TextAlign.center,
+                      style: textTheme.bodyMedium?.copyWith(color: colors.danger)),
+                ],
+                if (widget.showDevelopmentHint) ...[
+                  const SizedBox(height: VaayuSpacing.lg),
+                  Text(
+                    'Development build: if email is not set up on the server either, read the '
+                    'code from the OTP console (/otp-console, admin sign-in).',
+                    textAlign: TextAlign.center,
+                    style: textTheme.bodySmall?.copyWith(color: colors.textTertiary),
+                  ),
+                ],
+                const SizedBox(height: VaayuSpacing.lg),
+                const MadeInBharath(),
+              ]),
+            ),
+          ]),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: colors.background,

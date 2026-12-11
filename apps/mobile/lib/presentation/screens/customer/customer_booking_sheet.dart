@@ -22,6 +22,7 @@ import '../../../domain/customer/schedule_slots.dart';
 import 'fare_breakdown_sheet.dart';
 import 'offer_strip.dart';
 import '../../../core/i18n/app_language.dart';
+import '../../../core/ui/app_design.dart';
 
 /// How a booking can be started from the Home tab.
 enum BookingStart { pickup, drop, later, outstation, bike, auto, otherVehicles, houseShifting }
@@ -932,6 +933,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
   @override
   Widget build(BuildContext context) {
     final colors = VaayuTheme.colorsOf(context);
+    final fresh = AppDesign.fresh.value;
     _publishDraft();
 
     return StreamBuilder<ViewState<FareEstimateResult>>(
@@ -958,12 +960,63 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
           }
         }
 
+        // New look: on the address step the map runs edge to edge at the top, with the distance on it,
+        // and the step sits on a rounded panel below; the other steps use the same panel.
+        final showTopMap = fresh && _cur == _Screen.route &&
+            (!_inWidgetTest || _pickup != null || _dropoff != null || _me != null || _nearby.isNotEmpty);
         return Column(
           children: [
+            if (showTopMap)
+              SizedBox(
+                height: MediaQuery.of(context).size.height * 0.34,
+                child: Stack(children: [
+                  Positioned.fill(
+                    child: VaayuTripMap(
+                      key: const ValueKey('booking_route_map'),
+                      pickup: _pickup == null ? null : (_pickup!.lat, _pickup!.lng),
+                      drop: _dropoff == null ? null : (_dropoff!.lat, _dropoff!.lng),
+                      stops: [for (final s in _stops) ((s.lat, s.lng), s.isPickup)],
+                      route: _route?.points ?? const [],
+                      nearby: _pickup != null && _dropoff != null ? const [] : _nearby,
+                      me: _pickup == null ? _me : null,
+                      height: double.infinity,
+                      radius: 0,
+                      overlay: const EdgeInsets.only(bottom: 24),
+                    ),
+                  ),
+                  if (_route != null)
+                    Positioned(
+                      left: 12,
+                      bottom: 34,
+                      child: Material(
+                        color: const Color(0xE6082346),
+                        borderRadius: BorderRadius.circular(999),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                          child: Text(
+                            '${_route!.distanceKm.toStringAsFixed(1)} km · ${_route!.etaMin.round()} min'
+                            '${_route!.trafficAware ? ' in traffic' : ''}'
+                            '${_route!.estimated ? ' (estimate)' : ''}',
+                            key: const ValueKey('booking_route_summary'),
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
+                          ),
+                        ),
+                      ),
+                    ),
+                ]),
+              ),
             Expanded(
-              child: SingleChildScrollView(
+              child: Container(
+                transform: showTopMap ? Matrix4.translationValues(0, -20, 0) : null,
+                decoration: fresh
+                    ? BoxDecoration(
+                        color: colors.background,
+                        borderRadius: showTopMap ? const BorderRadius.vertical(top: Radius.circular(24)) : null,
+                      )
+                    : null,
+                child: SingleChildScrollView(
               key: ValueKey('booking_scroll_${_flow.name}_$_step'),
-          padding: const EdgeInsets.fromLTRB(VaayuSpacing.md, VaayuSpacing.md, VaayuSpacing.md, VaayuSpacing.sm),
+          padding: EdgeInsets.fromLTRB(VaayuSpacing.md, fresh ? 20 : VaayuSpacing.md, VaayuSpacing.md, VaayuSpacing.sm),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1086,7 +1139,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
                   ),
               ],
 
-              if (_cur == _Screen.route && (_pickup != null || _dropoff != null || _me != null || _nearby.isNotEmpty)) ...[
+              if (!fresh && _cur == _Screen.route && (_pickup != null || _dropoff != null || _me != null || _nearby.isNotEmpty)) ...[
                 const SizedBox(height: VaayuSpacing.md),
                 VaayuTripMap(
                   key: const ValueKey('booking_route_map'),
@@ -1506,6 +1559,7 @@ class _CustomerBookingSheetState extends State<CustomerBookingSheet> {
             ],
           ),
               ),
+              ),
             ),
             // The notices and buttons stay pinned under the scrolling step.
             Padding(
@@ -1618,6 +1672,35 @@ class _StepHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = VaayuTheme.colorsOf(context);
     final theme = Theme.of(context).textTheme;
+    if (AppDesign.fresh.value) {
+      // New look: a bold title over one short bar per step (no step number, as asked earlier).
+      return Column(
+        key: const ValueKey('booking_step_header'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(titles[step], style: theme.headlineMedium?.copyWith(fontSize: 24, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 12),
+          Semantics(
+            label: 'Step ${step + 1} of ${titles.length}',
+            child: Row(children: [
+              for (var i = 0; i < titles.length; i++) ...[
+                Expanded(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: i <= step ? colors.cta : colors.divider,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ),
+                if (i < titles.length - 1) const SizedBox(width: 6),
+              ],
+            ]),
+          ),
+        ],
+      );
+    }
     return Column(
       key: const ValueKey('booking_step_header'),
       crossAxisAlignment: CrossAxisAlignment.start,

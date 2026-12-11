@@ -98,7 +98,7 @@ void main() {
     Future<void> open(WidgetTester tester, Future<void> Function(String, int, List<String>, String) onRate) async {
       await tester.pumpWidget(MaterialApp(theme: VaayuTheme.dark(), home: CustomerOrdersScreen(controller: controller(), onRate: onRate)));
       await tester.pumpAndSettle();
-      await tester.tap(find.descendant(of: find.byType(SegmentedButton<String>), matching: find.text('Delivered')));
+      await tester.tap(find.byKey(const ValueKey('orders_tab_COMPLETED')));
       await tester.pumpAndSettle();
     }
 

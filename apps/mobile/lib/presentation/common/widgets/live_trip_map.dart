@@ -41,6 +41,9 @@ class LiveTripMap extends StatefulWidget {
   final EtaLoader? loadEta;
   final TripMapAudience audience;
   final double height;
+
+  /// Corner rounding; 0 when the map runs edge to edge.
+  final double radius;
   final Duration etaEvery;
   final ValueChanged<LiveEta>? onEta;
 
@@ -56,6 +59,7 @@ class LiveTripMap extends StatefulWidget {
     this.loadEta,
     this.audience = TripMapAudience.customer,
     this.height = 220,
+    this.radius = 12,
     this.etaEvery = const Duration(seconds: 10),
     this.onEta,
   });
@@ -237,6 +241,7 @@ class _LiveTripMapState extends State<LiveTripMap> with TickerProviderStateMixin
       upcoming: upcoming,
       driverAtPickup: atPickup && truck != null,
       height: widget.height,
+      radius: widget.radius,
       banner: line.isEmpty ? null : _EtaBanner(text: line, arriving: eta!.nearTarget),
     );
   }

@@ -11,6 +11,7 @@ import '../../state/customer_trip_controller.dart';
 import '../common/wallet_transaction_tile.dart';
 import 'delivered_feedback_card.dart';
 import '../../../core/i18n/app_language.dart';
+import '../../../core/ui/app_design.dart';
 
 /// The customer's own bookings: in progress, delivered, and cancelled.
 class CustomerOrdersScreen extends StatefulWidget {
@@ -78,12 +79,52 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
   Widget build(BuildContext context) {
     final colors = VaayuTheme.colorsOf(context);
     final textTheme = Theme.of(context).textTheme;
+    final fresh = AppDesign.fresh.value;
 
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(title: Text(tr('My orders'))),
       body: Column(
         children: [
+          if (fresh)
+            // New look: three pill tabs, the chosen one in navy.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(VaayuSpacing.md, 14, VaayuSpacing.md, 0),
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
+                child: Row(children: [
+                  for (final t in _tabs)
+                    Expanded(
+                      child: GestureDetector(
+                        key: ValueKey('orders_tab_${t.$1}'),
+                        onTap: () {
+                          if (_status == t.$1) return;
+                          setState(() => _status = t.$1);
+                          _load();
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: _status == t.$1 ? colors.primary : Colors.transparent,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(tr(t.$2), maxLines: 1, style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: _status == t.$1 ? Colors.white : colors.textSecondary,
+                            )),
+                          ),
+                        ),
+                      ),
+                    ),
+                ]),
+              ),
+            )
+          else
           Padding(
             padding: const EdgeInsets.fromLTRB(VaayuSpacing.md, VaayuSpacing.sm, VaayuSpacing.md, 0),
             child: SegmentedButton<String>(
@@ -115,11 +156,21 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
                         else if (_items.isEmpty)
                           Padding(
                             padding: const EdgeInsets.only(top: VaayuSpacing.xxl),
-                            child: Text(
+                            child: Column(children: [
+                              if (fresh) ...[
+                                Container(
+                                  width: 72, height: 72,
+                                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+                                  child: Icon(Icons.inventory_2_outlined, size: 34, color: colors.textSecondary),
+                                ),
+                                const SizedBox(height: 14),
+                              ],
+                              Text(
                               _status == 'ACTIVE' ? 'No bookings in progress.' : 'Nothing here yet.',
                               textAlign: TextAlign.center,
                               style: textTheme.bodyLarge?.copyWith(color: colors.textSecondary),
                             ),
+                            ]),
                           )
                         else
                           ..._items.map((item) => Padding(
@@ -172,6 +223,101 @@ class _OrderCard extends StatelessWidget {
       if (item.vehicleName != null) item.vehicleName!,
       if (item.distanceKm != null) '${item.distanceKm!.toStringAsFixed(1)} km',
     ].where((s) => s.isNotEmpty).join(' · ');
+
+    if (AppDesign.fresh.value) {
+      return Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(
+                  width: 42, height: 42,
+                  decoration: BoxDecoration(color: const Color(0xFFF2F5FA), borderRadius: BorderRadius.circular(12)),
+                  child: Icon(Icons.local_shipping_outlined, color: colors.primary),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(item.vehicleName ?? tr('Delivery'), style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.bodySmall),
+                  ]),
+                ),
+                if (item.totalFare != null)
+                  Text('₹${item.totalFare!.toStringAsFixed(0)}',
+                      style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+              ]),
+              const SizedBox(height: 14),
+              // Pickup to drop, joined by a line.
+              IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  SizedBox(
+                    width: 16,
+                    child: Column(children: [
+                      const SizedBox(height: 4),
+                      Container(width: 10, height: 10, decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle)),
+                      Expanded(child: Container(width: 2, color: colors.divider)),
+                      Container(width: 10, height: 10, decoration: BoxDecoration(color: colors.cta, borderRadius: BorderRadius.circular(2))),
+                      const SizedBox(height: 4),
+                    ]),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                      Text(item.pickupAddress ?? 'Pickup', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 10),
+                      Text(item.dropAddress ?? 'Drop', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600)),
+                    ]),
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              Row(children: [
+                StatusBadge(label: label, type: type),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    [
+                      if (item.receiverName != null) 'To ${item.receiverName}',
+                      if (item.driverName != null) 'Driver ${item.driverName}',
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall,
+                  ),
+                ),
+              ]),
+              if (item.myRating != null) ...[
+                const SizedBox(height: 8),
+                Text('You rated ${'★' * item.myRating!}${'☆' * (5 - item.myRating!)}', key: ValueKey('rated_${item.tripId}'), style: textTheme.bodySmall?.copyWith(color: colors.secondary)),
+              ],
+              if (item.tipAmount != null) ...[
+                const SizedBox(height: 4),
+                Text('You tipped ₹${item.tipAmount!.toStringAsFixed(0)}', key: ValueKey('tipped_${item.tripId}'), style: textTheme.bodySmall?.copyWith(color: colors.success)),
+              ],
+              if (onRate != null) ...[
+                const SizedBox(height: 12),
+                VaayuButton(key: ValueKey('rate_${item.tripId}'), label: tr('Rate and feedback'), leadingIcon: Icons.star_outline, variant: VaayuButtonVariant.outlined, onPressed: onRate),
+              ],
+              if (onTap != null) ...[
+                const SizedBox(height: 12),
+                Row(children: [
+                  Icon(Icons.near_me_rounded, size: 16, color: colors.secondary),
+                  const SizedBox(width: 6),
+                  Text(tr('Tap to track live'), style: TextStyle(color: colors.secondary, fontWeight: FontWeight.w700, fontSize: 13)),
+                ]),
+              ],
+              const SizedBox(height: 8),
+              Text(item.tripId, style: textTheme.bodySmall?.copyWith(fontSize: 11), overflow: TextOverflow.ellipsis),
+            ]),
+          ),
+        ),
+      );
+    }
 
     return VaayuCard(
       onTap: onTap,

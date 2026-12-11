@@ -85,7 +85,9 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
   @override
   Widget build(BuildContext context) {
     final colors = VaayuTheme.colorsOf(context);
-    final top = MediaQuery.of(context).padding.top;
+    final media = MediaQuery.of(context);
+    final top = media.padding.top;
+    final screenH = media.size.height;
     return Scaffold(
       backgroundColor: _cloud,
       body: StreamBuilder<ViewState<LocalTripProjection>>(
@@ -97,164 +99,225 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
           return ValueListenableBuilder<BookingDraft?>(
             valueListenable: widget.link.draft,
             builder: (context, draft, _) {
-              return ListView(
+              return Stack(
                 key: const ValueKey('customer_home_fresh'),
-                padding: EdgeInsets.zero,
                 children: [
-                  // 1. Navy header with the greeting and the search card.
-                  // The navy band stops half-way down the search card, so the card sits on its edge
-                  // while staying inside the layout (taps on its lower half still land).
-                  Stack(
-                    children: [
-                      Positioned(
-                        left: 0, right: 0, top: 0, bottom: 58,
-                        child: Container(
-                          decoration: const BoxDecoration(
-                            color: _navy,
-                            borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+                  // 1. The map fills the screen as soon as the app opens.
+                  Positioned.fill(
+                    child: _inWidgetTest
+                        ? const ColoredBox(key: ValueKey('landing_map'), color: Color(0xFFE6ECF3))
+                        : VaayuTripMap(
+                            key: const ValueKey('landing_map'),
+                            me: _me,
+                            nearby: _nearby,
+                            height: double.infinity,
+                            radius: 0,
+                            overlay: EdgeInsets.only(top: top + 60, bottom: screenH * 0.42),
                           ),
-                        ),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(20, top + 18, 20, 0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(children: [
-                              Expanded(
+                  ),
+
+                  // 2. Floating controls over the map.
+                  Positioned(
+                    left: 14,
+                    right: 14,
+                    top: top + 10,
+                    child: Row(children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: _FloatPill(
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Container(
+                                width: 30, height: 30,
+                                alignment: Alignment.center,
+                                decoration: const BoxDecoration(color: _navy, shape: BoxShape.circle),
+                                child: Text(_first.isEmpty ? 'V' : _first[0].toUpperCase(),
+                                    style: const TextStyle(color: _orange, fontWeight: FontWeight.w800, fontSize: 14)),
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
                                 child: Text(
                                   _first.isEmpty ? _greeting : '$_greeting, $_first',
                                   key: const ValueKey('fresh_greeting'),
-                                  style: const TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w500),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: _navy, fontSize: 14, fontWeight: FontWeight.w700),
                                 ),
                               ),
-                              _HeaderChip(icon: Icons.inventory_2_outlined, label: tr('For me'), onTap: widget.onOpenForMe, keyName: 'fresh_for_me'),
-                              if (widget.onOpenBusiness != null) ...[
-                                const SizedBox(width: 8),
-                                _HeaderChip(icon: Icons.business_center_outlined, label: tr('Business'), onTap: widget.onOpenBusiness!, keyName: 'fresh_business'),
-                              ],
+                              const SizedBox(width: 6),
                             ]),
-                            const SizedBox(height: 8),
-                            Text(
-                              live ? 'Your delivery is on its way' : 'What are we moving today?',
-                              style: const TextStyle(color: Colors.white, fontFamily: 'Montserrat', fontSize: 24, height: 1.2, fontWeight: FontWeight.w800),
-                            ),
-                            const SizedBox(height: 18),
-                            if (live) _LiveCard(onTap: widget.onResume) else _WhereCard(draft: draft, onStart: widget.onStart),
-                          ],
+                          ),
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  // 2. A paused order, to continue or swipe away.
-                  if (!live && draft != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      child: Dismissible(
-                        key: const ValueKey('paused_order'),
-                        direction: DismissDirection.horizontal,
-                        background: _deleteBg(colors, Alignment.centerLeft),
-                        secondaryBackground: _deleteBg(colors, Alignment.centerRight),
-                        onDismissed: (_) {
-                          widget.link.draft.value = null;
-                          widget.onDiscard();
-                        },
-                        child: _ContinueCard(draft: draft, onTap: widget.onResume),
+                      const SizedBox(width: 8),
+                      _FloatPill(
+                        keyName: 'fresh_for_me',
+                        onTap: widget.onOpenForMe,
+                        tooltip: tr('Coming to me'),
+                        child: const Icon(Icons.move_to_inbox_outlined, color: _navy, size: 22),
                       ),
-                    ),
-
-                  if (!live) ...[
-                    // 3. Vehicles to swipe through.
-                    _SectionTitle(title: 'Send with', action: 'All vehicles', onAction: () => widget.onStart(BookingStart.otherVehicles)),
-                    SizedBox(
-                      height: 156,
-                      child: ListView(
-                        key: const ValueKey('fresh_vehicles'),
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        children: [
-                          _VehicleTile(emoji: '🛵', name: 'Bike', note: 'Parcels and documents', onTap: () => widget.onStart(BookingStart.bike), keyName: 'fresh_vehicle_bike'),
-                          _VehicleTile(emoji: '🛺', name: 'Auto', note: 'Shop stock, cartons', onTap: () => widget.onStart(BookingStart.auto), keyName: 'fresh_vehicle_auto'),
-                          _VehicleTile(emoji: '🚚', name: 'Tata Ace', note: 'Furniture, small moves', onTap: () => widget.onStart(BookingStart.otherVehicles), keyName: 'fresh_vehicle_ace'),
-                          _VehicleTile(emoji: '🛻', name: 'Pickups', note: '8 ft and 9 ft loads', onTap: () => widget.onStart(BookingStart.otherVehicles), keyName: 'fresh_vehicle_pickup'),
-                          _VehicleTile(emoji: '🚛', name: 'Trucks', note: '14 ft and 17 ft', onTap: () => widget.onStart(BookingStart.otherVehicles), keyName: 'fresh_vehicle_truck'),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // 4. Two services.
-                    const _SectionTitle(title: 'Services'),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Expanded(child: _ServiceTile(
-                          key: const ValueKey('landing_house_shifting'),
-                          emoji: '🏠',
-                          title: 'House shifting',
-                          note: '14 ft truck with a loading helper',
-                          dark: true,
-                          onTap: () => widget.onStart(BookingStart.houseShifting),
-                        )),
-                        const SizedBox(width: 12),
-                        Expanded(child: _ServiceTile(
-                          key: const ValueKey('landing_outstation'),
-                          emoji: '🛣️',
-                          title: 'Outstation',
-                          note: 'Out of Hyderabad, Tata Ace and bigger',
-                          onTap: () => widget.onStart(BookingStart.outstation),
-                        )),
-                      ])),
-                    ),
-                    const SizedBox(height: 20),
-                  ],
-
-                  // 5. Free vehicles around.
-                  if (_me != null) ...[
-                    _SectionTitle(title: 'Near you', trailing: _nearby.isEmpty ? null : '${_nearby.length} free nearby'),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(20),
-                        child: VaayuTripMap(key: const ValueKey('landing_map'), me: _me, nearby: _nearby, height: 180),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                  ],
-
-                  // 6. The two codes, folded by default.
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                    child: Material(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      child: InkWell(
-                        key: const ValueKey('fresh_codes'),
-                        borderRadius: BorderRadius.circular(18),
-                        onTap: () => setState(() => _codesOpen = !_codesOpen),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Row(children: [
-                              Container(
-                                width: 40, height: 40,
-                                decoration: BoxDecoration(color: _orange.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
-                                child: const Icon(Icons.verified_user_outlined, color: _deepOrange),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(child: Text('Two codes keep every delivery safe', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: colors.textPrimary))),
-                              Icon(_codesOpen ? Icons.expand_less : Icons.expand_more, color: colors.textSecondary),
-                            ]),
-                            if (_codesOpen) ...[
-                              const SizedBox(height: 12),
-                              const _CodeLine(n: '1', text: 'Give the driver your pickup code when the goods are loaded.'),
-                              const SizedBox(height: 8),
-                              const _CodeLine(n: '2', text: 'The receiver gives the delivery code at the door.'),
-                            ],
+                      if (widget.onOpenBusiness != null) ...[
+                        const SizedBox(width: 8),
+                        _FloatPill(
+                          keyName: 'fresh_business',
+                          onTap: widget.onOpenBusiness,
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            const Icon(Icons.business_center_outlined, color: _deepOrange, size: 18),
+                            const SizedBox(width: 4),
+                            Text(tr('Business'), style: const TextStyle(color: _navy, fontWeight: FontWeight.w700, fontSize: 13)),
                           ]),
                         ),
+                      ],
+                    ]),
+                  ),
+                  if (_nearby.isNotEmpty)
+                    Positioned(
+                      left: 14,
+                      top: top + 64,
+                      child: _FloatPill(
+                        dark: true,
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Container(width: 8, height: 8, decoration: const BoxDecoration(color: _orange, shape: BoxShape.circle)),
+                          const SizedBox(width: 8),
+                          Text('${_nearby.length} ${tr('vehicles free near you')}',
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
+                        ]),
+                      ),
+                    ),
+
+                  // 3. The sheet: small when the app opens so the map shows, drag it up for everything else.
+                  DraggableScrollableSheet(
+                    key: const ValueKey('fresh_sheet'),
+                    initialChildSize: 0.44,
+                    minChildSize: 0.3,
+                    maxChildSize: 0.94,
+                    snap: true,
+                    snapSizes: const [0.44],
+                    builder: (context, scroll) => Container(
+                      decoration: const BoxDecoration(
+                        color: _cloud,
+                        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                        boxShadow: [BoxShadow(color: Color(0x33082346), blurRadius: 24, offset: Offset(0, -4))],
+                      ),
+                      child: ListView(
+                        controller: scroll,
+                        padding: EdgeInsets.only(bottom: 24 + media.padding.bottom),
+                        children: [
+                          Center(
+                            child: Container(
+                              key: const ValueKey('fresh_sheet_handle'),
+                              margin: const EdgeInsets.only(top: 10, bottom: 14),
+                              width: 44, height: 5,
+                              decoration: BoxDecoration(color: const Color(0xFFC9D2DF), borderRadius: BorderRadius.circular(3)),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                            child: Text(
+                              live ? tr('Your delivery is on its way') : tr('What are we moving today?'),
+                              style: const TextStyle(color: _navy, fontFamily: 'Montserrat', fontSize: 22, height: 1.2, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            child: live ? _LiveCard(onTap: widget.onResume) : _WhereCard(draft: draft, onStart: widget.onStart),
+                          ),
+
+                          // A paused order, to continue or swipe away.
+                          if (!live && draft != null)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                              child: Dismissible(
+                                key: const ValueKey('paused_order'),
+                                direction: DismissDirection.horizontal,
+                                background: _deleteBg(colors, Alignment.centerLeft),
+                                secondaryBackground: _deleteBg(colors, Alignment.centerRight),
+                                onDismissed: (_) {
+                                  widget.link.draft.value = null;
+                                  widget.onDiscard();
+                                },
+                                child: _ContinueCard(draft: draft, onTap: widget.onResume),
+                              ),
+                            ),
+
+                          if (!live) ...[
+                            _SectionTitle(title: tr('Send with'), action: tr('All vehicles'), onAction: () => widget.onStart(BookingStart.otherVehicles)),
+                            SizedBox(
+                              height: 156,
+                              child: ListView(
+                                key: const ValueKey('fresh_vehicles'),
+                                scrollDirection: Axis.horizontal,
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                children: [
+                                  _VehicleTile(emoji: '🛵', name: tr('Bike'), note: tr('Parcels and documents'), onTap: () => widget.onStart(BookingStart.bike), keyName: 'fresh_vehicle_bike'),
+                                  _VehicleTile(emoji: '🛺', name: tr('Auto'), note: tr('Shop stock, cartons'), onTap: () => widget.onStart(BookingStart.auto), keyName: 'fresh_vehicle_auto'),
+                                  _VehicleTile(emoji: '🚚', name: 'Tata Ace', note: tr('Furniture, small moves'), onTap: () => widget.onStart(BookingStart.otherVehicles), keyName: 'fresh_vehicle_ace'),
+                                  _VehicleTile(emoji: '🛻', name: tr('Pickups'), note: tr('8 ft and 9 ft loads'), onTap: () => widget.onStart(BookingStart.otherVehicles), keyName: 'fresh_vehicle_pickup'),
+                                  _VehicleTile(emoji: '🚛', name: tr('Trucks'), note: tr('14 ft and 17 ft'), onTap: () => widget.onStart(BookingStart.otherVehicles), keyName: 'fresh_vehicle_truck'),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            _SectionTitle(title: tr('Services')),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                Expanded(child: _ServiceTile(
+                                  key: const ValueKey('landing_house_shifting'),
+                                  emoji: '🏠',
+                                  title: tr('House shifting'),
+                                  note: tr('14 ft truck with a loading helper'),
+                                  dark: true,
+                                  onTap: () => widget.onStart(BookingStart.houseShifting),
+                                )),
+                                const SizedBox(width: 12),
+                                Expanded(child: _ServiceTile(
+                                  key: const ValueKey('landing_outstation'),
+                                  emoji: '🛣️',
+                                  title: tr('Outstation'),
+                                  note: tr('Out of Hyderabad, Tata Ace and bigger'),
+                                  onTap: () => widget.onStart(BookingStart.outstation),
+                                )),
+                              ])),
+                            ),
+                            const SizedBox(height: 20),
+                          ],
+
+                          // The two codes, folded by default.
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                            child: Material(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(18),
+                              child: InkWell(
+                                key: const ValueKey('fresh_codes'),
+                                borderRadius: BorderRadius.circular(18),
+                                onTap: () => setState(() => _codesOpen = !_codesOpen),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Row(children: [
+                                      Container(
+                                        width: 40, height: 40,
+                                        decoration: BoxDecoration(color: _orange.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
+                                        child: const Icon(Icons.verified_user_outlined, color: _deepOrange),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(child: Text(tr('Two codes keep every delivery safe'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: colors.textPrimary))),
+                                      Icon(_codesOpen ? Icons.expand_less : Icons.expand_more, color: colors.textSecondary),
+                                    ]),
+                                    if (_codesOpen) ...[
+                                      const SizedBox(height: 12),
+                                      _CodeLine(n: '1', text: tr('Give the driver your pickup code when the goods are loaded.')),
+                                      const SizedBox(height: 8),
+                                      _CodeLine(n: '2', text: tr('The receiver gives the delivery code at the door.')),
+                                    ],
+                                  ]),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -317,8 +380,8 @@ class _WhereCard extends StatelessWidget {
 
     return Material(
       color: Colors.white,
-      elevation: 6,
-      shadowColor: const Color(0x33082346),
+      elevation: 2,
+      shadowColor: const Color(0x22082346),
       borderRadius: BorderRadius.circular(22),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
@@ -429,32 +492,30 @@ class _ContinueCard extends StatelessWidget {
   }
 }
 
-class _HeaderChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final String keyName;
-  const _HeaderChip({required this.icon, required this.label, required this.onTap, required this.keyName});
+/// A white (or navy) rounded pill floating over the map.
+class _FloatPill extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final String? keyName;
+  final String? tooltip;
+  final bool dark;
+  const _FloatPill({required this.child, this.onTap, this.keyName, this.tooltip, this.dark = false});
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white.withValues(alpha: 0.1),
+    final pill = Material(
+      color: dark ? const Color(0xE6082346) : Colors.white,
+      elevation: 4,
+      shadowColor: const Color(0x40082346),
       borderRadius: BorderRadius.circular(999),
       child: InkWell(
-        key: ValueKey(keyName),
+        key: keyName == null ? null : ValueKey<String>(keyName!),
         borderRadius: BorderRadius.circular(999),
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 16, color: const Color(0xFFFE8006)),
-            const SizedBox(width: 6),
-            Text(label, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
-          ]),
-        ),
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8), child: child),
       ),
     );
+    return tooltip == null ? pill : Tooltip(message: tooltip!, child: pill);
   }
 }
 
@@ -462,8 +523,7 @@ class _SectionTitle extends StatelessWidget {
   final String title;
   final String? action;
   final VoidCallback? onAction;
-  final String? trailing;
-  const _SectionTitle({required this.title, this.action, this.onAction, this.trailing});
+  const _SectionTitle({required this.title, this.action, this.onAction});
 
   @override
   Widget build(BuildContext context) {
@@ -471,7 +531,6 @@ class _SectionTitle extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 0, 12, 10),
       child: Row(children: [
         Expanded(child: Text(title, style: const TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF082346)))),
-        if (trailing != null) Padding(padding: const EdgeInsets.only(right: 8), child: Text(trailing!, style: const TextStyle(fontSize: 13, color: Color(0xFF5A6A82)))),
         if (action != null) TextButton(onPressed: onAction, child: Text(action!, style: const TextStyle(color: Color(0xFFB05804), fontWeight: FontWeight.w700))),
       ]),
     );

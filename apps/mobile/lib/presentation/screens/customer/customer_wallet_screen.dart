@@ -10,6 +10,7 @@ import '../../common/widgets/vaayu_button.dart';
 import '../../common/widgets/vaayu_card.dart';
 import '../common/wallet_transaction_tile.dart';
 import '../../../core/i18n/app_language.dart';
+import '../../../core/ui/app_design.dart';
 
 /// Customer wallet: balance, add money, and the real ledger history.
 ///
@@ -90,7 +91,37 @@ class _CustomerWalletScreenState extends State<CustomerWalletScreen> {
                 children: [
                   if (_error != null && wallet == null)
                     _ErrorCard(message: _error!, onRetry: _load),
-                  if (wallet != null) ...[
+                  if (wallet != null && AppDesign.fresh.value) ...[
+                    _FreshBalanceCard(wallet: wallet, onAdd: wallet.topUpAvailable ? _openTopUp : null),
+                    const SizedBox(height: VaayuSpacing.lg),
+                    Row(children: [
+                      Expanded(child: Text(tr('History'), style: textTheme.titleLarge?.copyWith(color: colors.textPrimary, fontSize: 18))),
+                      Text('${wallet.transactions.length}', style: textTheme.bodyMedium),
+                    ]),
+                    const SizedBox(height: VaayuSpacing.sm),
+                    if (wallet.transactions.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                        child: Column(children: [
+                          Icon(Icons.receipt_long_outlined, size: 36, color: colors.textSecondary),
+                          const SizedBox(height: 8),
+                          Text(tr('No wallet activity yet.'), textAlign: TextAlign.center, style: textTheme.bodyMedium),
+                        ]),
+                      )
+                    else
+                      Material(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(children: [
+                          for (var i = 0; i < wallet.transactions.length; i++) ...[
+                            if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: colors.divider),
+                            WalletTransactionTile(transaction: wallet.transactions[i]),
+                          ],
+                        ]),
+                      ),
+                  ] else if (wallet != null) ...[
                     VaayuCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,6 +169,66 @@ class _CustomerWalletScreenState extends State<CustomerWalletScreen> {
                 ],
               ),
       ),
+    );
+  }
+}
+
+/// New-look balance: a navy card with the balance in large type and an orange Add money button.
+class _FreshBalanceCard extends StatelessWidget {
+  final CustomerWallet wallet;
+  final VoidCallback? onAdd;
+  const _FreshBalanceCard({required this.wallet, required this.onAdd});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('customer_wallet_card'),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF082346), Color(0xFF1B3A66)],
+        ),
+        boxShadow: const [BoxShadow(color: Color(0x33082346), blurRadius: 18, offset: Offset(0, 8))],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFFFE8006), size: 20),
+          const SizedBox(width: 8),
+          Text(tr('Vaayu wallet'), style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, letterSpacing: 0.4)),
+        ]),
+        const SizedBox(height: 18),
+        Text(tr('Balance'), style: const TextStyle(color: Colors.white70, fontSize: 13)),
+        const SizedBox(height: 2),
+        Text('₹${wallet.balance.toStringAsFixed(2)}',
+            key: const Key('customer_wallet_balance'),
+            style: const TextStyle(color: Colors.white, fontFamily: 'Montserrat', fontSize: 34, fontWeight: FontWeight.w800)),
+        if (wallet.isTestMoney) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(color: const Color(0x33FE8006), borderRadius: BorderRadius.circular(999)),
+            child: Text(tr('Test money: no real payments are taken yet.'), style: const TextStyle(color: Color(0xFFFFC58F), fontSize: 12, fontWeight: FontWeight.w600)),
+          ),
+        ],
+        const SizedBox(height: 18),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            key: const Key('customer_wallet_add_money'),
+            onPressed: onAdd,
+            icon: const Icon(Icons.add),
+            label: Text(tr('Add money')),
+          ),
+        ),
+        if (onAdd == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(tr('Adding money is not available right now.'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+          ),
+      ]),
     );
   }
 }

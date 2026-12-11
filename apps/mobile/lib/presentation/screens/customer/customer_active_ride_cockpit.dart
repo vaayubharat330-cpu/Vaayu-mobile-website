@@ -24,6 +24,7 @@ import 'delivered_feedback_card.dart';
 import 'share_tracking_button.dart';
 import '../../../domain/customer/customer_models.dart';
 import '../../../core/i18n/app_language.dart';
+import '../../../core/ui/app_design.dart';
 
 /// Customer Active Ride Cockpit.
 ///
@@ -85,8 +86,12 @@ class CustomerActiveRideCockpit extends StatelessWidget {
         final isCompleted = status == 'DELIVERED' || status == 'COMPLETED';
         final isCancelled = status == 'CANCELLED';
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(VaayuSpacing.md),
+        // New look: while the order is live the map runs edge to edge across the top of the screen,
+        // and everything else sits on a rounded panel under it.
+        final fresh = AppDesign.fresh.value;
+        final topMap = fresh && (isSearching || isDriverAssigned || isInTransit);
+        final details = SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(VaayuSpacing.md, topMap ? 20 : VaayuSpacing.md, VaayuSpacing.md, VaayuSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -156,7 +161,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
               const SizedBox(height: VaayuSpacing.md),
 
               // 2. Searching Radar Card
-              if (isSearching) ...[
+              if (isSearching && !topMap) ...[
                 LiveTripMap(
                   tripId: projection.tripId,
                   pickup: (projection.pickupLat, projection.pickupLng),
@@ -445,6 +450,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                                 StatusBadge(label: tr('Connecting'), type: StatusBadgeType.connecting),
                             ],
                           ),
+                          if (!topMap) ...[
                           const SizedBox(height: VaayuSpacing.sm),
                           LiveTripMap(
                             tripId: projection.tripId,
@@ -457,6 +463,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                             audience: TripMapAudience.customer,
                             height: 240,
                           ),
+                          ],
                           const SizedBox(height: VaayuSpacing.sm),
                           Text(
                             _driverDistanceLine(projection, lat, lng),
@@ -695,6 +702,44 @@ class CustomerActiveRideCockpit extends StatelessWidget {
             ],
           ),
         );
+        if (!topMap) return details;
+        return Column(children: [
+          SizedBox(
+            height: MediaQuery.of(context).size.height * 0.42,
+            child: StreamBuilder<DriverLocationProjection>(
+              stream: locationStore.locationsStream,
+              initialData: locationStore.getLocation(projection.tripId),
+              builder: (context, locSnapshot) {
+                final loc = locSnapshot.data ?? locationStore.getLocation(projection.tripId);
+                final lat = loc?.latitude ?? projection.driverLat;
+                final lng = loc?.longitude ?? projection.driverLng;
+                return LiveTripMap(
+                  tripId: projection.tripId,
+                  pickup: (projection.pickupLat, projection.pickupLng),
+                  drop: (projection.dropLat, projection.dropLng),
+                  driver: !isSearching && lat != null && lng != null ? (lat, lng) : null,
+                  stops: [for (final s in projection.stops) ((s.lat, s.lng), s.isPickup)],
+                  loadRoute: (a, b, c, d) => controller.routeBetween(a, b, c, d, via: [for (final s in projection.stops) (s.lat, s.lng)]),
+                  loadEta: isSearching ? null : controller.liveEta,
+                  audience: TripMapAudience.customer,
+                  height: double.infinity,
+                  radius: 0,
+                );
+              },
+            ),
+          ),
+          Expanded(
+            child: Container(
+              transform: Matrix4.translationValues(0, -20, 0),
+              decoration: BoxDecoration(
+                color: colors.background,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                boxShadow: const [BoxShadow(color: Color(0x22082346), blurRadius: 16, offset: Offset(0, -4))],
+              ),
+              child: details,
+            ),
+          ),
+        ]);
       },
     );
   }

@@ -110,6 +110,34 @@ class VaayuColors extends ThemeExtension<VaayuColors> {
     divider: Color(0xFFD9E0EB),
   );
 
+  /// New-look customer palette: navy headers with white text, white cards with soft hairlines
+  /// instead of navy outlines, Cloud page, orange calls to action with navy labels.
+  static const fresh = VaayuColors(
+    primary: Color(0xFF082346),
+    onPrimary: Color(0xFFFFFFFF),
+    secondary: Color(0xFFB05804),
+    onSecondary: Color(0xFFFFFFFF),
+    cta: Color(0xFFFE8006),
+    onCta: Color(0xFF082346),
+    header: Color(0xFF082346),
+    onHeader: Color(0xFFFFFFFF),
+    surface: Color(0xFFFFFFFF),
+    surfaceElevated: Color(0xFFFFFFFF),
+    background: Color(0xFFF2F5FA),
+    onBackground: Color(0xFF082346),
+    success: Color(0xFF1B7F3B),
+    onSuccess: Color(0xFFFFFFFF),
+    warning: Color(0xFFB05804),
+    onWarning: Color(0xFFFFFFFF),
+    danger: Color(0xFFC62828),
+    onDanger: Color(0xFFFFFFFF),
+    textPrimary: Color(0xFF082346),
+    textSecondary: Color(0xFF5A6A82),
+    textTertiary: Color(0xFF5A6A82),
+    border: Color(0xFFE1E7F0),
+    divider: Color(0xFFEAEFF5),
+  );
+
   /// Driver light palette (Vaayu Partner): Cloud base, Slate header and cards.
   /// Anything a driver must read at a glance goes on Cloud or white in navy (14:1), not on Slate.
   static const driverLight = VaayuColors(

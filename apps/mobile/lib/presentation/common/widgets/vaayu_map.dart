@@ -35,6 +35,13 @@ class VaayuTripMap extends StatefulWidget {
   /// The phone's own position, as a blue dot.
   final GeoPoint? me;
 
+  /// Corner rounding; 0 for a map that fills the screen.
+  final double radius;
+
+  /// Space covered by things drawn over the map (a top bar, a bottom sheet): the view is fitted
+  /// inside what is left, and the re-centre button sits above the bottom part.
+  final EdgeInsets overlay;
+
   const VaayuTripMap({
     super.key,
     this.pickup,
@@ -49,6 +56,8 @@ class VaayuTripMap extends StatefulWidget {
     this.banner,
     this.nearby = const [],
     this.me,
+    this.radius = 12,
+    this.overlay = EdgeInsets.zero,
   });
 
   @override
@@ -80,7 +89,8 @@ class _VaayuTripMapState extends State<VaayuTripMap> {
 
   void _fit() {
     if (_userMoved) return;
-    _camera.fitTo(_fitPoints, padding: const EdgeInsets.fromLTRB(40, 64, 40, 40));
+    final o = widget.overlay;
+    _camera.fitTo(_fitPoints, padding: EdgeInsets.fromLTRB(40 + o.left, 64 + o.top, 40 + o.right, 40 + o.bottom));
   }
 
   @override
@@ -89,6 +99,7 @@ class _VaayuTripMapState extends State<VaayuTripMap> {
     final shapeChanged = old.pickup != widget.pickup ||
         old.drop != widget.drop ||
         old.me != widget.me ||
+        old.overlay != widget.overlay ||
         (old.nearby.isEmpty != widget.nearby.isEmpty && widget.pickup == null && widget.drop == null) ||
         (old.driver == null) != (widget.driver == null) ||
         old.route.isEmpty != widget.route.isEmpty ||
@@ -116,7 +127,7 @@ class _VaayuTripMapState extends State<VaayuTripMap> {
     final colors = VaayuTheme.colorsOf(context);
     final pts = _fitPoints;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(widget.radius),
       child: SizedBox(
         height: widget.height,
         child: Stack(children: [
@@ -148,8 +159,8 @@ class _VaayuTripMapState extends State<VaayuTripMap> {
           if (widget.banner != null) Positioned(left: 8, right: 8, top: 8, child: widget.banner!),
           if (_userMoved)
             Positioned(
-              right: 8,
-              bottom: 22,
+              right: 8 + widget.overlay.right,
+              bottom: 22 + widget.overlay.bottom,
               child: Material(
                 color: colors.surface,
                 shape: const CircleBorder(),

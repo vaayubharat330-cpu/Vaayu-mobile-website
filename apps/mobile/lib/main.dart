@@ -1235,7 +1235,9 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
   @override
   Widget build(BuildContext context) {
     // The whole app is rebuilt when the language changes, so every screen shows the new language.
-    return ValueListenableBuilder<String>(
+    return ValueListenableBuilder<bool>(
+      valueListenable: AppDesign.fresh,
+      builder: (context, fresh, _) => ValueListenableBuilder<String>(
       valueListenable: AppLanguage.code,
       builder: (context, language, _) => MaterialApp(
       key: ValueKey('app_$language'),
@@ -1245,10 +1247,13 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
       debugShowCheckedModeBanner: false,
       navigatorKey: _navigatorKey,
       // Brand guide v1.0: the customer app is Cloud with navy; the driver app is Cloud with a Slate header.
-      theme: widget.appRole == SignInRole.driver ? VaayuTheme.driverLight() : VaayuTheme.light(),
+      // The customer app's new look (Account > New look) restyles every screen through the theme.
+      theme: widget.appRole == SignInRole.driver
+          ? VaayuTheme.driverLight()
+          : (fresh ? VaayuTheme.customerFresh() : VaayuTheme.light()),
       darkTheme: VaayuTheme.dark(),
       themeMode: ThemeMode.light,
       home: _home(),
-    ));
+    )));
   }
 }

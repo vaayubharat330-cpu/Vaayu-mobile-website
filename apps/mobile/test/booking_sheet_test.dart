@@ -564,6 +564,13 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('customer_home_fresh')), findsOneWidget);
+    expect(find.byKey(const ValueKey('landing_map')), findsOneWidget);
+    // Over the map: the Business pill.
+    await tester.tap(find.byKey(const ValueKey('fresh_business')));
+    expect(business, 1);
+    // The sheet opens small so the map shows; drag it up to reach everything.
+    await tester.drag(find.byKey(const ValueKey('fresh_sheet_handle')), const Offset(0, -1200));
+    await tester.pumpAndSettle();
     expect(find.textContaining('Suraj'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('landing_drop')));
@@ -573,7 +580,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('fresh_vehicle_auto')));
     await tester.tap(find.byKey(const ValueKey('landing_house_shifting')));
     await tester.tap(find.byKey(const ValueKey('landing_outstation')));
-    await tester.tap(find.byKey(const ValueKey('fresh_business')));
     expect(started, [BookingStart.drop, BookingStart.pickup, BookingStart.later, BookingStart.bike, BookingStart.auto, BookingStart.houseShifting, BookingStart.outstation]);
     expect(business, 1);
 
