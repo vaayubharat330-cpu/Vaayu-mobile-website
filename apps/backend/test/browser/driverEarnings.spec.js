@@ -74,7 +74,7 @@ test('driver Pocket shows server earnings and requests a payout', async ({ page,
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(t => { sessionStorage.setItem('vaayu_driver_token', t); localStorage.clear(); }, driverToken);
-  await page.goto('/driver/');
+  await page.goto('/driver/classic.html');
   await page.waitForFunction(() => typeof window.loadDriverEarnings === 'function');
   await page.evaluate(id => window.loadDriverFromDatabase ? window.loadDriverFromDatabase(id) : null, driver.id);
   // Signed in (the token is in the session): show the cockpit as the app does after OTP sign-in.

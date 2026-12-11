@@ -65,7 +65,7 @@ test('cancel request: driver keeps the trip, admin approves live, trip is cancel
   const driverPage = await driverContext.newPage();
   driverPage.on('pageerror', e => errors.push(`driver: ${e.message}`));
   await driverPage.addInitScript(t => { sessionStorage.setItem('vaayu_driver_token', t); localStorage.clear(); }, driverToken);
-  await driverPage.goto('/driver/');
+  await driverPage.goto('/driver/classic.html');
   await driverPage.waitForFunction(() => typeof window.submitOrderRejection === 'function');
   await driverPage.evaluate(({ id, tripId, video }) => {
     state.driverId = id;

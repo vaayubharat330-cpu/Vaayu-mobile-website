@@ -1,12 +1,12 @@
 const { test, expect } = require('@playwright/test');
 
 const surfaces = [
-  { name: 'customer', path: '/', root: '#root', script: '/built/index.js' },
+  { name: 'customer', path: '/classic', root: '#root', script: '/built/index.js' },
   // Business screens are part of the customer app: signed out, they send you to the one sign-in (#root).
-  { name: 'merchant', path: '/merchant.html', root: '#root', script: '/built/merchant.js' },
+  { name: 'merchant', path: '/merchant-classic', root: '#root', script: '/built/merchant.js' },
   { name: 'recipient tracking', path: '/public-track.html', root: '#public-track-root', script: '/built/public-track.js' },
   { name: 'admin', path: '/admin.html', root: '#admin-root', script: '/built/admin.js' },
-  { name: 'driver', path: '/driver/', root: '#appViewport', script: '/driver/app.js' },
+  { name: 'driver', path: '/driver/classic.html', root: '#appViewport', script: '/driver/app.js' },
   { name: 'OTP console', path: '/otp-console.html', root: null, script: '/otp-console.js' },
 ];
 
@@ -70,7 +70,7 @@ for (const surface of surfaces) {
 }
 
 test('customer portal uses local Tailwind instead of the Tailwind CDN', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto('/classic', { waitUntil: 'domcontentloaded' });
 
   const tailwindHref = await page.locator('link[href*="tailwind"]').first().getAttribute('href');
   expect(tailwindHref).toBe('/built/tailwind.css');

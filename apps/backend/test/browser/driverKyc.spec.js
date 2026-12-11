@@ -38,7 +38,7 @@ test('driver KYC screen shows real document status', async ({ page, request }) =
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(t => { sessionStorage.setItem('vaayu_driver_token', t); localStorage.clear(); }, driverToken);
-  await page.goto('/driver/');
+  await page.goto('/driver/classic.html');
   await page.waitForFunction(() => typeof window.fetchDriverDocuments === 'function');
   await page.evaluate(id => { state.driverId = id; return window.fetchDriverDocuments(); }, driver.id);
 

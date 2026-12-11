@@ -221,7 +221,7 @@
         let cancelled = false;
         const customerToken = (() => { try { return sessionStorage.getItem('vaayu_customer_token'); } catch (_) { return null; } })();
         const wantsRegister = new URLSearchParams(window.location.search).get('register') === '1';
-        const goSignIn = () => { window.location.replace('/new?profile=business'); };
+        const goSignIn = () => { window.location.replace('/?profile=business'); };
         const openWithMerchantToken = async () => {
           const res = await fetch('/api/merchant/profile');
           const data = await res.json();
@@ -358,7 +358,7 @@
         e.preventDefault();
         setAuthError('');
         const customerToken = sessionStorage.getItem('vaayu_customer_token');
-        if (!customerToken) { window.location.replace('/new?profile=business'); return; }
+        if (!customerToken) { window.location.replace('/?profile=business'); return; }
         if (!regBusinessName.trim()) { setAuthError('Enter your business name.'); return; }
         setIsAuthSubmitting(true);
         try {
@@ -397,7 +397,7 @@
           const data = await res.json();
           if (res.ok && data.success) sessionStorage.setItem('vaayu_customer_token', data.token);
         } catch (_) {}
-        window.location.href = '/new';
+        window.location.href = '/';
       };
 
       const handleLogout = () => {
@@ -405,7 +405,7 @@
         sessionStorage.removeItem('vaayu_merchant_token');
         sessionStorage.removeItem('vaayu_customer_token');
         localStorage.removeItem('vaayu_enterprise_merchant');
-        window.location.href = '/new';
+        window.location.href = '/';
       };
 
       // Initialize Dashboard Live Interactive Leaflet Map
@@ -851,7 +851,7 @@
         return (
           <div className="min-h-screen flex flex-col">
           <header className="v2-top"><div className="v2-top-in">
-            <a className="v2-logo" href="/new"><img className="full" src="/brand/logo.png" alt="Vaayu Fleet Services" /><img className="mono" src="/brand/monogram.png" alt="Vaayu" /></a>
+            <a className="v2-logo" href="/"><img className="full" src="/brand/logo.png" alt="Vaayu Fleet Services" /><img className="mono" src="/brand/monogram.png" alt="Vaayu" /></a>
           </div></header>
           <div className="v2-auth">
             <aside className="v2-auth-side">
@@ -879,7 +879,7 @@
               {(authMode === 'LOGIN' || authMode === 'ERROR') && (
                 <div className="space-y-4 text-center text-xs">
                   {authMode === 'LOGIN' && <p className="text-slate-400" data-testid="business-opening">Opening your business profile…</p>}
-                  <button type="button" onClick={() => { window.location.href = '/new'; }} className="text-slate-400 hover:text-white font-bold">← Back to personal</button>
+                  <button type="button" onClick={() => { window.location.href = '/'; }} className="text-slate-400 hover:text-white font-bold">← Back to personal</button>
                 </div>
               )}
 
@@ -926,7 +926,7 @@
                     {isAuthSubmitting ? 'Creating business profile…' : 'Create business profile'}
                   </button>
                   <div className="text-center pt-2 border-t border-slate-800">
-                    <button type="button" onClick={() => { window.location.href = '/new'; }} className="text-xs text-slate-400 hover:text-white font-bold">← Back to personal</button>
+                    <button type="button" onClick={() => { window.location.href = '/'; }} className="text-xs text-slate-400 hover:text-white font-bold">← Back to personal</button>
                   </div>
                 </form>
               )}

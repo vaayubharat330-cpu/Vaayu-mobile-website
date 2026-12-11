@@ -93,7 +93,7 @@ test.describe('Customer interactive journey certification', () => {
     const phone = `9${Date.now().toString().slice(-9)}`;
     const customerName = `UI Certification ${Date.now()}`;
 
-    const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const response = await page.goto('/classic', { waitUntil: 'domcontentloaded' });
     expect(response?.status()).toBe(200);
     await expect(page).toHaveTitle(/VAAYU/i);
     // The customer page opens on the guest home; signing in starts from Sign up.

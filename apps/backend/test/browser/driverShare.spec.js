@@ -6,7 +6,7 @@ test('driver share screen shows this server\'s link and a locally made QR code',
   await useLocalCdn(page.context());
   const outside = [];
   page.on('request', r => { if (/qrserver|trycloudflare/.test(r.url())) outside.push(r.url()); });
-  await page.goto('/driver/');
+  await page.goto('/driver/classic.html');
   await page.evaluate(() => document.getElementById('shareModal').classList.remove('hidden'));
   await page.evaluate(() => (document.getElementById('btnShareApp') || document.getElementById('btnMobileShare')).click());
   const first = page.locator('#shareLinkList input').first();

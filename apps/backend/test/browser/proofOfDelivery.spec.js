@@ -77,7 +77,7 @@ test('customer sees proof of delivery and opens the delivery photo', async ({ pa
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(t => sessionStorage.setItem('vaayu_customer_token', t), customer);
-  await page.goto('/');
+  await page.goto('/classic');
   await expect(page.getByTestId('menu-button')).toBeVisible({ timeout: 15000 });
   await page.getByTestId('menu-button').click();
   await page.getByTestId('nav-ORDERS_HISTORY').first().click();

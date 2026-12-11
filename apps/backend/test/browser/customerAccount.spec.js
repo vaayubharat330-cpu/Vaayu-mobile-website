@@ -23,7 +23,7 @@ async function signUpCustomer(request, phone, name) {
 
 async function openSignedIn(page, token) {
   await page.addInitScript(t => sessionStorage.setItem('vaayu_customer_token', t), token);
-  await page.goto('/');
+  await page.goto('/classic');
   await expect(page.getByTestId('menu-button')).toBeVisible({ timeout: 15000 });
 }
 

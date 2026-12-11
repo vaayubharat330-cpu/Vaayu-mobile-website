@@ -3,11 +3,11 @@ const { test, expect } = require('@playwright/test');
 // Every public page must fit a small phone, a tablet and a laptop without sideways scrolling, and its
 // images, buttons and fields must have names a screen reader can read.
 const surfaces = [
-  { name: 'customer', path: '/' },
-  { name: 'merchant', path: '/merchant.html' },
+  { name: 'customer', path: '/classic' },
+  { name: 'merchant', path: '/merchant-classic' },
   { name: 'recipient tracking', path: '/public-track.html' },
   { name: 'admin', path: '/admin.html' },
-  { name: 'driver', path: '/driver/' },
+  { name: 'driver', path: '/driver/classic.html' },
 ];
 const viewports = [
   { name: 'small phone', width: 360, height: 640 },

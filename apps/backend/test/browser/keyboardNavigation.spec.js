@@ -3,11 +3,11 @@ const { test, expect } = require('@playwright/test');
 // A person who cannot use a mouse must be able to reach every button, link and field with the Tab key,
 // see where they are, never get stuck, and activate controls with Enter or Space.
 const surfaces = [
-  { name: 'customer', path: '/' },
-  { name: 'merchant', path: '/merchant.html' },
+  { name: 'customer', path: '/classic' },
+  { name: 'merchant', path: '/merchant-classic' },
   { name: 'recipient tracking', path: '/public-track.html' },
   { name: 'admin', path: '/admin.html' },
-  { name: 'driver', path: '/driver/' },
+  { name: 'driver', path: '/driver/classic.html' },
 ];
 
 for (const surface of surfaces) {
@@ -50,7 +50,7 @@ for (const surface of surfaces) {
 }
 
 test('customer sign-in: the form can be filled and submitted with the keyboard alone', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto('/classic', { waitUntil: 'domcontentloaded' });
   await page.getByTestId('guest-login').click(); // the customer page opens on the guest home
   await page.waitForTimeout(1500);
   const field = page.locator('input[type="tel"], input[inputmode="numeric"], input[type="text"]').first();

@@ -29,7 +29,7 @@ test('personal ↔ business switch in the customer app', async ({ page, request 
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(t => { if (!sessionStorage.getItem('vaayu_customer_token')) sessionStorage.setItem('vaayu_customer_token', t); }, customer);
-  await page.goto('/');
+  await page.goto('/classic');
   await page.getByTestId('menu-button').click();
   await expect(page.getByTestId('profile-business-hint')).toContainText('Register it on this same number');
 
@@ -55,7 +55,7 @@ test('personal ↔ business switch in the customer app', async ({ page, request 
 
   // Business screens without any session send you to the one sign-in.
   const fresh = await page.context().newPage();
-  await fresh.goto('/merchant.html');
+  await fresh.goto('/merchant-classic');
   await expect(fresh).toHaveURL(/\/\?profile=business$/, { timeout: 15000 });
   expect(errors).toEqual([]);
 });

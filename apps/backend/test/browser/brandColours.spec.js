@@ -67,7 +67,7 @@ test('signed-in customer and driver screens use only brand colours', async ({ br
   await useLocalCdn(cust);
   const page = await cust.newPage();
   await page.addInitScript(t => sessionStorage.setItem('vaayu_customer_token', t), verified.token);
-  await page.goto('/');
+  await page.goto('/classic');
   await expect(page.getByTestId('menu-button')).toBeVisible({ timeout: 15000 });
   await page.waitForTimeout(1500);
   report.customer_BOOKING = await offBrand(page);
@@ -91,7 +91,7 @@ test('signed-in customer and driver screens use only brand colours', async ({ br
     await useLocalCdn(drv);
     const dp = await drv.newPage();
     await dp.addInitScript(t => { sessionStorage.setItem('vaayu_driver_token', t); }, driverToken);
-    await dp.goto('/driver/');
+    await dp.goto('/driver/classic.html');
     await dp.waitForTimeout(2500);
     report.driver_HOME = await offBrand(dp);
     await dp.screenshot({ path: path.join(outDir, 'driver_HOME.png'), fullPage: true });

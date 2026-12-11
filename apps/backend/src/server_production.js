@@ -796,23 +796,32 @@ const server = http.createServer(async (req, res) => {
     return res.end();
   }
   let targetPath = pathname;
-  if (targetPath === '/driver' || targetPath === '/driver/') {
-    targetPath = '/driver/index.html';
-  }
-  // The new customer website (Brand Guidelines v1.0) is tried out at /new; / keeps the current one.
-  if (targetPath === '/new' || targetPath === '/new/') {
-    targetPath = '/customer-v2.html';
-  }
-  if (targetPath === '/business-new' || targetPath === '/business-new/') {
-    targetPath = '/merchant-v2.html';
-  }
-  // The new Vaayu Partner page loads its files relative to /driver/, so send the browser there.
-  if (targetPath === '/driver-new' || targetPath === '/driver-new/') {
-    res.writeHead(302, { Location: '/driver/v2.html', 'Cache-Control': 'no-store' });
+  // The new designs (Brand Guidelines v1.0) are the main pages. The earlier designs stay reachable at
+  // /classic, /merchant-classic and /driver/classic.html as a fallback.
+  // The driver pages load files relative to /driver/, so /driver goes to /driver/.
+  if (targetPath === '/driver') {
+    res.writeHead(302, { Location: '/driver/', 'Cache-Control': 'no-store' });
     res.end();
     return;
   }
-  if (targetPath === '/merchant' || targetPath === '/merchant/') {
+  if (targetPath === '/driver/' || targetPath === '/driver/index.html' || targetPath === '/driver-new' || targetPath === '/driver-new/') {
+    if (targetPath.startsWith('/driver-new')) {
+      res.writeHead(302, { Location: '/driver/', 'Cache-Control': 'no-store' });
+      res.end();
+      return;
+    }
+    targetPath = '/driver/v2.html';
+  } else if (targetPath === '/driver/classic' || targetPath === '/driver/classic.html') {
+    targetPath = '/driver/index.html';
+  }
+  if (targetPath === '/' || targetPath === '/index.html' || targetPath === '/new' || targetPath === '/new/') {
+    targetPath = '/customer-v2.html';
+  } else if (targetPath === '/classic' || targetPath === '/classic/') {
+    targetPath = '/index.html';
+  }
+  if (['/merchant', '/merchant/', '/merchant.html', '/business', '/business/', '/business-new', '/business-new/'].includes(targetPath)) {
+    targetPath = '/merchant-v2.html';
+  } else if (targetPath === '/merchant-classic' || targetPath === '/merchant-classic/') {
     targetPath = '/merchant.html';
   }
   if (targetPath === '/otp' || targetPath === '/otp/' || targetPath === '/otp-console' || targetPath === '/otp-console/') {
@@ -836,7 +845,7 @@ const server = http.createServer(async (req, res) => {
     res.end('Not Found');
     return;
   }
-  let filePath = path.resolve(publicRoot, targetPath === '/' ? 'index.html' : `.${targetPath}`);
+  let filePath = path.resolve(publicRoot, `.${targetPath}`);
   if (filePath !== publicRoot && !filePath.startsWith(publicRoot + path.sep)) {
     res.writeHead(404);
     res.end('Not Found');
@@ -844,7 +853,7 @@ const server = http.createServer(async (req, res) => {
   }
   fs.readFile(filePath, (err, content) => {
     if (err) {
-      fs.readFile(path.join(__dirname, '../public/index.html'), (err2, indexContent) => {
+      fs.readFile(path.join(__dirname, '../public/customer-v2.html'), (err2, indexContent) => {
         if (err2) {
           res.writeHead(404);
           res.end('Not Found');

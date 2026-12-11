@@ -278,7 +278,7 @@
             {showSwitch && (
               <div className="v2-switch" role="tablist" data-testid="mode-switch">
                 <button type="button" role="tab" aria-selected="true" className="on" data-testid="mode-customer"><i className="fa-regular fa-user"></i>Customer</button>
-                <button type="button" role="tab" aria-selected="false" disabled={businessBusy} onClick={onBusiness || (() => { window.location.href = '/business-new'; })} data-testid="mode-business"><i className="fa-solid fa-briefcase"></i>{businessBusy ? 'Opening…' : 'Business'}</button>
+                <button type="button" role="tab" aria-selected="false" disabled={businessBusy} onClick={onBusiness || (() => { window.location.href = '/merchant'; })} data-testid="mode-business"><i className="fa-solid fa-briefcase"></i>{businessBusy ? 'Opening…' : 'Business'}</button>
               </div>
             )}
             <div className="v2-top-actions">{children}</div>
@@ -307,7 +307,7 @@
               <p className="made">Made proudly in Bharath</p>
             </div>
             <nav>
-              <a href="/business-new">Vaayu for business</a>
+              <a href="/merchant">Vaayu for business</a>
               <a href="/driver/">Drive with Vaayu Partner</a>
             </nav>
           </div>
@@ -464,7 +464,7 @@
                   <h2>Send goods every day?</h2>
                   <p>Book many deliveries at once, pay on a credit line and get GST invoices.</p>
                 </div>
-                <a className="v2-btn" href="/business-new">Vaayu for business</a>
+                <a className="v2-btn" href="/merchant">Vaayu for business</a>
               </div>
             </section>
           </main>
@@ -1016,7 +1016,7 @@
         setProfileSwitchError('');
         if (!business || !business.available) {
           // No business on this number yet: the business screens open on the registration form.
-          window.location.href = '/business-new?register=1';
+          window.location.href = '/merchant?register=1';
           return;
         }
         setIsSwitchingProfile(true);
@@ -1025,7 +1025,7 @@
           const data = await res.json();
           if (!res.ok || !data.success) throw new Error(typeof data.error === 'string' ? data.error : 'Could not open your business profile.');
           sessionStorage.setItem('vaayu_merchant_token', data.token);
-          window.location.href = '/business-new';
+          window.location.href = '/merchant';
         } catch (err) {
           setProfileSwitchError(err.message || 'Could not open your business profile.');
         } finally {

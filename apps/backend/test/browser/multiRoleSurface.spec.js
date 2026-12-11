@@ -4,10 +4,10 @@ const { test, expect } = require('@playwright/test');
 // independent browser contexts. This is the foundation for cross-role flow
 // certification: a defect in one surface must not be hidden by another.
 const roles = [
-  { role: 'customer', path: '/', root: '#root', bundle: '/built/index.js' },
-  { role: 'driver', path: '/driver/', root: '#appViewport', bundle: '/driver/app.js' },
+  { role: 'customer', path: '/classic', root: '#root', bundle: '/built/index.js' },
+  { role: 'driver', path: '/driver/classic.html', root: '#appViewport', bundle: '/driver/app.js' },
   // Business screens are part of the customer app: signed out, they send you to the one sign-in (#root).
-  { role: 'merchant', path: '/merchant.html', root: '#root', bundle: '/built/merchant.js' },
+  { role: 'merchant', path: '/merchant-classic', root: '#root', bundle: '/built/merchant.js' },
   { role: 'admin', path: '/admin.html', root: '#admin-root', bundle: '/built/admin.js' },
 ];
 

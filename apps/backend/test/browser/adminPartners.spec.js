@@ -77,7 +77,7 @@ test('admin reviews businesses and fleets', async ({ browser, request }) => {
   const cust = await custContext.newPage();
   cust.on('pageerror', e => errors.push(`customer: ${e.message}`));
   await cust.addInitScript(t => sessionStorage.setItem('vaayu_customer_token', t), customer);
-  await cust.goto('/');
+  await cust.goto('/classic');
   await cust.getByTestId('menu-button').click();
   await expect(cust.getByTestId('profile-business-hint')).toContainText('Business not approved: Shop address could not be confirmed');
   await cust.getByTestId('profile-business').click();

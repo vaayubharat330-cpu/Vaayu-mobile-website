@@ -50,7 +50,7 @@ test('a driver registers a fleet and switches Drive ↔ My Fleet', async ({ page
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('vaayu_partner_state', JSON.stringify({ status: 'OFFLINE', permissionsGranted: true, permissions: { location: true, overlay: true, camera: true, notifications: true, battery: true, microphone: true }, floatingOverlayEnabled: false }));
   });
-  await page.goto('/driver/');
+  await page.goto('/driver/classic.html');
   await signInThroughDriverApp(page, request, driver.phone.replace(/\D/g, '').slice(-10));
   const save = page.getByRole('button', { name: 'Save Selected & Continue' });
   await save.waitFor({ timeout: 5000 }).then(() => save.click()).catch(() => {});
@@ -88,7 +88,7 @@ test('a fleet owner who does not drive registers from the landing page and sees 
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear(); } });
-  await page.goto('/driver/');
+  await page.goto('/driver/classic.html');
   await page.locator('#btnLandingFleetRegisterHero').click();
   await expect(page.locator('#fleetRegisterView')).toBeVisible();
   await page.locator('#fleetRegCompanyName').fill(`Lakshmi Logistics ${suffix}`);

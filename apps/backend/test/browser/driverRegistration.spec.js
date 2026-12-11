@@ -27,7 +27,7 @@ test('driver signs up with real photos and the admin sees them', async ({ browse
   const context = await browser.newContext();
   const page = await context.newPage();
   page.on('pageerror', e => errors.push(`driver: ${e.message}`));
-  await page.goto('/driver/');
+  await page.goto('/driver/classic.html');
   await page.locator('#btnOpenDriverRegister').waitFor({ state: 'attached' });
   await page.evaluate(() => openAuthBottomSheet());
   await page.locator('#btnOpenDriverRegister').click();
