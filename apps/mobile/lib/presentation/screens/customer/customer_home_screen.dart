@@ -23,6 +23,9 @@ class CustomerHomeScreen extends StatelessWidget {
   final Future<void> Function(String tripId, int rating, List<String> tags, String comment)? onRateDriver;
   final Future<void> Function(String tripId, double amount)? onTipDriver;
 
+  /// Opens the Vaayu assistant about the order on screen.
+  final void Function(String tripId)? onHelp;
+
   /// False when the app shell already shows the top row (Vaayu symbol and Personal/Business switch).
   final bool showAppBar;
 
@@ -44,6 +47,7 @@ class CustomerHomeScreen extends StatelessWidget {
     this.onLogout,
     this.onRateDriver,
     this.onTipDriver,
+    this.onHelp,
     this.showAppBar = true,
     this.myName,
     this.myPhone,
@@ -133,6 +137,7 @@ class CustomerHomeScreen extends StatelessWidget {
                   locationStore: locationStore,
                   onRateDriver: onRateDriver,
                   onTipDriver: onTipDriver,
+                  onHelp: onHelp,
                 )
               : KeyedSubtree(
                   key: ValueKey('booking_generation_$bookingGeneration'),

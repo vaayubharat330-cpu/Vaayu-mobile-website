@@ -128,14 +128,83 @@ class SupportService {
   }
 
   /// Returns the message to show (a new request, or the one already open).
-  Future<String> requestCallBack({String? reason}) async {
+  Future<String> requestCallBack({String? reason, String? tripId}) async {
     final response = await _apiClient.post('/api/support/callback-request', body: {
       if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      if (tripId != null && tripId.isNotEmpty) 'tripId': tripId,
     });
     final data = response.data;
     if (response.isSuccess && data is Map && data['success'] == true) {
       return (data['message'] ?? 'Request sent. Our team will call you back.').toString();
     }
     throw ApiException.fromResponse(response.statusCode, data, 'Could not send your call-back request.');
+  }
+}
+
+/// One button under an assistant answer: it does the thing the answer talks about.
+class AssistantAction {
+  /// open_tracking, call, message_driver, call_back, open_support, open_wallet, open_orders, book.
+  final String type;
+  final String label;
+  final String? tripId;
+  final String? phone;
+
+  /// For `book`: drop, later, outstation, houseShifting.
+  final String? start;
+  const AssistantAction({required this.type, required this.label, this.tripId, this.phone, this.start});
+
+  factory AssistantAction.fromJson(Map<String, dynamic> json) => AssistantAction(
+        type: (json['type'] ?? '').toString(),
+        label: (json['label'] ?? '').toString(),
+        tripId: json['tripId']?.toString(),
+        phone: json['phone']?.toString(),
+        start: json['start']?.toString(),
+      );
+}
+
+/// One answer from the support assistant.
+class AssistantReply {
+  final String text;
+  final List<AssistantAction> actions;
+  final List<String> suggestions;
+
+  /// Set when the answer sent a request to the support team.
+  final String? ticketId;
+  const AssistantReply({required this.text, this.actions = const [], this.suggestions = const [], this.ticketId});
+
+  factory AssistantReply.fromJson(Map<String, dynamic> json) => AssistantReply(
+        text: (json['reply'] ?? '').toString(),
+        actions: (json['actions'] is List)
+            ? (json['actions'] as List).whereType<Map>().map((a) => AssistantAction.fromJson(Map<String, dynamic>.from(a))).where((a) => a.label.isNotEmpty).toList()
+            : const [],
+        suggestions: (json['suggestions'] is List) ? (json['suggestions'] as List).map((s) => s.toString()).toList() : const [],
+        ticketId: json['ticket'] is Map ? (json['ticket'] as Map)['id']?.toString() : null,
+      );
+}
+
+/// The support assistant: answers from the customer's own orders, wallet and bills, and the live prices.
+class AssistantService {
+  final ApiClient _apiClient;
+  AssistantService({required ApiClient apiClient}) : _apiClient = apiClient;
+
+  /// The opening message, about the order on the go if there is one.
+  Future<AssistantReply> start({String? tripId}) async {
+    final path = tripId == null || tripId.isEmpty ? '/api/support/assistant/start' : '/api/support/assistant/start?tripId=${Uri.encodeQueryComponent(tripId)}';
+    final response = await _apiClient.get(path);
+    final data = response.data;
+    if (response.isSuccess && data is Map && data['success'] == true) return AssistantReply.fromJson(Map<String, dynamic>.from(data));
+    throw ApiException.fromResponse(response.statusCode, data, 'The assistant is not available right now.');
+  }
+
+  /// [history] is the chat so far (`from`: me or bot), sent along so a request to the team carries it.
+  Future<AssistantReply> ask(String text, {String? tripId, List<Map<String, String>> history = const []}) async {
+    final response = await _apiClient.post('/api/support/ai-chat', body: {
+      'query': text.trim(),
+      if (tripId != null && tripId.isNotEmpty) 'tripId': tripId,
+      'history': history.length > 8 ? history.sublist(history.length - 8) : history,
+    });
+    final data = response.data;
+    if (response.isSuccess && data is Map && data['success'] == true) return AssistantReply.fromJson(Map<String, dynamic>.from(data));
+    throw ApiException.fromResponse(response.statusCode, data, 'Could not get an answer. Please try again.');
   }
 }

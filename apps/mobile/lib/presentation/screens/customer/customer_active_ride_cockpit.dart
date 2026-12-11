@@ -39,12 +39,16 @@ class CustomerActiveRideCockpit extends StatelessWidget {
   final Future<void> Function(String tripId, int rating, List<String> tags, String comment)? onRateDriver;
   final Future<void> Function(String tripId, double amount)? onTipDriver;
 
+  /// Opens the Vaayu assistant about this order.
+  final void Function(String tripId)? onHelp;
+
   const CustomerActiveRideCockpit({
     super.key,
     required this.controller,
     required this.locationStore,
     this.onRateDriver,
     this.onTipDriver,
+    this.onHelp,
   });
 
   @override
@@ -156,6 +160,17 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                     receiverName: null,
                   ),
                 ],
+              ],
+
+              if (onHelp != null) ...[
+                const SizedBox(height: VaayuSpacing.sm),
+                VaayuButton(
+                  key: const Key('trip_help_assistant'),
+                  label: tr('Help with this order'),
+                  variant: VaayuButtonVariant.outlined,
+                  leadingIcon: Icons.smart_toy_outlined,
+                  onPressed: () => onHelp!(projection.tripId),
+                ),
               ],
 
               const SizedBox(height: VaayuSpacing.md),

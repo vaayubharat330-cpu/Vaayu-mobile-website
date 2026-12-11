@@ -135,7 +135,7 @@ const handleMerchantBatchRoute = createMerchantBatchRoutes({ db, authService, fa
 const handleFleetVendorRoute = createFleetVendorRoutes({ db, parseJsonBody, validateFields });
 const handleShareRoute = createShareRoutes();
 const handleSafetyRoute = createSafetyRoutes({ db, enforceSecurityChecks, enforceDriverAccess, parseJsonBody, validateFields, isLatitude, isLongitude, websocketService });
-const handleSupportRoute = createSupportRoutes({ db, enforceSecurityChecks, parseJsonBody, validateFields, websocketService });
+const handleSupportRoute = createSupportRoutes({ db, enforceSecurityChecks, parseJsonBody, validateFields, websocketService, walletService });
 
 const PORT = process.env.PORT || 4000;
 const HOST = process.env.HOST || '127.0.0.1';

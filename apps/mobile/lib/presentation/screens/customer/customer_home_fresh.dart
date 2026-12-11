@@ -31,6 +31,9 @@ class CustomerHomeFresh extends StatefulWidget {
   /// Shown as a "Business" chip in the header when the account also has a business.
   final VoidCallback? onOpenBusiness;
 
+  /// Opens the Vaayu assistant (chat button over the map).
+  final VoidCallback? onOpenAssistant;
+
   const CustomerHomeFresh({
     super.key,
     required this.controller,
@@ -40,6 +43,7 @@ class CustomerHomeFresh extends StatefulWidget {
     required this.onDiscard,
     required this.onOpenForMe,
     this.onOpenBusiness,
+    this.onOpenAssistant,
     this.name,
   });
 
@@ -157,6 +161,15 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
                           ),
                         ),
                       ),
+                      if (widget.onOpenAssistant != null) ...[
+                        const SizedBox(width: 8),
+                        _FloatPill(
+                          keyName: 'fresh_assistant',
+                          onTap: widget.onOpenAssistant,
+                          tooltip: tr('Vaayu assistant'),
+                          child: const Icon(Icons.smart_toy_outlined, color: _navy, size: 22),
+                        ),
+                      ],
                       const SizedBox(width: 8),
                       _FloatPill(
                         keyName: 'fresh_for_me',

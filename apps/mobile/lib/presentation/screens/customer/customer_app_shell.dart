@@ -17,6 +17,10 @@ import 'customer_booking_sheet.dart';
 import 'customer_home_screen.dart';
 import 'customer_landing_screen.dart';
 import 'customer_home_fresh.dart';
+import 'assistant_screen.dart';
+import '../common/support_screen.dart';
+import '../common/trip_chat_screen.dart';
+import '../../../domain/chat/trip_chat_service.dart';
 import '../../../core/ui/app_design.dart';
 import 'customer_orders_screen.dart';
 import 'customer_wallet_screen.dart';
@@ -103,6 +107,44 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
         MaterialPageRoute<void>(builder: (_) => IncomingDeliveriesScreen(controller: widget.controller)),
       );
 
+  /// The Vaayu assistant. Its buttons lead back into the app: tracking, wallet, orders, booking, help.
+  void _openAssistant({String? tripId}) {
+    final nav = Navigator.of(context);
+    final support = widget.supportService;
+    nav.push(MaterialPageRoute<void>(
+      builder: (ctx) => AssistantScreen(
+        service: AssistantService(apiClient: widget.controller.apiClient),
+        supportService: support,
+        tripId: tripId,
+        onOpenTrip: (id) {
+          Navigator.of(ctx).pop();
+          _openActiveTrip(id);
+        },
+        onMessageDriver: (id) => Navigator.of(ctx).push(MaterialPageRoute<void>(
+          builder: (_) => TripChatScreen(
+            service: TripChatService(apiClient: widget.controller.apiClient),
+            tripId: id,
+            myRole: 'CUSTOMER',
+            otherPartyLabel: 'the driver',
+          ),
+        )),
+        onOpenWallet: () {
+          Navigator.of(ctx).pop();
+          _select(_wallet);
+        },
+        onOpenOrders: _openOrders,
+        onOpenSupport: support == null
+            ? null
+            : () => Navigator.of(ctx).push(MaterialPageRoute<void>(builder: (_) => SupportScreen(service: support, isDriver: false))),
+        onBook: (start) {
+          Navigator.of(ctx).pop();
+          final how = BookingStart.values.where((b) => b.name == start).firstOrNull ?? BookingStart.drop;
+          _startOrder(how);
+        },
+      ),
+    ));
+  }
+
   void _openOrders() => Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (ctx) => CustomerOrdersScreen(
@@ -137,6 +179,7 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
           onDiscard: () => setState(() => _bookingGeneration++),
           onOpenForMe: _openForMe,
           onOpenBusiness: biz == null ? null : () => setState(() => _business = true),
+          onOpenAssistant: () => _openAssistant(),
         )
       else
       CustomerLandingScreen(
@@ -159,6 +202,7 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
         webSocketClient: widget.webSocketClient,
         onRateDriver: (tripId, rating, tags, comment) => widget.walletService.rateDriver(tripId: tripId, rating: rating, tags: tags, comment: comment),
         onTipDriver: (tripId, amount) async { await widget.walletService.tipDriver(tripId: tripId, amount: amount); },
+        onHelp: (tripId) => _openAssistant(tripId: tripId),
       ),
       CustomerWalletScreen(key: ValueKey('wallet_${_visits[_wallet]}'), walletService: widget.walletService),
       AccountScreen(
@@ -171,6 +215,14 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
             subtitle: Text(tr('Current and past deliveries, receipts and tips')),
             trailing: const Icon(Icons.chevron_right),
             onTap: _openOrders,
+          ),
+          ListTile(
+            key: const Key('account_assistant'),
+            leading: const Icon(Icons.smart_toy_outlined),
+            title: Text(tr('Vaayu assistant')),
+            subtitle: Text(tr('Ask about orders, prices, codes, refunds')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _openAssistant(),
           ),
           SwitchListTile(
             key: const Key('account_new_design'),
