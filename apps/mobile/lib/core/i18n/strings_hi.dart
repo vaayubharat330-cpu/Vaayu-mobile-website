@@ -524,4 +524,9 @@ const Map<String, String> stringsHi = {
   'Bigger map': 'बड़ा नक्शा',
   'Pull down to see your location on the map': 'नक्शे पर अपनी जगह देखने के लिए नीचे खींचें',
   'Close map': 'नक्शा बंद करें',
+  'TODAY ON DUTY': 'आज की ड्यूटी',
+  'Counting': 'गिनती जारी',
+  'Login hours': 'लॉगिन घंटे',
+  'Working hours': 'काम के घंटे',
+  'Distance': 'दूरी',
 };

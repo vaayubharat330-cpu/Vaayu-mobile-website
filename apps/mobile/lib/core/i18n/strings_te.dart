@@ -524,4 +524,9 @@ const Map<String, String> stringsTe = {
   'Bigger map': 'పెద్ద మ్యాప్',
   'Pull down to see your location on the map': 'మ్యాప్‌లో మీ స్థానం చూడటానికి కిందికి లాగండి',
   'Close map': 'మ్యాప్ మూసివేయండి',
+  'TODAY ON DUTY': 'ఈరోజు డ్యూటీ',
+  'Counting': 'లెక్కిస్తోంది',
+  'Login hours': 'లాగిన్ గంటలు',
+  'Working hours': 'పని గంటలు',
+  'Distance': 'దూరం',
 };

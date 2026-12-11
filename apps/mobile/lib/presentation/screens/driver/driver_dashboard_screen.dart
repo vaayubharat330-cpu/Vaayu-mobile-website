@@ -22,6 +22,7 @@ import '../../../domain/maps/geo.dart';
 import '../../../domain/maps/map_service.dart';
 import '../../../domain/telemetry/driver_location_sender.dart';
 import '../../common/widgets/vaayu_map.dart';
+import '../../../domain/driver/duty_stats.dart';
 
 class DriverDashboardScreen extends StatefulWidget {
   final DriverPartnerController controller;
@@ -47,11 +48,92 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
   GeoPoint? _ownFix;
   Timer? _ownGps;
 
-  @override
-  void initState() { super.initState(); WidgetsBinding.instance.addObserver(this); _loadInitialData(); }
+  // Today's login hours, working hours and distance, measured on the phone (see DutyStats).
+  final DutyStats _stats = DutyStats(persist: !_inWidgetTest);
+  final List<StreamSubscription<dynamic>> _subs = [];
 
   @override
-  void dispose() { _ownGps?.cancel(); WidgetsBinding.instance.removeObserver(this); super.dispose(); }
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _loadInitialData();
+    _startStats();
+  }
+
+  Future<void> _startStats() async {
+    await _stats.load();
+    if (!mounted) return;
+    final c = widget.controller;
+    void onProfile(ViewState<DriverProfile> s) { if (s.data != null) _stats.setOnline(s.data!.status == 'ONLINE'); }
+    void onTrip(ViewState<LocalTripProjection> s) {
+      final st = s.data?.status.toUpperCase();
+      _stats.setWorking(st != null && !const {'DELIVERED', 'COMPLETED', 'CANCELLED', 'FAILED'}.contains(st));
+    }
+    onProfile(c.profileState);
+    onTrip(c.activeDeliveryState);
+    _subs.add(c.profileStream.listen(onProfile));
+    _subs.add(c.activeDeliveryStream.listen(onTrip));
+    c.locationSender?.fixes.addListener(_onFix);
+  }
+
+  void _onFix() {
+    final f = widget.controller.locationSender?.fixes.value;
+    if (f != null) _stats.addFix(f.lat, f.lng, accuracy: f.accuracy);
+  }
+
+  @override
+  void dispose() {
+    _ownGps?.cancel();
+    for (final s in _subs) { s.cancel(); }
+    widget.controller.locationSender?.fixes.removeListener(_onFix);
+    _stats.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Widget _todayCard(bool isOnline) {
+    final colors = VaayuTheme.colorsOf(context);
+    Widget tile(String keyName, IconData icon, String label, String value) => Expanded(
+          child: Container(
+            key: ValueKey(keyName),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            decoration: BoxDecoration(color: colors.background, borderRadius: BorderRadius.circular(12), border: Border.all(color: colors.border)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(icon, size: 18, color: colors.secondary),
+              const SizedBox(height: 6),
+              Text(value, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+              const SizedBox(height: 2),
+              Text(label, style: TextStyle(fontSize: 11, color: colors.textSecondary)),
+            ]),
+          ),
+        );
+    return VaayuCard(
+      key: const Key('driver_today_card'),
+      backgroundColor: colors.surface,
+      child: ValueListenableBuilder<DutyStatsSnapshot>(
+        valueListenable: _stats.today,
+        builder: (context, t, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: Text(tr('TODAY ON DUTY'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.0, color: colors.textTertiary))),
+            if (isOnline)
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(width: 8, height: 8, decoration: BoxDecoration(color: colors.success, shape: BoxShape.circle)),
+                const SizedBox(width: 6),
+                Text(tr('Counting'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: colors.success)),
+              ]),
+          ]),
+          const SizedBox(height: 10),
+          Row(children: [
+            tile('driver_today_login', Icons.schedule, tr('Login hours'), DutyStats.hours(t.online)),
+            const SizedBox(width: 8),
+            tile('driver_today_working', Icons.local_shipping_outlined, tr('Working hours'), DutyStats.hours(t.working)),
+            const SizedBox(width: 8),
+            tile('driver_today_distance', Icons.route_outlined, tr('Distance'), '${t.km.toStringAsFixed(1)} km'),
+          ]),
+        ]),
+      ),
+    );
+  }
 
   void _openMap() {
     setState(() => _mapShare = _mapShare < _mapOpen ? _mapOpen : _mapShare);
@@ -86,10 +168,11 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
         _pulling = true;
         _mapShare = (_mapShare + (-n.overscroll) / height).clamp(0.0, _mapMax).toDouble();
       });
-    } else if (n is ScrollUpdateNotification && n.dragDetails != null && (n.scrollDelta ?? 0) > 0 && _mapShare > 0) {
-      final next = (_mapShare - (n.scrollDelta ?? 0) / height).clamp(0.0, _mapMax).toDouble();
-      setState(() => _mapShare = next);
-      if (next == 0) _closeMap();
+    } else if (!_pulling && _mapShare > 0 &&
+        ((n is ScrollUpdateNotification && n.dragDetails != null && (n.scrollDelta ?? 0) > 0) ||
+            (n is OverscrollNotification && n.dragDetails != null && n.overscroll > 0))) {
+      // Scrolling up hides the map straight away; it comes back only by pulling down again.
+      _closeMap();
     } else if (n is ScrollEndNotification && _pulling) {
       _pulling = false;
       // A short pull opens the map at its normal size; a tiny one is ignored.
@@ -246,6 +329,8 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
                         valueListenable: widget.controller.locationSender!.status,
                         builder: (context, locationStatus, _) => DriverDutyToggleCard(profile: profile, isOnline: isOnline, isLoading: _isTogglingDuty, locationStatus: locationStatus, onToggleDuty: _handleDutyToggle),
                       ),
+                const SizedBox(height: VaayuSpacing.md),
+                _todayCard(isOnline),
                 const SizedBox(height: VaayuSpacing.md),
                 Material(
                   color: colors.surface,

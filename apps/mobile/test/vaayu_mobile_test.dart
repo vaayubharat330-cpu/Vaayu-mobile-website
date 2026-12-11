@@ -1873,13 +1873,25 @@ void phaseCTests() {
       expect(find.text('Secunderabad Stn'), findsOneWidget);
       expect(find.text('₹195.00'), findsOneWidget);
 
-      // Pulling the Duty screen down opens the location map; the close button puts it away.
+      // Today's login hours, working hours and distance sit under the duty card.
+      expect(find.byKey(const Key('driver_today_card')), findsOneWidget);
+      expect(find.byKey(const Key('driver_today_login')), findsOneWidget);
+      expect(find.byKey(const Key('driver_today_distance')), findsOneWidget);
+
+      // Pulling the Duty screen down from the top opens the location map; the close button puts it away.
       expect(tester.getSize(find.byKey(const Key('driver_home_map_panel'))).height, 0);
-      await tester.drag(find.byKey(const Key('driver_home_scroll')), const Offset(0, 300));
+      await tester.drag(find.byKey(const Key('driver_home_pull_hint')), const Offset(0, 300));
       await tester.pumpAndSettle();
       expect(tester.getSize(find.byKey(const Key('driver_home_map_panel'))).height, greaterThan(500));
       expect(find.byKey(const Key('driver_home_location_pill')), findsOneWidget);
       await tester.tap(find.byKey(const Key('driver_home_map_close')));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(const Key('driver_home_map_panel'))).height, 0);
+      // Pull it open again, then scrolling up hides it at once.
+      await tester.drag(find.byKey(const Key('driver_home_pull_hint')), const Offset(0, 300));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(const Key('driver_home_map_panel'))).height, greaterThan(500));
+      await tester.drag(find.byType(DriverDutyToggleCard), const Offset(0, -200));
       await tester.pumpAndSettle();
       expect(tester.getSize(find.byKey(const Key('driver_home_map_panel'))).height, 0);
 
