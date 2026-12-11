@@ -194,9 +194,13 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
         final GeoPoint? me = fix != null ? (fix.lat, fix.lng) : _ownFix;
         return Stack(children: [
           Positioned.fill(
-            child: _inWidgetTest
-                ? const ColoredBox(color: Color(0xFFE6ECF3))
-                : VaayuTripMap(key: const ValueKey('driver_home_map'), me: me, height: double.infinity, radius: 0),
+            // The map is made only once the panel is tall enough: made while the panel is a few pixels
+            // high (at the start of a pull) it would zoom out to the whole world.
+            child: LayoutBuilder(
+              builder: (context, box) => _inWidgetTest || box.maxHeight < 180
+                  ? const ColoredBox(color: Color(0xFFE6ECF3))
+                  : VaayuTripMap(key: const ValueKey('driver_home_map'), me: me, height: double.infinity, radius: 0),
+            ),
           ),
           Positioned(
             left: 10,
