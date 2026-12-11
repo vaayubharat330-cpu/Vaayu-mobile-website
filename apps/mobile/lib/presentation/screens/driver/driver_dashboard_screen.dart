@@ -18,9 +18,7 @@ import 'driver_incoming_offer_sheet.dart';
 import 'driver_kyc_status_screen.dart';
 import 'live_camera_share_screen.dart';
 import '../../../core/i18n/app_language.dart';
-import '../../common/widgets/sos_confirm.dart';
-import '../common/partner_faq_screen.dart';
-import '../common/support_screen.dart';
+import 'driver_help_sheets.dart';
 import '../../../domain/support/support_service.dart';
 import '../../../domain/maps/geo.dart';
 import '../../../domain/maps/map_service.dart';
@@ -274,40 +272,6 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriverKycStatusScreen(apiClient: widget.controller.apiClient, driverId: driverId)));
   }
 
-  void _openHelp() {
-    final support = widget.supportService;
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheet) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            key: const Key('driver_help_faq'),
-            leading: const Icon(Icons.menu_book_outlined),
-            title: Text(tr('Partner FAQ')),
-            subtitle: Text(tr('Payouts, cancellations, emergencies')),
-            onTap: () {
-              Navigator.of(sheet).pop();
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PartnerFaqScreen()));
-            },
-          ),
-          if (support != null)
-            ListTile(
-              key: const Key('driver_help_support'),
-              leading: const Icon(Icons.support_agent),
-              title: Text(tr('Help & support')),
-              subtitle: Text(tr('Raise a request, ask for a call back, see replies')),
-              onTap: () {
-                Navigator.of(sheet).pop();
-                Navigator.of(context).push(MaterialPageRoute(builder: (_) => SupportScreen(service: support, isDriver: true)));
-              },
-            ),
-          const SizedBox(height: 8),
-        ]),
-      ),
-    );
-  }
-
   void _openLiveCamera(String tripId) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LiveCameraShareScreen(apiClient: widget.controller.apiClient, tripId: tripId)));
 
   @override
@@ -322,14 +286,14 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
           _RoundAction(
             key: const Key('driver_top_sos'),
             tooltip: tr('SOS Emergency Alert'),
-            onTap: () => confirmAndSendSos(context, widget.controller.sendSos),
+            onTap: () => showEmergencyHelp(context, controller: widget.controller),
             child: const CustomPaint(size: Size(24, 24), painter: _SirenPainter(Color(0xFFB05804))),
           ),
           // Help: partner FAQ, and a request or call back to the Vaayu team.
           _RoundAction(
             key: const Key('driver_top_help'),
             tooltip: tr('Help'),
-            onTap: _openHelp,
+            onTap: () => showHowCanWeHelp(context, controller: widget.controller, support: widget.supportService, isOnline: widget.controller.profileState.data?.status == 'ONLINE'),
             child: const Icon(Icons.help_outline, color: Colors.black87, size: 26),
           ),
           // Everything else in one menu, so the bar stays clear.

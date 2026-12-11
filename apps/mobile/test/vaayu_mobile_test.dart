@@ -1895,6 +1895,29 @@ void phaseCTests() {
       await tester.pumpAndSettle();
       expect(tester.getSize(find.byKey(const Key('driver_home_map_panel'))).height, 0);
 
+      // SOS opens Emergency help; Help opens How can we help?
+      await tester.tap(find.byKey(const Key('driver_top_sos')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('emergency_help_sheet')), findsOneWidget);
+      for (final k in ['emergency_ambulance', 'emergency_team', 'emergency_police', 'emergency_insurance']) {
+        expect(find.byKey(Key(k)), findsOneWidget);
+      }
+      await tester.tap(find.byKey(const Key('help_sheet_close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('emergency_help_sheet')), findsNothing);
+      await tester.tap(find.byKey(const Key('driver_top_help')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('how_can_we_help_sheet')), findsOneWidget);
+      for (final k in ['help_center', 'help_tickets', 'help_id_card', 'help_language', 'help_rain']) {
+        expect(find.byKey(Key(k)), findsOneWidget);
+      }
+      await tester.tap(find.byKey(const Key('help_id_card')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('partner_id_card')), findsOneWidget);
+      expect(find.text('Kiran Pilot'), findsWidgets);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
       // 2. State Transition: Trip Accepted / Projection Stream Update -> Transitions to DriverActiveTripCockpit
       tripStore.applyUpdate(LocalTripProjection(
         tripId: 'OFFER_DASH_01',

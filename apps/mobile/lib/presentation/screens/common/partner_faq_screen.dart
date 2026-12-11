@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart' hide Text;
 import '../../../core/i18n/tr_text.dart';
+import '../../../core/i18n/app_language.dart';
 
 import '../../../core/theme/vaayu_theme.dart';
 
 /// Driver Account > Partner FAQ: plain answers to what drivers ask most. Raising a request or asking for a call
 /// back is under "Help & support".
 class PartnerFaqScreen extends StatelessWidget {
-  const PartnerFaqScreen({super.key});
+  /// When set, a "Raise a ticket" button sits under the answers.
+  final void Function(BuildContext context)? onRaiseTicket;
+  const PartnerFaqScreen({super.key, this.onRaiseTicket});
 
   static const List<(String, String)> entries = [
     ('How do I get paid?',
@@ -45,6 +48,15 @@ class PartnerFaqScreen extends StatelessWidget {
                 children: [Text(entries[i].$2, style: TextStyle(color: colors.textSecondary, height: 1.4))],
               ),
             ),
+          if (onRaiseTicket != null) ...[
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              key: const Key('faq_raise_ticket'),
+              icon: const Icon(Icons.confirmation_number_outlined),
+              label: Text(tr('Still need help? Raise a ticket')),
+              onPressed: () => onRaiseTicket!(context),
+            ),
+          ],
         ],
       ),
     );
