@@ -42,6 +42,10 @@ class VaayuTripMap extends StatefulWidget {
   /// inside what is left, and the re-centre button sits above the bottom part.
   final EdgeInsets overlay;
 
+  /// With nothing booked, keep the person's own position in the middle of the visible map
+  /// instead of fitting the nearby vehicles in too.
+  final bool centerOnMe;
+
   const VaayuTripMap({
     super.key,
     this.pickup,
@@ -58,6 +62,7 @@ class VaayuTripMap extends StatefulWidget {
     this.me,
     this.radius = 12,
     this.overlay = EdgeInsets.zero,
+    this.centerOnMe = false,
   });
 
   @override
@@ -82,7 +87,8 @@ class _VaayuTripMapState extends State<VaayuTripMap> {
       ...widget.upcoming,
     ];
     if (order.isNotEmpty) return order;
-    // Nothing booked yet: the customer and the closest free vehicles.
+    // Nothing booked yet: the customer (alone when centring on them) and the closest free vehicles.
+    if (widget.me != null && widget.centerOnMe) return [widget.me!];
     if (widget.me != null) return [widget.me!, ...widget.nearby.take(3).map((v) => v.at)];
     return widget.nearby.take(3).map((v) => v.at).toList();
   }

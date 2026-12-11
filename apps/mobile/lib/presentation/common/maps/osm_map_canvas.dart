@@ -41,7 +41,19 @@ class OsmMapCanvasController extends MapCanvasController {
   void fitTo(List<GeoPoint> points, {EdgeInsets padding = const EdgeInsets.all(36), double maxZoom = 16}) {
     if (!_ready || points.isEmpty) return;
     if (points.length == 1 || points.every((p) => distanceKm(p, points.first) < 0.05)) {
-      map.move(_ll(points.first), math.min(maxZoom, 16));
+      final p = points.first;
+      if (padding.top == padding.bottom && padding.left == padding.right) {
+        map.move(_ll(p), math.min(maxZoom, 16));
+        return;
+      }
+      // Something covers part of the map (a sheet, a top bar): fit a small box around the point
+      // inside the part that shows, so the point sits in the middle of what the person can see.
+      const d = 0.0035;
+      map.fitCamera(CameraFit.coordinates(
+        coordinates: [_ll((p.$1 - d, p.$2 - d)), _ll((p.$1 + d, p.$2 + d))],
+        padding: padding,
+        maxZoom: math.min(maxZoom, 16),
+      ));
       return;
     }
     map.fitCamera(CameraFit.coordinates(coordinates: points.map(_ll).toList(), padding: padding, maxZoom: maxZoom));

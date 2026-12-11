@@ -58,6 +58,10 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
   static const _deepOrange = Color(0xFFB05804);
   static const _cloud = Color(0xFFF2F5FA);
 
+  /// How much of the screen the sheet covers when the app opens: enough to show the search card
+  /// and the vehicle row, leaving the rest to the map.
+  static const double _sheetStart = 0.5;
+
   @override
   void initState() {
     super.initState();
@@ -87,7 +91,6 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
     final colors = VaayuTheme.colorsOf(context);
     final media = MediaQuery.of(context);
     final top = media.padding.top;
-    final screenH = media.size.height;
     return Scaffold(
       backgroundColor: _cloud,
       body: StreamBuilder<ViewState<LocalTripProjection>>(
@@ -106,13 +109,18 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
                   Positioned.fill(
                     child: _inWidgetTest
                         ? const ColoredBox(key: ValueKey('landing_map'), color: Color(0xFFE6ECF3))
-                        : VaayuTripMap(
-                            key: const ValueKey('landing_map'),
-                            me: _me,
-                            nearby: _nearby,
-                            height: double.infinity,
-                            radius: 0,
-                            overlay: EdgeInsets.only(top: top + 60, bottom: screenH * 0.42),
+                        : LayoutBuilder(
+                            // Your position sits in the middle of the part of the map between the top
+                            // buttons and the sheet.
+                            builder: (context, box) => VaayuTripMap(
+                              key: const ValueKey('landing_map'),
+                              me: _me,
+                              nearby: _nearby,
+                              height: double.infinity,
+                              radius: 0,
+                              centerOnMe: true,
+                              overlay: EdgeInsets.only(top: top + 40, bottom: box.maxHeight * _sheetStart - 20),
+                            ),
                           ),
                   ),
 
@@ -174,11 +182,11 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
                   // 3. The sheet: small when the app opens so the map shows, drag it up for everything else.
                   DraggableScrollableSheet(
                     key: const ValueKey('fresh_sheet'),
-                    initialChildSize: 0.44,
+                    initialChildSize: _sheetStart,
                     minChildSize: 0.3,
                     maxChildSize: 0.94,
                     snap: true,
-                    snapSizes: const [0.44],
+                    snapSizes: const [_sheetStart],
                     builder: (context, scroll) => Container(
                       decoration: const BoxDecoration(
                         color: _cloud,
@@ -192,20 +200,20 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
                           Center(
                             child: Container(
                               key: const ValueKey('fresh_sheet_handle'),
-                              margin: const EdgeInsets.only(top: 10, bottom: 14),
+                              margin: const EdgeInsets.only(top: 10, bottom: 12),
                               width: 44, height: 5,
                               decoration: BoxDecoration(color: const Color(0xFFC9D2DF), borderRadius: BorderRadius.circular(3)),
                             ),
                           ),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                             child: Text(
                               live ? tr('Your delivery is on its way') : tr('What are we moving today?'),
                               style: const TextStyle(color: _navy, fontFamily: 'Montserrat', fontSize: 22, height: 1.2, fontWeight: FontWeight.w800),
                             ),
                           ),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                             child: live ? _LiveCard(onTap: widget.onResume) : _WhereCard(draft: draft, onStart: widget.onStart),
                           ),
 
@@ -229,16 +237,16 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
                           if (!live) ...[
                             _SectionTitle(title: tr('Send with'), action: tr('All vehicles'), onAction: () => widget.onStart(BookingStart.otherVehicles)),
                             SizedBox(
-                              height: 156,
+                              height: 112,
                               child: ListView(
                                 key: const ValueKey('fresh_vehicles'),
                                 scrollDirection: Axis.horizontal,
                                 padding: const EdgeInsets.symmetric(horizontal: 16),
                                 children: [
-                                  _VehicleTile(emoji: '🛵', name: tr('Bike'), note: tr('Parcels and documents'), onTap: () => widget.onStart(BookingStart.bike), keyName: 'fresh_vehicle_bike'),
-                                  _VehicleTile(emoji: '🛺', name: tr('Auto'), note: tr('Shop stock, cartons'), onTap: () => widget.onStart(BookingStart.auto), keyName: 'fresh_vehicle_auto'),
-                                  _VehicleTile(emoji: '🚚', name: 'Tata Ace', note: tr('Furniture, small moves'), onTap: () => widget.onStart(BookingStart.otherVehicles), keyName: 'fresh_vehicle_ace'),
-                                  _VehicleTile(emoji: '🛻', name: tr('Pickups'), note: tr('8 ft and 9 ft loads'), onTap: () => widget.onStart(BookingStart.otherVehicles), keyName: 'fresh_vehicle_pickup'),
+                                  _VehicleTile(emoji: '🛵', name: tr('Bike'), note: tr('Parcels, documents'), onTap: () => widget.onStart(BookingStart.bike), keyName: 'fresh_vehicle_bike'),
+                                  _VehicleTile(emoji: '🛺', name: tr('Auto'), note: tr('Shop stock'), onTap: () => widget.onStart(BookingStart.auto), keyName: 'fresh_vehicle_auto'),
+                                  _VehicleTile(emoji: '🚚', name: 'Tata Ace', note: tr('Small moves'), onTap: () => widget.onStart(BookingStart.otherVehicles), keyName: 'fresh_vehicle_ace'),
+                                  _VehicleTile(emoji: '🛻', name: tr('Pickups'), note: tr('8 ft and 9 ft'), onTap: () => widget.onStart(BookingStart.otherVehicles), keyName: 'fresh_vehicle_pickup'),
                                   _VehicleTile(emoji: '🚛', name: tr('Trucks'), note: tr('14 ft and 17 ft'), onTap: () => widget.onStart(BookingStart.otherVehicles), keyName: 'fresh_vehicle_truck'),
                                 ],
                               ),
@@ -513,10 +521,13 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 12, 10),
+      padding: const EdgeInsets.fromLTRB(20, 4, 12, 8),
       child: Row(children: [
         Expanded(child: Text(title, style: const TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF082346)))),
-        if (action != null) TextButton(onPressed: onAction, child: Text(action!, style: const TextStyle(color: Color(0xFFB05804), fontWeight: FontWeight.w700))),
+        if (action != null) TextButton(
+            onPressed: onAction,
+            style: TextButton.styleFrom(minimumSize: Size.zero, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+            child: Text(action!, style: const TextStyle(color: Color(0xFFB05804), fontWeight: FontWeight.w700))),
       ]),
     );
   }
@@ -544,17 +555,18 @@ class _VehicleTile extends StatelessWidget {
           child: SizedBox(
             width: 120,
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(10),
+              // Picture, then the name and a short note right under it.
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Container(
-                  width: 44, height: 44,
+                  width: 40, height: 40,
                   decoration: BoxDecoration(color: const Color(0xFFF2F5FA), borderRadius: BorderRadius.circular(12)),
                   alignment: Alignment.center,
-                  child: Text(emoji, style: const TextStyle(fontSize: 24)),
+                  child: Text(emoji, style: const TextStyle(fontSize: 22)),
                 ),
-                const Spacer(),
-                Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF082346))),
-                Text(note, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, height: 1.25, color: Color(0xFF5A6A82))),
+                const SizedBox(height: 8),
+                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF082346))),
+                Text(note, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, height: 1.25, color: Color(0xFF5A6A82))),
               ]),
             ),
           ),
