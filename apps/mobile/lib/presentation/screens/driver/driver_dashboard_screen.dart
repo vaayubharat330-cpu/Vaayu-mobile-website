@@ -18,6 +18,10 @@ import 'driver_incoming_offer_sheet.dart';
 import 'driver_kyc_status_screen.dart';
 import 'live_camera_share_screen.dart';
 import '../../../core/i18n/app_language.dart';
+import '../../common/widgets/sos_confirm.dart';
+import '../common/partner_faq_screen.dart';
+import '../common/support_screen.dart';
+import '../../../domain/support/support_service.dart';
 import '../../../domain/maps/geo.dart';
 import '../../../domain/maps/map_service.dart';
 import '../../../domain/telemetry/driver_location_sender.dart';
@@ -29,7 +33,10 @@ class DriverDashboardScreen extends StatefulWidget {
   final WebSocketClient webSocketClient;
   final VoidCallback? onLogout;
   final bool enableOfferTimer;
-  const DriverDashboardScreen({super.key, required this.controller, required this.webSocketClient, this.onLogout, this.enableOfferTimer = true});
+
+  /// For the Help button: raise a request or ask for a call back.
+  final SupportService? supportService;
+  const DriverDashboardScreen({super.key, required this.controller, required this.webSocketClient, this.onLogout, this.enableOfferTimer = true, this.supportService});
   @override
   State<DriverDashboardScreen> createState() => _DriverDashboardScreenState();
 }
@@ -267,6 +274,40 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriverKycStatusScreen(apiClient: widget.controller.apiClient, driverId: driverId)));
   }
 
+  void _openHelp() {
+    final support = widget.supportService;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            key: const Key('driver_help_faq'),
+            leading: const Icon(Icons.menu_book_outlined),
+            title: Text(tr('Partner FAQ')),
+            subtitle: Text(tr('Payouts, cancellations, emergencies')),
+            onTap: () {
+              Navigator.of(sheet).pop();
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PartnerFaqScreen()));
+            },
+          ),
+          if (support != null)
+            ListTile(
+              key: const Key('driver_help_support'),
+              leading: const Icon(Icons.support_agent),
+              title: Text(tr('Help & support')),
+              subtitle: Text(tr('Raise a request, ask for a call back, see replies')),
+              onTap: () {
+                Navigator.of(sheet).pop();
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => SupportScreen(service: support, isDriver: true)));
+              },
+            ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+  }
+
   void _openLiveCamera(String tripId) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LiveCameraShareScreen(apiClient: widget.controller.apiClient, tripId: tripId)));
 
   @override
@@ -277,10 +318,43 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
         title: Row(children: [const VaayuMonogram(size: 24, reversed: true), const SizedBox(width: VaayuSpacing.sm), Text('Driver Cockpit', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: colors.onHeader))]),
         actions: [
           StreamBuilder<WebSocketStatus>(stream: widget.webSocketClient.statusStream, initialData: widget.webSocketClient.status, builder: (context, snapshot) { final status = snapshot.data ?? widget.webSocketClient.status; return Padding(padding: const EdgeInsets.only(right: VaayuSpacing.xs), child: Center(child: DecoratedBox(decoration: const BoxDecoration(color: Colors.white, borderRadius: VaayuRadius.pillBorder), child: StatusBadge.connection(isConnected: status == WebSocketStatus.connected, isReconnecting: status == WebSocketStatus.reconnecting || status == WebSocketStatus.connecting)))); }),
-          IconButton(icon: Icon(Icons.verified_user_outlined, color: colors.textSecondary), tooltip: 'KYC & documents', onPressed: _openKyc),
-          StreamBuilder<ViewState<LocalTripProjection>>(stream: widget.controller.activeDeliveryStream, initialData: widget.controller.activeDeliveryState, builder: (context, snapshot) { final trip = (snapshot.data ?? widget.controller.activeDeliveryState).data; return IconButton(icon: Icon(Icons.videocam_outlined, color: trip == null ? colors.textTertiary : colors.primary), tooltip: 'Live camera', onPressed: trip == null ? null : () => _openLiveCamera(trip.tripId)); }),
-          IconButton(icon: Icon(Icons.refresh, size: 20, color: colors.textSecondary), tooltip: 'Refresh', onPressed: _loadInitialData),
-          if (widget.onLogout != null) IconButton(icon: Icon(Icons.logout, size: 20, color: colors.textSecondary), tooltip: 'Sign Out', onPressed: widget.onLogout),
+          // SOS: asks to confirm, then alerts the Vaayu safety team with the driver's location.
+          _RoundAction(
+            key: const Key('driver_top_sos'),
+            tooltip: tr('SOS Emergency Alert'),
+            onTap: () => confirmAndSendSos(context, widget.controller.sendSos),
+            child: const CustomPaint(size: Size(24, 24), painter: _SirenPainter(Color(0xFFB05804))),
+          ),
+          // Help: partner FAQ, and a request or call back to the Vaayu team.
+          _RoundAction(
+            key: const Key('driver_top_help'),
+            tooltip: tr('Help'),
+            onTap: _openHelp,
+            child: const Icon(Icons.help_outline, color: Colors.black87, size: 26),
+          ),
+          // Everything else in one menu, so the bar stays clear.
+          StreamBuilder<ViewState<LocalTripProjection>>(stream: widget.controller.activeDeliveryStream, initialData: widget.controller.activeDeliveryState, builder: (context, snapshot) {
+            final trip = (snapshot.data ?? widget.controller.activeDeliveryState).data;
+            return PopupMenuButton<String>(
+              key: const Key('driver_top_more'),
+              tooltip: tr('More'),
+              icon: Icon(Icons.more_vert, color: colors.onHeader),
+              onSelected: (v) {
+                switch (v) {
+                  case 'kyc': _openKyc();
+                  case 'camera': if (trip != null) _openLiveCamera(trip.tripId);
+                  case 'refresh': _loadInitialData();
+                  case 'logout': widget.onLogout?.call();
+                }
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'kyc', child: ListTile(leading: const Icon(Icons.verified_user_outlined), title: Text(tr('KYC & documents')))),
+                PopupMenuItem(value: 'camera', enabled: trip != null, child: ListTile(leading: const Icon(Icons.videocam_outlined), title: Text(tr('Live camera')))),
+                PopupMenuItem(value: 'refresh', child: ListTile(leading: const Icon(Icons.refresh), title: Text(tr('Refresh')))),
+                if (widget.onLogout != null) PopupMenuItem(value: 'logout', child: ListTile(leading: const Icon(Icons.logout), title: Text(tr('Sign out')))),
+              ],
+            );
+          }),
         ],
       ),
       body: StreamBuilder<ViewState<LocalTripProjection>>(
@@ -362,4 +436,68 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
       ),
     );
   }
+}
+
+/// A round light-grey button in the top bar (SOS, Help).
+class _RoundAction extends StatelessWidget {
+  final Widget child;
+  final String tooltip;
+  final VoidCallback onTap;
+  const _RoundAction({super.key, required this.child, required this.tooltip, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: Tooltip(
+        message: tooltip,
+        child: Material(
+          color: const Color(0xFFEDEDED),
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(width: 40, height: 40, child: Center(child: child)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The emergency siren: a dome on a base with light rays above.
+class _SirenPainter extends CustomPainter {
+  final Color color;
+  const _SirenPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final fill = Paint()..color = color;
+    final stroke = Paint()
+      ..color = color
+      ..strokeWidth = w * 0.09
+      ..strokeCap = StrokeCap.round;
+    // Base.
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.14, h * 0.80, w * 0.72, h * 0.14), Radius.circular(w * 0.03)), fill);
+    // Dome with a light window.
+    final dome = Path()
+      ..moveTo(w * 0.26, h * 0.80)
+      ..lineTo(w * 0.26, h * 0.60)
+      ..arcToPoint(Offset(w * 0.74, h * 0.60), radius: Radius.circular(w * 0.24))
+      ..lineTo(w * 0.74, h * 0.80)
+      ..close();
+    canvas.drawPath(dome, fill);
+    final window = Paint()..color = Colors.white;
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.44, h * 0.55, w * 0.12, h * 0.25), Radius.circular(w * 0.06)), window);
+    // Rays.
+    canvas.drawLine(Offset(w * 0.5, h * 0.06), Offset(w * 0.5, h * 0.20), stroke);
+    canvas.drawLine(Offset(w * 0.20, h * 0.16), Offset(w * 0.28, h * 0.27), stroke);
+    canvas.drawLine(Offset(w * 0.80, h * 0.16), Offset(w * 0.72, h * 0.27), stroke);
+    canvas.drawLine(Offset(w * 0.03, h * 0.44), Offset(w * 0.15, h * 0.47), stroke);
+    canvas.drawLine(Offset(w * 0.97, h * 0.44), Offset(w * 0.85, h * 0.47), stroke);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SirenPainter old) => old.color != color;
 }

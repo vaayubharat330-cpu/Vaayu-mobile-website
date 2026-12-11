@@ -529,4 +529,6 @@ const Map<String, String> stringsHi = {
   'Login hours': 'लॉगिन घंटे',
   'Working hours': 'काम के घंटे',
   'Distance': 'दूरी',
+  'Help': 'सहायता',
+  'More': 'और',
 };

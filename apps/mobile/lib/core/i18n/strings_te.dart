@@ -529,4 +529,6 @@ const Map<String, String> stringsTe = {
   'Login hours': 'లాగిన్ గంటలు',
   'Working hours': 'పని గంటలు',
   'Distance': 'దూరం',
+  'Help': 'సహాయం',
+  'More': 'మరిన్ని',
 };

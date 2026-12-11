@@ -104,7 +104,7 @@ class _DriverAppShellState extends State<DriverAppShell> {
       builder: (context, snapshot) {
         final profile = (snapshot.data ?? widget.controller.profileState).data;
         final pages = <Widget>[
-          DriverDashboardScreen(controller: widget.controller, webSocketClient: widget.webSocketClient),
+          DriverDashboardScreen(controller: widget.controller, webSocketClient: widget.webSocketClient, supportService: widget.supportService),
           DriverEarningsScreen(
             key: ValueKey('earnings_$_earningsVisits'),
             walletService: widget.walletService,
