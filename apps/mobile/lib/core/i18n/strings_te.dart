@@ -522,4 +522,6 @@ const Map<String, String> stringsTe = {
   'Your location': 'మీ స్థానం',
   'Smaller map': 'చిన్న మ్యాప్',
   'Bigger map': 'పెద్ద మ్యాప్',
+  'Pull down to see your location on the map': 'మ్యాప్‌లో మీ స్థానం చూడటానికి కిందికి లాగండి',
+  'Close map': 'మ్యాప్ మూసివేయండి',
 };

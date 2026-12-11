@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:io' show Platform;
 import 'package:flutter/material.dart' hide Text;
 import '../../../core/i18n/tr_text.dart';
 import '../../../core/projection/local_trip_projection.dart';
@@ -15,6 +17,11 @@ import 'driver_duty_toggle_card.dart';
 import 'driver_incoming_offer_sheet.dart';
 import 'driver_kyc_status_screen.dart';
 import 'live_camera_share_screen.dart';
+import '../../../core/i18n/app_language.dart';
+import '../../../domain/maps/geo.dart';
+import '../../../domain/maps/map_service.dart';
+import '../../../domain/telemetry/driver_location_sender.dart';
+import '../../common/widgets/vaayu_map.dart';
 
 class DriverDashboardScreen extends StatefulWidget {
   final DriverPartnerController controller;
@@ -29,11 +36,121 @@ class DriverDashboardScreen extends StatefulWidget {
 class _DriverDashboardScreenState extends State<DriverDashboardScreen> with WidgetsBindingObserver {
   bool _isTogglingDuty = false;
   bool _isAcceptingOffer = false;
+
+  // Pull down at the top of the Duty screen: a map opens with where you are right now, and the
+  // screen refreshes. Scroll back up (or tap close) to put the map away.
+  static final bool _inWidgetTest = Platform.environment.containsKey('FLUTTER_TEST');
+  static final ValueNotifier<GpsFix?> _noFixes = ValueNotifier<GpsFix?>(null);
+  static const double _mapOpen = 0.45, _mapMax = 0.8;
+  double _mapShare = 0;
+  bool _pulling = false;
+  GeoPoint? _ownFix;
+  Timer? _ownGps;
+
   @override
   void initState() { super.initState(); WidgetsBinding.instance.addObserver(this); _loadInitialData(); }
 
   @override
-  void dispose() { WidgetsBinding.instance.removeObserver(this); super.dispose(); }
+  void dispose() { _ownGps?.cancel(); WidgetsBinding.instance.removeObserver(this); super.dispose(); }
+
+  void _openMap() {
+    setState(() => _mapShare = _mapShare < _mapOpen ? _mapOpen : _mapShare);
+    _loadInitialData();
+    if (!_inWidgetTest && _ownGps == null) {
+      _readOwnGps();
+      _ownGps = Timer.periodic(const Duration(seconds: 5), (_) => _readOwnGps());
+    }
+  }
+
+  void _closeMap() {
+    _ownGps?.cancel();
+    _ownGps = null;
+    setState(() => _mapShare = 0);
+  }
+
+  Future<void> _readOwnGps() async {
+    if (widget.controller.locationSender?.latest != null) return; // the duty GPS is already live
+    try {
+      final p = await MapService.myPosition();
+      if (mounted) setState(() => _ownFix = p);
+    } catch (_) {
+      // Location off or not allowed: the label on the map says so.
+    }
+  }
+
+  /// Follows the finger while the screen is pulled down at its top, and shrinks the map when the
+  /// screen is scrolled back up.
+  bool _onScroll(ScrollNotification n, double height) {
+    if (n is OverscrollNotification && n.overscroll < 0 && n.dragDetails != null) {
+      setState(() {
+        _pulling = true;
+        _mapShare = (_mapShare + (-n.overscroll) / height).clamp(0.0, _mapMax).toDouble();
+      });
+    } else if (n is ScrollUpdateNotification && n.dragDetails != null && (n.scrollDelta ?? 0) > 0 && _mapShare > 0) {
+      final next = (_mapShare - (n.scrollDelta ?? 0) / height).clamp(0.0, _mapMax).toDouble();
+      setState(() => _mapShare = next);
+      if (next == 0) _closeMap();
+    } else if (n is ScrollEndNotification && _pulling) {
+      _pulling = false;
+      // A short pull opens the map at its normal size; a tiny one is ignored.
+      if (_mapShare >= 0.08) {
+        _openMap();
+      } else {
+        _closeMap();
+      }
+    }
+    return false;
+  }
+
+  Widget _locationMap() {
+    final colors = VaayuTheme.colorsOf(context);
+    return ValueListenableBuilder<GpsFix?>(
+      valueListenable: widget.controller.locationSender?.fixes ?? _noFixes,
+      builder: (context, liveFix, _) {
+        final fix = liveFix ?? widget.controller.locationSender?.latest;
+        final GeoPoint? me = fix != null ? (fix.lat, fix.lng) : _ownFix;
+        return Stack(children: [
+          Positioned.fill(
+            child: _inWidgetTest
+                ? const ColoredBox(color: Color(0xFFE6ECF3))
+                : VaayuTripMap(key: const ValueKey('driver_home_map'), me: me, height: double.infinity, radius: 0),
+          ),
+          Positioned(
+            left: 10,
+            bottom: 12,
+            child: Container(
+              key: const Key('driver_home_location_pill'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(color: me == null ? colors.warning : const Color(0xE6082346), borderRadius: BorderRadius.circular(999)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(me == null ? Icons.location_searching : Icons.my_location, size: 14, color: Colors.white),
+                const SizedBox(width: 6),
+                Text(
+                  me == null ? tr('Finding your location…') : (fix != null ? tr('Live location on') : tr('Your location')),
+                  style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+              ]),
+            ),
+          ),
+          Positioned(
+            right: 10,
+            top: 10,
+            child: Material(
+              color: colors.surface,
+              shape: const CircleBorder(),
+              elevation: 3,
+              child: IconButton(
+                key: const Key('driver_home_map_close'),
+                tooltip: tr('Close map'),
+                icon: Icon(Icons.keyboard_arrow_up, color: colors.textPrimary),
+                onPressed: _closeMap,
+              ),
+            ),
+          ),
+        ]);
+      },
+    );
+  }
 
   /// Back on screen (after another app, a call, a locked phone): check at once for an offer
   /// that arrived meanwhile, instead of waiting for the next periodic check.
@@ -87,7 +204,36 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
         builder: (context, activeSnapshot) {
           final active = activeSnapshot.data ?? widget.controller.activeDeliveryState;
           if (active.data != null) return DriverActiveTripCockpit(key: const ValueKey('driver_active_cockpit'), controller: widget.controller);
-          return SingleChildScrollView(padding: const EdgeInsets.all(VaayuSpacing.md), child: StreamBuilder<ViewState<DriverProfile>>(
+          return LayoutBuilder(builder: (context, box) => Column(children: [
+            AnimatedContainer(
+              key: const Key('driver_home_map_panel'),
+              duration: _pulling || MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              height: box.maxHeight * _mapShare,
+              child: _mapShare > 0 ? ClipRect(child: _locationMap()) : const SizedBox.shrink(),
+            ),
+            Expanded(child: NotificationListener<ScrollNotification>(
+              onNotification: (n) => _onScroll(n, box.maxHeight),
+              child: SingleChildScrollView(
+                key: const Key('driver_home_scroll'),
+                physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+                padding: const EdgeInsets.all(VaayuSpacing.md),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (_mapShare == 0)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: VaayuSpacing.sm),
+                    child: InkWell(
+                      key: const Key('driver_home_pull_hint'),
+                      onTap: _openMap,
+                      borderRadius: BorderRadius.circular(999),
+                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Icon(Icons.keyboard_arrow_down, size: 18, color: colors.textSecondary),
+                        const SizedBox(width: 4),
+                        Text(tr('Pull down to see your location on the map'), style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                      ]),
+                    ),
+                  ),
+                StreamBuilder<ViewState<DriverProfile>>(
             stream: widget.controller.profileStream,
             initialData: widget.controller.profileState,
             builder: (context, profileSnapshot) {
@@ -120,7 +266,11 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
                 }) else VaayuCard(backgroundColor: colors.surface, child: Padding(padding: const EdgeInsets.symmetric(vertical: VaayuSpacing.md), child: Row(children: [Icon(Icons.info_outline, color: colors.textTertiary, size: 20), const SizedBox(width: VaayuSpacing.md), Expanded(child: Text('You are currently OFFLINE. Switch duty mode online to start receiving commercial delivery offers.', style: TextStyle(fontSize: 12, color: colors.textSecondary)))]))),
               ]);
             },
-          ));
+          ),
+                ]),
+              ),
+            )),
+          ]));
         },
       ),
     );

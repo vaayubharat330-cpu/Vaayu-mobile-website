@@ -1873,6 +1873,16 @@ void phaseCTests() {
       expect(find.text('Secunderabad Stn'), findsOneWidget);
       expect(find.text('₹195.00'), findsOneWidget);
 
+      // Pulling the Duty screen down opens the location map; the close button puts it away.
+      expect(tester.getSize(find.byKey(const Key('driver_home_map_panel'))).height, 0);
+      await tester.drag(find.byKey(const Key('driver_home_scroll')), const Offset(0, 300));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(const Key('driver_home_map_panel'))).height, greaterThan(500));
+      expect(find.byKey(const Key('driver_home_location_pill')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('driver_home_map_close')));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(const Key('driver_home_map_panel'))).height, 0);
+
       // 2. State Transition: Trip Accepted / Projection Stream Update -> Transitions to DriverActiveTripCockpit
       tripStore.applyUpdate(LocalTripProjection(
         tripId: 'OFFER_DASH_01',

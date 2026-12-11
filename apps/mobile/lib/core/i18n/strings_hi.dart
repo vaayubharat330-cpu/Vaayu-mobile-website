@@ -522,4 +522,6 @@ const Map<String, String> stringsHi = {
   'Your location': 'आपकी जगह',
   'Smaller map': 'छोटा नक्शा',
   'Bigger map': 'बड़ा नक्शा',
+  'Pull down to see your location on the map': 'नक्शे पर अपनी जगह देखने के लिए नीचे खींचें',
+  'Close map': 'नक्शा बंद करें',
 };
