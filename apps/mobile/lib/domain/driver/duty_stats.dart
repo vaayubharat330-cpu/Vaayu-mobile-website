@@ -25,6 +25,10 @@ class DutyStats {
   final bool persist;
   static const _key = 'vaayu_duty_stats';
 
+  // The same storage settings as the signed-in session (SecureStorageService). A second, differently
+  // set-up copy of the storage on Android loses what it saved when the app restarts.
+  static const _storage = FlutterSecureStorage(aOptions: AndroidOptions(encryptedSharedPreferences: true));
+
   final ValueNotifier<DutyStatsSnapshot> today = ValueNotifier(const DutyStatsSnapshot());
 
   String _day = '';
@@ -45,7 +49,7 @@ class DutyStats {
     _day = _dayOf(_now());
     if (!persist) return;
     try {
-      final raw = await const FlutterSecureStorage().read(key: _key);
+      final raw = await _storage.read(key: _key);
       if (raw == null) return;
       final j = jsonDecode(raw) as Map<String, dynamic>;
       if (j['day'] != _day) return; // a new day: start from zero
@@ -157,7 +161,7 @@ class DutyStats {
     final now = _now();
     if (!force && now.difference(_lastSave).inSeconds < 20) return;
     _lastSave = now;
-    unawaited(const FlutterSecureStorage().write(key: _key, value: jsonEncode({
+    unawaited(_storage.write(key: _key, value: jsonEncode({
       'day': _day,
       'onlineSec': _onlineSec,
       'workSec': _workSec,
