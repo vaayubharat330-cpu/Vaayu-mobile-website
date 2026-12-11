@@ -1,5 +1,7 @@
 import '../../../domain/chat/trip_chat_service.dart';
 import '../common/trip_chat_screen.dart';
+import 'dart:async';
+import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../../core/i18n/tr_text.dart';
@@ -10,6 +12,7 @@ import '../../common/widgets/live_trip_map.dart';
 import '../../common/widgets/navigate_button.dart';
 import '../../../core/projection/local_trip_projection.dart';
 import '../../../core/theme/vaayu_theme.dart';
+import '../../../core/theme/vaayu_colors.dart';
 import '../../../core/theme/vaayu_tokens.dart';
 import '../../common/widgets/metric_chip.dart';
 import '../../common/widgets/status_badge.dart';
@@ -24,6 +27,7 @@ import 'driver_trips_screen.dart' show RateCustomerForm;
 import '../../../domain/driver/driver_feedback_service.dart';
 import 'photo_capture_screen.dart';
 import '../../../core/i18n/app_language.dart';
+import '../../../domain/maps/map_service.dart';
 
 /// Driver-Partner High-Efficiency Active Trip Cockpit.
 ///
@@ -53,6 +57,52 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
   static final ValueNotifier<GpsFix?> _noFixes = ValueNotifier<GpsFix?>(null);
   bool _isActionInProgress = false;
   final Set<String> _ratedTrips = {};
+
+  static final bool _inWidgetTest = Platform.environment.containsKey('FLUTTER_TEST');
+
+  /// How much of the screen the live map takes. Dragging the handle (or pulling the details down
+  /// at their top) opens the map; scrolling the details up gives the room back.
+  static const double _mapMin = 0.30, _mapDefault = 0.42, _mapMax = 0.82;
+  double _mapShare = _mapDefault;
+  bool _dragging = false;
+
+  /// The phone's own position, used until the duty GPS has sent one, so the driver always sees
+  /// where they are on the map.
+  GeoPoint? _ownFix;
+  Timer? _ownGps;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_inWidgetTest) {
+      _readOwnGps();
+      _ownGps = Timer.periodic(const Duration(seconds: 5), (_) => _readOwnGps());
+    }
+  }
+
+  @override
+  void dispose() {
+    _ownGps?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _readOwnGps() async {
+    if (widget.controller.locationSender?.latest != null) return; // the duty GPS is already live
+    try {
+      final p = await MapService.myPosition();
+      if (mounted) setState(() => _ownFix = p);
+    } catch (_) {
+      // Location off or not allowed: the map still shows the route; the banner says so.
+    }
+  }
+
+  void _setMapShare(double v) {
+    final next = v.clamp(_mapMin, _mapMax).toDouble();
+    if ((next - _mapShare).abs() > 0.001) setState(() => _mapShare = next);
+  }
+
+  /// Opens the map wide, or brings it back to the normal size.
+  void _toggleMap() => setState(() => _mapShare = _mapShare > (_mapDefault + _mapMax) / 2 - 0.05 ? _mapDefault : _mapMax);
 
   Future<void> _advanceAction(String action, {String? otp, Map<String, dynamic>? proof, Map<String, dynamic>? metadata}) async {
     setState(() => _isActionInProgress = true);
@@ -260,10 +310,21 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
         final wasReturned = projection.wasReturned;
         final isCancelled = (status == 'CANCELLED' || status == 'FAILED') && !wasReturned;
 
-        return Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
+        final live = !isCompleted && !isCancelled && !wasReturned;
+        final details = NotificationListener<ScrollNotification>(
+          // Pulling the details down at their top opens the map; scrolling them up shrinks it back.
+          onNotification: (n) {
+            if (!live) return false;
+            if (n is OverscrollNotification && n.overscroll < 0 && n.dragDetails != null) {
+              _setMapShare(_mapShare + (-n.overscroll) / (MediaQuery.of(context).size.height));
+            } else if (n is ScrollUpdateNotification && n.dragDetails != null && (n.scrollDelta ?? 0) > 0 && _mapShare > _mapDefault) {
+              _setMapShare(_mapShare - (n.scrollDelta ?? 0) / (MediaQuery.of(context).size.height));
+            }
+            return false;
+          },
+          child: SingleChildScrollView(
+          key: const Key('driver_cockpit_details'),
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(VaayuSpacing.md, VaayuSpacing.md, VaayuSpacing.md, VaayuSpacing.sm),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -336,25 +397,11 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                     final arrived = arrivalPrompt(
                       status: status,
                       returning: isReturning,
-                      driver: fix == null ? null : (fix.lat, fix.lng),
+                      driver: fix == null ? _ownFix : (fix.lat, fix.lng),
                       pickup: (projection.pickupLat, projection.pickupLng),
                       drop: (projection.dropLat, projection.dropLng),
                     );
                     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    LiveTripMap(
-                      key: ValueKey('live_trip_map_${projection.tripId}'),
-                      tripId: projection.tripId,
-                      pickup: (projection.pickupLat, projection.pickupLng),
-                      drop: (projection.dropLat, projection.dropLng),
-                      driver: fix == null ? null : (fix.lat, fix.lng),
-                      driverHeading: fix?.heading,
-                      stops: [for (final s in projection.stops) ((s.lat, s.lng), s.isPickup)],
-                      loadRoute: (a, b, c, d) => widget.controller.routeBetween(a, b, c, d, via: [for (final s in projection.stops) (s.lat, s.lng)]),
-                      loadEta: widget.controller.liveEta,
-                      audience: TripMapAudience.driver,
-                      height: 250,
-                    ),
-                    const SizedBox(height: VaayuSpacing.sm),
                     if (arrived != null) ...[
                       Container(
                         key: const Key('arrival_prompt'),
@@ -825,7 +872,54 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
             ],
           ),
               ),
-            ),
+        );
+
+        return Column(
+          children: [
+            if (live)
+              Expanded(
+                child: LayoutBuilder(builder: (context, box) {
+                  final mapHeight = box.maxHeight * _mapShare;
+                  return Column(children: [
+                    AnimatedContainer(
+                      key: const Key('driver_cockpit_map'),
+                      duration: _dragging || MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      height: mapHeight,
+                      child: _liveMap(projection, status, isReturning, colors),
+                    ),
+                    // The handle: drag it to open or close the map, tap it to switch.
+                    GestureDetector(
+                      key: const Key('driver_map_handle'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _toggleMap,
+                      onVerticalDragStart: (_) => setState(() => _dragging = true),
+                      onVerticalDragUpdate: (d) => _setMapShare(_mapShare + d.delta.dy / box.maxHeight),
+                      onVerticalDragEnd: (_) => setState(() => _dragging = false),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                          color: colors.surface,
+                          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+                          boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 10, offset: Offset(0, -3))],
+                        ),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Container(width: 44, height: 5, decoration: BoxDecoration(color: colors.border, borderRadius: BorderRadius.circular(3))),
+                          const SizedBox(height: 4),
+                          Text(
+                            _mapShare > (_mapDefault + _mapMax) / 2 - 0.05 ? tr('Drag up for trip details') : tr('Drag down to open the map'),
+                            style: TextStyle(fontSize: 11, color: colors.textSecondary),
+                          ),
+                        ]),
+                      ),
+                    ),
+                    Expanded(child: Container(color: colors.surface, child: details)),
+                  ]);
+                }),
+              )
+            else
+              Expanded(child: details),
             // 5. The one action for this stage stays pinned under the scrolling screen.
             if (!isCompleted && !isCancelled && !wasReturned)
               Padding(
@@ -839,6 +933,74 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
               ),
           ],
         );
+      },
+    );
+  }
+
+  /// The live map at the top of the cockpit: the route, pickup, drop, stops and where the driver is
+  /// right now (from the duty GPS, or the phone's own location until that starts).
+  Widget _liveMap(LocalTripProjection projection, String status, bool isReturning, VaayuColors colors) {
+    return ValueListenableBuilder<GpsFix?>(
+      key: ValueKey('driver_trip_map_top_${projection.tripId}'),
+      valueListenable: widget.controller.locationSender?.fixes ?? _noFixes,
+      builder: (context, liveFix, _) {
+        final fix = liveFix ?? widget.controller.locationSender?.latest;
+        final GeoPoint? me = fix != null ? (fix.lat, fix.lng) : _ownFix;
+        return Stack(children: [
+          Positioned.fill(
+            child: LiveTripMap(
+              key: ValueKey('live_trip_map_${projection.tripId}'),
+              tripId: projection.tripId,
+              pickup: (projection.pickupLat, projection.pickupLng),
+              drop: (projection.dropLat, projection.dropLng),
+              driver: me,
+              driverHeading: fix?.heading,
+              stops: [for (final s in projection.stops) ((s.lat, s.lng), s.isPickup)],
+              loadRoute: (a, b, c, d) => widget.controller.routeBetween(a, b, c, d, via: [for (final s in projection.stops) (s.lat, s.lng)]),
+              loadEta: widget.controller.liveEta,
+              audience: TripMapAudience.driver,
+              height: double.infinity,
+              radius: 0,
+            ),
+          ),
+          // Live location status, bottom left.
+          Positioned(
+            left: 10,
+            bottom: 12,
+            child: Container(
+              key: const Key('driver_live_location_pill'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: me == null ? colors.warning : const Color(0xE6082346),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(me == null ? Icons.location_searching : Icons.my_location, size: 14, color: Colors.white),
+                const SizedBox(width: 6),
+                Text(
+                  me == null ? tr('Finding your location…') : (fix != null ? tr('Live location on') : tr('Your location')),
+                  style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+              ]),
+            ),
+          ),
+          // Open the map wide / back to normal (above the map's own re-centre button).
+          Positioned(
+            right: 10,
+            bottom: 76,
+            child: Material(
+              color: colors.surface,
+              shape: const CircleBorder(),
+              elevation: 3,
+              child: IconButton(
+                key: const Key('driver_map_expand'),
+                tooltip: _mapShare > (_mapDefault + _mapMax) / 2 - 0.05 ? tr('Smaller map') : tr('Bigger map'),
+                icon: Icon(_mapShare > (_mapDefault + _mapMax) / 2 - 0.05 ? Icons.fullscreen_exit : Icons.fullscreen, color: colors.textPrimary),
+                onPressed: _toggleMap,
+              ),
+            ),
+          ),
+        ]);
       },
     );
   }

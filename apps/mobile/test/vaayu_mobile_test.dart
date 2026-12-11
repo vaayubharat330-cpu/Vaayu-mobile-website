@@ -1737,6 +1737,18 @@ void phaseCTests() {
       expect(find.text('Driver GPS Telemetry active (#887)'), findsOneWidget);
       expect(find.text('START TRIP TO PICKUP'), findsOneWidget);
 
+      // The live map sits on top; dragging the handle down opens it, tapping it brings it back.
+      expect(find.byKey(const Key('driver_cockpit_map')), findsOneWidget);
+      expect(find.byKey(const Key('driver_live_location_pill')), findsOneWidget);
+      final before = tester.getSize(find.byKey(const Key('driver_cockpit_map'))).height;
+      await tester.drag(find.byKey(const Key('driver_map_handle')), const Offset(0, 500));
+      await tester.pumpAndSettle();
+      final opened = tester.getSize(find.byKey(const Key('driver_cockpit_map'))).height;
+      expect(opened, greaterThan(before + 200));
+      await tester.tap(find.byKey(const Key('driver_map_handle')));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(const Key('driver_cockpit_map'))).height, closeTo(before, 2));
+
       // Advance to DRIVER_ARRIVING
       tripStore.applyUpdate(initialProj.copyWith(status: 'DRIVER_ARRIVING', version: 3));
       await tester.pumpAndSettle();

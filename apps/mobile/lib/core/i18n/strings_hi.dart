@@ -515,4 +515,11 @@ const Map<String, String> stringsHi = {
   "Platform fee and GST": "प्लेटफ़ॉर्म शुल्क और GST",
   "One person helps the driver load and unload": "एक व्यक्ति ड्राइवर के साथ सामान चढ़ाने और उतारने में मदद करता है",
   "Tolls are not included; pay them on the way if the route has any.": "टोल शामिल नहीं हैं; रास्ते में टोल हो तो उसका भुगतान आप करें।",
+  'Drag up for trip details': 'ट्रिप विवरण के लिए ऊपर खींचें',
+  'Drag down to open the map': 'नक्शा खोलने के लिए नीचे खींचें',
+  'Finding your location…': 'आपकी जगह ढूंढ रहे हैं…',
+  'Live location on': 'लाइव लोकेशन चालू है',
+  'Your location': 'आपकी जगह',
+  'Smaller map': 'छोटा नक्शा',
+  'Bigger map': 'बड़ा नक्शा',
 };

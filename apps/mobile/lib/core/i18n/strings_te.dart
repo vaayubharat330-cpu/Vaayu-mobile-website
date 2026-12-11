@@ -515,4 +515,11 @@ const Map<String, String> stringsTe = {
   "Platform fee and GST": "ప్లాట్‌ఫారమ్ రుసుము మరియు GST",
   "One person helps the driver load and unload": "ఒక వ్యక్తి డ్రైవర్‌కు లోడ్ చేయడానికి మరియు దించడానికి సహాయం చేస్తారు",
   "Tolls are not included; pay them on the way if the route has any.": "టోల్‌లు ఇందులో లేవు; దారిలో టోల్ ఉంటే మీరే చెల్లించాలి.",
+  'Drag up for trip details': 'ట్రిప్ వివరాల కోసం పైకి లాగండి',
+  'Drag down to open the map': 'మ్యాప్ తెరవడానికి కిందికి లాగండి',
+  'Finding your location…': 'మీ స్థానాన్ని వెతుకుతోంది…',
+  'Live location on': 'లైవ్ లొకేషన్ ఆన్‌లో ఉంది',
+  'Your location': 'మీ స్థానం',
+  'Smaller map': 'చిన్న మ్యాప్',
+  'Bigger map': 'పెద్ద మ్యాప్',
 };
