@@ -9,8 +9,8 @@
   --cloud: #F2F5FA; --slate: #5A6A82; --line: rgba(27, 58, 102, .14); --line-strong: rgba(27, 58, 102, .26);
   --radius: 16px; --radius-lg: 22px;
   --shadow: 0 1px 2px rgba(8, 35, 70, .05), 0 6px 20px rgba(8, 35, 70, .06);
-  --display: 'Montserrat', 'Noto Sans', system-ui, sans-serif;
-  --text: 'Noto Sans', system-ui, -apple-system, sans-serif;
+  --display: 'Montserrat', 'Noto Sans', 'Noto Sans Telugu', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --text: 'Noto Sans', 'Noto Sans Telugu', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
 }
 body.v2 { font-family: var(--text); font-size: 16px; line-height: 24px; color: var(--navy); background: var(--cloud); -webkit-font-smoothing: antialiased; }
 body.v2 h1, body.v2 h2, body.v2 h3, body.v2 .v2-display { font-family: var(--display); letter-spacing: 0; }
@@ -198,6 +198,33 @@ body.v2 h1, body.v2 h2, body.v2 h3, body.v2 .v2-display { font-family: var(--dis
 .v2-vcard strong { font: 600 14px/18px var(--text); }
 .v2-vcard small { color: var(--slate); font-size: 12px; line-height: 16px; }
 .v2-mapwrap { position: relative; min-width: 0; min-height: 0; }
+
+/* Home: booking on the left, a light "Discover" column on the right with a compact map card. */
+.v2-discover { min-width: 0; overflow-y: auto; background: var(--cloud); padding: 28px 32px 40px; display: grid; gap: 22px; align-content: start; }
+.v2-mapcard { position: relative; height: clamp(240px, 34vh, 340px); border-radius: 20px; overflow: hidden; border: 1px solid var(--line); background: #E8EEF5; box-shadow: var(--shadow); }
+.v2-mapcard .v2-map-canvas { position: absolute; inset: 0; }
+.v2-mapcard-tag { position: absolute; z-index: 500; left: 14px; top: 14px; display: grid; gap: 0; padding: 8px 14px; border-radius: 14px; background: rgba(255,255,255,.94); box-shadow: var(--shadow); pointer-events: none; }
+.v2-mapcard-tag strong { font: 700 14px/18px var(--display); color: var(--navy); }
+.v2-mapcard-tag small { font-size: 12px; line-height: 16px; color: var(--slate); }
+.v2-disc-sec { display: grid; gap: 10px; }
+.v2-disc-sec h2 { font: 700 20px/26px var(--display); margin: 0; }
+.v2-disc-sec .v2-row { background: #fff; }
+.v2-disc-sec.svc { grid-template-columns: 1fr 1fr; }
+.v2-disc-sec.svc h2 { grid-column: 1 / -1; }
+.v2-vgrid.wide { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.v2-vgrid.wide .v2-vcard { padding: 14px; grid-template-columns: 44px 1fr; }
+.v2-vgrid.wide .v2-vcard .e { font-size: 28px; }
+.v2-pane-note { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; padding: 14px; border-radius: 16px; background: var(--cloud); border: 1px solid var(--line); }
+.v2-pane-note .ico { width: 40px; height: 40px; border-radius: 12px; background: rgba(254,128,6,.14); color: var(--deep-orange); display: grid; place-items: center; }
+.v2-pane-note strong { display: block; font: 600 14px/20px var(--text); }
+.v2-pane-note small { display: block; color: var(--slate); font-size: 13px; line-height: 18px; margin-top: 2px; }
+
+/* Language switch in the top bar. */
+.v2-lang { margin-left: auto; display: flex; padding: 3px; border-radius: 12px; background: var(--cloud); border: 1px solid var(--line); }
+.v2-lang button { min-width: 38px; height: 32px; padding: 0 8px; border: 0; border-radius: 9px; background: none; color: var(--slate); font: 600 13px/16px var(--text); cursor: pointer; }
+.v2-lang button.on { background: var(--navy); color: #fff; }
+.v2-lang button:not(.on):hover { color: var(--navy); }
+.v2-lang + .v2-top-actions { margin-left: 10px; }
 .v2-map-canvas { position: absolute; inset: 0; }
 .v2-map-badge { position: absolute; z-index: 500; left: 16px; top: 16px; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; color: var(--navy); font: 600 13px/18px var(--text); box-shadow: var(--shadow); }
 .v2-map-badge .live { width: 8px; height: 8px; border-radius: 50%; background: #16A34A; }
@@ -208,6 +235,11 @@ body.v2 h1, body.v2 h2, body.v2 h3, body.v2 .v2-display { font-family: var(--dis
   .v2-main { padding: 16px 14px 96px; }
   .v2-work { margin: -16px -14px 0; height: auto; grid-template-columns: minmax(0, 1fr); }
   .v2-mapwrap { order: -1; height: 280px; }
+  .v2-discover { padding: 18px 14px 28px; overflow: visible; }
+  .v2-mapcard { height: 220px; }
+  .v2-disc-sec.svc { grid-template-columns: 1fr; }
+  .v2-vgrid.wide { grid-template-columns: 1fr 1fr; }
+  .v2-lang button { min-width: 32px; padding: 0 6px; }
   .v2-pane { border-right: 0; overflow: visible; }
   .v2-pane-in { padding: 20px 16px 24px; }
   .v2-tabs { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 120; background: #fff; border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }

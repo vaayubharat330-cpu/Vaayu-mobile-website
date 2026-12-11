@@ -16,6 +16,7 @@
   <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous" crossorigin></script>
   <script src="/delivery-proof.js"></script>
+  <script src="/vaayu-i18n.js"></script>
 
   <!-- Babel Compiler CDN for JSX -->
   <script src="https://unpkg.com/@babel/standalone@8.0.7/babel.min.js" integrity="sha384-oO1UkcqdSTjrtWIjKpx1K6eE5I0WAXPWoezFn46CIHNoN6+CGVMK+GNSaDdkJ+u5" crossorigin="anonymous"></script>
@@ -42,7 +43,7 @@
   </style>
   <link rel="stylesheet" href="/built/tailwind.css">
   <link rel="stylesheet" href="/built/portal.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/brand.css"><link rel="stylesheet" href="/brand-v2.css"><link rel="icon" type="image/png" href="/brand/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/brand.css"><link rel="stylesheet" href="/brand-v2.css"><link rel="icon" type="image/png" href="/brand/icon.png">
 </head>
 <body class="vx-light v2 min-h-screen">
 
@@ -267,6 +268,25 @@
 
     // ---- New design (Brand Guidelines v1.0): one top bar with the primary logo, the Customer / Business
     // switch and the screen's own buttons. On phones the logo steps down to the V monogram.
+    // English / Telugu / Hindi, always in the top bar so anyone can switch, signed in or not.
+    // The choice is applied by /vaayu-i18n.js and remembered on this browser (and in the account when signed in).
+    function LangSwitch() {
+      const [lang, setLang] = useState(() => (window.VaayuI18n ? window.VaayuI18n.get() : 'en'));
+      useEffect(() => {
+        const on = (e) => setLang(e.detail);
+        window.addEventListener('vaayu-language', on);
+        return () => window.removeEventListener('vaayu-language', on);
+      }, []);
+      const pick = (code) => { if (window.VaayuI18n) window.VaayuI18n.set(code); };
+      return (
+        <div className="v2-lang" role="group" aria-label="Language" data-no-translate data-testid="lang-switch">
+          {[['en', 'EN', 'English'], ['te', 'తె', 'తెలుగు'], ['hi', 'हि', 'हिन्दी']].map(([code, short, full]) => (
+            <button key={code} type="button" title={full} aria-pressed={lang === code} className={lang === code ? 'on' : ''} onClick={() => pick(code)} data-testid={`top-lang-${code}`}>{short}</button>
+          ))}
+        </div>
+      );
+    }
+
     function TopBar({ onLogo, onBusiness, businessBusy, showSwitch = true, children }) {
       return (
         <header className="v2-top" data-testid="top-bar">
@@ -281,6 +301,7 @@
                 <button type="button" role="tab" aria-selected="false" disabled={businessBusy} onClick={onBusiness || (() => { window.location.href = '/merchant'; })} data-testid="mode-business"><i className="fa-solid fa-briefcase"></i>{businessBusy ? 'Opening…' : 'Business'}</button>
               </div>
             )}
+            <LangSwitch />
             <div className="v2-top-actions">{children}</div>
           </div>
         </header>
@@ -502,7 +523,9 @@
       const [bookingStep, setBookingStep] = useState('HOME'); // 'HOME' | 'LOCATION' | 'VEHICLE' | 'PAYMENT'
       const [isSidebarOpen, setIsSidebarOpen] = useState(false);
       const [bookingMode, setBookingMode] = useState('LOCAL'); // 'LOCAL' | 'OUTSTATION'
-      const [selectedLanguage, setSelectedLanguage] = useState('en'); // 'en' | 'te' | 'hi'
+      const [selectedLanguage, setSelectedLanguage] = useState(() => (window.VaayuI18n ? window.VaayuI18n.get() : 'en')); // 'en' | 'te' | 'hi'
+      // The language last saved to the account, so a switch is saved once.
+      const languageSavedRef = useRef(null);
 
       // Location & Booking States (map defaults are only a Hyderabad search anchor, never a confirmed pickup)
       const [pickupCoords, setPickupCoords] = useState({ lat: 17.4850, lng: 78.4041 });
@@ -812,7 +835,7 @@
 
       function applyPreferences(profile) {
         const prefs = (profile && profile.preferences) || {};
-        if (prefs.language) setSelectedLanguage(prefs.language);
+        if (prefs.language) { languageSavedRef.current = prefs.language; setSelectedLanguage(prefs.language); if (window.VaayuI18n) window.VaayuI18n.set(prefs.language); }
         if (typeof prefs.notifySms === 'boolean') setNotifSms(prefs.notifySms);
         if (typeof prefs.notifyWhatsapp === 'boolean') setNotifWhatsapp(prefs.notifyWhatsapp);
       }
@@ -828,6 +851,21 @@
           setSettingsMsg('Saved.');
         } catch (e) { revert(); setSettingsMsg(e.message || 'Could not save the setting.'); }
       }
+
+      // A language picked anywhere (top bar or Settings) shows at once, and is saved to the account when signed in.
+      useEffect(() => {
+        const on = (e) => {
+          const code = e.detail;
+          setSelectedLanguage(code);
+          if (currentUser && languageSavedRef.current !== code) {
+            const prev = languageSavedRef.current;
+            languageSavedRef.current = code;
+            savePreference('language', code, () => { languageSavedRef.current = prev; });
+          }
+        };
+        window.addEventListener('vaayu-language', on);
+        return () => window.removeEventListener('vaayu-language', on);
+      }, [currentUser]);
 
       async function handleSaveProfile(e) {
         e.preventDefault();
@@ -1622,9 +1660,9 @@
             if (!mapInstance.current && mapRef.current) {
               mapInstance.current = L.map(mapRef.current).setView([pickupCoords.lat, pickupCoords.lng], 13);
               if (window.VaayuMapEngine && typeof window.VaayuMapEngine.attachBaseLayer === 'function') {
-                window.VaayuMapEngine.attachBaseLayer(mapInstance.current, { style: 'dark' });
+                window.VaayuMapEngine.attachBaseLayer(mapInstance.current, { style: 'street' });
               } else {
-                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
                   maxZoom: 20,
                   subdomains: 'abcd',
                   attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
@@ -2359,7 +2397,24 @@
                                 </button>
                               )}
 
-                              <div className="v2-pane-sec">
+                              <div className="v2-pane-note" data-testid="pane-codes">
+                                <span className="ico"><i className="fa-solid fa-shield-halved"></i></span>
+                                <div>
+                                  <strong>Two codes keep every delivery safe.</strong>
+                                  <small>Give the driver your pickup code when the goods are loaded. The receiver gives the delivery code at the door.</small>
+                                </div>
+                              </div>
+                            </div>
+                          </section>
+
+                          {/* Discover: a small "Around you" map card, then services and vehicles as big cards.
+                              The map no longer fills the screen; the booking stays the main thing. */}
+                          <section className="v2-discover" aria-label="Discover">
+                            <div className="v2-mapcard">
+                              <div ref={mapRef} id="map" className="v2-map-canvas"></div>
+                              <div className="v2-mapcard-tag"><strong>Around you</strong><small>Vehicles near your pickup</small></div>
+                            </div>
+                              <div className="v2-disc-sec svc">
                                 <h2>Services</h2>
                                 <button type="button" className="v2-row" data-testid="service-house" onClick={() => { setSelectedVehicle('v_14ft'); setHelperCount(1); setWaitingTimeMinutes(60); setBookingStep('LOCATION'); }}>
                                   <span className="e">🏠</span><span className="t"><strong>House and office shifting</strong><small>14 ft covered truck with a loading helper</small></span><i className="fa-solid fa-chevron-right"></i>
@@ -2369,9 +2424,9 @@
                                 </button>
                               </div>
 
-                              <div className="v2-pane-sec">
+                              <div className="v2-disc-sec">
                                 <h2>Choose by vehicle</h2>
-                                <div className="v2-vgrid">
+                                <div className="v2-vgrid wide">
                                   {V2_FLEET.map(v => (
                                     <button key={v.id} type="button" className="v2-vcard" data-testid={`fleet-${v.id}`} onClick={() => { setSelectedVehicle(v.id); setBookingStep('LOCATION'); }}>
                                       <span className="e">{v.e}</span><strong>{v.name}</strong><small>{v.use}</small>
@@ -2379,11 +2434,6 @@
                                   ))}
                                 </div>
                               </div>
-                            </div>
-                          </section>
-
-                          <section className="v2-mapwrap" aria-label="Map">
-                            <div ref={mapRef} id="map" className="v2-map-canvas"></div>
                           </section>
                         </div>
                       );
@@ -3574,15 +3624,15 @@
                   {/* LANGUAGE SELECTION */}
                   <div className="space-y-3 border-b border-slate-800 pb-5">
                     <label className="text-xs font-bold text-slate-300 block">PREFERRED LANGUAGE</label>
-                    <p className="text-[11px] text-slate-400 -mt-1">Saved to your account for messages we send you. The app screens are in English for now.</p>
+                    <p className="text-[11px] text-slate-400 -mt-1">Saved to your account. The website and messages use this language.</p>
                     <div className="grid grid-cols-3 gap-3">
-                      <button data-testid="lang-en" onClick={() => { const prev = selectedLanguage; setSelectedLanguage('en'); savePreference('language', 'en', () => setSelectedLanguage(prev)); }} className={`py-3 rounded-xl border font-bold text-xs transition ${selectedLanguage === 'en' ? 'border-cyan-500 bg-cyan-500/10 text-cyan-400' : 'border-slate-800 bg-slate-950 text-slate-400'}`}>
+                      <button data-testid="lang-en" onClick={() => { if (window.VaayuI18n) window.VaayuI18n.set('en'); }} className={`py-3 rounded-xl border font-bold text-xs transition ${selectedLanguage === 'en' ? 'border-cyan-500 bg-cyan-500/10 text-cyan-400' : 'border-slate-800 bg-slate-950 text-slate-400'}`}>
                         🇬🇧 English
                       </button>
-                      <button data-testid="lang-te" onClick={() => { const prev = selectedLanguage; setSelectedLanguage('te'); savePreference('language', 'te', () => setSelectedLanguage(prev)); }} className={`py-3 rounded-xl border font-bold text-xs transition ${selectedLanguage === 'te' ? 'border-cyan-500 bg-cyan-500/10 text-cyan-400' : 'border-slate-800 bg-slate-950 text-slate-400'}`}>
+                      <button data-testid="lang-te" onClick={() => { if (window.VaayuI18n) window.VaayuI18n.set('te'); }} className={`py-3 rounded-xl border font-bold text-xs transition ${selectedLanguage === 'te' ? 'border-cyan-500 bg-cyan-500/10 text-cyan-400' : 'border-slate-800 bg-slate-950 text-slate-400'}`}>
                         🇮🇳 Telugu (తెలుగు)
                       </button>
-                      <button data-testid="lang-hi" onClick={() => { const prev = selectedLanguage; setSelectedLanguage('hi'); savePreference('language', 'hi', () => setSelectedLanguage(prev)); }} className={`py-3 rounded-xl border font-bold text-xs transition ${selectedLanguage === 'hi' ? 'border-cyan-500 bg-cyan-500/10 text-cyan-400' : 'border-slate-800 bg-slate-950 text-slate-400'}`}>
+                      <button data-testid="lang-hi" onClick={() => { if (window.VaayuI18n) window.VaayuI18n.set('hi'); }} className={`py-3 rounded-xl border font-bold text-xs transition ${selectedLanguage === 'hi' ? 'border-cyan-500 bg-cyan-500/10 text-cyan-400' : 'border-slate-800 bg-slate-950 text-slate-400'}`}>
                         🇮🇳 Hindi (हिंदी)
                       </button>
                     </div>

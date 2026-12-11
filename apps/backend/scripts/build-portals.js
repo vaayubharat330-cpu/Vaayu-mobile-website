@@ -159,6 +159,8 @@ function writePortalCss() {
   for (const page of pages) await buildPage(page);
   buildStyles();
   writePortalCss();
+  // The website's Telugu and Hindi texts (public/vaayu-i18n.js).
+  require('./i18n/build-web-i18n.js');
 })().catch(error => {
   console.error('BUILD ERROR', error.stack || error.message);
   process.exit(1);
