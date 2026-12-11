@@ -126,8 +126,6 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
           Row(children: [
             tile('driver_today_login', Icons.schedule, tr('Login hours'), DutyStats.hours(t.online)),
             const SizedBox(width: 8),
-            tile('driver_today_working', Icons.local_shipping_outlined, tr('Working hours'), DutyStats.hours(t.working)),
-            const SizedBox(width: 8),
             tile('driver_today_distance', Icons.route_outlined, tr('Distance'), '${t.km.toStringAsFixed(1)} km'),
           ]),
         ]),
