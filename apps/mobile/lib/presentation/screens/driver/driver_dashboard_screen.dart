@@ -19,6 +19,9 @@ import 'driver_kyc_status_screen.dart';
 import 'live_camera_share_screen.dart';
 import '../../../core/i18n/app_language.dart';
 import 'driver_help_sheets.dart';
+import 'driver_incentives_screen.dart';
+import 'driver_referral_screen.dart';
+import '../../../domain/driver/referral_service.dart';
 import '../../../domain/support/support_service.dart';
 import '../../../domain/maps/geo.dart';
 import '../../../domain/maps/map_service.dart';
@@ -136,6 +139,45 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
         ]),
       ),
     );
+  }
+
+  /// Incentives and Refer & earn, side by side under Today on duty.
+  Widget _rewardsRow(DriverProfile? profile) {
+    final colors = VaayuTheme.colorsOf(context);
+    Widget tile(String keyName, String emoji, String title, String sub, Color tint, VoidCallback onTap) => Expanded(
+          child: Material(
+            key: ValueKey(keyName),
+            color: tint,
+            borderRadius: BorderRadius.circular(16),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Text(emoji, style: const TextStyle(fontSize: 26)),
+                    const Spacer(),
+                    Icon(Icons.chevron_right, color: colors.textSecondary),
+                  ]),
+                  const SizedBox(height: 8),
+                  Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF111111))),
+                  const SizedBox(height: 2),
+                  Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF555555))),
+                ]),
+              ),
+            ),
+          ),
+        );
+    return IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      tile('driver_open_incentives', '🏆', tr('Incentives'), tr('Targets and bonus offers'), const Color(0xFFFFF1E0), () {
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriverIncentivesScreen(load: () => loadIncentives(widget.controller.apiClient), profile: profile)));
+      }),
+      const SizedBox(width: 10),
+      tile('driver_open_refer', '🎁', tr('Refer & earn'), tr('Invite friends to drive with Vaayu'), const Color(0xFFE6F0FF), () {
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriverReferralScreen(load: ReferralService(apiClient: widget.controller.apiClient).load)));
+      }),
+    ]));
   }
 
   void _openMap() {
@@ -371,6 +413,8 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
                       ),
                 const SizedBox(height: VaayuSpacing.md),
                 _todayCard(isOnline),
+                const SizedBox(height: VaayuSpacing.md),
+                _rewardsRow(profile),
                 const SizedBox(height: VaayuSpacing.md),
                 Material(
                   color: colors.surface,

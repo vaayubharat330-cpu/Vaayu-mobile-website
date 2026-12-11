@@ -1918,6 +1918,16 @@ void phaseCTests() {
       await tester.pageBack();
       await tester.pumpAndSettle();
 
+      // Incentives and Refer & earn sit on the Duty page.
+      await tester.ensureVisible(find.byKey(const Key('driver_open_incentives')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('driver_open_refer')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('driver_open_incentives')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('incentives_empty')), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
       // 2. State Transition: Trip Accepted / Projection Stream Update -> Transitions to DriverActiveTripCockpit
       tripStore.applyUpdate(LocalTripProjection(
         tripId: 'OFFER_DASH_01',
