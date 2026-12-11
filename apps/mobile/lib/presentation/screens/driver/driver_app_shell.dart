@@ -13,14 +13,13 @@ import '../common/account_screen.dart';
 import 'driver_dashboard_screen.dart';
 import 'driver_earnings_screen.dart';
 import 'driver_fleet_screen.dart';
-import 'driver_trips_screen.dart';
 import 'driver_referral_screen.dart';
 import 'driver_vehicle_change_screen.dart';
 import '../../../domain/driver/referral_service.dart';
 import '../../../domain/fleet/fleet_service.dart';
 import '../../../core/i18n/app_language.dart';
 
-/// The driver app after sign-in: Duty (offers and the active trip), Trips, Earnings, Account.
+/// The driver app after sign-in: Duty (offers and the active trip), Earnings, Account.
 class DriverAppShell extends StatefulWidget {
   final AuthSession? session;
   final DriverPartnerController controller;
@@ -48,12 +47,10 @@ class DriverAppShell extends StatefulWidget {
 class _DriverAppShellState extends State<DriverAppShell> {
   int _index = 0;
   int _earningsVisits = 0;
-  int _tripsVisits = 0;
 
   void _select(int i) => setState(() {
         _index = i;
-        if (i == 1) _tripsVisits++;
-        if (i == 2) _earningsVisits++;
+        if (i == 1) _earningsVisits++;
       });
 
   List<Widget> _profileTiles(DriverProfile? p) {
@@ -108,7 +105,6 @@ class _DriverAppShellState extends State<DriverAppShell> {
         final profile = (snapshot.data ?? widget.controller.profileState).data;
         final pages = <Widget>[
           DriverDashboardScreen(controller: widget.controller, webSocketClient: widget.webSocketClient),
-          DriverTripsScreen(key: ValueKey('trips_$_tripsVisits'), walletService: widget.walletService, apiClient: widget.controller.apiClient, driverId: profile?.id),
           DriverEarningsScreen(
             key: ValueKey('earnings_$_earningsVisits'),
             walletService: widget.walletService,
@@ -129,7 +125,6 @@ class _DriverAppShellState extends State<DriverAppShell> {
             onDestinationSelected: _select,
             destinations: [
               NavigationDestination(icon: const Icon(Icons.power_settings_new), label: tr('Duty')),
-              NavigationDestination(icon: const Icon(Icons.local_shipping_outlined), selectedIcon: const Icon(Icons.local_shipping), label: tr('Trips')),
               NavigationDestination(icon: const Icon(Icons.account_balance_wallet_outlined), selectedIcon: const Icon(Icons.account_balance_wallet), label: tr('Earnings')),
               NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: tr('Account')),
             ],
