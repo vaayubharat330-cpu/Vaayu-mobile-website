@@ -170,20 +170,6 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
                       ],
                     ]),
                   ),
-                  if (_nearby.isNotEmpty)
-                    Positioned(
-                      left: 14,
-                      top: top + 64,
-                      child: _FloatPill(
-                        dark: true,
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Container(width: 8, height: 8, decoration: const BoxDecoration(color: _orange, shape: BoxShape.circle)),
-                          const SizedBox(width: 8),
-                          Text('${_nearby.length} ${tr('vehicles free near you')}',
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
-                        ]),
-                      ),
-                    ),
 
                   // 3. The sheet: small when the app opens so the map shows, drag it up for everything else.
                   DraggableScrollableSheet(
@@ -498,13 +484,12 @@ class _FloatPill extends StatelessWidget {
   final VoidCallback? onTap;
   final String? keyName;
   final String? tooltip;
-  final bool dark;
-  const _FloatPill({required this.child, this.onTap, this.keyName, this.tooltip, this.dark = false});
+  const _FloatPill({required this.child, this.onTap, this.keyName, this.tooltip});
 
   @override
   Widget build(BuildContext context) {
     final pill = Material(
-      color: dark ? const Color(0xE6082346) : Colors.white,
+      color: Colors.white,
       elevation: 4,
       shadowColor: const Color(0x40082346),
       borderRadius: BorderRadius.circular(999),
