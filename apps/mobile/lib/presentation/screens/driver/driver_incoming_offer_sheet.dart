@@ -10,6 +10,7 @@ import '../../common/widgets/vaayu_card.dart';
 import 'dart:math' as math;
 import '../../common/widgets/live_trip_map.dart';
 import '../../../core/i18n/app_language.dart';
+import '../../../domain/driver/order_alert.dart';
 
 /// Incoming Dispatch Offer Sheet.
 ///
@@ -68,6 +69,7 @@ class _DriverIncomingOfferSheetState extends State<DriverIncomingOfferSheet> {
   @override
   void initState() {
     super.initState();
+    OrderAlert.play(orderId: widget.offer.orderId, fare: widget.offer.estimatedFare);
     _remainingSeconds = widget.initialRemainingSeconds ??
         widget.offer.remainingSeconds(widget.serverClockOffset);
     if (_remainingSeconds <= 0 && widget.initialRemainingSeconds == null) {

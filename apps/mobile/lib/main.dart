@@ -1,5 +1,6 @@
 import 'core/ui/app_design.dart';
 import 'core/i18n/app_language.dart';
+import 'domain/driver/driver_prefs.dart';
 import 'domain/profile/profile_service.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -1239,7 +1240,9 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
       valueListenable: AppDesign.fresh,
       builder: (context, fresh, _) => ValueListenableBuilder<String>(
       valueListenable: AppLanguage.code,
-      builder: (context, language, _) => MaterialApp(
+      builder: (context, language, _) => ValueListenableBuilder<bool>(
+      valueListenable: DriverPrefs.darkTheme,
+      builder: (context, driverDark, _) => MaterialApp(
       key: ValueKey('app_$language'),
       title: widget.appTitle,
       // Lists stop at their ends; no rubber-band stretch.
@@ -1252,8 +1255,9 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
           ? VaayuTheme.driverLight()
           : (fresh ? VaayuTheme.customerFresh() : VaayuTheme.light()),
       darkTheme: VaayuTheme.dark(),
-      themeMode: ThemeMode.light,
+      // Only the driver app has a dark theme switch (Account > App settings).
+      themeMode: widget.appRole == SignInRole.driver && driverDark ? ThemeMode.dark : ThemeMode.light,
       home: _home(),
-    )));
+    ))));
   }
 }

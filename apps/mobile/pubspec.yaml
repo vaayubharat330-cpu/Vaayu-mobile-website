@@ -37,6 +37,10 @@ dependencies:
   # Opens Google Maps turn-by-turn directions for the driver
   url_launcher: ^6.3.1
 
+  # Driver app: order alert sound and spoken order announcements (Account > App settings)
+  flutter_ringtone_player: ^4.0.0+4
+  flutter_tts: ^4.2.5
+
   # On-device OCR for document/vehicle field extraction. Version 0.15.x
   # keeps compatibility with the project's existing Dart SDK constraint.
   google_mlkit_text_recognition: ^0.15.1
