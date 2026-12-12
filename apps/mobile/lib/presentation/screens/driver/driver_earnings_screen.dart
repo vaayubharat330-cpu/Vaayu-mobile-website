@@ -187,16 +187,6 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
             ],
           ]
         : [
-            card(
-              key: const Key('driver_week_earnings'),
-              onTap: summary == null ? null : () => _push(WeekEarningsScreen(days: summary.dayRows, week: week)),
-              padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 18),
-              child: Column(children: [
-                Text('${tr('Earnings')}: ${weekLabel(week)} →', textAlign: TextAlign.center, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: colors.textPrimary)),
-                const SizedBox(height: 12),
-                Text(summary == null ? '—' : rupees(weekTotal), key: const Key('driver_week_total'), style: TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: colors.textPrimary)),
-              ]),
-            ),
             heading(tr('POCKET')),
             card(
               key: const Key('driver_pocket_card'),
@@ -231,6 +221,17 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                 ]),
                 if (!canWithdraw)
                   Padding(padding: const EdgeInsets.only(top: 8), child: Text('${tr('You can withdraw from')} ${rupees(wallet.payoutMin)}', style: TextStyle(fontSize: 12, color: colors.textTertiary))),
+              ]),
+            ),
+            const SizedBox(height: 14),
+            card(
+              key: const Key('driver_week_earnings'),
+              onTap: summary == null ? null : () => _push(WeekEarningsScreen(days: summary.dayRows, week: week)),
+              padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 18),
+              child: Column(children: [
+                Text('${tr('Earnings')}: ${weekLabel(week)} →', textAlign: TextAlign.center, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: colors.textPrimary)),
+                const SizedBox(height: 12),
+                Text(summary == null ? '—' : rupees(weekTotal), key: const Key('driver_week_total'), style: TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: colors.textPrimary)),
               ]),
             ),
             const SizedBox(height: 14),
