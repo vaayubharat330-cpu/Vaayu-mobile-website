@@ -4,22 +4,28 @@ import 'package:flutter/services.dart';
 
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';
+import '../../../domain/driver/driver_trips_models.dart';
 import '../../../domain/wallet/wallet_models.dart';
 import '../../../domain/wallet/wallet_service.dart';
 import '../../common/widgets/status_badge.dart';
 import '../../common/widgets/vaayu_button.dart';
-import '../../common/widgets/vaayu_card.dart';
-import '../common/wallet_transaction_tile.dart';
 import '../../../core/i18n/app_language.dart';
+import 'driver_statements.dart';
 
-/// Driver earnings: withdrawable balance, withdraw to UPI, payout requests and
-/// the earnings ledger. Amounts come from the server ledger (after commission and GST).
+/// Driver earnings: this week's earnings, pocket (balance, cash limit, deposit, withdraw), customer tips,
+/// and the payout, pocket, deduction and tips statements. Money figures come from the server ledger.
 class DriverEarningsScreen extends StatefulWidget {
   final WalletService walletService;
   /// UPI ID saved on the driver's profile, used to prefill the withdrawal form.
   final String? savedUpiId;
+  /// Cash the driver may still collect on cash trips (from the profile); hidden when unknown.
+  final double? cashLimit;
+  /// Cash from cash trips the driver is holding.
+  final double? cashInHand;
+  /// Fixed "now" for tests.
+  final DateTime? now;
 
-  const DriverEarningsScreen({super.key, required this.walletService, this.savedUpiId});
+  const DriverEarningsScreen({super.key, required this.walletService, this.savedUpiId, this.cashLimit, this.cashInHand, this.now});
 
   @override
   State<DriverEarningsScreen> createState() => _DriverEarningsScreenState();
@@ -27,8 +33,11 @@ class DriverEarningsScreen extends StatefulWidget {
 
 class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
   DriverWallet? _wallet;
+  DriverEarningsSummary? _summary;
   bool _loading = true;
   String? _error;
+
+  (DateTime, DateTime) get _week => weekOf(widget.now ?? DateTime.now());
 
   @override
   void initState() {
@@ -42,16 +51,20 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
       _error = null;
     });
     try {
-      final wallet = await widget.walletService.fetchDriverWallet();
+      final results = await Future.wait([
+        widget.walletService.fetchDriverWallet(limit: 100),
+        widget.walletService.fetchEarningsSummary(days: 31).then<DriverEarningsSummary?>((s) => s).catchError((_) => null),
+      ]);
       if (!mounted) return;
       setState(() {
-        _wallet = wallet;
+        _wallet = results[0] as DriverWallet;
+        _summary = results[1] as DriverEarningsSummary?;
         _loading = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = e.toString().replaceFirst('Exception: ', '');
         _loading = false;
       });
     }
@@ -63,167 +76,226 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     final payout = await showModalBottomSheet<DriverPayout>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => _WithdrawSheet(
-        walletService: widget.walletService,
-        wallet: wallet,
-        savedUpiId: widget.savedUpiId,
-      ),
+      builder: (_) => _WithdrawSheet(walletService: widget.walletService, wallet: wallet, savedUpiId: widget.savedUpiId),
     );
     if (payout != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Withdrawal of ₹${payout.amount.toStringAsFixed(2)} requested. It will be reviewed shortly.')),
+        SnackBar(content: Text('${tr('Withdrawal requested')}: ₹${payout.amount.toStringAsFixed(2)}')),
       );
       _load();
     }
   }
 
+  void _openDeposit() {
+    final colors = VaayuTheme.colorsOf(context);
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          key: const Key('driver_deposit_sheet'),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('Deposit cash'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+            const SizedBox(height: 10),
+            if (widget.cashInHand != null)
+              Text('${tr('Cash you are holding from cash trips')}: ${rupees(widget.cashInHand!)}', style: TextStyle(fontWeight: FontWeight.w700, color: colors.textPrimary)),
+            const SizedBox(height: 8),
+            Text(
+              tr('Depositing cash in the app is not available yet. When it is, paying in your cash raises your cash limit so you keep getting cash trips. Until then, ask Vaayu support how to settle cash.'),
+              style: TextStyle(color: colors.textSecondary, height: 1.4),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(width: double.infinity, child: OutlinedButton(onPressed: () => Navigator.of(sheet).pop(), child: Text(tr('OK')))),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  void _push(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+
   @override
   Widget build(BuildContext context) {
     final colors = VaayuTheme.colorsOf(context);
-    final textTheme = Theme.of(context).textTheme;
     final wallet = _wallet;
+    final summary = _summary;
+    final week = _week;
+    final trips = summary?.trips ?? const <DriverTripRow>[];
+    final weekTotal = (summary?.dayRows ?? const <DriverEarningsDay>[]).where((d) => inWeek(DateTime.tryParse(d.date), week)).fold(0.0, (s, d) => s + d.total);
+    final weekTips = trips.where((t) => inWeek(t.completedAt, week)).fold(0.0, (s, t) => s + t.tip);
+    final weekPayouts = (wallet?.payouts ?? const <DriverPayout>[]).where((p) => inWeek(p.createdAt, week)).toList();
+    final weekPaid = weekPayouts.fold(0.0, (s, p) => s + p.amount);
+    final allPaid = weekPayouts.isNotEmpty && weekPayouts.every((p) => p.status == 'PAID');
+    final canWithdraw = wallet != null && wallet.withdrawable >= wallet.payoutMin;
+
+    Widget card({required Widget child, Key? key, VoidCallback? onTap, EdgeInsets padding = const EdgeInsets.all(18)}) => Material(
+          key: key,
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(20),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
+        );
+
+    Widget heading(String text) => Padding(
+          padding: const EdgeInsets.fromLTRB(0, 22, 0, 10),
+          child: Row(children: [
+            Expanded(child: Divider(color: colors.border)),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: colors.textSecondary))),
+            Expanded(child: Divider(color: colors.border)),
+          ]),
+        );
+
+    Widget line(String keyName, String label, String value, VoidCallback onTap) => InkWell(
+          key: ValueKey(keyName),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Row(children: [
+              Expanded(child: Text(label, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: colors.textPrimary))),
+              Text(value, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+              const SizedBox(width: 10),
+              Icon(Icons.chevron_right, color: colors.textPrimary),
+            ]),
+          ),
+        );
+
+    Widget service(String keyName, Widget top, String title, String? sub, VoidCallback onTap) => Expanded(
+          child: card(
+            key: ValueKey(keyName),
+            onTap: onTap,
+            child: SizedBox(
+              height: 118,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                top,
+                const Spacer(),
+                Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: colors.textPrimary, height: 1.2)),
+                if (sub != null) Text(sub, style: TextStyle(fontSize: 13, color: colors.textSecondary)),
+              ]),
+            ),
+          ),
+        );
+
+    final List<Widget> body = wallet == null
+        ? [
+            const SizedBox(height: 80),
+            if (_loading) const Center(child: CircularProgressIndicator()),
+            if (_error != null) ...[
+              Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: colors.textSecondary)),
+              const SizedBox(height: 12),
+              Center(child: OutlinedButton(key: const Key('driver_earnings_retry'), onPressed: _load, child: Text(tr('Try again')))),
+            ],
+          ]
+        : [
+            card(
+              key: const Key('driver_week_earnings'),
+              onTap: summary == null ? null : () => _push(WeekEarningsScreen(days: summary.dayRows, week: week)),
+              padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 18),
+              child: Column(children: [
+                Text('${tr('Earnings')}: ${weekLabel(week)} →', textAlign: TextAlign.center, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: colors.textPrimary)),
+                const SizedBox(height: 12),
+                Text(summary == null ? '—' : rupees(weekTotal), key: const Key('driver_week_total'), style: TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: colors.textPrimary)),
+              ]),
+            ),
+            heading(tr('POCKET')),
+            card(
+              key: const Key('driver_pocket_card'),
+              child: Column(children: [
+                line('driver_wallet_withdrawable', tr('Pocket balance'), rupees(wallet.withdrawable),
+                    () => _push(PocketStatementScreen(trips: trips, payouts: wallet.payouts, balance: wallet.withdrawable))),
+                if (widget.cashLimit != null) ...[
+                  CustomPaint(size: const Size(double.infinity, 1), painter: _DashPainter(colors.border)),
+                  line('driver_cash_limit', tr('Available cash limit'), rupees(widget.cashLimit!), _openDeposit),
+                ],
+                if (wallet.heldForPayout > 0)
+                  Align(alignment: Alignment.centerLeft, child: Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('${rupees(wallet.heldForPayout)} ${tr('held for a payout in review')}', style: TextStyle(fontSize: 12, color: colors.textSecondary)))),
+                const SizedBox(height: 6),
+                Row(children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const Key('driver_deposit'),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54), foregroundColor: colors.textPrimary, side: BorderSide(color: colors.textPrimary, width: 1.4), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                      onPressed: _openDeposit,
+                      child: Text(tr('Deposit')),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: FilledButton(
+                      key: const Key('driver_wallet_withdraw'),
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), backgroundColor: colors.textPrimary, foregroundColor: colors.surface, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                      onPressed: canWithdraw ? _openWithdraw : null,
+                      child: Text(tr('Withdraw')),
+                    ),
+                  ),
+                ]),
+                if (!canWithdraw)
+                  Padding(padding: const EdgeInsets.only(top: 8), child: Text('${tr('You can withdraw from')} ${rupees(wallet.payoutMin)}', style: TextStyle(fontSize: 12, color: colors.textTertiary))),
+              ]),
+            ),
+            const SizedBox(height: 14),
+            card(
+              key: const Key('driver_tips_card'),
+              onTap: () => _push(TipsStatementScreen(trips: trips)),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+              child: Row(children: [
+                Icon(Icons.payments_outlined, color: colors.textPrimary),
+                const SizedBox(width: 12),
+                Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Text(tr('Customer tips this week'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: colors.textPrimary)))),
+                Text(rupees(weekTips), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+                const SizedBox(width: 10),
+                Icon(Icons.chevron_right, color: colors.textPrimary),
+              ]),
+            ),
+            heading(tr('MORE SERVICES')),
+            Row(children: [
+              service('driver_payout_tile',
+                  Row(children: [
+                    Flexible(child: Text(rupees(weekPaid), overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: colors.textPrimary))),
+                    if (allPaid) const Padding(padding: EdgeInsets.only(left: 8), child: Icon(Icons.check_circle, color: Color(0xFF1B7F3B))),
+                  ]),
+                  tr('Payout'), weekLabel(week), () => _push(PayoutStatementScreen(payouts: wallet.payouts, week: week))),
+              const SizedBox(width: 14),
+              service('driver_pocket_statement', Icon(Icons.receipt_long, size: 36, color: colors.textPrimary), tr('Pocket statement'), null,
+                  () => _push(PocketStatementScreen(trips: trips, payouts: wallet.payouts, balance: wallet.withdrawable))),
+            ]),
+            const SizedBox(height: 14),
+            Row(children: [
+              service('driver_deduction_statement', Icon(Icons.description, size: 36, color: colors.textPrimary), tr('Deduction statement'), null,
+                  () => _push(DeductionStatementScreen(trips: trips, week: week))),
+              const SizedBox(width: 14),
+              service('driver_tips_statement', Icon(Icons.payments, size: 36, color: colors.textPrimary), tr('Customer tips statement'), null,
+                  () => _push(TipsStatementScreen(trips: trips))),
+            ]),
+            if (wallet.isTestMoney)
+              Padding(padding: const EdgeInsets.only(top: 16), child: StatusBadge(label: tr('Test money: no real bank transfer yet'), type: StatusBadgeType.warning)),
+            const SizedBox(height: 24),
+          ];
 
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(title: Text(tr('Earnings'))),
-      // The one action of this screen stays at the bottom, always in reach.
-      bottomNavigationBar: wallet == null
-          ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                // IntrinsicHeight: the button must be as tall as its label, not as tall as the screen.
-                child: IntrinsicHeight(
-                  child: VaayuButton(
-                    key: const Key('driver_wallet_withdraw'),
-                    label: tr('Withdraw to UPI'),
-                    leadingIcon: Icons.account_balance,
-                    onPressed: wallet.withdrawable >= wallet.payoutMin ? _openWithdraw : null,
-                  ),
-                ),
-              ),
-            ),
       body: RefreshIndicator(
         onRefresh: _load,
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: VaayuSpacing.pagePadding,
-                children: [
-                  if (_error != null && wallet == null)
-                    VaayuCard(
-                      child: Column(children: [
-                        Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: colors.danger)),
-                        const SizedBox(height: VaayuSpacing.sm),
-                        VaayuButton(label: tr('Try again'), variant: VaayuButtonVariant.outlined, onPressed: _load),
-                      ]),
-                    ),
-                  if (wallet != null) ...[
-                    VaayuCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(tr('Available to withdraw'),
-                              style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary)),
-                          const SizedBox(height: VaayuSpacing.xs),
-                          Text('₹${wallet.withdrawable.toStringAsFixed(2)}',
-                              key: const Key('driver_wallet_withdrawable'),
-                              style: textTheme.displaySmall
-                                  ?.copyWith(color: colors.textPrimary, fontWeight: FontWeight.w800)),
-                          if (wallet.heldForPayout > 0)
-                            Padding(
-                              padding: const EdgeInsets.only(top: VaayuSpacing.xs),
-                              child: Text('₹${wallet.heldForPayout.toStringAsFixed(2)} waiting for payout review',
-                                  style: textTheme.bodySmall?.copyWith(color: colors.textSecondary)),
-                            ),
-                          if (wallet.isTestMoney)
-                            Padding(
-                              padding: const EdgeInsets.only(top: VaayuSpacing.xs),
-                              child: Text(tr('Test mode: approved withdrawals are not sent to a real bank yet.'),
-                                  style: textTheme.bodySmall?.copyWith(color: colors.warning)),
-                            ),
-                          if (wallet.withdrawable < wallet.payoutMin)
-                            Padding(
-                              padding: const EdgeInsets.only(top: VaayuSpacing.sm),
-                              child: Text('You can withdraw once you have ₹${wallet.payoutMin.toStringAsFixed(0)} or more.',
-                                  style: textTheme.bodySmall?.copyWith(color: colors.textSecondary)),
-                            ),
-                          if (wallet.note != null)
-                            Padding(
-                              padding: const EdgeInsets.only(top: VaayuSpacing.sm),
-                              child: Text(wallet.note!,
-                                  style: textTheme.bodySmall?.copyWith(color: colors.textTertiary)),
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (wallet.payouts.isNotEmpty) ...[
-                      const SizedBox(height: VaayuSpacing.lg),
-                      Text(tr('Withdrawals'), style: textTheme.titleMedium?.copyWith(color: colors.textPrimary)),
-                      const SizedBox(height: VaayuSpacing.sm),
-                      ...wallet.payouts.map((p) => _PayoutTile(payout: p)),
-                    ],
-                    const SizedBox(height: VaayuSpacing.lg),
-                    Text(tr('Earnings history'), style: textTheme.titleMedium?.copyWith(color: colors.textPrimary)),
-                    const SizedBox(height: VaayuSpacing.sm),
-                    if (wallet.transactions.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: VaayuSpacing.lg),
-                        child: Text(tr('No earnings yet. Wallet-paid trips you complete appear here.'),
-                            textAlign: TextAlign.center,
-                            style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary)),
-                      )
-                    else
-                      ...wallet.transactions.map((t) => WalletTransactionTile(transaction: t)),
-                  ],
-                ],
-              ),
+        child: ListView(padding: VaayuSpacing.pagePadding, children: body),
       ),
     );
   }
 }
 
-class _PayoutTile extends StatelessWidget {
-  final DriverPayout payout;
-
-  const _PayoutTile({required this.payout});
+class _DashPainter extends CustomPainter {
+  final Color color;
+  _DashPainter(this.color);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = color..strokeWidth = 1;
+    for (double x = 0; x < size.width; x += 10) {
+      canvas.drawLine(Offset(x, 0), Offset(x + 5, 0), p);
+    }
+  }
 
   @override
-  Widget build(BuildContext context) {
-    final colors = VaayuTheme.colorsOf(context);
-    final textTheme = Theme.of(context).textTheme;
-    final (String label, StatusBadgeType type) = switch (payout.status) {
-      'PAID' || 'APPROVED' => ('Paid', StatusBadgeType.online),
-      'REJECTED' => ('Declined', StatusBadgeType.danger),
-      _ => ('In review', StatusBadgeType.warning),
-    };
-    final subtitle = [
-      WalletTransactionTile.formatWhen(payout.createdAt),
-      if (payout.upiId != null) payout.upiId!,
-    ].where((s) => s.isNotEmpty).join(' · ');
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: VaayuSpacing.sm),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('₹${payout.amount.toStringAsFixed(2)}',
-                    style: textTheme.bodyLarge?.copyWith(color: colors.textPrimary, fontWeight: FontWeight.w600)),
-                if (subtitle.isNotEmpty)
-                  Text(subtitle, style: textTheme.bodySmall?.copyWith(color: colors.textSecondary)),
-                if (payout.notes != null && payout.status != 'PENDING')
-                  Text(payout.notes!, style: textTheme.bodySmall?.copyWith(color: colors.textTertiary)),
-              ],
-            ),
-          ),
-          StatusBadge(label: label, type: type),
-        ],
-      ),
-    );
-  }
+  bool shouldRepaint(covariant _DashPainter old) => old.color != color;
 }
 
 class _WithdrawSheet extends StatefulWidget {

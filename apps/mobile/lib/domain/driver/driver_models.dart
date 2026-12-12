@@ -108,6 +108,10 @@ class DriverProfile {
   final String? profileId;
   /// UPI ID the driver last used for a withdrawal, to prefill the next one.
   final String? payoutUpiId;
+  /// Cash the driver may still collect on cash trips before depositing (server: available_cash_limit).
+  final double? availableCashLimit;
+  /// Cash from cash trips the driver is holding (server: cod_cash_in_hand).
+  final double? cashInHand;
 
   const DriverProfile({
     required this.id,
@@ -122,6 +126,8 @@ class DriverProfile {
     this.vehicleId,
     this.profileId,
     this.payoutUpiId,
+    this.availableCashLimit,
+    this.cashInHand,
   });
 
   factory DriverProfile.fromJson(Map<String, dynamic> json) {
@@ -139,6 +145,8 @@ class DriverProfile {
       profileId: json['id']?.toString() ??
           (json['profile'] is Map ? (json['profile'] as Map)['id']?.toString() : null),
       payoutUpiId: json['payout_upi_id']?.toString(),
+      availableCashLimit: (json['available_cash_limit'] as num?)?.toDouble(),
+      cashInHand: (json['cod_cash_in_hand'] as num?)?.toDouble(),
     );
   }
 
@@ -155,6 +163,8 @@ class DriverProfile {
     String? vehicleId,
     String? profileId,
     String? payoutUpiId,
+    double? availableCashLimit,
+    double? cashInHand,
   }) {
     return DriverProfile(
       id: id ?? this.id,
@@ -169,6 +179,8 @@ class DriverProfile {
       vehicleId: vehicleId ?? this.vehicleId,
       profileId: profileId ?? this.profileId,
       payoutUpiId: payoutUpiId ?? this.payoutUpiId,
+      availableCashLimit: availableCashLimit ?? this.availableCashLimit,
+      cashInHand: cashInHand ?? this.cashInHand,
     );
   }
 }

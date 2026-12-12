@@ -63,6 +63,8 @@ class _DriverAppShellState extends State<DriverAppShell> {
             key: ValueKey('earnings_$_earningsVisits'),
             walletService: widget.walletService,
             savedUpiId: profile?.payoutUpiId,
+            cashLimit: profile?.availableCashLimit,
+            cashInHand: profile?.cashInHand,
           ),
           DriverAccountScreen(
             session: widget.session,
