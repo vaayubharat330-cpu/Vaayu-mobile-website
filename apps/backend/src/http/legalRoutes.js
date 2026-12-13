@@ -31,7 +31,47 @@ function createLegalRoutes({ db, onboarding, enforceSecurityChecks, parseJsonBod
     };
   }
 
+  // What the dispatcher really checks is the driver profile: approved to work, or kept out.
+  function applyToDriverProfile(driverId, access) {
+    const d = findDriver(driverId);
+    if (!d || !db.updateDriverKyc) return false;
+    if (access === 'ALLOW') { db.updateDriverKyc(driverId, 'APPROVED'); if (['SUSPENDED', 'BLOCKED'].includes(String(d.status || '').toUpperCase()) && db.updateDriverStatus) db.updateDriverStatus(driverId, 'OFFLINE'); }
+    else if (access === 'REFUSE') db.updateDriverKyc(driverId, 'REJECTED');
+    else if (access === 'SUSPEND') { db.updateDriverKyc(driverId, 'REJECTED'); if (db.updateDriverStatus) db.updateDriverStatus(driverId, 'SUSPENDED'); }
+    return true;
+  }
+
+  // Admin panel: legal's answer arrives here; only an admin turns it into access to the driver app.
+  async function handleAdminOnboarding(req, res, { pathname, parsedUrl }) {
+    if (!await enforceSecurityChecks(req, res, { requiredRoles: ['ADMIN', 'SUPER_ADMIN'] })) return true;
+    const actor = { id: req.user && req.user.id, role: req.user && req.user.role };
+    if (pathname === '/api/admin/onboarding/cases' && req.method === 'GET') {
+      const rows = onboarding.listCases({ status: parsedUrl.query.status }).map(c => {
+        const d = findDriver(c.driverId) || {};
+        return { driverId: c.driverId, name: d.name || null, phone: d.phone || null, city: d.city || null, status: c.status, policeStatus: c.police.status, policeReference: c.police.reference, policeOutcome: c.police.outcome || null, kycStatus: d.kycStatus || null, driverStatus: d.status || null, updatedAt: c.updatedAt };
+      });
+      return json(res, 200, { success: true, cases: rows }), true;
+    }
+    const m = pathname.match(/^\/api\/admin\/onboarding\/cases\/([^/]+)\/access$/);
+    if (m && req.method === 'POST') {
+      const driverId = decodeURIComponent(m[1]);
+      let body = ''; req.on('data', chunk => { body += chunk; });
+      req.on('end', () => {
+        const data = parseJsonBody(res, body); if (!data) return;
+        const to = String(data.status || '').toUpperCase();
+        const out = onboarding.setAccess(driverId, to, actor, data.note);
+        if (!out.success) return json(res, out.status || 400, out);
+        applyToDriverProfile(driverId, to === 'ACTIVE' ? 'ALLOW' : to === 'SUSPENDED' ? 'SUSPEND' : 'REFUSE');
+        onboarding.logAccess({ actor, driverId, action: `ADMIN_SET_${to}` });
+        json(res, 200, { ...out, kycStatus: (findDriver(driverId) || {}).kycStatus || null });
+      });
+      return true;
+    }
+    return json(res, 404, { success: false, error: 'Not found.' }), true;
+  }
+
   return async function handleLegalRoute(req, res, { pathname, parsedUrl }) {
+    if (pathname.startsWith('/api/admin/onboarding/')) return handleAdminOnboarding(req, res, { pathname, parsedUrl });
     if (!pathname.startsWith('/api/legal/')) return false;
     if (!await enforceSecurityChecks(req, res, { requiredRoles: LEGAL_ROLES })) return true;
     const actor = { id: req.user && req.user.id, role: req.user && req.user.role };
@@ -67,9 +107,12 @@ function createLegalRoutes({ db, onboarding, enforceSecurityChecks, parseJsonBod
         req.on('end', () => {
           const data = parseJsonBody(res, body); if (!data) return;
           let out;
+          if (action === 'access' && String(data.status || '').toUpperCase() === 'ACTIVE') return json(res, 403, { success: false, error: 'Legal records the police answer. Only an admin gives access to the driver app.' });
           if (action === 'police/submit') out = onboarding.submitToPolice(driverId, data, actor);
           else if (action === 'police/outcome') out = onboarding.recordPoliceOutcome(driverId, data, actor);
           else out = onboarding.setAccess(driverId, String(data.status || '').toUpperCase(), actor, data.note);
+          if (out.success && action === 'police/outcome' && out.case && out.case.status === 'ADVERSE') applyToDriverProfile(driverId, 'REFUSE');
+          if (out.success && action === 'access' && ['SUSPENDED', 'REMOVED'].includes(String(data.status || '').toUpperCase())) applyToDriverProfile(driverId, 'SUSPEND');
           if (out.success) onboarding.logAccess({ actor, driverId, action: action === 'access' ? `SET_${String(data.status || '').toUpperCase()}` : action.replace('/', '_').toUpperCase() });
           json(res, out.success ? 200 : (out.status || 400), out);
         });

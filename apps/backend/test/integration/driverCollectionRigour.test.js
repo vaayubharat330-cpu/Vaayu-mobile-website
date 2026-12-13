@@ -168,7 +168,7 @@ test('the legal page cannot be used to read another place: paths are checked and
   // The police step cannot be skipped: no sending, no outcome, no access before the documents are verified.
   assert.equal((await request('POST', `/api/legal/cases/${cid}/police/submit`, legal, { reference: 'PV-1' })).status, 409);
   assert.equal((await request('POST', `/api/legal/cases/${cid}/police/outcome`, legal, { outcome: 'CLEARED' })).status, 409);
-  assert.equal((await request('POST', `/api/legal/cases/${cid}/access`, legal, { status: 'ACTIVE' })).status, 409);
+  assert.equal((await request('POST', `/api/legal/cases/${cid}/access`, legal, { status: 'ACTIVE' })).status, 403, 'only an admin gives access');
 });
 
 test('retrying: three bad photos in a row do not lock the driver out or store anything, and a later good one works', async () => {

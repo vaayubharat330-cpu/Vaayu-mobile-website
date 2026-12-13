@@ -70,6 +70,7 @@ function createDriverOnboarding({ db, now = () => new Date() }) {
         police: { status: 'NOT_SUBMITTED', agency: null, reference: null, submittedAt: null, outcome: null, outcomeAt: null, validUntil: null, notes: [] },
       };
       s.driver_onboarding.push(c);
+      if (db.setDriverAccessLocked) db.setDriverAccessLocked(driverId, true);
     }
     return c;
   }
@@ -224,6 +225,7 @@ function createDriverOnboarding({ db, now = () => new Date() }) {
     }
     move(c, to, actor.id, note);
     db.saveDb(s);
+    if (db.setDriverAccessLocked) db.setDriverAccessLocked(driverId, to !== STATUS.ACTIVE);
     return { success: true, case: c };
   }
 

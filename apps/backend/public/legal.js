@@ -110,7 +110,7 @@
         police.appendChild(h('div', { class: 'row2' }, h('button', { class: 'good', text: 'Cleared', onclick: function () { act(driverId, 'police/outcome', { outcome: 'CLEARED', validUntil: vu.value, notes: on.value }, 'Recorded as cleared. The driver has been told.'); } }),
           h('button', { class: 'bad', text: 'Adverse', onclick: function () { if (confirm('Record this driver as adverse? They will be told they are not approved.')) act(driverId, 'police/outcome', { outcome: 'ADVERSE', notes: on.value }, 'Recorded as adverse.'); } })));
       } else if (c.status === 'CLEARED') {
-        police.appendChild(h('div', { style: 'margin-top:12px' }, h('button', { class: 'good', text: 'Give access (make active)', onclick: function () { act(driverId, 'access', { status: 'ACTIVE' }, 'The driver is now active.'); } })));
+        police.appendChild(h('div', { style: 'margin-top:12px' }, h('p', { class: 'muted', text: 'Cleared. Your part is done: an admin now decides on access to the driver app (Admin panel, Driver Access).' })));
       } else if (c.status === 'ACTIVE') {
         police.appendChild(h('div', { style: 'margin-top:12px' }, h('button', { class: 'bad', text: 'Suspend access', onclick: function () { if (confirm('Suspend this driver?')) act(driverId, 'access', { status: 'SUSPENDED' }, 'The driver is suspended.'); } })));
       }

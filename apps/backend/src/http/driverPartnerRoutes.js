@@ -87,6 +87,7 @@ function createDriverPartnerRoutes({
         if (changes.status === 'ONLINE' && db.isDriverAccountBlocked && db.isDriverAccountBlocked((db.getDrivers() || []).find(d => d.id === req.authorizedDriverId))) { res.writeHead(403, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: { code: 'DRIVER_ACCOUNT_BLOCKED', message: 'Your account is on hold. Please contact VAAYU support.' } })); }
         if (data.shift_seconds !== undefined || data.shiftSeconds !== undefined) changes.shiftSeconds = Number(data.shift_seconds ?? data.shiftSeconds ?? 0);
         if (data.duty_start_time !== undefined || data.dutyStartTime !== undefined) changes.dutyStartTime = data.duty_start_time ?? data.dutyStartTime;
+        if (changes.status && changes.status !== 'OFFLINE' && ((db.getDrivers() || []).find(d => d.id === req.authorizedDriverId) || {}).accessLocked) { res.writeHead(403, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: { code: 'ACCESS_PENDING', message: 'Your application is still being checked. You can go online once Vaayu gives you access.' } })); }
         if (changes.status === 'OFFLINE') {
           const activeStatuses = new Set(['DRIVER_ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_AT_PICKUP', 'PICKUP_CONFIRMED', 'IN_TRANSIT', 'DRIVER_AT_DROPOFF', 'RETURNING_TO_SENDER']);
           const activeTrip = (db.getTrips() || []).find(trip => activeStatuses.has(trip.status) && String(trip.driver?.id || trip.driver?.userId) === String(req.authorizedDriverId));

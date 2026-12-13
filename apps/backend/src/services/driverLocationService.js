@@ -169,6 +169,8 @@ class DriverLocationService {
   async findNearbyDrivers(lat, lng, radiusKm = 10, vehicleId = null) { return this.store.findNearbyDrivers(lat, lng, radiusKm, vehicleId); }
   async getDriverHistory(driverId, tripId = null) { return this.store.getDriverHistory(driverId, tripId); }
   async clearDriverLocation(driverId) { return this.store.clearDriverLocation(driverId); }
+  // Going online or offline: the telemetry route and the order routes call this; it was missing here, so the first call crashed the server.
+  async setDriverAvailability(driverId, isOnline) { return this.store.setDriverAvailability(driverId, isOnline); }
 
   async getDriverState(driverId) {
     const driver = await this.store.getDriverLocation(driverId);

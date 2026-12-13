@@ -595,6 +595,17 @@ module.exports = {
     return driver;
   },
 
+  // A driver who has started onboarding cannot go online or get work until an admin gives access.
+  setDriverAccessLocked: (driverId, locked) => {
+    const db = readDb();
+    const driver = (db.driver_profiles || []).find(d => d.id === driverId || d.userId === driverId);
+    if (!driver) return null;
+    if (locked) { driver.accessLocked = true; if (String(driver.status || '').toUpperCase() === 'ONLINE') driver.status = 'OFFLINE'; }
+    else delete driver.accessLocked;
+    writeDb(db);
+    return driver;
+  },
+
   updateDriverStatus: (driverId, status) => {
     const db = readDb();
     const driver = (db.driver_profiles || []).find(d => d.id === driverId || d.userId === driverId);

@@ -63,7 +63,7 @@ test('Onboarding on the live server: consent starts a case, the driver is told, 
   // Police verification cannot be sent before the documents are verified, and every look is logged.
   const early = await request('POST', `/api/legal/cases/${encodeURIComponent(mine.driverId)}/police/submit`, legal, { reference: 'PV-1' });
   assert.equal(early.status, 409, JSON.stringify(early.data));
-  assert.equal((await request('POST', `/api/legal/cases/${encodeURIComponent(mine.driverId)}/access`, legal, { status: 'ACTIVE' })).status, 409, 'not active without a clear police check');
+  assert.equal((await request('POST', `/api/legal/cases/${encodeURIComponent(mine.driverId)}/access`, legal, { status: 'ACTIVE' })).status, 403, 'not active without a clear police check');
   const exp = await request('GET', `/api/legal/cases/${encodeURIComponent(mine.driverId)}/package`, legal);
   assert.equal(exp.status, 200);
   const log = await request('GET', `/api/legal/access-log?driver_id=${encodeURIComponent(mine.driverId)}`, legal);

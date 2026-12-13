@@ -51,3 +51,14 @@ Required for approval stay: licence, PAN, selfie, vehicle photo. Aadhaar, bank, 
 - Photos are served only to the driver who owns them, admins with document access, and the legal portal; every legal view is written to the access log.
 - A details save is all or nothing: if one field is wrong, none of the others are applied.
 - Still to decide (needs you): how long photos are kept after a driver is cleared or removed, and who may delete them.
+
+## Who decides what (14 Dec)
+
+1. **Driver** registers (app or `/register`). From the moment they agree, the driver is *locked*: the duty switch and `/api/driver/status` answer 403 `ACCESS_PENDING`, and dispatch skips them.
+2. **Legal** (`/legal`) reviews, records "sent to police" with a reference, then records the answer: **Cleared** or **Adverse**. Legal cannot give access. An adverse answer also marks the driver as not approved at once.
+3. **Admin panel, tab "Driver Access (after legal)"** lists every onboarding case. For a *Cleared* case the admin can **Give access** (driver profile becomes APPROVED and unlocked) or **Do not accept**. For an active driver: **Suspend** / **Restore access**. The server refuses access for any case that is not cleared.
+4. The driver is told at each step (in-app messages, English/Hindi/Telugu).
+
+API: `GET /api/admin/onboarding/cases`, `POST /api/admin/onboarding/cases/:driverId/access {status: ACTIVE|SUSPENDED|REMOVED}` (ADMIN and SUPER_ADMIN only).
+
+Tests: `test/browser/driverEndToEnd.spec.js` runs the whole journey with brand-new accounts in real browsers (opt-in: needs fresh sample documents from `test/tools/gen_kyc_samples.py`, see its header).

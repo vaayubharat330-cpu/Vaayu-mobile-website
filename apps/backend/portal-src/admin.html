@@ -609,6 +609,8 @@
       const [rejections, setRejections] = useState([]);
       const [payouts, setPayouts] = useState([]);
       const [kycDocs, setKycDocs] = useState([]);
+      const [accessCases, setAccessCases] = useState([]);
+      const [accessMsg, setAccessMsg] = useState('');
       const [fleetLive, setFleetLive] = useState({ drivers: [], summary: {} });
       const [smsInbox, setSmsInbox] = useState([]);
       const [smsFilter, setSmsFilter] = useState('ALL');
@@ -943,6 +945,22 @@
         }
       };
 
+      const loadAccessCases = async () => {
+        try {
+          const r = await fetch('/api/admin/onboarding/cases');
+          const j = await r.json().catch(() => ({}));
+          if (r.ok && j.cases) setAccessCases(j.cases);
+        } catch (e) { /* the list stays as it was */ }
+      };
+      const setDriverAccess = async (driverId, status, note) => {
+        setAccessMsg('');
+        const r = await fetch(`/api/admin/onboarding/cases/${encodeURIComponent(driverId)}/access`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status, note }) });
+        const j = await r.json().catch(() => ({}));
+        setAccessMsg(r.ok ? (status === 'ACTIVE' ? 'Access given. The driver can now go online.' : status === 'SUSPENDED' ? 'Driver suspended.' : 'Driver not accepted. They keep no access.') : (j.error || 'Could not change access.'));
+        loadAccessCases(); refreshAdminData();
+      };
+      useEffect(() => { if (activeTab === 'DRIVER_ACCESS' && adminUser) loadAccessCases(); }, [activeTab, adminUser]);
+
       // Action Handlers
       const handleUpdateKyc = async (driverId, kycStatus) => {
         if (!hasPermission('DRIVERS')) return alert('Driver management permission is required.');
@@ -1240,6 +1258,7 @@
                 { id: 'DRIVER_BATCHING', icon: 'fa-layer-group', label: 'Driver Batching & Waypoints' },
                 { id: 'CANCELLATIONS', icon: 'fa-video', label: 'Order Cancellations & Proof' },
                 { id: 'PAYOUTS', icon: 'fa-money-bill-transfer', label: 'Driver Payout Requests' },
+                { id: 'DRIVER_ACCESS', icon: 'fa-key', label: 'Driver Access (after legal)' },
                 { id: 'KYC_AUDIT', icon: 'fa-shield-halved', label: 'KYC Document Review' },
                 { id: 'CUSTOMERS', icon: 'fa-users', label: 'Customer Wallets' },
                 { id: 'PRICING', icon: 'fa-sliders', label: 'Pricing & features' },
@@ -2481,6 +2500,43 @@
                                   </button>
                                 </>
                               )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB: DRIVER ACCESS - legal's answer arrives here, the admin gives or refuses access to the driver app */}
+              {activeTab === 'DRIVER_ACCESS' && hasPermission('DRIVER_ACCESS') && (
+                <div className="space-y-6" data-testid="driver-access">
+                  <div className="flex justify-between items-start">
+                  <div>
+                    <h2 className="text-xl font-black text-white">Driver Access</h2>
+                    <p className="text-xs text-slate-400 mt-1">Drivers whose documents are in. Once legal records the police answer here as cleared, you can give access to the driver app. An adverse answer cannot be given access.</p>
+                  </div>
+                  <button onClick={loadAccessCases} className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs rounded-xl">Refresh</button>
+                  </div>
+                  {accessMsg && <div role="status" className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-bold">{accessMsg}</div>}
+                  <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-950 text-slate-400 uppercase text-[10px]"><tr><th className="p-4">Driver</th><th className="p-4">Stage</th><th className="p-4">Police</th><th className="p-4">App access</th><th className="p-4 text-right">Action</th></tr></thead>
+                      <tbody className="divide-y divide-slate-800">
+                        {accessCases.length === 0 && <tr><td className="p-4 text-slate-500" colSpan="5">No drivers have started onboarding yet.</td></tr>}
+                        {accessCases.map(c => (
+                          <tr key={c.driverId} data-driver={c.driverId}>
+                            <td className="p-4"><span className="font-bold text-white block">{c.name || c.driverId}</span><span className="text-[10px] text-slate-500">{c.phone || ''} {c.city || ''}</span></td>
+                            <td className="p-4 font-bold text-slate-200">{c.status.replace(/_/g, ' ')}</td>
+                            <td className="p-4 text-slate-300">{c.policeOutcome || c.policeStatus || 'Not sent'}{c.policeReference ? ` (${c.policeReference})` : ''}</td>
+                            <td className="p-4 text-slate-300">{c.status === 'ACTIVE' ? 'Allowed' : c.kycStatus === 'REJECTED' ? 'Not allowed' : 'Not yet'}</td>
+                            <td className="p-4 text-right space-x-2">
+                              {c.status === 'CLEARED' && <button onClick={() => setDriverAccess(c.driverId, 'ACTIVE')} className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl">Give access</button>}
+                              {c.status === 'CLEARED' && <button onClick={() => { if (confirm('Do not accept this driver?')) setDriverAccess(c.driverId, 'REMOVED'); }} className="px-3 py-1.5 bg-slate-800 text-slate-200 border border-slate-700 font-bold rounded-xl">Do not accept</button>}
+                              {c.status === 'ACTIVE' && <button onClick={() => { if (confirm('Suspend this driver?')) setDriverAccess(c.driverId, 'SUSPENDED'); }} className="px-3 py-1.5 bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold rounded-xl">Suspend</button>}
+                              {c.status === 'SUSPENDED' && <button onClick={() => setDriverAccess(c.driverId, 'ACTIVE')} className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl">Restore access</button>}
+                              {c.status === 'ADVERSE' && <span className="text-rose-300 font-bold">Police answer adverse</span>}
                             </td>
                           </tr>
                         ))}

@@ -207,6 +207,7 @@ class DispatchService {
       const driverId = dProf.id || dProf.userId;
       // Staff decisions come first: a suspended or blocked driver, or one whose documents were rejected, gets no work.
       if (BLOCKED_DRIVER_STATUSES.has(String(dProf.status || '').toUpperCase()) || BLOCKED_DRIVER_STATUSES.has(String(dProf.accountStatus || '').toUpperCase())) { skip(dProf, 'account blocked or suspended'); continue; }
+      if (dProf.accessLocked) { skip(dProf, 'access not given yet'); continue; }
       if (String(dProf.kycStatus || '').toUpperCase() === 'REJECTED') { skip(dProf, 'documents rejected'); continue; }
       if (declinedSet.has(driverId)) { skip(dProf, localDeclined.has(driverId) || redisDeclined.has(driverId) ? 'declined this order' : 'missed this offer recently (cooldown)'); continue; }
       if (busyDriverIds.has(driverId)) { skip(dProf, 'on another order'); continue; }
