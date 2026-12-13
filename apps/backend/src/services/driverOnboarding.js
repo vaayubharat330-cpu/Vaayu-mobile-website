@@ -127,29 +127,38 @@ function createDriverOnboarding({ db, now = () => new Date() }) {
   function saveDetails(driverId, d = {}) {
     const s = load();
     const c = ensureCase(s, driverId);
+    // All or nothing: a bad field must not leave the good ones half-applied in memory.
+    const before = JSON.stringify(c.details || {});
+    const out = applyDetails(s, c, d);
+    if (!out.success) c.details = JSON.parse(before);
+    return out;
+  }
+
+  function applyDetails(s, c, d) {
+    let touched = false;
     const dob = typeof d.dateOfBirth === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.dateOfBirth) ? d.dateOfBirth : undefined;
     if (dob) {
       const years = (now() - new Date(dob)) / (365.25 * DAY);
       if (!(years >= 18 && years < 80)) return { success: false, error: 'The driver must be between 18 and 80 years old.' };
-      c.details.dateOfBirth = dob;
+      c.details.dateOfBirth = dob; touched = true;
     }
     if (d.emergencyContact && typeof d.emergencyContact === 'object') {
       const name = String(d.emergencyContact.name || '').trim().slice(0, 80);
       const phone = String(d.emergencyContact.phone || '').replace(/\D/g, '').slice(-10);
-      if (name && phone.length === 10) c.details.emergencyContact = { name, phone };
+      if (name && phone.length === 10) { c.details.emergencyContact = { name, phone }; touched = true; }
       else return { success: false, error: 'The emergency contact needs a name and a 10-digit phone number.' };
     }
     if (d.fullName !== undefined) {
       const fullName = String(d.fullName || '').replace(/\s+/g, ' ').trim().slice(0, 80);
       if (fullName.length < 3) return { success: false, error: 'Enter your full name as it is on your documents.' };
-      c.details.fullName = fullName;
+      c.details.fullName = fullName; touched = true;
     }
     if (d.currentAddress && typeof d.currentAddress === 'object') {
       const line = String(d.currentAddress.line || '').replace(/\s+/g, ' ').trim().slice(0, 160);
       const city = String(d.currentAddress.city || '').replace(/\s+/g, ' ').trim().slice(0, 60);
       const pincode = String(d.currentAddress.pincode || '').replace(/\D/g, '');
       if (line.length < 6 || !city || !/^[1-9][0-9]{5}$/.test(pincode)) return { success: false, error: 'Enter your current address with city and a 6-digit pincode.' };
-      c.details.currentAddress = { line, city, pincode };
+      c.details.currentAddress = { line, city, pincode }; touched = true;
     }
     if (d.bank && typeof d.bank === 'object') {
       // Typed bank details: only the holder name, IFSC and the last four digits are kept. Payouts will need a
@@ -160,8 +169,9 @@ function createDriverOnboarding({ db, now = () => new Date() }) {
       if (holderName.length < 3) return { success: false, error: 'Enter the account holder name.' };
       if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return { success: false, error: 'The IFSC code is not valid. It has 11 characters, for example SBIN0001234.' };
       if (digits.length < 9 || digits.length > 18) return { success: false, error: 'The account number should have 9 to 18 digits.' };
-      c.details.bank = { holderName, ifsc, accountLast4: digits.slice(-4), source: 'TYPED', verified: false };
+      c.details.bank = { holderName, ifsc, accountLast4: digits.slice(-4), source: 'TYPED', verified: false }; touched = true;
     }
+    if (!touched) return { success: false, error: 'Nothing to save: send at least one valid detail.' };
     c.updatedAt = stamp();
     db.saveDb(s);
     return { success: true, details: c.details };

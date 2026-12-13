@@ -75,6 +75,14 @@ async function processUpload({ db, orchestrator, reader, driverId, documentId, d
     };
   }
 
+  // Photos that failed the preprocessing gate are asked for again with the specific reason first.
+  const preReasons = reading && reading.preprocess ? reading.preprocess.reasons : [];
+  if (preReasons.length && aiAssessment) {
+    aiAssessment.retake = [...new Set([...preReasons, ...aiAssessment.retake])];
+    aiAssessment.clear = false;
+    aiAssessment.checks.unshift({ code: 'PHOTO_QUALITY', ok: false, level: 'HARD', detail: `Photo quality: ${preReasons.join(', ')}.` });
+  }
+
   const verification = await orchestrator.evaluate({
     driverId, documentId, documentType, fields, signals,
     officialVerification: legacy.officialVerification || null,
@@ -85,7 +93,7 @@ async function processUpload({ db, orchestrator, reader, driverId, documentId, d
     try { templates.save(driverId, documentType, reading.faceEmbedding); } catch (_) {}
   }
 
-  const reasons = [...new Set([...(verification.reasons || []), ...(aiAssessment ? [...aiAssessment.retake, ...aiAssessment.review, ...aiAssessment.hard] : [])])];
+  const reasons = [...new Set([...preReasons, ...(verification.reasons || []), ...(aiAssessment ? [...aiAssessment.retake, ...aiAssessment.review, ...aiAssessment.hard] : [])])];
   return {
     verification,
     reading,

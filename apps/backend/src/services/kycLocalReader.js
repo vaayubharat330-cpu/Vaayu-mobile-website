@@ -264,6 +264,7 @@ function qualityFrom(confidence, textLength) {
   return 'PASS';
 }
 
+const pre = require('./imagePreprocess');
 const FACE_ON_DOCUMENT = new Set(['DRIVING_LICENSE', 'AADHAAR']);
 
 function defaultFace(env) {
@@ -314,9 +315,31 @@ class LocalOcrDocumentReader {
     }, 'LOCAL_OCR');
   }
 
+  // Measures the photo first. Returns { metrics, reasons } or { error } when the file will not decode.
+  _preprocess(bytes, mime, kind) {
+    if (!/^image\/(png|jpe?g)$/i.test(String(mime || ''))) return { metrics: null, reasons: [] }; // other formats are read as they are
+    try {
+      const metrics = pre.inspect(bytes, mime);
+      return { metrics, reasons: pre.gate(metrics, { kind }) };
+    } catch (error) {
+      return { metrics: null, reasons: ['IMAGE_UNREADABLE'], error: error.message };
+    }
+  }
+
+  // The reading for a photo that must be retaken: it carries the reasons and the pipeline asks for a new photo.
+  _retakeReading(expectedType, pp) {
+    const reading = normalizeReading({ documentType: expectedType || 'OTHER', confidence: 0, imageQuality: 'RETAKE', documentLike: false, fields: {} }, 'LOCAL_PREPROCESS');
+    reading.preprocess = { reasons: pp.reasons, metrics: pp.metrics };
+    return reading;
+  }
+
   async read({ bytes, mime, expectedType }) {
     if (!this.configured) return null;
     if (!/^image\/(png|jpe?g|webp|bmp)$/i.test(String(mime || ''))) return null; // PDFs and HEIC wait for a later step
+
+    const photoKind = expectedType === 'PROFILE_PHOTO' || expectedType === 'VEHICLE_PHOTO' ? 'PHOTO' : 'DOCUMENT';
+    const pp = this._preprocess(bytes, mime, photoKind);
+    if (pp.reasons.length) return this._retakeReading(expectedType, pp);
 
     // A selfie has nothing to read: it is judged by the face check alone.
     if (expectedType === 'PROFILE_PHOTO') {
@@ -337,7 +360,10 @@ class LocalOcrDocumentReader {
 
     if (expectedType === 'VEHICLE_PHOTO') return this._readVehiclePhoto(bytes, mime);
 
-    const { text, confidence } = await this.ocr(bytes);
+    // Straighten and stretch the contrast for the reader; the face check keeps the original photo.
+    let readable = bytes;
+    try { const enhanced = pre.enhance(bytes, mime); if (enhanced) readable = enhanced.bytes; } catch (_) { /* read the original */ }
+    const { text, confidence } = await this.ocr(readable);
     const parsed = parseDocumentText(text, expectedType);
     const found = Object.keys(parsed.fields).length;
     const quality = qualityFrom(confidence, text.replace(/\s/g, '').length);
@@ -356,6 +382,7 @@ class LocalOcrDocumentReader {
       fields: vehiclePhoto ? (vehicleNumber(text) ? { vehicleNumber: vehicleNumber(text) } : {}) : parsed.fields,
     }, 'LOCAL_OCR');
     if (faces && faces.embedding) reading.faceEmbedding = faces.embedding;
+    reading.preprocess = { reasons: [], metrics: pp.metrics };
     return reading;
   }
 }
