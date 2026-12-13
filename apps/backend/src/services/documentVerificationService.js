@@ -53,6 +53,19 @@ const RULES = Object.freeze({
     sameOwnerAllowed: ['aadhaarLast4'],
     requiredForAutoApproval: ['name']
   },
+  BANK_PASSBOOK: {
+    // Only the last four digits of the account are kept, so they can never act as a uniqueness key.
+    identityFields: ['ifsc', 'accountLast4'],
+    globallyUnique: [],
+    sameOwnerAllowed: ['ifsc', 'accountLast4'],
+    requiredForAutoApproval: ['ifsc', 'accountLast4']
+  },
+  PUC: {
+    identityFields: ['vehicleNumber'],
+    globallyUnique: [],
+    sameOwnerAllowed: ['vehicleNumber'],
+    requiredForAutoApproval: ['vehicleNumber']
+  },
   PROFILE_PHOTO: {
     identityFields: [],
     globallyUnique: [],
@@ -64,7 +77,7 @@ const RULES = Object.freeze({
 function normalizeField(key, value) {
   if (typeof value !== 'string') return '';
   const raw = value.trim().toUpperCase();
-  if (['vehicleNumber', 'licenseNumber', 'policyNumber', 'panNumber', 'chassisLast5', 'engineLast5'].includes(key)) {
+  if (['vehicleNumber', 'licenseNumber', 'policyNumber', 'panNumber', 'chassisLast5', 'engineLast5', 'ifsc'].includes(key)) {
     return raw.replace(/[^A-Z0-9]/g, '');
   }
   return raw.replace(/\s+/g, ' ');

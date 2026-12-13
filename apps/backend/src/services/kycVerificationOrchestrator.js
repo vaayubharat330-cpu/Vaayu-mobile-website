@@ -64,7 +64,7 @@ class KycVerificationOrchestrator {
     });
 
     let issuer = officialVerification;
-    if (!issuer && documentType !== 'PROFILE_PHOTO' && documentType !== 'VEHICLE_PHOTO') {
+    if (!issuer && documentType !== 'PROFILE_PHOTO' && documentType !== 'VEHICLE_PHOTO' && documentType !== 'BANK_PASSBOOK' && documentType !== 'PUC') {
       issuer = await this.providerRegistry.verify(documentType, {
         driverId,
         documentId,

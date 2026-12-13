@@ -297,7 +297,7 @@ function createDriverPartnerRoutes({
       const requestedDriverId = parsedUrl.query.driver_id || parsedUrl.query.driverId || null;
       if (!await enforceDriverAccess(req, res, requestedDriverId, 'driver:documents:read')) return true;
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' });
-      res.end(JSON.stringify({ success: true, messages: onboarding.inbox(req.authorizedDriverId), status: (onboarding.getCase(req.authorizedDriverId) || {}).status || null }));
+      res.end(JSON.stringify({ success: true, messages: onboarding.inbox(req.authorizedDriverId), details: (onboarding.getCase(req.authorizedDriverId) || {}).details || {}, status: (onboarding.getCase(req.authorizedDriverId) || {}).status || null }));
       return true;
     }
 
@@ -306,7 +306,7 @@ function createDriverPartnerRoutes({
       req.on('end', async () => {
         const data = parseJsonBody(res, body); if (!data) return;
         if (!await enforceDriverAccess(req, res, data.driver_id || null, 'driver:documents:update')) return;
-        const out = onboarding.saveDetails(req.authorizedDriverId, { dateOfBirth: data.date_of_birth, emergencyContact: data.emergency_contact });
+        const out = onboarding.saveDetails(req.authorizedDriverId, { dateOfBirth: data.date_of_birth, emergencyContact: data.emergency_contact, fullName: data.full_name, currentAddress: data.current_address, bank: data.bank });
         res.writeHead(out.success ? 200 : 400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(out));
       }); return true;
     }

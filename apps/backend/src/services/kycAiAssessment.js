@@ -19,6 +19,8 @@ const REQUIRED = Object.freeze({
   RC: ['vehicleNumber', 'ownerName'],
   INSURANCE: ['policyNumber', 'vehicleNumber', 'validUntil'],
   PAN: ['panNumber', 'name'],
+  BANK_PASSBOOK: ['ifsc', 'accountLast4', 'name'],
+  PUC: ['vehicleNumber', 'validUntil'],
   AADHAAR: ['aadhaarLast4', 'name'],
   PROFILE_PHOTO: [],
   VEHICLE_PHOTO: ['vehicleNumber'],
@@ -81,6 +83,14 @@ function assess({ documentType, reading, priorDocs = [], registeredName = null, 
       break;
     case 'PAN':
       apply(checks.checkPan(fields.panNumber));
+      break;
+    case 'BANK_PASSBOOK':
+      apply(checks.checkIfsc(fields.ifsc));
+      apply(checks.checkAccountLast4(fields.accountLast4));
+      break;
+    case 'PUC':
+      apply(checks.checkVehicleNumber(fields.vehicleNumber));
+      apply(checks.checkNotExpired(fields.validUntil, 'PUC', now));
       break;
     case 'AADHAAR':
       apply(checks.checkAadhaarLast4(fields.aadhaarLast4));

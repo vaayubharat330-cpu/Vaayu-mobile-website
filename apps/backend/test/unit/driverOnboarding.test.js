@@ -93,3 +93,21 @@ test('the legal team access log records who looked at what', () => {
   ob.logAccess({ actor: { id: 'legal1', role: 'LEGAL' }, driverId: 'd1', action: 'VIEW_CASE' });
   assert.equal(ob.accessLog('d1')[0].action, 'VIEW_CASE');
 });
+
+test('name, current address and typed bank details are checked, and only the last four account digits are kept', () => {
+  const { ob } = setup();
+  ob.started('d1');
+  assert.equal(ob.saveDetails('d1', { fullName: 'Ra' }).success, false);
+  assert.equal(ob.saveDetails('d1', { currentAddress: { line: '12 MG Road', city: 'Hyderabad', pincode: '5000' } }).success, false, 'short pincode');
+  assert.equal(ob.saveDetails('d1', { bank: { holderName: 'Ravi Kumar', ifsc: 'SBIN123', accountNumber: '123456789012' } }).success, false, 'bad IFSC');
+  assert.equal(ob.saveDetails('d1', { bank: { holderName: 'Ravi Kumar', ifsc: 'SBIN0001234', accountNumber: '1234' } }).success, false, 'short account');
+  const ok = ob.saveDetails('d1', {
+    fullName: '  Ravi   Kumar Reddy ',
+    currentAddress: { line: '12 MG Road, Ameerpet', city: 'Hyderabad', pincode: '500016' },
+    bank: { holderName: 'Ravi Kumar Reddy', ifsc: 'sbin0001234', accountNumber: '1234 5678 9012' },
+  });
+  assert.equal(ok.success, true);
+  assert.equal(ok.details.fullName, 'Ravi Kumar Reddy');
+  assert.deepEqual(ok.details.bank, { holderName: 'Ravi Kumar Reddy', ifsc: 'SBIN0001234', accountLast4: '9012', source: 'TYPED', verified: false });
+  assert.ok(!JSON.stringify(ok.details).includes('123456789012'), 'the full account number is never kept');
+});

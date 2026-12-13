@@ -12,6 +12,7 @@ const EXPIRY_SENSITIVE_TYPES = new Set([
   'DRIVING_LICENSE',
   'RC',
   'INSURANCE',
+  'PUC',
   'PAN',
   'AADHAAR',
 ]);

@@ -139,6 +139,29 @@ function createDriverOnboarding({ db, now = () => new Date() }) {
       if (name && phone.length === 10) c.details.emergencyContact = { name, phone };
       else return { success: false, error: 'The emergency contact needs a name and a 10-digit phone number.' };
     }
+    if (d.fullName !== undefined) {
+      const fullName = String(d.fullName || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      if (fullName.length < 3) return { success: false, error: 'Enter your full name as it is on your documents.' };
+      c.details.fullName = fullName;
+    }
+    if (d.currentAddress && typeof d.currentAddress === 'object') {
+      const line = String(d.currentAddress.line || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+      const city = String(d.currentAddress.city || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      const pincode = String(d.currentAddress.pincode || '').replace(/\D/g, '');
+      if (line.length < 6 || !city || !/^[1-9][0-9]{5}$/.test(pincode)) return { success: false, error: 'Enter your current address with city and a 6-digit pincode.' };
+      c.details.currentAddress = { line, city, pincode };
+    }
+    if (d.bank && typeof d.bank === 'object') {
+      // Typed bank details: only the holder name, IFSC and the last four digits are kept. Payouts will need a
+      // payment provider to hold the full number; Vaayu does not store it.
+      const holderName = String(d.bank.holderName || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      const ifsc = String(d.bank.ifsc || '').toUpperCase().replace(/\s/g, '');
+      const digits = String(d.bank.accountNumber || '').replace(/\D/g, '');
+      if (holderName.length < 3) return { success: false, error: 'Enter the account holder name.' };
+      if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return { success: false, error: 'The IFSC code is not valid. It has 11 characters, for example SBIN0001234.' };
+      if (digits.length < 9 || digits.length > 18) return { success: false, error: 'The account number should have 9 to 18 digits.' };
+      c.details.bank = { holderName, ifsc, accountLast4: digits.slice(-4), source: 'TYPED', verified: false };
+    }
     c.updatedAt = stamp();
     db.saveDb(s);
     return { success: true, details: c.details };

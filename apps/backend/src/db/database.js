@@ -1169,6 +1169,8 @@ module.exports = {
       if (t.includes('VEHICLE_PHOTO') || t === 'VEHICLE') return 'vehicle';
       if (t.includes('AADHAAR')) return 'aadhaar';
       if (t.includes('PAN')) return 'pan';
+      if (t.includes('BANK')) return 'bank';
+      if (t.includes('PUC')) return 'puc';
       if (t.includes('SELFIE') || t.includes('PROFILE_PHOTO')) return 'selfie';
       if (t.includes('PERMIT')) return 'permit';
       if (t.includes('INSURANCE')) return 'insurance';
@@ -1183,7 +1185,7 @@ module.exports = {
       return String(value);
     };
     const checklist = {};
-    for (const group of ['aadhaar', 'pan', 'selfie', 'vehicle', 'rc', 'license', 'insurance', 'permit']) {
+    for (const group of ['aadhaar', 'pan', 'bank', 'selfie', 'vehicle', 'rc', 'puc', 'license', 'insurance', 'permit']) {
       const mine = docs.filter(d => groupOf(d.docType) === group).sort((x, y) => String(y.uploadedAt).localeCompare(String(x.uploadedAt)));
       const verifiedDoc = mine.find(d => d.status === 'VERIFIED' || d.status === 'APPROVED');
       const withNumber = mine.find(d => d.docNumber);

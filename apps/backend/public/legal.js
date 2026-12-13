@@ -81,6 +81,9 @@
       if (notice) { box.appendChild(h('div', { class: 'msg ' + (notice.ok ? 'ok' : 'err'), text: notice.ok || notice.err })); notice = null; }
       box.appendChild(h('div', { class: 'card' }, h('div', { class: 'row2', style: 'justify-content:space-between;align-items:center' }, h('h2', { text: d.driver.name || driverId }), pill(c.status)),
         h('div', { class: 'kv' }, h('b', { text: 'Phone' }), h('span', { text: d.driver.phone || '-' }), h('b', { text: 'City' }), h('span', { text: d.driver.city || '-' }), h('b', { text: 'Vehicle number' }), h('span', { text: d.driver.vehicleNumber || '-' }),
+          h('b', { text: 'Name given' }), h('span', { text: c.details.fullName || '-' }),
+          h('b', { text: 'Current address' }), h('span', { text: c.details.currentAddress ? c.details.currentAddress.line + ', ' + c.details.currentAddress.city + ' ' + c.details.currentAddress.pincode : '-' }),
+          h('b', { text: 'Bank (typed)' }), h('span', { text: c.details.bank ? c.details.bank.holderName + ' · ' + c.details.bank.ifsc + ' · ****' + c.details.bank.accountLast4 : '-' }),
           h('b', { text: 'Date of birth' }), h('span', { text: c.details.dateOfBirth || '-' }),
           h('b', { text: 'Emergency contact' }), h('span', { text: c.details.emergencyContact ? c.details.emergencyContact.name + ' · ' + c.details.emergencyContact.phone : '-' }),
           h('b', { text: 'Agreed to checks' }), h('span', { text: d.consent ? fmt(d.consent.agreedAt) + ' (' + d.consent.language + ', ' + d.consent.version + ')' : 'Not recorded' })),

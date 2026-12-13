@@ -150,6 +150,18 @@ function licenceClasses(text) {
   return found;
 }
 
+function ifscCode(text) {
+  const m = /\b([A-Z]{4})\s?0\s?([A-Z0-9]{6})\b/.exec(String(text || '').toUpperCase());
+  return m ? `${m[1]}0${m[2]}` : null;
+}
+
+function accountLast4(text) {
+  const m = /(?:A\/?C|ACCOUNT)\s*(?:NO|NUMBER)?\.?\s*[:.\-]?\s*([0-9][0-9 ]{7,20})/i.exec(String(text || ''));
+  if (!m) return null;
+  const digits = m[1].replace(/\D/g, '');
+  return digits.length >= 8 ? digits.slice(-4) : null;
+}
+
 function guessType(text, expectedType) {
   const t = text.toUpperCase();
   const score = {
@@ -158,6 +170,8 @@ function guessType(text, expectedType) {
     PAN: (/INCOME\s*TAX|PERMANENT\s*ACCOUNT/.test(t) ? 2 : 0) + (panNumber(text) ? 1 : 0),
     AADHAAR: (/AADHAAR|AADHAR|UNIQUE IDENTIFICATION|\bUIDAI\b/.test(t) ? 2 : 0) + (/\b\d{4}\s\d{4}\s\d{4}\b/.test(t) ? 1 : 0),
     INSURANCE: (/INSURANCE|POLICY\s*(NO|NUMBER)|INSURED/.test(t) ? 2 : 0),
+    PUC: (/POLLUTION|\bPUCC?\b|EMISSION/.test(t) ? 2 : 0) + (/UNDER\s*CONTROL/.test(t) ? 1 : 0),
+    BANK_PASSBOOK: (/\bIFSC\b|PASS\s*BOOK|ACCOUNT\s*(NO|NUMBER)|\bBRANCH\b/.test(t) ? 2 : 0) + (ifscCode(text) ? 1 : 0),
   };
   const best = Object.entries(score).sort((a, b) => b[1] - a[1])[0];
   if (best[1] >= 2) return best[0];
@@ -194,6 +208,13 @@ function parseDocumentText(rawText, expectedType = null) {
     put('aadhaarLast4', aadhaarLast4(text));
     put('name', lineAfter(text, ['Name']));
     put('dob', dateAfter(text, ['DOB', 'Date of Birth', 'Year of Birth'], dates) || (dates[0] ? dates[0].iso : null));
+  } else if (documentType === 'BANK_PASSBOOK') {
+    put('ifsc', ifscCode(text));
+    put('accountLast4', accountLast4(text));
+    put('name', lineAfter(text, ['Account\\s*Holder', 'Customer\\s*Name', 'Name', 'A/C\\s*Name']));
+  } else if (documentType === 'PUC') {
+    put('vehicleNumber', vehicleNumber(text));
+    put('validUntil', dateAfter(text, ['Valid\\s*Till', 'Valid\\s*Upto', 'Valid\\s*Until', 'Validity'], dates, 90) || (dates.length >= 2 ? dates[dates.length - 1].iso : null));
   } else if (documentType === 'INSURANCE') {
     const pol = /POLICY\s*(?:NO|NUMBER)\.?\s*[:.\-]?\s*([A-Z0-9/-]{6,32})/i.exec(text);
     if (pol) put('policyNumber', pol[1].toUpperCase());

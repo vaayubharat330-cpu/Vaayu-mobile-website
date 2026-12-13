@@ -76,6 +76,17 @@ function checkPan(value) {
   return { code: 'PAN_FORMAT', ok, level: ok ? 'INFO' : 'HARD', detail: ok ? 'PAN number format is valid.' : 'PAN number is not in the valid format.' };
 }
 
+function checkIfsc(value) {
+  const ifsc = clean(value);
+  const ok = /^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc);
+  return { code: 'IFSC_FORMAT', ok, level: ok ? 'INFO' : 'HARD', detail: ok ? 'Bank IFSC code is in the valid format.' : 'The bank IFSC code could not be read. Show the IFSC line clearly.' };
+}
+
+function checkAccountLast4(value) {
+  const ok = /^[0-9]{4}$/.test(String(value || '').trim());
+  return { code: 'ACCOUNT_LAST4', ok, level: ok ? 'INFO' : 'HARD', detail: ok ? 'Bank account number read.' : 'The bank account number could not be read. Show the account number clearly.' };
+}
+
 function checkAadhaarLast4(value) {
   const ok = /^[0-9]{4}$/.test(String(value || '').trim());
   return { code: 'AADHAAR_LAST4', ok, level: ok ? 'INFO' : 'REVIEW', detail: ok ? 'Aadhaar last four digits read.' : 'Could not read the Aadhaar last four digits.' };
@@ -151,7 +162,7 @@ function checkLicenceClass(classes, vehicleId) {
 function crossDocumentChecks({ documentType, fields, prior = [], registeredName = null, vehicleNumberOnProfile = null }) {
   const checks = [];
   const myName = fields.name || fields.ownerName || null;
-  const personDocs = ['DRIVING_LICENSE', 'AADHAAR', 'PAN'];
+  const personDocs = ['DRIVING_LICENSE', 'AADHAAR', 'PAN', 'BANK_PASSBOOK'];
 
   if (myName && registeredName) {
     const r = compareNames(myName, registeredName);
@@ -200,6 +211,6 @@ function crossDocumentChecks({ documentType, fields, prior = [], registeredName 
 
 module.exports = {
   clean, parseDate, compareNames,
-  checkPan, checkAadhaarLast4, checkLicenceNumber, checkVehicleNumber,
+  checkPan, checkIfsc, checkAccountLast4, checkAadhaarLast4, checkLicenceNumber, checkVehicleNumber,
   checkAge, checkNotExpired, checkLicenceClass, vehicleKind, crossDocumentChecks,
 };

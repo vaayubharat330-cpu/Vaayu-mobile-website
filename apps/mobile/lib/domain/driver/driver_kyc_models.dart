@@ -45,6 +45,40 @@ class DriverKycChecklist {
     ['selfie', 'PROFILE_PHOTO', 'Selfie (face check)', true],
   ];
 
+  /// The order the guided flow asks in. Only `required` ones block approval today; the others are asked for
+  /// and can be skipped for now.
+  static const _guidedGroups = <List<Object>>[
+    ['selfie', 'PROFILE_PHOTO', 'Selfie (face check)', true],
+    ['aadhaar', 'AADHAAR', 'Aadhaar card', false],
+    ['pan', 'PAN', 'PAN card', true],
+    ['bank', 'BANK_PASSBOOK', 'Bank passbook', false],
+    ['license', 'DRIVING_LICENSE', 'Driving licence', true],
+    ['rc', 'RC', 'Vehicle RC', false],
+    ['puc', 'PUC', 'Pollution certificate (PUC)', false],
+    ['insurance', 'INSURANCE', 'Vehicle insurance', false],
+    ['vehicle', 'VEHICLE_PHOTO', 'Vehicle photo (number plate visible)', true],
+  ];
+
+  static List<KycDocumentItem> guidedFromSummary(Map<String, dynamic>? summary) {
+    final checklist = summary != null && summary['checklist'] is Map ? Map<String, dynamic>.from(summary['checklist'] as Map) : <String, dynamic>{};
+    return [
+      for (final g in _guidedGroups)
+        () {
+          final entry = checklist[g[0]] is Map ? Map<String, dynamic>.from(checklist[g[0]] as Map) : const <String, dynamic>{};
+          final status = (entry['status'] ?? (entry['verified'] == true ? 'VERIFIED' : entry['uploaded'] == true ? 'IN_REVIEW' : 'MISSING')).toString();
+          return KycDocumentItem(
+            group: g[0] as String,
+            documentType: g[1] as String,
+            title: g[2] as String,
+            required: g[3] as bool,
+            status: status,
+            messages: entry['messages'] is List ? (entry['messages'] as List).map((e) => e.toString()).toList() : const [],
+            verifiedByAi: entry['verifiedBy'] == 'AI',
+          );
+        }(),
+    ];
+  }
+
   factory DriverKycChecklist.fromSummary(Map<String, dynamic>? summary) {
     final checklist = summary != null && summary['checklist'] is Map ? Map<String, dynamic>.from(summary['checklist'] as Map) : <String, dynamic>{};
     final items = <KycDocumentItem>[];

@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "sequence": 61,
+  "sequence": 85,
   "accounts": {
     "cash:external": {
       "accountId": "cash:external",
       "type": "ASSET",
       "currency": "INR",
       "normalBalance": "DEBIT",
-      "balancePaise": 10954500,
-      "debitPaise": 10954500,
+      "balancePaise": 11109000,
+      "debitPaise": 11109000,
       "creditPaise": 0,
       "createdAt": "2026-10-12T13:34:58.184Z",
       "metadata": {}
@@ -6062,6 +6062,303 @@
       "creditPaise": 0,
       "createdAt": "2026-12-07T18:26:28.586Z",
       "metadata": "CREDIT"
+    },
+    "customer:C1_mxhkjph8_1:wallet": {
+      "accountId": "customer:C1_mxhkjph8_1:wallet",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 7500,
+      "debitPaise": 2500,
+      "creditPaise": 10000,
+      "createdAt": "2026-12-10T13:04:24.038Z",
+      "metadata": {}
+    },
+    "driver:D1_mxhkjph8_1:earnings": {
+      "accountId": "driver:D1_mxhkjph8_1:earnings",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 2500,
+      "debitPaise": 0,
+      "creditPaise": 2500,
+      "createdAt": "2026-12-10T13:04:24.172Z",
+      "metadata": "CREDIT"
+    },
+    "customer:C1_mxhkjph8_2:wallet": {
+      "accountId": "customer:C1_mxhkjph8_2:wallet",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 8000,
+      "debitPaise": 2000,
+      "creditPaise": 10000,
+      "createdAt": "2026-12-10T13:04:24.352Z",
+      "metadata": {}
+    },
+    "driver:D1_mxhkjph8_2:earnings": {
+      "accountId": "driver:D1_mxhkjph8_2:earnings",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 2000,
+      "debitPaise": 0,
+      "creditPaise": 2000,
+      "createdAt": "2026-12-10T13:04:24.463Z",
+      "metadata": "CREDIT"
+    },
+    "customer:C1_mxhkjph8_3:wallet": {
+      "accountId": "customer:C1_mxhkjph8_3:wallet",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 10000,
+      "debitPaise": 0,
+      "creditPaise": 10000,
+      "createdAt": "2026-12-10T13:04:24.602Z",
+      "metadata": {}
+    },
+    "customer:C1_mxhkjph8_4:wallet": {
+      "accountId": "customer:C1_mxhkjph8_4:wallet",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 10000,
+      "debitPaise": 0,
+      "creditPaise": 10000,
+      "createdAt": "2026-12-10T13:04:24.740Z",
+      "metadata": {}
+    },
+    "customer:C1_mxhkjph8_5:wallet": {
+      "accountId": "customer:C1_mxhkjph8_5:wallet",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 10000,
+      "debitPaise": 0,
+      "creditPaise": 10000,
+      "createdAt": "2026-12-10T13:04:24.930Z",
+      "metadata": {}
+    },
+    "customer:C1_mxhkjph8_6:wallet": {
+      "accountId": "customer:C1_mxhkjph8_6:wallet",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 1500,
+      "debitPaise": 0,
+      "creditPaise": 1500,
+      "createdAt": "2026-12-10T13:04:25.116Z",
+      "metadata": {}
+    },
+    "driver:D1_mxhkjph8_6:earnings": {
+      "accountId": "driver:D1_mxhkjph8_6:earnings",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 0,
+      "debitPaise": 0,
+      "creditPaise": 0,
+      "createdAt": "2026-12-10T13:04:25.254Z",
+      "metadata": "CREDIT"
+    },
+    "customer:C1_mxljnzbv_1:wallet": {
+      "accountId": "customer:C1_mxljnzbv_1:wallet",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 7500,
+      "debitPaise": 2500,
+      "creditPaise": 10000,
+      "createdAt": "2026-12-13T07:50:48.495Z",
+      "metadata": {}
+    },
+    "driver:D1_mxljnzbv_1:earnings": {
+      "accountId": "driver:D1_mxljnzbv_1:earnings",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 2500,
+      "debitPaise": 0,
+      "creditPaise": 2500,
+      "createdAt": "2026-12-13T07:50:48.515Z",
+      "metadata": "CREDIT"
+    },
+    "customer:C1_mxljnzbv_2:wallet": {
+      "accountId": "customer:C1_mxljnzbv_2:wallet",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 8000,
+      "debitPaise": 2000,
+      "creditPaise": 10000,
+      "createdAt": "2026-12-13T07:50:48.560Z",
+      "metadata": {}
+    },
+    "driver:D1_mxljnzbv_2:earnings": {
+      "accountId": "driver:D1_mxljnzbv_2:earnings",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 2000,
+      "debitPaise": 0,
+      "creditPaise": 2000,
+      "createdAt": "2026-12-13T07:50:48.581Z",
+      "metadata": "CREDIT"
+    },
+    "customer:C1_mxljnzbv_3:wallet": {
+      "accountId": "customer:C1_mxljnzbv_3:wallet",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 10000,
+      "debitPaise": 0,
+      "creditPaise": 10000,
+      "createdAt": "2026-12-13T07:50:48.625Z",
+      "metadata": {}
+    },
+    "customer:C1_mxljnzbv_4:wallet": {
+      "accountId": "customer:C1_mxljnzbv_4:wallet",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 10000,
+      "debitPaise": 0,
+      "creditPaise": 10000,
+      "createdAt": "2026-12-13T07:50:48.655Z",
+      "metadata": {}
+    },
+    "customer:C1_mxljnzbv_5:wallet": {
+      "accountId": "customer:C1_mxljnzbv_5:wallet",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 10000,
+      "debitPaise": 0,
+      "creditPaise": 10000,
+      "createdAt": "2026-12-13T07:50:48.693Z",
+      "metadata": {}
+    },
+    "customer:C1_mxljnzbv_6:wallet": {
+      "accountId": "customer:C1_mxljnzbv_6:wallet",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 1500,
+      "debitPaise": 0,
+      "creditPaise": 1500,
+      "createdAt": "2026-12-13T07:50:48.737Z",
+      "metadata": {}
+    },
+    "driver:D1_mxljnzbv_6:earnings": {
+      "accountId": "driver:D1_mxljnzbv_6:earnings",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 0,
+      "debitPaise": 0,
+      "creditPaise": 0,
+      "createdAt": "2026-12-13T07:50:48.760Z",
+      "metadata": "CREDIT"
+    },
+    "customer:C1_mxlwjzwx_1:wallet": {
+      "accountId": "customer:C1_mxlwjzwx_1:wallet",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 7500,
+      "debitPaise": 2500,
+      "creditPaise": 10000,
+      "createdAt": "2026-12-13T13:51:37.637Z",
+      "metadata": {}
+    },
+    "driver:D1_mxlwjzwx_1:earnings": {
+      "accountId": "driver:D1_mxlwjzwx_1:earnings",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 2500,
+      "debitPaise": 0,
+      "creditPaise": 2500,
+      "createdAt": "2026-12-13T13:51:37.679Z",
+      "metadata": "CREDIT"
+    },
+    "customer:C1_mxlwjzwx_2:wallet": {
+      "accountId": "customer:C1_mxlwjzwx_2:wallet",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 8000,
+      "debitPaise": 2000,
+      "creditPaise": 10000,
+      "createdAt": "2026-12-13T13:51:37.725Z",
+      "metadata": {}
+    },
+    "driver:D1_mxlwjzwx_2:earnings": {
+      "accountId": "driver:D1_mxlwjzwx_2:earnings",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 2000,
+      "debitPaise": 0,
+      "creditPaise": 2000,
+      "createdAt": "2026-12-13T13:51:37.752Z",
+      "metadata": "CREDIT"
+    },
+    "customer:C1_mxlwjzwx_3:wallet": {
+      "accountId": "customer:C1_mxlwjzwx_3:wallet",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 10000,
+      "debitPaise": 0,
+      "creditPaise": 10000,
+      "createdAt": "2026-12-13T13:51:37.795Z",
+      "metadata": {}
+    },
+    "customer:C1_mxlwjzwx_4:wallet": {
+      "accountId": "customer:C1_mxlwjzwx_4:wallet",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 10000,
+      "debitPaise": 0,
+      "creditPaise": 10000,
+      "createdAt": "2026-12-13T13:51:37.831Z",
+      "metadata": {}
+    },
+    "customer:C1_mxlwjzwx_5:wallet": {
+      "accountId": "customer:C1_mxlwjzwx_5:wallet",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 10000,
+      "debitPaise": 0,
+      "creditPaise": 10000,
+      "createdAt": "2026-12-13T13:51:37.865Z",
+      "metadata": {}
+    },
+    "customer:C1_mxlwjzwx_6:wallet": {
+      "accountId": "customer:C1_mxlwjzwx_6:wallet",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 1500,
+      "debitPaise": 0,
+      "creditPaise": 1500,
+      "createdAt": "2026-12-13T13:51:37.898Z",
+      "metadata": {}
+    },
+    "driver:D1_mxlwjzwx_6:earnings": {
+      "accountId": "driver:D1_mxlwjzwx_6:earnings",
+      "type": "LIABILITY",
+      "currency": "INR",
+      "normalBalance": "CREDIT",
+      "balancePaise": 0,
+      "debitPaise": 0,
+      "creditPaise": 0,
+      "createdAt": "2026-12-13T13:51:37.919Z",
+      "metadata": "CREDIT"
     }
   },
   "journalEntries": [
@@ -7991,6 +8288,690 @@
         "type": "TOP_UP"
       },
       "createdAt": "2026-12-07T18:26:28.575Z"
+    },
+    {
+      "entryId": "JE-0000000062",
+      "referenceId": "TOPUP_TOPUP_TEST_mxhkjph8_1",
+      "idempotencyKey": "TOPUP_TEST_mxhkjph8_1",
+      "description": "Wallet top-up for customer C1_mxhkjph8_1",
+      "postings": [
+        {
+          "postingId": "214611fe-86e8-438b-86a6-44004cc2de51",
+          "accountId": "cash:external",
+          "side": "DEBIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        },
+        {
+          "postingId": "479daf37-b699-4d91-a7ec-81e6298e5d7b",
+          "accountId": "customer:C1_mxhkjph8_1:wallet",
+          "side": "CREDIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 10000,
+      "metadata": {
+        "customerId": "C1_mxhkjph8_1",
+        "type": "TOP_UP"
+      },
+      "createdAt": "2026-12-10T13:04:24.098Z"
+    },
+    {
+      "entryId": "JE-0000000063",
+      "referenceId": "TIP_T1_mxhkjph8_1",
+      "idempotencyKey": "TIP_T1_mxhkjph8_1",
+      "description": "Tip for trip T1_mxhkjph8_1",
+      "postings": [
+        {
+          "postingId": "90db0a2b-75d9-475f-888b-97ac37a6c9b9",
+          "accountId": "customer:C1_mxhkjph8_1:wallet",
+          "side": "DEBIT",
+          "amountPaise": 2500,
+          "metadata": {}
+        },
+        {
+          "postingId": "59c3c25a-f7bf-493b-a8d0-313fc436a0eb",
+          "accountId": "driver:D1_mxhkjph8_1:earnings",
+          "side": "CREDIT",
+          "amountPaise": 2500,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 2500,
+      "metadata": {
+        "customerId": "C1_mxhkjph8_1",
+        "driverId": "D1_mxhkjph8_1",
+        "tripId": "T1_mxhkjph8_1",
+        "type": "DRIVER_TIP"
+      },
+      "createdAt": "2026-12-10T13:04:24.247Z"
+    },
+    {
+      "entryId": "JE-0000000064",
+      "referenceId": "TOPUP_TOPUP_TEST_mxhkjph8_2",
+      "idempotencyKey": "TOPUP_TEST_mxhkjph8_2",
+      "description": "Wallet top-up for customer C1_mxhkjph8_2",
+      "postings": [
+        {
+          "postingId": "83b2113d-b554-4a9f-8c9d-1c1adb8c5432",
+          "accountId": "cash:external",
+          "side": "DEBIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        },
+        {
+          "postingId": "f1b4dfa9-b212-4c3c-8896-9f21291fde45",
+          "accountId": "customer:C1_mxhkjph8_2:wallet",
+          "side": "CREDIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 10000,
+      "metadata": {
+        "customerId": "C1_mxhkjph8_2",
+        "type": "TOP_UP"
+      },
+      "createdAt": "2026-12-10T13:04:24.400Z"
+    },
+    {
+      "entryId": "JE-0000000065",
+      "referenceId": "TIP_T1_mxhkjph8_2",
+      "idempotencyKey": "TIP_T1_mxhkjph8_2",
+      "description": "Tip for trip T1_mxhkjph8_2",
+      "postings": [
+        {
+          "postingId": "a1c34d9f-3a6b-4f08-8a7b-17777b4e99a8",
+          "accountId": "customer:C1_mxhkjph8_2:wallet",
+          "side": "DEBIT",
+          "amountPaise": 2000,
+          "metadata": {}
+        },
+        {
+          "postingId": "0b4c34e8-2548-4435-bf95-5907c279d652",
+          "accountId": "driver:D1_mxhkjph8_2:earnings",
+          "side": "CREDIT",
+          "amountPaise": 2000,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 2000,
+      "metadata": {
+        "customerId": "C1_mxhkjph8_2",
+        "driverId": "D1_mxhkjph8_2",
+        "tripId": "T1_mxhkjph8_2",
+        "type": "DRIVER_TIP"
+      },
+      "createdAt": "2026-12-10T13:04:24.503Z"
+    },
+    {
+      "entryId": "JE-0000000066",
+      "referenceId": "TOPUP_TOPUP_TEST_mxhkjph8_3",
+      "idempotencyKey": "TOPUP_TEST_mxhkjph8_3",
+      "description": "Wallet top-up for customer C1_mxhkjph8_3",
+      "postings": [
+        {
+          "postingId": "a66595cd-071f-4bf1-81c0-d360362a7b4c",
+          "accountId": "cash:external",
+          "side": "DEBIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        },
+        {
+          "postingId": "2f849fa6-7fc6-4289-b129-1e4d4364ce8b",
+          "accountId": "customer:C1_mxhkjph8_3:wallet",
+          "side": "CREDIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 10000,
+      "metadata": {
+        "customerId": "C1_mxhkjph8_3",
+        "type": "TOP_UP"
+      },
+      "createdAt": "2026-12-10T13:04:24.647Z"
+    },
+    {
+      "entryId": "JE-0000000067",
+      "referenceId": "TOPUP_TOPUP_TEST_mxhkjph8_4",
+      "idempotencyKey": "TOPUP_TEST_mxhkjph8_4",
+      "description": "Wallet top-up for customer C1_mxhkjph8_4",
+      "postings": [
+        {
+          "postingId": "af8a5a89-6c04-4c91-93ba-87ba30cb6863",
+          "accountId": "cash:external",
+          "side": "DEBIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        },
+        {
+          "postingId": "938055e5-c956-495c-b500-deb982ea62c7",
+          "accountId": "customer:C1_mxhkjph8_4:wallet",
+          "side": "CREDIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 10000,
+      "metadata": {
+        "customerId": "C1_mxhkjph8_4",
+        "type": "TOP_UP"
+      },
+      "createdAt": "2026-12-10T13:04:24.822Z"
+    },
+    {
+      "entryId": "JE-0000000068",
+      "referenceId": "TOPUP_TOPUP_TEST_mxhkjph8_5",
+      "idempotencyKey": "TOPUP_TEST_mxhkjph8_5",
+      "description": "Wallet top-up for customer C1_mxhkjph8_5",
+      "postings": [
+        {
+          "postingId": "d75b802a-b093-4c2b-b95c-8fd78a6f38c7",
+          "accountId": "cash:external",
+          "side": "DEBIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        },
+        {
+          "postingId": "34fe0e49-ab31-4b77-a15e-aef86bd80a0b",
+          "accountId": "customer:C1_mxhkjph8_5:wallet",
+          "side": "CREDIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 10000,
+      "metadata": {
+        "customerId": "C1_mxhkjph8_5",
+        "type": "TOP_UP"
+      },
+      "createdAt": "2026-12-10T13:04:25.010Z"
+    },
+    {
+      "entryId": "JE-0000000069",
+      "referenceId": "TOPUP_TOPUP_TEST_mxhkjph8_6",
+      "idempotencyKey": "TOPUP_TEST_mxhkjph8_6",
+      "description": "Wallet top-up for customer C1_mxhkjph8_6",
+      "postings": [
+        {
+          "postingId": "3639a401-3f88-49d9-960b-a8d6d13671ec",
+          "accountId": "cash:external",
+          "side": "DEBIT",
+          "amountPaise": 1500,
+          "metadata": {}
+        },
+        {
+          "postingId": "a5fa0a09-d6a8-4e8e-9bea-35aabb863d65",
+          "accountId": "customer:C1_mxhkjph8_6:wallet",
+          "side": "CREDIT",
+          "amountPaise": 1500,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 1500,
+      "metadata": {
+        "customerId": "C1_mxhkjph8_6",
+        "type": "TOP_UP"
+      },
+      "createdAt": "2026-12-10T13:04:25.193Z"
+    },
+    {
+      "entryId": "JE-0000000070",
+      "referenceId": "TOPUP_TOPUP_TEST_mxljnzbv_1",
+      "idempotencyKey": "TOPUP_TEST_mxljnzbv_1",
+      "description": "Wallet top-up for customer C1_mxljnzbv_1",
+      "postings": [
+        {
+          "postingId": "c7abcac5-cd40-4d8b-989a-2a11c0375a4d",
+          "accountId": "cash:external",
+          "side": "DEBIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        },
+        {
+          "postingId": "cf91c73a-a678-4cb9-8a75-840bc4dbbde2",
+          "accountId": "customer:C1_mxljnzbv_1:wallet",
+          "side": "CREDIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 10000,
+      "metadata": {
+        "customerId": "C1_mxljnzbv_1",
+        "type": "TOP_UP"
+      },
+      "createdAt": "2026-12-13T07:50:48.505Z"
+    },
+    {
+      "entryId": "JE-0000000071",
+      "referenceId": "TIP_T1_mxljnzbv_1",
+      "idempotencyKey": "TIP_T1_mxljnzbv_1",
+      "description": "Tip for trip T1_mxljnzbv_1",
+      "postings": [
+        {
+          "postingId": "23b737ff-e84d-4c51-94ef-9f418137a213",
+          "accountId": "customer:C1_mxljnzbv_1:wallet",
+          "side": "DEBIT",
+          "amountPaise": 2500,
+          "metadata": {}
+        },
+        {
+          "postingId": "46d51939-2e03-4620-b9ae-cb797a571923",
+          "accountId": "driver:D1_mxljnzbv_1:earnings",
+          "side": "CREDIT",
+          "amountPaise": 2500,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 2500,
+      "metadata": {
+        "customerId": "C1_mxljnzbv_1",
+        "driverId": "D1_mxljnzbv_1",
+        "tripId": "T1_mxljnzbv_1",
+        "type": "DRIVER_TIP"
+      },
+      "createdAt": "2026-12-13T07:50:48.526Z"
+    },
+    {
+      "entryId": "JE-0000000072",
+      "referenceId": "TOPUP_TOPUP_TEST_mxljnzbv_2",
+      "idempotencyKey": "TOPUP_TEST_mxljnzbv_2",
+      "description": "Wallet top-up for customer C1_mxljnzbv_2",
+      "postings": [
+        {
+          "postingId": "1db5d7c6-d1ac-4ef7-b390-ccee186bb1d8",
+          "accountId": "cash:external",
+          "side": "DEBIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        },
+        {
+          "postingId": "ac9b491a-dc76-47d9-a27e-758651763a34",
+          "accountId": "customer:C1_mxljnzbv_2:wallet",
+          "side": "CREDIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 10000,
+      "metadata": {
+        "customerId": "C1_mxljnzbv_2",
+        "type": "TOP_UP"
+      },
+      "createdAt": "2026-12-13T07:50:48.570Z"
+    },
+    {
+      "entryId": "JE-0000000073",
+      "referenceId": "TIP_T1_mxljnzbv_2",
+      "idempotencyKey": "TIP_T1_mxljnzbv_2",
+      "description": "Tip for trip T1_mxljnzbv_2",
+      "postings": [
+        {
+          "postingId": "a92dbe13-a995-4ea5-b2bf-33f6a7c72074",
+          "accountId": "customer:C1_mxljnzbv_2:wallet",
+          "side": "DEBIT",
+          "amountPaise": 2000,
+          "metadata": {}
+        },
+        {
+          "postingId": "56a1d298-2685-420d-b50b-5a48043c22b0",
+          "accountId": "driver:D1_mxljnzbv_2:earnings",
+          "side": "CREDIT",
+          "amountPaise": 2000,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 2000,
+      "metadata": {
+        "customerId": "C1_mxljnzbv_2",
+        "driverId": "D1_mxljnzbv_2",
+        "tripId": "T1_mxljnzbv_2",
+        "type": "DRIVER_TIP"
+      },
+      "createdAt": "2026-12-13T07:50:48.590Z"
+    },
+    {
+      "entryId": "JE-0000000074",
+      "referenceId": "TOPUP_TOPUP_TEST_mxljnzbv_3",
+      "idempotencyKey": "TOPUP_TEST_mxljnzbv_3",
+      "description": "Wallet top-up for customer C1_mxljnzbv_3",
+      "postings": [
+        {
+          "postingId": "1d8b94d3-7d3f-4d95-86f2-100c5f7aa825",
+          "accountId": "cash:external",
+          "side": "DEBIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        },
+        {
+          "postingId": "24febe95-0485-49b7-ad94-643e6d94bf09",
+          "accountId": "customer:C1_mxljnzbv_3:wallet",
+          "side": "CREDIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 10000,
+      "metadata": {
+        "customerId": "C1_mxljnzbv_3",
+        "type": "TOP_UP"
+      },
+      "createdAt": "2026-12-13T07:50:48.632Z"
+    },
+    {
+      "entryId": "JE-0000000075",
+      "referenceId": "TOPUP_TOPUP_TEST_mxljnzbv_4",
+      "idempotencyKey": "TOPUP_TEST_mxljnzbv_4",
+      "description": "Wallet top-up for customer C1_mxljnzbv_4",
+      "postings": [
+        {
+          "postingId": "3595f8b5-c185-4d75-b658-f289e88b68b6",
+          "accountId": "cash:external",
+          "side": "DEBIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        },
+        {
+          "postingId": "e5b57813-9bb4-4790-af45-7ac4d2aa9b22",
+          "accountId": "customer:C1_mxljnzbv_4:wallet",
+          "side": "CREDIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 10000,
+      "metadata": {
+        "customerId": "C1_mxljnzbv_4",
+        "type": "TOP_UP"
+      },
+      "createdAt": "2026-12-13T07:50:48.662Z"
+    },
+    {
+      "entryId": "JE-0000000076",
+      "referenceId": "TOPUP_TOPUP_TEST_mxljnzbv_5",
+      "idempotencyKey": "TOPUP_TEST_mxljnzbv_5",
+      "description": "Wallet top-up for customer C1_mxljnzbv_5",
+      "postings": [
+        {
+          "postingId": "3424f860-d1ee-4fdb-9717-41d6ad92dd37",
+          "accountId": "cash:external",
+          "side": "DEBIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        },
+        {
+          "postingId": "79b771a8-9249-48a0-921d-eb688fcab4e9",
+          "accountId": "customer:C1_mxljnzbv_5:wallet",
+          "side": "CREDIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 10000,
+      "metadata": {
+        "customerId": "C1_mxljnzbv_5",
+        "type": "TOP_UP"
+      },
+      "createdAt": "2026-12-13T07:50:48.704Z"
+    },
+    {
+      "entryId": "JE-0000000077",
+      "referenceId": "TOPUP_TOPUP_TEST_mxljnzbv_6",
+      "idempotencyKey": "TOPUP_TEST_mxljnzbv_6",
+      "description": "Wallet top-up for customer C1_mxljnzbv_6",
+      "postings": [
+        {
+          "postingId": "5cd38d15-2c14-432c-b6d0-f7f7e8af1f26",
+          "accountId": "cash:external",
+          "side": "DEBIT",
+          "amountPaise": 1500,
+          "metadata": {}
+        },
+        {
+          "postingId": "f2cd5edc-e1ac-4be7-af29-8e51a52b2184",
+          "accountId": "customer:C1_mxljnzbv_6:wallet",
+          "side": "CREDIT",
+          "amountPaise": 1500,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 1500,
+      "metadata": {
+        "customerId": "C1_mxljnzbv_6",
+        "type": "TOP_UP"
+      },
+      "createdAt": "2026-12-13T07:50:48.748Z"
+    },
+    {
+      "entryId": "JE-0000000078",
+      "referenceId": "TOPUP_TOPUP_TEST_mxlwjzwx_1",
+      "idempotencyKey": "TOPUP_TEST_mxlwjzwx_1",
+      "description": "Wallet top-up for customer C1_mxlwjzwx_1",
+      "postings": [
+        {
+          "postingId": "cc9d63eb-adcd-4d76-bf77-84c2f92984cc",
+          "accountId": "cash:external",
+          "side": "DEBIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        },
+        {
+          "postingId": "095d96eb-cd8b-45b0-a2b2-8e01efb1809e",
+          "accountId": "customer:C1_mxlwjzwx_1:wallet",
+          "side": "CREDIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 10000,
+      "metadata": {
+        "customerId": "C1_mxlwjzwx_1",
+        "type": "TOP_UP"
+      },
+      "createdAt": "2026-12-13T13:51:37.666Z"
+    },
+    {
+      "entryId": "JE-0000000079",
+      "referenceId": "TIP_T1_mxlwjzwx_1",
+      "idempotencyKey": "TIP_T1_mxlwjzwx_1",
+      "description": "Tip for trip T1_mxlwjzwx_1",
+      "postings": [
+        {
+          "postingId": "64ad96eb-75db-4602-8ba2-c6bac772ce3f",
+          "accountId": "customer:C1_mxlwjzwx_1:wallet",
+          "side": "DEBIT",
+          "amountPaise": 2500,
+          "metadata": {}
+        },
+        {
+          "postingId": "e880607f-c21a-49a1-9229-16762dc28473",
+          "accountId": "driver:D1_mxlwjzwx_1:earnings",
+          "side": "CREDIT",
+          "amountPaise": 2500,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 2500,
+      "metadata": {
+        "customerId": "C1_mxlwjzwx_1",
+        "driverId": "D1_mxlwjzwx_1",
+        "tripId": "T1_mxlwjzwx_1",
+        "type": "DRIVER_TIP"
+      },
+      "createdAt": "2026-12-13T13:51:37.690Z"
+    },
+    {
+      "entryId": "JE-0000000080",
+      "referenceId": "TOPUP_TOPUP_TEST_mxlwjzwx_2",
+      "idempotencyKey": "TOPUP_TEST_mxlwjzwx_2",
+      "description": "Wallet top-up for customer C1_mxlwjzwx_2",
+      "postings": [
+        {
+          "postingId": "e23026f9-2070-4325-8878-ee788328ce52",
+          "accountId": "cash:external",
+          "side": "DEBIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        },
+        {
+          "postingId": "a9a15411-6fbf-4245-9361-4139721b6ef2",
+          "accountId": "customer:C1_mxlwjzwx_2:wallet",
+          "side": "CREDIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 10000,
+      "metadata": {
+        "customerId": "C1_mxlwjzwx_2",
+        "type": "TOP_UP"
+      },
+      "createdAt": "2026-12-13T13:51:37.736Z"
+    },
+    {
+      "entryId": "JE-0000000081",
+      "referenceId": "TIP_T1_mxlwjzwx_2",
+      "idempotencyKey": "TIP_T1_mxlwjzwx_2",
+      "description": "Tip for trip T1_mxlwjzwx_2",
+      "postings": [
+        {
+          "postingId": "adc7f3c5-b129-4a5e-b2bc-099b08a49332",
+          "accountId": "customer:C1_mxlwjzwx_2:wallet",
+          "side": "DEBIT",
+          "amountPaise": 2000,
+          "metadata": {}
+        },
+        {
+          "postingId": "970091a7-26bf-4cee-b788-8b515f7b5fcb",
+          "accountId": "driver:D1_mxlwjzwx_2:earnings",
+          "side": "CREDIT",
+          "amountPaise": 2000,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 2000,
+      "metadata": {
+        "customerId": "C1_mxlwjzwx_2",
+        "driverId": "D1_mxlwjzwx_2",
+        "tripId": "T1_mxlwjzwx_2",
+        "type": "DRIVER_TIP"
+      },
+      "createdAt": "2026-12-13T13:51:37.763Z"
+    },
+    {
+      "entryId": "JE-0000000082",
+      "referenceId": "TOPUP_TOPUP_TEST_mxlwjzwx_3",
+      "idempotencyKey": "TOPUP_TEST_mxlwjzwx_3",
+      "description": "Wallet top-up for customer C1_mxlwjzwx_3",
+      "postings": [
+        {
+          "postingId": "9ec6d4e5-ffdd-4608-a049-5013a8d87831",
+          "accountId": "cash:external",
+          "side": "DEBIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        },
+        {
+          "postingId": "211cb9d3-e380-4a9d-b4b0-4aeafd182ce1",
+          "accountId": "customer:C1_mxlwjzwx_3:wallet",
+          "side": "CREDIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 10000,
+      "metadata": {
+        "customerId": "C1_mxlwjzwx_3",
+        "type": "TOP_UP"
+      },
+      "createdAt": "2026-12-13T13:51:37.807Z"
+    },
+    {
+      "entryId": "JE-0000000083",
+      "referenceId": "TOPUP_TOPUP_TEST_mxlwjzwx_4",
+      "idempotencyKey": "TOPUP_TEST_mxlwjzwx_4",
+      "description": "Wallet top-up for customer C1_mxlwjzwx_4",
+      "postings": [
+        {
+          "postingId": "6551a574-93e3-49f1-85fc-0fd325fcc93d",
+          "accountId": "cash:external",
+          "side": "DEBIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        },
+        {
+          "postingId": "52b91fdc-1f89-4b6c-a165-807a9c32d2f0",
+          "accountId": "customer:C1_mxlwjzwx_4:wallet",
+          "side": "CREDIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 10000,
+      "metadata": {
+        "customerId": "C1_mxlwjzwx_4",
+        "type": "TOP_UP"
+      },
+      "createdAt": "2026-12-13T13:51:37.842Z"
+    },
+    {
+      "entryId": "JE-0000000084",
+      "referenceId": "TOPUP_TOPUP_TEST_mxlwjzwx_5",
+      "idempotencyKey": "TOPUP_TEST_mxlwjzwx_5",
+      "description": "Wallet top-up for customer C1_mxlwjzwx_5",
+      "postings": [
+        {
+          "postingId": "80527104-f392-4f34-981a-12cb6c2444de",
+          "accountId": "cash:external",
+          "side": "DEBIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        },
+        {
+          "postingId": "8050dda8-965c-4ab2-983b-1a13d2abc54c",
+          "accountId": "customer:C1_mxlwjzwx_5:wallet",
+          "side": "CREDIT",
+          "amountPaise": 10000,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 10000,
+      "metadata": {
+        "customerId": "C1_mxlwjzwx_5",
+        "type": "TOP_UP"
+      },
+      "createdAt": "2026-12-13T13:51:37.872Z"
+    },
+    {
+      "entryId": "JE-0000000085",
+      "referenceId": "TOPUP_TOPUP_TEST_mxlwjzwx_6",
+      "idempotencyKey": "TOPUP_TEST_mxlwjzwx_6",
+      "description": "Wallet top-up for customer C1_mxlwjzwx_6",
+      "postings": [
+        {
+          "postingId": "c74a834c-1e2d-4368-b0fb-2f6a69569cad",
+          "accountId": "cash:external",
+          "side": "DEBIT",
+          "amountPaise": 1500,
+          "metadata": {}
+        },
+        {
+          "postingId": "55f6801b-345b-4d14-9abe-c6d8df8df7f0",
+          "accountId": "customer:C1_mxlwjzwx_6:wallet",
+          "side": "CREDIT",
+          "amountPaise": 1500,
+          "metadata": {}
+        }
+      ],
+      "totalPaise": 1500,
+      "metadata": {
+        "customerId": "C1_mxlwjzwx_6",
+        "type": "TOP_UP"
+      },
+      "createdAt": "2026-12-13T13:51:37.908Z"
     }
   ],
   "idempotency": {
@@ -8479,6 +9460,198 @@
       "result": {
         "entryId": "JE-0000000061",
         "referenceId": "TOPUP_TOPUP_TEST_mxdlqc7e_6",
+        "totalPaise": 1500
+      }
+    },
+    "TOPUP_TEST_mxhkjph8_1": {
+      "requestHash": "349d06fd4b72c1731f12894b18d4763319a7a0825f7df225612d1b2c5a6d2e85",
+      "result": {
+        "entryId": "JE-0000000062",
+        "referenceId": "TOPUP_TOPUP_TEST_mxhkjph8_1",
+        "totalPaise": 10000
+      }
+    },
+    "TIP_T1_mxhkjph8_1": {
+      "requestHash": "fa0ec3f2f5a380a17b2fe4d0a2e7e55273ec266617875dc43b0b6446b5ad7008",
+      "result": {
+        "entryId": "JE-0000000063",
+        "referenceId": "TIP_T1_mxhkjph8_1",
+        "totalPaise": 2500
+      }
+    },
+    "TOPUP_TEST_mxhkjph8_2": {
+      "requestHash": "1e52fe5b63e55c2da7ee660950535807acc3f98fddee517d8ae1ffddceb0aeb5",
+      "result": {
+        "entryId": "JE-0000000064",
+        "referenceId": "TOPUP_TOPUP_TEST_mxhkjph8_2",
+        "totalPaise": 10000
+      }
+    },
+    "TIP_T1_mxhkjph8_2": {
+      "requestHash": "f7f6b6ef0c670a6c980b42db768a404cc9374f77a5e177610b732dafe7d05f14",
+      "result": {
+        "entryId": "JE-0000000065",
+        "referenceId": "TIP_T1_mxhkjph8_2",
+        "totalPaise": 2000
+      }
+    },
+    "TOPUP_TEST_mxhkjph8_3": {
+      "requestHash": "3f90fff000be77feaae444f58f1f2a5a1a5b60f174ca0a11df5dc8c8e771ceeb",
+      "result": {
+        "entryId": "JE-0000000066",
+        "referenceId": "TOPUP_TOPUP_TEST_mxhkjph8_3",
+        "totalPaise": 10000
+      }
+    },
+    "TOPUP_TEST_mxhkjph8_4": {
+      "requestHash": "d3f420ba393f68a34f96eb5d3afa2dd5393f72d017a6b3ca10cc6d307eab7f3f",
+      "result": {
+        "entryId": "JE-0000000067",
+        "referenceId": "TOPUP_TOPUP_TEST_mxhkjph8_4",
+        "totalPaise": 10000
+      }
+    },
+    "TOPUP_TEST_mxhkjph8_5": {
+      "requestHash": "2175197c8eb0ff045d170d674bd0e5c200f51474161e79c8285cd294709575c4",
+      "result": {
+        "entryId": "JE-0000000068",
+        "referenceId": "TOPUP_TOPUP_TEST_mxhkjph8_5",
+        "totalPaise": 10000
+      }
+    },
+    "TOPUP_TEST_mxhkjph8_6": {
+      "requestHash": "015fca04e9253fef698700e621b121c1f3590a4a0d57f3d8c858d87ffb70cc91",
+      "result": {
+        "entryId": "JE-0000000069",
+        "referenceId": "TOPUP_TOPUP_TEST_mxhkjph8_6",
+        "totalPaise": 1500
+      }
+    },
+    "TOPUP_TEST_mxljnzbv_1": {
+      "requestHash": "4749e472426030b4b998e9850265f641039a22537b626a4c6530020f0ee8ca30",
+      "result": {
+        "entryId": "JE-0000000070",
+        "referenceId": "TOPUP_TOPUP_TEST_mxljnzbv_1",
+        "totalPaise": 10000
+      }
+    },
+    "TIP_T1_mxljnzbv_1": {
+      "requestHash": "3ccaccb4892252ca5c7fbdb37abbcf4e8d638aeed3cfe611eaa2b6f5ee00741d",
+      "result": {
+        "entryId": "JE-0000000071",
+        "referenceId": "TIP_T1_mxljnzbv_1",
+        "totalPaise": 2500
+      }
+    },
+    "TOPUP_TEST_mxljnzbv_2": {
+      "requestHash": "f5164a83d3c32bc272a5ba6e915293d7c7b722559fb1be74de0daec09bbce82d",
+      "result": {
+        "entryId": "JE-0000000072",
+        "referenceId": "TOPUP_TOPUP_TEST_mxljnzbv_2",
+        "totalPaise": 10000
+      }
+    },
+    "TIP_T1_mxljnzbv_2": {
+      "requestHash": "d69cb584437edf4943d8786741e60410e48f71c9b2152d1345c88c407d9b3f94",
+      "result": {
+        "entryId": "JE-0000000073",
+        "referenceId": "TIP_T1_mxljnzbv_2",
+        "totalPaise": 2000
+      }
+    },
+    "TOPUP_TEST_mxljnzbv_3": {
+      "requestHash": "561648e873da8cb45c8276ae454929d22ab83a71a349f8ba116f6d337fbbed88",
+      "result": {
+        "entryId": "JE-0000000074",
+        "referenceId": "TOPUP_TOPUP_TEST_mxljnzbv_3",
+        "totalPaise": 10000
+      }
+    },
+    "TOPUP_TEST_mxljnzbv_4": {
+      "requestHash": "43a012311fa2bb35bb03c8ab73b427e9ff460c55e7bf647c64b1fc69948dde7a",
+      "result": {
+        "entryId": "JE-0000000075",
+        "referenceId": "TOPUP_TOPUP_TEST_mxljnzbv_4",
+        "totalPaise": 10000
+      }
+    },
+    "TOPUP_TEST_mxljnzbv_5": {
+      "requestHash": "58cccf0ef0f575733878fd8c79ad935344825770e316a9f0a1e835b4479bf5dc",
+      "result": {
+        "entryId": "JE-0000000076",
+        "referenceId": "TOPUP_TOPUP_TEST_mxljnzbv_5",
+        "totalPaise": 10000
+      }
+    },
+    "TOPUP_TEST_mxljnzbv_6": {
+      "requestHash": "fc517989851d4d0823f433a5de641e0e1771abf18065f47624ac72025157f773",
+      "result": {
+        "entryId": "JE-0000000077",
+        "referenceId": "TOPUP_TOPUP_TEST_mxljnzbv_6",
+        "totalPaise": 1500
+      }
+    },
+    "TOPUP_TEST_mxlwjzwx_1": {
+      "requestHash": "3843f3bb309c4c0c55d765e350e4d35a4b846cef2837caeb0f361c9609813dbc",
+      "result": {
+        "entryId": "JE-0000000078",
+        "referenceId": "TOPUP_TOPUP_TEST_mxlwjzwx_1",
+        "totalPaise": 10000
+      }
+    },
+    "TIP_T1_mxlwjzwx_1": {
+      "requestHash": "831be3c13f7d94c9d0cda62cf37c8f90c71429220ce721465aa28059524221ba",
+      "result": {
+        "entryId": "JE-0000000079",
+        "referenceId": "TIP_T1_mxlwjzwx_1",
+        "totalPaise": 2500
+      }
+    },
+    "TOPUP_TEST_mxlwjzwx_2": {
+      "requestHash": "c6acc947294cd414e95452c5135e5ca590d58b614557c67c216d68d0f56c86ed",
+      "result": {
+        "entryId": "JE-0000000080",
+        "referenceId": "TOPUP_TOPUP_TEST_mxlwjzwx_2",
+        "totalPaise": 10000
+      }
+    },
+    "TIP_T1_mxlwjzwx_2": {
+      "requestHash": "c06e7465dc616d2bb0f94bcddc2f8041b962fd8ebe9e3860cddb75b7a384d126",
+      "result": {
+        "entryId": "JE-0000000081",
+        "referenceId": "TIP_T1_mxlwjzwx_2",
+        "totalPaise": 2000
+      }
+    },
+    "TOPUP_TEST_mxlwjzwx_3": {
+      "requestHash": "efbe7ecf96145cf5c55257eab676d34f925caa3b488c661e7d88b23c6a1cf5f3",
+      "result": {
+        "entryId": "JE-0000000082",
+        "referenceId": "TOPUP_TOPUP_TEST_mxlwjzwx_3",
+        "totalPaise": 10000
+      }
+    },
+    "TOPUP_TEST_mxlwjzwx_4": {
+      "requestHash": "d9c343a7c557f79359d4411e1b026e183bfee8597ffe7ebe82f44e807209327e",
+      "result": {
+        "entryId": "JE-0000000083",
+        "referenceId": "TOPUP_TOPUP_TEST_mxlwjzwx_4",
+        "totalPaise": 10000
+      }
+    },
+    "TOPUP_TEST_mxlwjzwx_5": {
+      "requestHash": "3e9cf8d8f92c8a71cd9571ce0a5135ec58afbfc95803590e8f3aedc20d5eadb6",
+      "result": {
+        "entryId": "JE-0000000084",
+        "referenceId": "TOPUP_TOPUP_TEST_mxlwjzwx_5",
+        "totalPaise": 10000
+      }
+    },
+    "TOPUP_TEST_mxlwjzwx_6": {
+      "requestHash": "6cf321224475f485321c26c0629d8636c3778d836e0f8195857c3d65ff2e3918",
+      "result": {
+        "entryId": "JE-0000000085",
+        "referenceId": "TOPUP_TOPUP_TEST_mxlwjzwx_6",
         "totalPaise": 1500
       }
     }

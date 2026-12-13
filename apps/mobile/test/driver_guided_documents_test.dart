@@ -19,15 +19,23 @@ class _FakeVoice implements GuideVoice {
   Future<void> stop() async => stops++;
 }
 
-Map<String, dynamic> _missing() => {
+const _allGroups = ['selfie', 'aadhaar', 'pan', 'bank', 'license', 'rc', 'puc', 'insurance', 'vehicle'];
+
+/// Everything missing except the groups named in [done]; by default the first four steps are done so the licence is asked first.
+Map<String, dynamic> _missing({List<String> done = const ['selfie', 'aadhaar', 'pan', 'bank']}) => {
       'documents': [],
       'kyc_summary': {
         'status': 'PENDING',
         'checklist': {
-          for (final g in ['license', 'pan', 'vehicle', 'selfie']) g: {'uploaded': false, 'verified': false, 'status': 'MISSING', 'messages': []},
+          for (final g in _allGroups)
+            g: done.contains(g)
+                ? {'uploaded': true, 'verified': true, 'status': 'VERIFIED', 'messages': []}
+                : {'uploaded': false, 'verified': false, 'status': 'MISSING', 'messages': []},
         },
       },
     };
+
+Map<String, dynamic> _saved() => {'success': true, 'status': 'APPLIED', 'messages': [], 'details': {'fullName': 'Ravi', 'currentAddress': {'line': 'x', 'city': 'y', 'pincode': '500001'}}};
 
 ApiClient _api(Future<ResponseBody> Function(RequestOptions o) handler) {
   final dio = Dio();
@@ -60,6 +68,7 @@ void main() {
         }
         return _json({'success': true, 'verification': {'decision': 'AI_APPROVED'}});
       }
+      if (o.path.endsWith('/api/driver/messages')) return _json(_saved());
       return _json(_missing());
     });
     final voice = _FakeVoice();
@@ -90,12 +99,16 @@ void main() {
 
     // Verified: on to the PAN card.
     expect(uploaded, ['DRIVING_LICENSE', 'DRIVING_LICENSE']);
-    expect(find.text('PAN card'), findsOneWidget);
-    expect(find.text('Step 2 / 4'), findsOneWidget);
+    expect(find.text('Vehicle RC'), findsOneWidget);
+    expect(find.text('Step 6 / 9'), findsOneWidget);
+    // Optional steps can be skipped.
+    await tester.tap(find.byKey(const ValueKey('guide_skip')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pollution certificate (PUC)'), findsOneWidget);
   });
 
   testWidgets('the speaker button mutes the voice', (tester) async {
-    final api = _api((o) async => o.path.endsWith('/consent') ? _json({'success': true, 'consent': {'version': 'v1'}}) : _json(_missing()));
+    final api = _api((o) async => o.path.endsWith('/consent') ? _json({'success': true, 'consent': {'version': 'v1'}}) : o.path.endsWith('/api/driver/messages') ? _json(_saved()) : _json(_missing()));
     final voice = _FakeVoice();
     await tester.pumpWidget(MaterialApp(home: DriverGuidedDocumentsScreen(apiClient: api, driverId: 'drv1', voice: voice, takePhoto: (c, t, s) async => null)));
     await tester.pumpAndSettle();
@@ -112,6 +125,7 @@ void main() {
     final api = _api((o) async {
       if (o.path.endsWith('/consent')) return _json({'success': true, 'consent': {'version': 'v1'}});
       if (o.path.endsWith('/upload')) return _json({'success': false, 'status': 'RETAKE', 'messages': ['Too dark.']}, 422);
+      if (o.path.endsWith('/api/driver/messages')) return _json(_saved());
       return _json(_missing());
     });
     await tester.pumpWidget(MaterialApp(home: DriverGuidedDocumentsScreen(apiClient: api, driverId: 'drv1', voice: _FakeVoice(), takePhoto: (c, t, s) async => 'data:image/jpeg;base64,AAAA')));
@@ -122,6 +136,57 @@ void main() {
     }
     expect(find.text('Still not working? A person can help you on WhatsApp.'), findsOneWidget);
   });
+
+  testWidgets('asks name and address first; typed bank details replace the passbook photo', (tester) async {
+    final posted = <Map>[];
+    final api = _api((o) async {
+      if (o.path.endsWith('/consent')) return _json({'success': true, 'consent': {'version': 'v1'}});
+      if (o.path.endsWith('/api/driver/messages')) return _json({'success': true, 'status': 'APPLIED', 'messages': [], 'details': {}});
+      if (o.path.endsWith('/personal-details')) {
+        final body = Map<String, dynamic>.from(o.data as Map);
+        posted.add(body);
+        if (body['full_name'] == 'Ra') return _json({'success': false, 'error': 'Enter your full name as it is on your documents.'}, 400);
+        return _json({'success': true});
+      }
+      return _json(_missing(done: ['selfie', 'aadhaar', 'pan']));
+    });
+    final voice = _FakeVoice();
+    await tester.pumpWidget(MaterialApp(home: DriverGuidedDocumentsScreen(apiClient: api, driverId: 'drv1', voice: voice, takePhoto: (c, t, s) async => null)));
+    await tester.pumpAndSettle();
+    expect(find.text('About you'), findsOneWidget);
+    expect(voice.spoken.last, contains('tell us about you'));
+    await tester.enterText(find.byKey(const ValueKey('guide_name')), 'Ra');
+    await tester.enterText(find.byKey(const ValueKey('guide_address')), '12 MG Road, Ameerpet');
+    await tester.enterText(find.byKey(const ValueKey('guide_city')), 'Hyderabad');
+    await tester.enterText(find.byKey(const ValueKey('guide_pincode')), '500016');
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('guide_save_profile')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter your full name as it is on your documents.'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('guide_name')), 'Ravi Kumar Reddy');
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('guide_save_profile')));
+    await tester.pumpAndSettle();
+    expect((posted.last['current_address'] as Map)['pincode'], '500016');
+
+    // The next step is the bank passbook, with the typed alternative.
+    expect(find.text('Bank passbook'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('guide_type_bank')));
+    await tester.pumpAndSettle();
+    expect(voice.spoken.last, contains('Type your bank details'));
+    await tester.enterText(find.byKey(const ValueKey('guide_holder')), 'Ravi Kumar Reddy');
+    await tester.enterText(find.byKey(const ValueKey('guide_ifsc')), 'SBIN0001234');
+    await tester.enterText(find.byKey(const ValueKey('guide_account')), '123456789012');
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('guide_save_bank')));
+    await tester.pumpAndSettle();
+    expect((posted.last['bank'] as Map)['ifsc'], 'SBIN0001234');
+    expect(find.text('Driving licence'), findsOneWidget);
+  });
+
 }
 
 class _Adapter implements HttpClientAdapter {
