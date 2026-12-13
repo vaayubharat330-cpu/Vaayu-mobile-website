@@ -271,6 +271,24 @@ function createDriverPartnerRoutes({
       }); return true;
     }
 
+    if (pathname === '/api/documents/consent' && (req.method === 'POST' || req.method === 'GET')) {
+      if (req.method === 'GET') {
+        const requestedDriverId = parsedUrl.query.driver_id || parsedUrl.query.driverId || null;
+        if (!await enforceDriverAccess(req, res, requestedDriverId, 'driver:documents:read')) return true;
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' });
+        res.end(JSON.stringify({ success: true, consent: db.getDriverConsent ? db.getDriverConsent(req.authorizedDriverId) : null }));
+        return true;
+      }
+      let body = ''; req.on('data', chunk => { body += chunk; });
+      req.on('end', async () => {
+        const data = parseJsonBody(res, body); if (!data) return;
+        if (!await enforceDriverAccess(req, res, data.driver_id || null, 'driver:documents:update')) return;
+        if (data.agreed !== true) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: 'agreed must be true' })); }
+        const out = db.saveDriverConsent(req.authorizedDriverId, { version: data.version, language: data.language, channel: data.channel });
+        res.writeHead(out.success ? 200 : 400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(out));
+      }); return true;
+    }
+
     if (pathname === '/api/documents/driver-details' && req.method === 'POST') {
       let body = ''; req.on('data', chunk => { body += chunk; });
       req.on('end', async () => {

@@ -6,6 +6,7 @@ import '../../../core/theme/vaayu_colors.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';
 import '../../../domain/driver/driver_kyc_models.dart';
+import 'driver_guided_documents_screen.dart';
 import 'driver_kyc_camera_screen.dart';
 
 /// Where a driver sees every document, its status and why something needs attention.
@@ -49,6 +50,13 @@ class _DriverKycStatusScreenState extends State<DriverKycStatusScreen> {
     if (mounted) _load();
   }
 
+  Future<void> _openGuide() async {
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => DriverGuidedDocumentsScreen(apiClient: widget.apiClient, driverId: widget.driverId),
+    ));
+    if (mounted) _load();
+  }
+
   Color _statusColor(VaayuColors c, KycDocumentItem item) {
     if (item.isVerified) return c.success;
     if (item.needsAction) return c.danger;
@@ -82,6 +90,16 @@ class _DriverKycStatusScreenState extends State<DriverKycStatusScreen> {
                   child: ListView(padding: const EdgeInsets.all(VaayuSpacing.md), children: [
                     if (checklist != null) _Banner(checklist: checklist, colors: colors),
                     const SizedBox(height: VaayuSpacing.md),
+                    if (checklist != null && checklist.requiredItems.any((i) => !i.isVerified)) ...[
+                      FilledButton.icon(
+                        key: const ValueKey('kyc_guide_me'),
+                        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                        onPressed: _openGuide,
+                        icon: const Icon(Icons.record_voice_over),
+                        label: const Text('Guide me step by step'),
+                      ),
+                      const SizedBox(height: VaayuSpacing.md),
+                    ],
                     if (checklist != null) ...checklist.items.map((item) => Padding(
                           padding: const EdgeInsets.only(bottom: VaayuSpacing.sm),
                           child: Card(

@@ -91,3 +91,21 @@ test('Driver documents: uploads wait for review, checklist is real, no invented 
   assert.equal(vehicle.data.success, true);
   assert.equal(vehicle.data.message, 'Vehicle details saved.');
 });
+
+test('Driver consent: asked for before the documents, saved with the date, wording version and language', async () => {
+  const suffix = String(Math.floor(10000 + Math.random() * 90000));
+  const admin = token({ id: 'adm_consent', name: 'Consent Admin', phone: '9999900001', role: 'ADMIN' });
+  const created = await request('POST', '/api/admin/drivers/create', admin, { name: 'Consent Driver', phone: '91889' + suffix, vehicleId: 'v_2w', city: 'Hyderabad' });
+  assert.equal(created.status, 201, JSON.stringify(created.data));
+  const driver = created.data.driver;
+  const driverToken = token({ id: driver.userId, name: driver.name, phone: driver.phone, role: 'DRIVER' });
+
+  assert.equal((await request('GET', '/api/documents/consent', driverToken)).data.consent, null, 'nothing agreed yet');
+  assert.equal((await request('POST', '/api/documents/consent', driverToken, { agreed: false })).status, 400, 'a "no" is not saved as consent');
+  const saved = await request('POST', '/api/documents/consent', driverToken, { agreed: true, version: 'v1', language: 'te', channel: 'APP' });
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  const read = await request('GET', '/api/documents/consent', driverToken);
+  assert.equal(read.data.consent.language, 'te');
+  assert.equal(read.data.consent.version, 'v1');
+  assert.ok(Date.parse(read.data.consent.agreedAt) > Date.now() - 60000, 'the date is recorded');
+});

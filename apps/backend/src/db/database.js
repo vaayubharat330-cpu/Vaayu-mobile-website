@@ -241,6 +241,7 @@ const defaultData = {
   disputes: [],
   broadcasts: [],
   driver_documents: [],
+  driver_consents: [],
   order_rejections: [],
   payouts: [],
   daily_logs: [],
@@ -357,6 +358,7 @@ function readDb() {
     if (!parsed.disputes) parsed.disputes = defaultData.disputes;
     if (!parsed.broadcasts) parsed.broadcasts = defaultData.broadcasts;
     if (!parsed.driver_documents) parsed.driver_documents = defaultData.driver_documents;
+    if (!parsed.driver_consents) parsed.driver_consents = defaultData.driver_consents;
     if (!parsed.order_rejections) parsed.order_rejections = defaultData.order_rejections;
     if (!parsed.payouts) parsed.payouts = defaultData.payouts;
     if (!parsed.daily_logs) parsed.daily_logs = defaultData.daily_logs;
@@ -1091,6 +1093,31 @@ module.exports = {
       writeDb(db);
     }
     return doc;
+  },
+
+  /** The driver agreed to the identity and background checks. Kept with the date, the wording version and the language shown. */
+  saveDriverConsent: (driverId, { version, language, channel } = {}) => {
+    if (!driverId) return { success: false, error: 'driver_id is required' };
+    const db = readDb();
+    if (!db.driver_consents) db.driver_consents = [];
+    const record = {
+      id: `CON_${crypto.randomUUID()}`,
+      driverId,
+      purpose: 'IDENTITY_AND_BACKGROUND_CHECK',
+      version: String(version || 'v1').slice(0, 20),
+      language: ['en', 'hi', 'te'].includes(language) ? language : 'en',
+      channel: String(channel || 'APP').slice(0, 20),
+      agreedAt: new Date().toISOString()
+    };
+    db.driver_consents.push(record);
+    writeDb(db);
+    return { success: true, consent: record };
+  },
+
+  getDriverConsent: (driverId) => {
+    const db = readDb();
+    const list = (db.driver_consents || []).filter(c => c.driverId === driverId);
+    return list.length ? list[list.length - 1] : null;
   },
 
   saveDriverDocument: (docData) => {
