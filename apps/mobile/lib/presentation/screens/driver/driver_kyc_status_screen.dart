@@ -6,6 +6,7 @@ import '../../../core/theme/vaayu_colors.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';
 import '../../../domain/driver/driver_kyc_models.dart';
+import 'driver_my_application_screen.dart';
 import 'driver_guided_documents_screen.dart';
 import 'driver_kyc_camera_screen.dart';
 
@@ -48,6 +49,12 @@ class _DriverKycStatusScreenState extends State<DriverKycStatusScreen> {
       builder: (_) => DriverKycCameraScreen(apiClient: widget.apiClient, driverId: widget.driverId, initialDocument: item.documentType),
     ));
     if (mounted) _load();
+  }
+
+  Future<void> _openApplication() async {
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => DriverMyApplicationScreen(apiClient: widget.apiClient, driverId: widget.driverId),
+    ));
   }
 
   Future<void> _openGuide() async {
@@ -97,6 +104,16 @@ class _DriverKycStatusScreenState extends State<DriverKycStatusScreen> {
                         onPressed: _openGuide,
                         icon: const Icon(Icons.record_voice_over),
                         label: const Text('Guide me step by step'),
+                      ),
+                      const SizedBox(height: VaayuSpacing.md),
+                    ],
+                    if (checklist != null) ...[
+                      OutlinedButton.icon(
+                        key: const ValueKey('kyc_my_application'),
+                        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                        onPressed: _openApplication,
+                        icon: const Icon(Icons.assignment_outlined),
+                        label: const Text('My application and messages'),
                       ),
                       const SizedBox(height: VaayuSpacing.md),
                     ],
