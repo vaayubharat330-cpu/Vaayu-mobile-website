@@ -83,6 +83,8 @@ const { createAdminDispatchRoutes } = require('./http/adminDispatchRoutes');
 const { createBreakdownRoutes } = require('./http/breakdownRoutes');
 const { createTrackingRoutes } = require('./http/trackingRoutes');
 const { createKycFleetRoutes } = require('./http/kycFleetRoutes');
+const { createLegalRoutes } = require('./http/legalRoutes');
+const driverOnboarding = require('./services/driverOnboardingInstance');
 const { createAdminContentRoutes } = require('./http/adminContentRoutes');
 const { createAdminFareRoutes } = require('./http/adminFareRoutes');
 const { createAdminPricingPolicyRoutes } = require('./http/adminPricingPolicyRoutes');
@@ -120,6 +122,7 @@ const handleAdminDispatchRoute = createAdminDispatchRoutes({ db, redisLockManage
 const handleBreakdownRoute = createBreakdownRoutes({ db, redisLockManager, websocketService, enforceSecurityChecks, parseJsonBody });
 const handleTrackingRoute = createTrackingRoutes({ db });
 const { createKycReviewRoutes } = require('./http/kycReviewRoutes');
+const handleLegalRoute = createLegalRoutes({ db, onboarding: driverOnboarding, enforceSecurityChecks, parseJsonBody });
 const handleKycFleetRoute = createKycFleetRoutes({ db, redisLockManager, driverLocationService, websocketService, enforceSecurityChecks, parseJsonBody });
 const handleAdminFareRoute = createAdminFareRoutes({ db, parseJsonBody, isLatitude, isLongitude });
 const handleAdminPricingPolicyRoute = createAdminPricingPolicyRoutes({ parseJsonBody });
@@ -486,6 +489,7 @@ const server = http.createServer(async (req, res) => {
 
   if (await handleKycReviewRoute(req, res, { pathname, parsedUrl })) return;
   if (await handleKycFleetRoute(req, res, { pathname, parsedUrl })) return;
+  if (await handleLegalRoute(req, res, { pathname, parsedUrl })) return;
 
   if (await handleAdminFareRoute(req, res, { pathname })) return;
   if (await handleAdminPricingPolicyRoute(req, res, { pathname })) return;
@@ -824,6 +828,9 @@ const server = http.createServer(async (req, res) => {
   } else if (targetPath === '/merchant-classic' || targetPath === '/merchant-classic/') {
     targetPath = '/merchant.html';
   }
+  if (targetPath === '/legal' || targetPath === '/legal/') {
+    targetPath = '/legal.html';
+  }
   if (targetPath === '/otp' || targetPath === '/otp/' || targetPath === '/otp-console' || targetPath === '/otp-console/') {
     targetPath = '/otp-console.html';
   }
@@ -832,7 +839,7 @@ const server = http.createServer(async (req, res) => {
   // public/ must never be served, so anything not on this list gets a plain 404.
   const PUBLIC_ASSETS = new Set([
     '/', '/index.html', '/admin.html', '/merchant.html', '/public-track.html',
-    '/customer-v2.html', '/built/customer-v2.js', '/brand-v2.css', '/vaayu-i18n.js',
+    '/legal.html', '/legal.js', '/legal.css', '/customer-v2.html', '/built/customer-v2.js', '/brand-v2.css', '/vaayu-i18n.js',
     '/merchant-v2.html', '/built/merchant-v2.js', '/driver/v2.html', '/driver/driver-v2.css',
     '/brand.css', '/brand/logo.png', '/brand/logo-reversed.png', '/brand/monogram.png', '/brand/monogram-reversed.png', '/brand/icon.png', '/otp-console.html', '/otp-console.js', '/map-engine.js', '/delivery-proof.js', '/manifest.json', '/favicon.ico', '/favicon.svg',
     '/driver/index.html', '/driver/app.js', '/driver/style.css',
@@ -1081,6 +1088,9 @@ Promise.all([db.initPersistence(), redisReady]).then(() => server.listen(PORT, H
       finally { retryRunning = false; }
     }, 10_000);
     retryTimer.unref();
+    // Drivers who stopped part-way through joining are reminded once each at 1, 3 and 7 days.
+    const reminderTimer = setInterval(() => { try { driverOnboarding.runReminders(); } catch (error) { logger.error('driver_reminders_failed', error.message || 'Driver reminders failed.'); } }, 60 * 60 * 1000);
+    reminderTimer.unref();
   })).catch((error) => {
     // pg reports connection failures as AggregateError, whose own message is empty.
     const causes = Array.isArray(error.errors) ? error.errors.map((e) => e.message).join('; ') : '';

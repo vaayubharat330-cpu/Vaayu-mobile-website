@@ -3,6 +3,7 @@
 // answers and returns true at once, so the router stops here, including when a guard has refused the request.
 
 const fs = require('fs');
+const onboarding = require('../services/driverOnboardingInstance');
 const path = require('path');
 const crypto = require('crypto');
 const { referralCodeFor } = require('../services/driverReferral');
@@ -221,6 +222,7 @@ function createDriverPartnerRoutes({
 
         if (verification.decision === 'REJECTED' || verification.decision === 'RETAKE') {
           try { fs.unlinkSync(path.join(PRIVATE_DRIVER_DOCUMENTS, `${uploadId}.${extension}`)); } catch (_) {}
+          try { onboarding.documentChecked(data.driver_id, documentType, { approved: false, reason: pipeline.messages[0] }); } catch (error) { console.error('Onboarding update failed:', error.message); }
           const status = verification.decision === 'RETAKE' ? 422 : 409;
           res.writeHead(status, { 'Content-Type': 'application/json' });
           return res.end(JSON.stringify({ success: false, status: verification.decision, error: pipeline.messages[0] || 'This document could not be accepted. Please take the photo again.', messages: pipeline.messages, verification }));
@@ -234,6 +236,7 @@ function createDriverPartnerRoutes({
         const driverKyc = recomputeDriverKyc(db, data.driver_id);
         const summary = db.getKycSummary ? db.getKycSummary(data.driver_id) : {};
         const approved = verification.decision === 'VERIFIED' || verification.decision === 'AI_APPROVED';
+        try { if (approved) onboarding.documentChecked(data.driver_id, documentType, { approved: true }); else onboarding.refresh(data.driver_id); } catch (error) { console.error('Onboarding update failed:', error.message); }
         res.writeHead(approved ? 200 : 202, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({
           success: true,
@@ -285,6 +288,25 @@ function createDriverPartnerRoutes({
         if (!await enforceDriverAccess(req, res, data.driver_id || null, 'driver:documents:update')) return;
         if (data.agreed !== true) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: 'agreed must be true' })); }
         const out = db.saveDriverConsent(req.authorizedDriverId, { version: data.version, language: data.language, channel: data.channel });
+        if (out.success) { try { onboarding.started(req.authorizedDriverId); } catch (error) { console.error('Onboarding update failed:', error.message); } }
+        res.writeHead(out.success ? 200 : 400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(out));
+      }); return true;
+    }
+
+    if (pathname === '/api/driver/messages' && req.method === 'GET') {
+      const requestedDriverId = parsedUrl.query.driver_id || parsedUrl.query.driverId || null;
+      if (!await enforceDriverAccess(req, res, requestedDriverId, 'driver:documents:read')) return true;
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' });
+      res.end(JSON.stringify({ success: true, messages: onboarding.inbox(req.authorizedDriverId), status: (onboarding.getCase(req.authorizedDriverId) || {}).status || null }));
+      return true;
+    }
+
+    if (pathname === '/api/documents/personal-details' && req.method === 'POST') {
+      let body = ''; req.on('data', chunk => { body += chunk; });
+      req.on('end', async () => {
+        const data = parseJsonBody(res, body); if (!data) return;
+        if (!await enforceDriverAccess(req, res, data.driver_id || null, 'driver:documents:update')) return;
+        const out = onboarding.saveDetails(req.authorizedDriverId, { dateOfBirth: data.date_of_birth, emergencyContact: data.emergency_contact });
         res.writeHead(out.success ? 200 : 400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(out));
       }); return true;
     }
