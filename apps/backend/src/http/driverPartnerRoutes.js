@@ -16,6 +16,7 @@ const { recomputeDriverKyc } = require('../services/kycDriverStatus');
 
 // Same folders as before the move: this file sits one level deeper than server_production.js, so resolve from the backend root.
 const BACKEND_ROOT = path.resolve(__dirname, '..', '..');
+const documentVault = require('../services/documentVault');
 const PRIVATE_DRIVER_DOCUMENTS = path.resolve(BACKEND_ROOT, 'private_uploads', 'driver_documents');
 const PUBLIC_DRIVER_DOCUMENTS = path.resolve(BACKEND_ROOT, 'public', 'driver', 'uploads', 'documents');
 const PUBLIC_ROOT = path.resolve(BACKEND_ROOT, 'public');
@@ -172,7 +173,7 @@ function createDriverPartnerRoutes({
       if (storedPath.startsWith('/private-driver-documents/')) filePath = path.resolve(PRIVATE_DRIVER_DOCUMENTS, path.basename(storedPath));
       else if (storedPath.startsWith('/driver/uploads/documents/')) filePath = path.resolve(PUBLIC_ROOT, storedPath.replace(/^\//, ''));
       if (!filePath || !filePath.startsWith(PRIVATE_DRIVER_DOCUMENTS + path.sep) && !filePath.startsWith(PUBLIC_DRIVER_DOCUMENTS + path.sep)) { res.writeHead(404); res.end('Not found'); return true; }
-      fs.readFile(filePath, (error, file) => { if (error) { res.writeHead(404); res.end('Not found'); return; } const ext = path.extname(filePath).toLowerCase(); const types = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.pdf': 'application/pdf' }; res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(file); }); return true;
+      fs.readFile(filePath, (error, sealedFile) => { if (error) { res.writeHead(404); res.end('Not found'); return; } const file = documentVault.open(sealedFile); if (!file) { res.writeHead(404); res.end('Not found'); return; } const ext = path.extname(filePath).toLowerCase(); const types = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.pdf': 'application/pdf' }; res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(file); }); return true;
     }
 
     if (pathname === '/api/documents' && req.method === 'GET') {
@@ -193,7 +194,7 @@ function createDriverPartnerRoutes({
         if (!imageBytes.length || imageBytes.length > 5 * 1024 * 1024) { res.writeHead(413, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: 'Document images must be 5 MB or smaller.' })); }
         const uploadId = `doc_${crypto.randomBytes(16).toString('hex')}`; fs.mkdirSync(PRIVATE_DRIVER_DOCUMENTS, { recursive: true });
         const extension = imageMatch[1] === 'jpeg' ? 'jpg' : imageMatch[1];
-        fs.writeFileSync(path.join(PRIVATE_DRIVER_DOCUMENTS, `${uploadId}.${extension}`), imageBytes, { flag: 'wx', mode: 0o600 });
+        fs.writeFileSync(path.join(PRIVATE_DRIVER_DOCUMENTS, `${uploadId}.${extension}`), documentVault.seal(imageBytes), { flag: 'wx', mode: 0o600 });
         data.file_path = `/private-driver-documents/${uploadId}.${extension}`;
         let ocrResult = { configured: false, status: 'NOT_CONFIGURED', provider: null, extractedText: '', fields: {} };
         try { ocrResult = await documentOcrProvider.analyze(imageBytes, `image/${imageMatch[1]}`); }

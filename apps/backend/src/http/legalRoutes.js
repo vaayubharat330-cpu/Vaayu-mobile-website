@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 const LEGAL_ROLES = ['LEGAL', 'ADMIN', 'SUPER_ADMIN'];
+const documentVault = require('../services/documentVault');
 const PRIVATE_DRIVER_DOCUMENTS = path.resolve(__dirname, '..', '..', 'private_uploads', 'driver_documents');
 const CONTENT_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 
@@ -83,8 +84,9 @@ function createLegalRoutes({ db, onboarding, enforceSecurityChecks, parseJsonBod
       if (!doc || !String(doc.filePath || '').startsWith('/private-driver-documents/')) return json(res, 404, { success: false, error: 'Document not found.' }), true;
       const file = path.resolve(PRIVATE_DRIVER_DOCUMENTS, path.basename(doc.filePath));
       if (!file.startsWith(PRIVATE_DRIVER_DOCUMENTS + path.sep)) return json(res, 404, { success: false, error: 'Document not found.' }), true;
-      fs.readFile(file, (error, content) => {
-        if (error) return json(res, 404, { success: false, error: 'Document not found.' });
+      fs.readFile(file, (error, stored) => {
+        const content = error ? null : documentVault.open(stored);
+        if (!content) return json(res, 404, { success: false, error: 'Document not found.' });
         onboarding.logAccess({ actor, driverId, action: `VIEW_DOCUMENT_${doc.docType}` });
         res.writeHead(200, { 'Content-Type': CONTENT_TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'private, no-store' });
         res.end(content);
