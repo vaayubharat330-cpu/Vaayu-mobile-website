@@ -18,8 +18,13 @@ const sign = (user) => jwt.sign({ ...user, city: 'Hyderabad' }, secret, { algori
 async function readTrip(tripId) {
   const pool = new Pool({ connectionString: databaseUrl, max: 1 });
   try {
-    const { rows } = await pool.query("SELECT data FROM vaayu_records WHERE collection='trips' AND record_key=$1", [`id:${tripId}`]);
-    return rows[0] && rows[0].data;
+    // The trip is saved to the database a moment after the booking answers: wait for it instead of reading once.
+    for (let i = 0; i < 30; i++) {
+      const { rows } = await pool.query("SELECT data FROM vaayu_records WHERE collection='trips' AND record_key=$1", [`id:${tripId}`]);
+      if (rows[0]) return rows[0].data;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    return undefined;
   } finally { await pool.end(); }
 }
 

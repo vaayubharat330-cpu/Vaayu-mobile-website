@@ -44,6 +44,9 @@ test('personal ↔ business switch in the customer app', async ({ page, request 
 
   // Back to personal: same account, and the menu now names the business.
   await page.getByTestId('switch-to-personal').click();
+  // The business page now returns to the new customer site; this check reads the classic page's profile menu.
+  await expect(page.getByTestId('mode-switch')).toBeVisible({ timeout: 15000 });
+  await page.goto('/classic');
   await expect(page.getByTestId('menu-button')).toBeVisible({ timeout: 15000 });
   await page.getByTestId('menu-button').click();
   await expect(page.getByTestId('profile-business-hint')).toContainText(`Meena Textiles ${suffix}`);

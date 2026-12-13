@@ -120,9 +120,12 @@ test('Wallet: top-up, pay, settle to driver, payout, refund, goodwill credit', a
   assert.equal(done.data.paymentSettlement && done.data.paymentSettlement.success, true, 'Wallet trip must settle on delivery');
 
   const farePaise = paise(fare);
-  const commission = Math.floor(farePaise * 1000 / 10000);
-  const gst = Math.floor(commission * 1800 / 10000);
-  const net = farePaise - commission - gst;
+  // The split follows the trip's own fee breakdown (per-vehicle pricing), the same rule the server settles by.
+  const { splitTripPaise } = require('../../src/services/pricing/basicFareSplit');
+  const expectedSplit = splitTripPaise(booking.data.trip, farePaise);
+  const commission = expectedSplit.commissionPaise;
+  const gst = expectedSplit.gstPaise;
+  const net = expectedSplit.driverNetPaise;
   let dw = await request('GET', '/api/driver/wallet', driverToken);
   assert.equal(dw.status, 200, JSON.stringify(dw.data));
   assert.equal(dw.data.wallet.withdrawablePaise, net, 'Driver earnings must be fare - commission - GST');

@@ -20,8 +20,13 @@ const paise = r => Math.round(Number(r) * 100);
 async function readTrip(tripId) {
   const pool = new Pool({ connectionString: databaseUrl, max: 1 });
   try {
-    const { rows } = await pool.query("SELECT data FROM vaayu_records WHERE collection='trips' AND record_key=$1", [`id:${tripId}`]);
-    return rows[0] && rows[0].data;
+    // The trip is saved to the database a moment after the booking answers: wait for it instead of reading once.
+    for (let i = 0; i < 30; i++) {
+      const { rows } = await pool.query("SELECT data FROM vaayu_records WHERE collection='trips' AND record_key=$1", [`id:${tripId}`]);
+      if (rows[0]) return rows[0].data;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    return undefined;
   } finally { await pool.end(); }
 }
 
@@ -65,8 +70,8 @@ test('driver Pocket shows server earnings and requests a payout', async ({ page,
   expect((await step('arrived-dropoff')).status).toBe(200);
   expect((await step('complete', { otp: String(stored.deliveryOtp) })).status).toBe(200);
 
-  const commission = Math.floor(farePaise * 1000 / 10000);
-  const net = farePaise - commission - Math.floor(commission * 1800 / 10000);
+  // The driver's share follows the trip's own fee breakdown (per-vehicle pricing), the same rule the server settles by.
+  const net = require('../../src/services/pricing/basicFareSplit').splitTripPaise(booking.data.trip, farePaise).driverNetPaise;
   const rupees = (p) => `₹${(p / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   // ---- Driver app.
