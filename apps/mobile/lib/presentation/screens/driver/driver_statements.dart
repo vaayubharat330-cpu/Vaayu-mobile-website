@@ -172,8 +172,8 @@ class PocketStatementScreen extends StatelessWidget {
     items.sort((a, b) => b.$1.compareTo(a.$1));
     return _StatementPage(
       pageKey: const Key('pocket_statement'),
-      title: tr('Pocket statement'),
-      totalLabel: tr('Pocket balance'),
+      title: tr('Balance history'),
+      totalLabel: tr('Available balance'),
       total: rupees(balance),
       note: tr('Trips from the last 31 days and all your payouts. Wallet trips show what was credited after commission and GST; cash trips show the cash you collected.'),
       emptyText: tr('No trips or payouts yet.'),
@@ -194,7 +194,7 @@ class DeductionStatementScreen extends StatelessWidget {
     final total = rows.fold(0.0, (s, t) => s + t.deduction!);
     return _StatementPage(
       pageKey: const Key('deduction_statement'),
-      title: tr('Deduction statement'),
+      title: tr('Deductions'),
       totalLabel: '${tr('Deducted this week')} (${weekLabel(week)})',
       total: rupees(total),
       note: tr('Commission and GST kept by Vaayu from wallet trips (fare minus what was credited to you). Commission on cash trips is not deducted yet.'),
@@ -225,7 +225,7 @@ class TipsStatementScreen extends StatelessWidget {
     final total = rows.fold(0.0, (s, t) => s + t.tip);
     return _StatementPage(
       pageKey: const Key('tips_statement'),
-      title: tr('Customer tips statement'),
+      title: tr('Tips received'),
       totalLabel: tr('Tips in the last 31 days'),
       total: rupees(total),
       note: tr('Customers can tip up to 7 days after a delivery. You keep the whole tip.'),

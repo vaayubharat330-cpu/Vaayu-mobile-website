@@ -196,33 +196,29 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
           ]),
         );
 
-    Widget line(String keyName, String label, String value, VoidCallback onTap) => InkWell(
+    Widget record(String keyName, IconData icon, String title, String? sub, String? trailing, VoidCallback onTap) => InkWell(
           key: ValueKey(keyName),
           onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
             child: Row(children: [
-              Expanded(child: Text(label, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: colors.textPrimary))),
-              Text(value, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: colors.textPrimary)),
-              const SizedBox(width: 10),
-              Icon(Icons.chevron_right, color: colors.textPrimary),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: const Color(0xFFFE8006).withValues(alpha: 0.14), shape: BoxShape.circle),
+                child: Icon(icon, size: 22, color: colors.textPrimary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: colors.textPrimary)),
+                  if (sub != null) Text(sub, style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                ]),
+              ),
+              if (trailing != null) Padding(padding: const EdgeInsets.only(right: 6), child: Text(trailing, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: colors.textPrimary))),
+              Icon(Icons.chevron_right, color: colors.textSecondary),
             ]),
-          ),
-        );
-
-    Widget service(String keyName, Widget top, String title, String? sub, VoidCallback onTap) => Expanded(
-          child: card(
-            key: ValueKey(keyName),
-            onTap: onTap,
-            child: SizedBox(
-              height: 118,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                top,
-                const Spacer(),
-                Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: colors.textPrimary, height: 1.2)),
-                if (sub != null) Text(sub, style: TextStyle(fontSize: 13, color: colors.textSecondary)),
-              ]),
-            ),
           ),
         );
 
@@ -239,62 +235,95 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
         : [
             _hero(week, summary, weekTotal),
             const SizedBox(height: 4),
-            heading(tr('POCKET')),
+            const SizedBox(height: 16),
             card(
               key: const Key('driver_pocket_card'),
-              child: Column(children: [
-                line('driver_wallet_withdrawable', tr('Pocket balance'), rupees(wallet.withdrawable),
-                    () => _push(PocketStatementScreen(trips: trips, payouts: wallet.payouts, balance: wallet.withdrawable))),
-                if (widget.cashLimit != null) ...[
-                  CustomPaint(size: const Size(double.infinity, 1), painter: _DashPainter(colors.border)),
-                  line('driver_cash_limit', tr('Available cash limit'), rupees(widget.cashLimit!), _openDeposit),
-                ],
-                if (wallet.heldForPayout > 0)
-                  Align(alignment: Alignment.centerLeft, child: Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('${rupees(wallet.heldForPayout)} ${tr('held for a payout in review')}', style: TextStyle(fontSize: 12, color: colors.textSecondary)))),
-                const SizedBox(height: 6),
-                Row(children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      key: const Key('driver_deposit'),
-                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54), foregroundColor: colors.textPrimary, side: BorderSide(color: colors.textPrimary, width: 1.4), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                      onPressed: _openDeposit,
-                      child: Text(tr('Deposit')),
+              padding: const EdgeInsets.all(20),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                InkWell(
+                  key: const ValueKey('driver_wallet_withdrawable'),
+                  onTap: () => _push(PocketStatementScreen(trips: trips, payouts: wallet.payouts, balance: wallet.withdrawable)),
+                  child: Row(children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(tr('Available balance'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: colors.textSecondary)),
+                        const SizedBox(height: 2),
+                        Text(rupees(wallet.withdrawable), style: TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: colors.textPrimary)),
+                      ]),
+                    ),
+                    Icon(Icons.chevron_right, color: colors.textPrimary),
+                  ]),
+                ),
+                if (!canWithdraw) ...[
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: wallet.payoutMin <= 0 ? 0 : (wallet.withdrawable / wallet.payoutMin).clamp(0.0, 1.0).toDouble(),
+                      minHeight: 8,
+                      backgroundColor: colors.border,
+                      color: colors.cta,
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(height: 6),
+                  Text('${tr('You can withdraw from')} ${rupees(wallet.payoutMin)}', style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                ],
+                if (wallet.heldForPayout > 0)
+                  Padding(padding: const EdgeInsets.only(top: 8), child: Text('${rupees(wallet.heldForPayout)} ${tr('held for a payout in review')}', style: TextStyle(fontSize: 12, color: colors.textSecondary))),
+                const SizedBox(height: 16),
+                Row(children: [
                   Expanded(
                     child: FilledButton(
                       key: const Key('driver_wallet_withdraw'),
-                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), backgroundColor: colors.cta, foregroundColor: colors.onCta, disabledBackgroundColor: colors.border, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), backgroundColor: colors.cta, foregroundColor: colors.onCta, disabledBackgroundColor: colors.border, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                       onPressed: canWithdraw ? _openWithdraw : null,
                       child: Text(tr('Withdraw')),
                     ),
                   ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const Key('driver_deposit'),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), foregroundColor: colors.textPrimary, side: BorderSide(color: colors.textPrimary, width: 1.2), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      onPressed: _openDeposit,
+                      child: Text(tr('Hand in cash')),
+                    ),
+                  ),
                 ]),
-                if (!canWithdraw)
-                  Padding(padding: const EdgeInsets.only(top: 8), child: Text('${tr('You can withdraw from')} ${rupees(wallet.payoutMin)}', style: TextStyle(fontSize: 12, color: colors.textTertiary))),
+                if (widget.cashLimit != null) ...[
+                  const SizedBox(height: 12),
+                  Divider(height: 1, color: colors.border),
+                  InkWell(
+                    key: const ValueKey('driver_cash_limit'),
+                    onTap: _openDeposit,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Row(children: [
+                        Expanded(child: Text(tr('Cash you can still collect'), style: TextStyle(fontSize: 14, color: colors.textSecondary))),
+                        Text(rupees(widget.cashLimit!), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+                      ]),
+                    ),
+                  ),
+                ],
               ]),
             ),
-            heading(tr('MORE SERVICES')),
-            Row(children: [
-              service('driver_payout_tile',
-                  Row(children: [
-                    Flexible(child: Text(rupees(weekPaid), overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: colors.textPrimary))),
-                    if (allPaid) const Padding(padding: EdgeInsets.only(left: 8), child: Icon(Icons.check_circle, color: Color(0xFF1B7F3B))),
-                  ]),
-                  tr('Payout'), weekLabel(week), () => _push(PayoutStatementScreen(payouts: wallet.payouts, week: week))),
-              const SizedBox(width: 14),
-              service('driver_pocket_statement', Icon(Icons.receipt_long, size: 36, color: colors.textPrimary), tr('Pocket statement'), null,
-                  () => _push(PocketStatementScreen(trips: trips, payouts: wallet.payouts, balance: wallet.withdrawable))),
-            ]),
-            const SizedBox(height: 14),
-            Row(children: [
-              service('driver_deduction_statement', Icon(Icons.description, size: 36, color: colors.textPrimary), tr('Deduction statement'), null,
-                  () => _push(DeductionStatementScreen(trips: trips, week: week))),
-              const SizedBox(width: 14),
-              service('driver_tips_statement', Icon(Icons.payments, size: 36, color: colors.textPrimary), tr('Customer tips statement'), null,
-                  () => _push(TipsStatementScreen(trips: trips))),
-            ]),
+            heading(tr('RECORDS')),
+            card(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              child: Column(children: [
+                record('driver_payout_tile', Icons.account_balance_outlined, tr('Payouts'), weekLabel(week), rupees(weekPaid) + (allPaid ? ' ✓' : ''),
+                    () => _push(PayoutStatementScreen(payouts: wallet.payouts, week: week))),
+                Divider(height: 1, indent: 62, color: colors.border),
+                record('driver_pocket_statement', Icons.history, tr('Balance history'), null, null,
+                    () => _push(PocketStatementScreen(trips: trips, payouts: wallet.payouts, balance: wallet.withdrawable))),
+                Divider(height: 1, indent: 62, color: colors.border),
+                record('driver_deduction_statement', Icons.remove_circle_outline, tr('Deductions'), null, null,
+                    () => _push(DeductionStatementScreen(trips: trips, week: week))),
+                Divider(height: 1, indent: 62, color: colors.border),
+                record('driver_tips_statement', Icons.volunteer_activism_outlined, tr('Tips received'), null, null,
+                    () => _push(TipsStatementScreen(trips: trips))),
+              ]),
+            ),
             if (wallet.isTestMoney)
               Padding(padding: const EdgeInsets.only(top: 16), child: StatusBadge(label: tr('Test money: no real bank transfer yet'), type: StatusBadgeType.warning)),
             const SizedBox(height: 24),
@@ -309,21 +338,6 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
       ),
     );
   }
-}
-
-class _DashPainter extends CustomPainter {
-  final Color color;
-  _DashPainter(this.color);
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = color..strokeWidth = 1;
-    for (double x = 0; x < size.width; x += 10) {
-      canvas.drawLine(Offset(x, 0), Offset(x + 5, 0), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashPainter old) => old.color != color;
 }
 
 class _WithdrawSheet extends StatefulWidget {
