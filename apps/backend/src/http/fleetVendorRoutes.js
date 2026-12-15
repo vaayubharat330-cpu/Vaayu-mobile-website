@@ -91,6 +91,8 @@ function createFleetVendorRoutes({ db, parseJsonBody, validateFields }) {
         if (owner.declaredFleetSize && existing >= Math.max(Number(owner.declaredFleetSize), 1) * 3) return fail(409, 'This fleet has reached its driver limit. Ask the VAAYU team to raise it.');
         const result = db.createDriverProfile({ name, phone, vehicleId, vehicleNumber: vehicleNumber || null, licenseNumber: licenseNumber || null, fleetOwnerId: owner.id, city: owner.city, kycStatus: 'PENDING' });
         if (!result.success) return fail(409, result.error);
+        // Same rule as any new driver: no going online until Vaayu gives access after the checks.
+        if (db.setDriverAccessLocked && result.driver) db.setDriverAccessLocked(result.driver.id, true);
         res.writeHead(201, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: true, message: 'Driver added. They sign in with this number and upload their documents; the VAAYU team approves them before they can go online.', driver: { id: result.driver.id, name: result.driver.name, phone: result.driver.phone, vehicleId, vehicleNumber: result.driver.vehicleNumber, kycStatus: result.driver.kycStatus } }));
       });

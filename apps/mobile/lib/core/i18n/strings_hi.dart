@@ -719,4 +719,6 @@ const Map<String, String> stringsHi = {
   'Your application is being checked': "आपका आवेदन जाँचा जा रहा है",
   'You can go online as soon as Vaayu gives you access. Tap to see where it stands.': "Vaayu के एक्सेस देते ही आप ऑनलाइन जा सकेंगे। स्थिति देखने के लिए दबाएँ।",
   'Your application is still being checked. You can go online once Vaayu gives you access.': "आपका आवेदन अभी जाँचा जा रहा है। Vaayu के एक्सेस देने पर आप ऑनलाइन जा सकेंगे।",
+  'Go online to receive orders': "ऑर्डर पाने के लिए ऑनलाइन जाएं",
+  'You are currently OFFLINE. Switch duty mode online to start receiving commercial delivery offers.': "आप अभी ऑफ़लाइन हैं। डिलीवरी ऑफर पाने के लिए ड्यूटी ऑनलाइन करें।",
 };

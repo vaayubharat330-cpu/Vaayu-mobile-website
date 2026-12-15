@@ -719,4 +719,6 @@ const Map<String, String> stringsTe = {
   'Your application is being checked': "మీ దరఖాస్తును పరిశీలిస్తున్నారు",
   'You can go online as soon as Vaayu gives you access. Tap to see where it stands.': "Vaayu యాక్సెస్ ఇచ్చిన వెంటనే మీరు ఆన్‌లైన్ కావచ్చు. ఎక్కడ ఉందో చూడటానికి నొక్కండి.",
   'Your application is still being checked. You can go online once Vaayu gives you access.': "మీ దరఖాస్తును ఇంకా పరిశీలిస్తున్నారు. Vaayu యాక్సెస్ ఇచ్చిన తర్వాత మీరు ఆన్‌లైన్ కావచ్చు.",
+  'Go online to receive orders': "ఆర్డర్లు పొందడానికి ఆన్‌లైన్‌కి వెళ్లండి",
+  'You are currently OFFLINE. Switch duty mode online to start receiving commercial delivery offers.': "మీరు ప్రస్తుతం ఆఫ్‌లైన్‌లో ఉన్నారు. డెలివరీ ఆఫర్లు పొందడానికి డ్యూటీని ఆన్‌లైన్ చేయండి.",
 };

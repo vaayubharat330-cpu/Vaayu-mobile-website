@@ -15,7 +15,9 @@ function run(handler, owner, payload) {
 
 test('fleet owner adds a driver with KYC pending, under their own fleet', async () => {
   const created = [];
+  const locked = [];
   const db = {
+    setDriverAccessLocked: (id, v) => { locked.push([id, v]); },
     getVehicles: () => [{ id: 'veh_ace' }], getDrivers: () => [],
     createDriverProfile: (p) => { created.push(p); return { success: true, driver: { id: 'd1', name: p.name, phone: '+91 ' + p.phone, vehicleNumber: p.vehicleNumber, kycStatus: p.kycStatus } }; },
   };
@@ -25,6 +27,8 @@ test('fleet owner adds a driver with KYC pending, under their own fleet', async 
   assert.strictEqual(created[0].fleetOwnerId, 'fo1');
   assert.strictEqual(created[0].kycStatus, 'PENDING');
   assert.strictEqual(created[0].vehicleNumber, 'TS09EA4589');
+  // A fleet-added driver cannot go online until Vaayu gives access.
+  assert.deepStrictEqual(locked, [['d1', true]]);
   const noOwner = await run(handler, null, { name: 'Ramu', phone: '9876543210', vehicle_id: 'veh_ace' });
   assert.strictEqual(noOwner.status, 403);
   const badVeh = await run(handler, { id: 'fo1' }, { name: 'Ramu', phone: '9876543210', vehicle_id: 'nope' });
