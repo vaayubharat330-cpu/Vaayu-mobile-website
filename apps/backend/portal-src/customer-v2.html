@@ -298,7 +298,7 @@
             {showSwitch && (
               <div className="v2-switch" role="tablist" data-testid="mode-switch">
                 <button type="button" role="tab" aria-selected="true" className="on" data-testid="mode-customer"><i className="fa-regular fa-user"></i>Customer</button>
-                <button type="button" role="tab" aria-selected="false" disabled={businessBusy} onClick={onBusiness || (() => { window.location.href = '/merchant'; })} data-testid="mode-business"><i className="fa-solid fa-briefcase"></i>{businessBusy ? 'Opening…' : 'Business'}</button>
+                <button type="button" role="tab" aria-selected="false" disabled={businessBusy} onClick={onBusiness || (() => { window.location.href = '/for-business'; })} data-testid="mode-business"><i className="fa-solid fa-briefcase"></i>{businessBusy ? 'Opening…' : 'Business'}</button>
               </div>
             )}
             <LangSwitch />
@@ -328,7 +328,7 @@
               <p className="made">Made proudly in Bharath</p>
             </div>
             <nav>
-              <a href="/merchant">Vaayu for business</a>
+              <a href="/for-business">Vaayu for business</a>
               <a href="/driver/">Drive with Vaayu Partner</a>
             </nav>
           </div>
@@ -485,7 +485,7 @@
                   <h2>Send goods every day?</h2>
                   <p>Book many deliveries at once, pay from a wallet and get GST files.</p>
                 </div>
-                <a className="v2-btn" href="/merchant">Vaayu for business</a>
+                <a className="v2-btn" href="/for-business">Vaayu for business</a>
               </div>
             </section>
           </main>
