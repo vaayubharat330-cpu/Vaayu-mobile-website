@@ -1424,6 +1424,14 @@
                 </button>
               </div>
 
+              <!-- Your application: stage, latest message, and the way back to the registration page -->
+              <div id="applicationCard" class="hidden p-3 rounded-2xl bg-slate-900 border border-sky-500/40 space-y-2" data-testid="application-card">
+                <div class="flex items-center gap-2"><span class="text-base">&#128203;</span>
+                  <div><div class="font-bold text-xs text-white">Your application</div><span id="applicationStage" class="text-[11px] text-sky-300 font-bold">&mdash;</span></div></div>
+                <p id="applicationMessage" class="text-[11px] text-slate-300"></p>
+                <button id="applicationContinue" type="button" class="w-full py-2.5 rounded-xl font-bold text-xs bg-sky-500 text-slate-950">Continue my application</button>
+              </div>
+
               <!-- Document Verification & KYC Status (Verified at Registration) -->
               <div class="p-3 rounded-2xl bg-gradient-to-r from-emerald-950/40 via-slate-900 to-slate-900 border border-emerald-500/40 space-y-2">
                 <div class="flex items-center justify-between">

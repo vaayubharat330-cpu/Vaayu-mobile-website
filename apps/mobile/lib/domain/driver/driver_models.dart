@@ -112,6 +112,8 @@ class DriverProfile {
   final double? availableCashLimit;
   /// Cash from cash trips the driver is holding (server: cod_cash_in_hand).
   final double? cashInHand;
+  /// True while the driver's application is still being checked: the server refuses duty until an admin gives access.
+  final bool accessPending;
 
   const DriverProfile({
     required this.id,
@@ -128,6 +130,7 @@ class DriverProfile {
     this.payoutUpiId,
     this.availableCashLimit,
     this.cashInHand,
+    this.accessPending = false,
   });
 
   factory DriverProfile.fromJson(Map<String, dynamic> json) {
@@ -147,6 +150,7 @@ class DriverProfile {
       payoutUpiId: json['payout_upi_id']?.toString(),
       availableCashLimit: (json['available_cash_limit'] as num?)?.toDouble(),
       cashInHand: (json['cod_cash_in_hand'] as num?)?.toDouble(),
+      accessPending: json['accessLocked'] == true,
     );
   }
 
@@ -181,6 +185,7 @@ class DriverProfile {
       payoutUpiId: payoutUpiId ?? this.payoutUpiId,
       availableCashLimit: availableCashLimit ?? this.availableCashLimit,
       cashInHand: cashInHand ?? this.cashInHand,
+      accessPending: accessPending,
     );
   }
 }

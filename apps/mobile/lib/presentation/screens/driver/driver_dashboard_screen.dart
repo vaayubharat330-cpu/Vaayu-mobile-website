@@ -411,6 +411,20 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
                         valueListenable: widget.controller.locationSender!.status,
                         builder: (context, locationStatus, _) => DriverDutyToggleCard(profile: profile, isOnline: isOnline, isLoading: _isTogglingDuty, locationStatus: locationStatus, onToggleDuty: _handleDutyToggle),
                       ),
+                if (profile?.accessPending == true) ...[
+                  const SizedBox(height: VaayuSpacing.md),
+                  Material(
+                    color: colors.warning.withValues(alpha: 0.12),
+                    shape: RoundedRectangleBorder(borderRadius: VaayuRadius.mdBorder, side: BorderSide(color: colors.warning)),
+                    child: ListTile(
+                      key: const Key('access_pending_card'),
+                      leading: Icon(Icons.hourglass_top, color: colors.warning),
+                      title: Text(tr('Your application is being checked'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text(tr('You can go online as soon as Vaayu gives you access. Tap to see where it stands.')),
+                      onTap: _openKyc,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: VaayuSpacing.md),
                 _todayCard(isOnline),
                 const SizedBox(height: VaayuSpacing.md),

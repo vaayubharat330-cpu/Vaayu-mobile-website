@@ -7488,3 +7488,30 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+// ---- Your application: where the driver stands (consent, documents, police check, access) ----
+const APPLICATION_STAGES = {
+  APPLIED: 'Started. Please add your documents.', DOCUMENTS_IN: 'Documents received. We are checking them.', NEEDS_ATTENTION: 'A document needs a new photo.',
+  POLICE_PENDING: 'Documents verified. Police verification comes next.', POLICE_SUBMITTED: 'Police verification is in progress.',
+  CLEARED: 'Cleared. Waiting for Vaayu to give you access.', ADVERSE: 'Not approved.', ACTIVE: 'Approved. You can go online.', SUSPENDED: 'Your access is paused.', REMOVED: 'Not approved.',
+};
+async function loadApplicationCard() {
+  const card = document.getElementById('applicationCard');
+  if (!card || !vaayuDriverToken) return;
+  try {
+    const response = await fetch('/api/driver/messages');
+    const data = await response.json();
+    if (!response.ok || !data.success || !data.status) { card.classList.add('hidden'); return; }
+    card.classList.remove('hidden');
+    document.getElementById('applicationStage').innerText = APPLICATION_STAGES[data.status] || data.status;
+    const last = (data.messages || [])[0];
+    document.getElementById('applicationMessage').innerText = last ? (last.text || last.body || '') : '';
+    const go = document.getElementById('applicationContinue');
+    go.style.display = data.status === 'ACTIVE' ? 'none' : '';
+    go.onclick = () => {
+      try { sessionStorage.setItem('vaayu_reg_token', vaayuDriverToken); sessionStorage.setItem('vaayu_reg_id', state.driverId || ''); } catch (_) {}
+      window.location.href = '/register';
+    };
+  } catch (_) { /* the card stays as it was */ }
+}
+window.loadApplicationCard = loadApplicationCard;
+document.addEventListener('DOMContentLoaded', () => { setTimeout(loadApplicationCard, 1500); setInterval(loadApplicationCard, 60000); });

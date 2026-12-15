@@ -1783,6 +1783,95 @@ void phaseCTests() {
       expect(controller.currentActiveOrderId, isNull);
     });
 
+    testWidgets('A driver whose application is still being checked sees why they cannot go online', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final tripStore = LocalTripProjectionStore();
+      final dio = Dio(BaseOptions(
+        connectTimeout: null,
+        receiveTimeout: null,
+      ));
+      dio.httpClientAdapter = _MockHttpClientAdapter((options) async {
+        final path = options.path;
+        if (path.contains('/api/driver/profile')) {
+          return ResponseBody.fromString(
+            '{"success":true,"partner_id":"drv_01","name":"Kiran Pilot","phone":"+91 9888877777","status":"OFFLINE","accessLocked":true,"rating":4.95,"today_earnings":850.0,"today_trips":5,"pocket_balance":300.0,"vehicle_plate":"TS 09 XY 8899"}',
+            200,
+            headers: {'content-type': ['application/json']},
+          );
+        }
+        if (path.contains('/api/driver/offers')) {
+          return ResponseBody.fromString(
+            '{"success":true,"offers":[{"orderId":"OFFER_DASH_01","pickupLat":17.38,"pickupLng":78.48,"pickupAddress":"Secunderabad Stn","dropLat":17.44,"dropLng":78.37,"dropAddress":"Mindspace, Hitec City","estimatedFare":195.0,"distanceKm":14.0,"expiresAt":"${DateTime.now().add(const Duration(seconds: 30)).toIso8601String()}"}]}',
+            200,
+            headers: {'content-type': ['application/json']},
+          );
+        }
+        if (path.contains('/api/orders/accept')) {
+          return ResponseBody.fromString(
+            '{"success":true,"order":{"status":"DRIVER_ACCEPTED","version":2,"totalFare":195.0}}',
+            200,
+            headers: {'content-type': ['application/json']},
+          );
+        }
+        return ResponseBody.fromString('{"success":true}', 200, headers: {
+          'content-type': ['application/json'],
+        });
+      });
+
+      final sessionMgr = SessionManager(storage: InMemorySecureStorageService());
+      await sessionMgr.establishSession(AuthSession(
+        userId: 'drv_01',
+        role: 'DRIVER',
+        name: 'Kiran Pilot',
+        phone: '9888877777',
+        city: 'hyderabad',
+        issuedAt: DateTime.now(),
+        token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9',
+        expiresAt: DateTime.now().add(const Duration(hours: 1)),
+      ));
+      final apiClient = ApiClient(
+        baseUrl: 'http://127.0.0.1:4000',
+        tokenProvider: sessionMgr,
+        idempotencyManager: IdempotencyManager(),
+        dio: dio,
+      );
+      final driverService = DriverPartnerService(
+        apiClient: apiClient,
+        projectionStore: tripStore,
+        persistenceService: InMemoryLocalPersistenceService(),
+        idempotencyManager: IdempotencyManager(),
+      );
+      final controller = DriverPartnerController(
+        driverService: driverService,
+        projectionStore: tripStore,
+      );
+      final wsClient = WebSocketClient(
+        serverUrl: 'ws://127.0.0.1:4000/ws',
+        tokenProvider: () async => 'token',
+        channelFactory: (_) => throw UnimplementedError(),
+      );
+
+      // 1. Initial Load: Online with incoming offer
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: VaayuTheme.dark(),
+          home: DriverDashboardScreen(
+            controller: controller,
+            webSocketClient: wsClient,
+            enableOfferTimer: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DriverDutyToggleCard), findsOneWidget);
+      expect(find.byKey(const Key('access_pending_card')), findsOneWidget);
+      expect(find.text('Your application is being checked'), findsOneWidget);
+    });
+
     testWidgets('E3.5: DriverDashboardScreen dynamically alternates between duty/offers and active trip cockpit', (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;

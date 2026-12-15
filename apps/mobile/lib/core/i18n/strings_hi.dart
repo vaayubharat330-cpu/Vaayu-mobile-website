@@ -716,4 +716,7 @@ const Map<String, String> stringsHi = {
   'You are approved': "आप स्वीकृत हैं",
   'Not approved': "स्वीकृत नहीं",
   'Not started': "शुरू नहीं हुआ",
+  'Your application is being checked': "आपका आवेदन जाँचा जा रहा है",
+  'You can go online as soon as Vaayu gives you access. Tap to see where it stands.': "Vaayu के एक्सेस देते ही आप ऑनलाइन जा सकेंगे। स्थिति देखने के लिए दबाएँ।",
+  'Your application is still being checked. You can go online once Vaayu gives you access.': "आपका आवेदन अभी जाँचा जा रहा है। Vaayu के एक्सेस देने पर आप ऑनलाइन जा सकेंगे।",
 };
