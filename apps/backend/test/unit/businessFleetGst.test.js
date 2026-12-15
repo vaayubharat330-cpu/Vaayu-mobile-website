@@ -101,7 +101,10 @@ test('approving a vehicle gives it a locked driver identity linked to the busine
   assert.equal(prof.vehicleNumber, plate('11'));
   assert.equal(db.getMerchantVehicle(v.id).driverProfileId, prof.id);
   // approving again does not make a second identity
-  assert.equal(db.reviewMerchantVehicle(v.id, 'ACTIVE', 'admin1').driverProfileId, undefined);
+  assert.equal(db.reviewMerchantVehicle(v.id, 'ACTIVE', 'admin1').driverProfileId, prof.id);
+  assert.equal(db.getDrivers().filter((d) => d.merchantVehicleId === v.id).length, 1);
+  // the driver already had a login from the moment the owner added the vehicle
+  assert.equal(v.driverProfileId, prof.id);
   const nophone = db.createMerchantVehicle(m.id, { registrationNumber: plate('12'), vehicleId: 'v_ace' }).vehicle;
   assert.equal(db.reviewMerchantVehicle(nophone.id, 'ACTIVE', 'admin1').driverProfileId, undefined);
 });

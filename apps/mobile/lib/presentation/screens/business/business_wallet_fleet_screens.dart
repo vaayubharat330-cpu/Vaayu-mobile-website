@@ -208,6 +208,8 @@ class _BusinessVehiclesScreenState extends State<BusinessVehiclesScreen> {
                   if (v.baseAddress != null) Text('Stays at ${v.baseAddress}', style: const TextStyle(fontSize: 12)),
                   const SizedBox(height: 4),
                   Text(_statusText(v), key: ValueKey('veh_status_${v.id}'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                  if (v.driverStatus == 'CHECKING' || v.driverStatus == 'READY')
+                    Text(v.driverStatus == 'READY' ? 'Driver can sign in to the Vaayu Partner app and take orders.' : 'Driver can sign in to the Vaayu Partner app. Orders start after Vaayu checks the driving licence.', key: ValueKey('veh_driver_${v.id}'), style: const TextStyle(fontSize: 12)),
                   if (v.approved) SwitchListTile(contentPadding: EdgeInsets.zero, dense: true, title: const Text('Keep for my own work'), value: v.keepForOwnUse, onChanged: (x) => _run(() => widget.service.setKeepForOwnUse(v.id, x))),
                   for (final s in v.schedules)
                     ListTile(contentPadding: EdgeInsets.zero, dense: true, leading: const Icon(Icons.event, size: 18), title: Text('${s.label ?? 'Your job'}: ${_when(s.start)} to ${_when(s.end)}'), trailing: IconButton(icon: const Icon(Icons.close, size: 18), onPressed: () => _run(() => widget.service.removeVehicleJob(s.id)))),

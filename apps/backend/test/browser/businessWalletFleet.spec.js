@@ -43,9 +43,12 @@ test('wallet, own vehicles and GST files on the business web portal', async ({ p
 
   await page.getByTestId('biz-nav-fleet').click();
   await page.getByTestId('biz-veh-plate').fill(`TS09ZZ${suffix.slice(0, 4)}`);
+  await page.getByTestId('biz-veh-driver-name').fill('Named Driver');
+  await page.getByTestId('biz-veh-driver-phone').fill('97444' + suffix);
   await page.getByTestId('biz-veh-add').click();
   const card = page.locator('[data-testid^="biz-vehicle-"]').first();
   await expect(card).toContainText('Being checked');
+  await expect(card).toContainText('Driver can sign in');
   const vehicleId = (await card.getAttribute('data-testid')).replace('biz-vehicle-', '');
 
   const listed = await api('GET', '/api/admin/merchant-vehicles', admin);

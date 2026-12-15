@@ -763,4 +763,6 @@ const Map<String, String> stringsHi = {
   'at': 'को',
   'You are about': 'आप लगभग',
   'away': 'दूर हैं',
+  'Driver can sign in to the Vaayu Partner app and take orders.': 'ड्राइवर Vaayu पार्टनर ऐप में साइन इन करके ऑर्डर ले सकता है।',
+  'Driver can sign in to the Vaayu Partner app. Orders start after Vaayu checks the driving licence.': 'ड्राइवर Vaayu पार्टनर ऐप में साइन इन कर सकता है। Vaayu के ड्राइविंग लाइसेंस जाँचने के बाद ऑर्डर शुरू होते हैं।',
 };

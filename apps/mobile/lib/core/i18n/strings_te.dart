@@ -763,4 +763,6 @@ const Map<String, String> stringsTe = {
   'at': 'కి',
   'You are about': 'మీరు సుమారు',
   'away': 'దూరంలో ఉన్నారు',
+  'Driver can sign in to the Vaayu Partner app and take orders.': 'డ్రైవర్ Vaayu పార్ట్నర్ యాప్‌లో సైన్ ఇన్ చేసి ఆర్డర్లు తీసుకోవచ్చు.',
+  'Driver can sign in to the Vaayu Partner app. Orders start after Vaayu checks the driving licence.': 'డ్రైవర్ Vaayu పార్ట్నర్ యాప్‌లో సైన్ ఇన్ చేయవచ్చు. Vaayu డ్రైవింగ్ లైసెన్స్ తనిఖీ చేసిన తర్వాత ఆర్డర్లు మొదలవుతాయి.',
 };

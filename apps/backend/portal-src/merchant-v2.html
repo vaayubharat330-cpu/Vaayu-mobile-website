@@ -149,6 +149,7 @@
                   <div key={v.id} className="v2-item" data-testid={`biz-vehicle-${v.id}`}>
                     <div className="top"><span className="plate">{v.registrationNumber}</span><span className={`v2-chip ${cls}`}>{text}</span></div>
                     <div className="meta">{v.driver && v.driver.name ? v.driver.name : 'Driver not added'} · {v.gstin ? 'GST ' + v.gstin : 'No GST number'}</div>
+                    {(v.driverStatus === 'CHECKING' || v.driverStatus === 'READY') && <div className="meta" data-testid={`biz-driver-${v.id}`}>{v.driverStatus === 'READY' ? 'Driver can sign in to the Vaayu Partner app and take orders.' : 'Driver can sign in to the Vaayu Partner app. Orders start after Vaayu checks the driving licence.'}</div>}
                     {v.status === 'ACTIVE' && (
                       <>
                         <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, fontSize: 14 }}>
@@ -186,8 +187,8 @@
                   </select></div>
                 <div className="wide"><label className="v2-label">GST number (only if the vehicle has one)</label><input className="v2-input" value={form.gstin} onChange={(e) => setForm({ ...form, gstin: e.target.value })} /></div>
                 <div className="wide"><label className="v2-label">Where it stays (work place)</label><input className="v2-input" value={form.baseAddress} onChange={(e) => setForm({ ...form, baseAddress: e.target.value })} /></div>
-                <div><label className="v2-label">Driver name</label><input className="v2-input" value={form.driverName} onChange={(e) => setForm({ ...form, driverName: e.target.value })} /></div>
-                <div><label className="v2-label">Driver mobile</label><input className="v2-input" inputMode="numeric" value={form.driverPhone} onChange={(e) => setForm({ ...form, driverPhone: e.target.value })} /></div>
+                <div><label className="v2-label">Driver name</label><input className="v2-input" value={form.driverName} onChange={(e) => setForm({ ...form, driverName: e.target.value })} data-testid="biz-veh-driver-name" /></div>
+                <div><label className="v2-label">Driver mobile</label><input className="v2-input" inputMode="numeric" value={form.driverPhone} onChange={(e) => setForm({ ...form, driverPhone: e.target.value })} data-testid="biz-veh-driver-phone" /></div>
                 <div className="wide"><button type="submit" className="v2-btn" data-testid="biz-veh-add">Add vehicle</button></div>
               </div>
             </form>
@@ -647,7 +648,7 @@
               const map = L.map('dashboard-map-container', { zoomControl: false }).setView([17.4625, 78.3765], 12);
               
               if (window.VaayuMapEngine && typeof window.VaayuMapEngine.attachBaseLayer === 'function') {
-                window.VaayuMapEngine.attachBaseLayer(map, { style: 'dark' });
+                window.VaayuMapEngine.attachBaseLayer(map, { style: 'street' });
               } else {
                 L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
                   maxZoom: 20,
@@ -712,7 +713,7 @@
 
               const map = L.map('booking-map-container', { zoomControl: false }).setView([17.4625, 78.3765], 12);
               if (window.VaayuMapEngine && typeof window.VaayuMapEngine.attachBaseLayer === 'function') {
-                window.VaayuMapEngine.attachBaseLayer(map, { style: 'dark' });
+                window.VaayuMapEngine.attachBaseLayer(map, { style: 'street' });
               } else {
                 L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
                   maxZoom: 20,
@@ -744,7 +745,7 @@
 
               const map = L.map('tracking-map-container', { zoomControl: false }).setView([17.4625, 78.3765], 13);
               if (window.VaayuMapEngine && typeof window.VaayuMapEngine.attachBaseLayer === 'function') {
-                window.VaayuMapEngine.attachBaseLayer(map, { style: 'dark' });
+                window.VaayuMapEngine.attachBaseLayer(map, { style: 'street' });
               } else {
                 L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
                   maxZoom: 20,
@@ -1708,7 +1709,7 @@
                 <div className="flex justify-between items-center border-b border-slate-800 pb-4">
                   <h2 className="text-xl font-black text-white flex items-center space-x-2">
                     <span>📦</span>
-                    <span>All Deliveries History & POD Vault</span>
+                    <span>Deliveries</span>
                   </h2>
                 </div>
 
@@ -1853,9 +1854,9 @@
                   <div>
                     <h2 className="text-xl font-black text-white flex items-center space-x-2">
                       <span>📅</span>
-                      <span>Interactive Recurring Delivery Calendar</span>
+                      <span>Repeat runs</span>
                     </h2>
-                    <p className="text-xs text-slate-400 mt-0.5">Automate recurring daily/weekly supply runs without manual booking.</p>
+                    <p className="text-xs text-slate-400 mt-0.5">Set up deliveries that repeat every day or week, so you do not have to book them each time.</p>
                   </div>
                 </div>
 
@@ -1980,42 +1981,21 @@
                   <div className="flex justify-between items-center border-b border-slate-800 pb-4">
                     <div>
                       <h2 className="text-xl font-black text-white">{merchant.businessName}</h2>
-                      <p className="text-xs text-amber-400 font-semibold mt-1">Corporate Account • {merchant.category}</p>
+                      <p className="text-xs text-amber-400 font-semibold mt-1">{merchant.category || 'Business account'}</p>
                     </div>
                   </div>
 
-                  <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4">
-                    <div className="flex justify-between items-center border-b border-slate-900 pb-2">
-                      <h3 className="font-bold text-amber-400 uppercase text-[10px] tracking-wider">BUSINESS PROFILE & VERIFICATION</h3>
-                      <span className="text-[10px] bg-emerald-500/10 text-emerald-400 font-extrabold px-2.5 py-0.5 rounded-full border border-emerald-500/30">
-                        ✓ VERIFIED ENTERPRISE
-                      </span>
+                  <div className="v2-card" data-testid="biz-profile">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <h3 className="v2-h">Business details</h3>
+                      {merchant.verificationStatus === 'VERIFIED' ? <span className="v2-chip ok" data-testid="biz-verification">Verified by Vaayu</span>
+                        : merchant.verificationStatus === 'REJECTED' ? <span className="v2-chip off" data-testid="biz-verification">Not approved</span>
+                        : <span className="v2-chip" data-testid="biz-verification">Being reviewed</span>}
                     </div>
-
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-slate-300"><span>Contact Owner:</span><span className="font-bold text-white">{merchant.contactName}</span></div>
-                      <div className="flex justify-between text-slate-300"><span>Mobile Phone:</span><span className="font-mono text-white">{merchant.phone}</span></div>
-                      <div className="flex justify-between text-slate-300"><span>GSTIN:</span><span className="font-mono text-cyan-400 font-bold">{merchant.gstin || '36ABCDE1234F1Z5'}</span></div>
-                    </div>
-
-                    {/* VERIFIED PHOTOS & LOCATION PIN */}
-                    <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-900">
-                      <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1.5 text-center">
-                        <span className="text-[10px] text-slate-400 font-bold block uppercase">Shopfront Signboard</span>
-                        <div className="relative overflow-hidden rounded-lg border border-slate-800 h-16 bg-slate-950 flex items-center justify-center">
-                          <img src={merchant.storefrontPhotoUrl || 'https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=500'} alt="Storefront" className="h-full w-full object-cover" />
-                          <span className="absolute bottom-1 right-1 bg-slate-950/80 text-emerald-400 text-[8px] font-bold px-1.5 py-0.5 rounded border border-emerald-500/30">✓ Verified</span>
-                        </div>
-                      </div>
-
-                      <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1.5 text-center">
-                        <span className="text-[10px] text-slate-400 font-bold block uppercase">Depot Location Pin</span>
-                        <div className="relative overflow-hidden rounded-lg border border-slate-800 h-16 bg-slate-950 flex items-center justify-center">
-                          <img src={merchant.locationPhotoUrl || 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=500'} alt="Depot Location" className="h-full w-full object-cover" />
-                          <span className="absolute bottom-1 right-1 bg-slate-950/80 text-cyan-400 text-[8px] font-bold px-1.5 py-0.5 rounded border border-cyan-500/30">📍 GPS Verified</span>
-                        </div>
-                      </div>
-                    </div>
+                    <div className="v2-item"><span className="meta">Owner</span><div>{merchant.contactName || '-'}</div></div>
+                    <div className="v2-item"><span className="meta">Mobile</span><div>{merchant.phone || '-'}</div></div>
+                    <div className="v2-item"><span className="meta">GST number</span><div>{merchant.gstin || 'Not added'}</div></div>
+                    {merchant.storefrontPhotoUrl && <div className="v2-item"><span className="meta">Shop photo</span><div><img src={merchant.storefrontPhotoUrl} alt="Shop" style={{ maxHeight: 120, borderRadius: 12 }} /></div></div>}
                   </div>
 
                   {/* FEATURE 4: STORE MANAGERS & BRANCH STAFF SUB-ACCOUNTS */}

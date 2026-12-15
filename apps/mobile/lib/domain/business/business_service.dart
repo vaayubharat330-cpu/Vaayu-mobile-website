@@ -212,17 +212,18 @@ class BusinessWallet {
 }
 
 class OwnVehicle {
-  final String id, vehicleId, registrationNumber, status;
+  final String id, vehicleId, registrationNumber, status, driverStatus;
   final String? gstin, baseAddress, driverName;
   final bool keepForOwnUse;
   final List<({String id, DateTime? start, DateTime? end, String? label})> schedules;
-  const OwnVehicle({required this.id, required this.vehicleId, required this.registrationNumber, required this.status, this.gstin, this.baseAddress, this.driverName, required this.keepForOwnUse, required this.schedules});
+  const OwnVehicle({required this.id, required this.vehicleId, required this.registrationNumber, required this.status, this.driverStatus = 'NO_DRIVER', this.gstin, this.baseAddress, this.driverName, required this.keepForOwnUse, required this.schedules});
   bool get approved => status == 'ACTIVE';
   factory OwnVehicle.fromJson(Map<String, dynamic> j) => OwnVehicle(
         id: j['id']?.toString() ?? '',
         vehicleId: j['vehicleId']?.toString() ?? '',
         registrationNumber: j['registrationNumber']?.toString() ?? '',
         status: j['status']?.toString() ?? 'PENDING_CHECK',
+        driverStatus: j['driverStatus']?.toString() ?? 'NO_DRIVER',
         gstin: _str(j['gstin']),
         baseAddress: _str(j['baseAddress']),
         driverName: j['driver'] is Map ? _str((j['driver'] as Map)['name']) : null,
