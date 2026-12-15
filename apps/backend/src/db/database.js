@@ -1867,6 +1867,24 @@ module.exports = {
     v.status = decision; v.reviewedBy = reviewer || null; v.reviewedAt = new Date().toISOString();
     if (decision === 'ACTIVE' && v.driver) v.driver.licenceChecked = true;
     writeDb(db);
+    // An approved vehicle works like a free driver: it gets a driver identity (the driver the owner named) so it can
+    // take Vaayu orders. That driver is locked until Vaayu has checked the driving licence and gives access.
+    if (decision === 'ACTIVE' && !v.driverProfileId && v.driver && v.driver.phone) {
+      const made = module.exports.createDriverProfile({ name: v.driver.name || 'Vehicle driver', phone: v.driver.phone, vehicleId: v.vehicleId, vehicleNumber: v.registrationNumber, city: 'Hyderabad', kycStatus: 'PENDING' });
+      if (made && made.success && made.driver) {
+        const db2 = readDb();
+        const prof = (db2.driver_profiles || []).find(d => d.id === made.driver.id);
+        const veh = (db2.merchant_vehicles || []).find(x => x.id === vehicleId);
+        if (prof && veh) {
+          prof.merchantId = v.merchantId; prof.merchantVehicleId = v.id; prof.accessLocked = true;
+          veh.driverProfileId = prof.id;
+          writeDb(db2);
+          return { success: true, vehicle: veh, driverProfileId: prof.id };
+        }
+      } else if (made && !made.success) {
+        return { success: true, vehicle: v, warning: made.error };
+      }
+    }
     return { success: true, vehicle: v };
   },
   setMerchantVehicleOwnUse: (merchantId, vehicleId, keep) => {

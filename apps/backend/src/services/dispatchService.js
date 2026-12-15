@@ -1,5 +1,6 @@
 const { maxPickupKm } = require('./vehicleLimits');
 const db = require('../db/database');
+const fleetGst = require('./businessFleetGst');
 const { driverLocationService } = require('./driverLocationService');
 const { deliveryStateMachine, DELIVERY_STATES } = require('./deliveryStateMachine');
 const { websocketService } = require('./websocketService');
@@ -208,6 +209,14 @@ class DispatchService {
       // Staff decisions come first: a suspended or blocked driver, or one whose documents were rejected, gets no work.
       if (BLOCKED_DRIVER_STATUSES.has(String(dProf.status || '').toUpperCase()) || BLOCKED_DRIVER_STATUSES.has(String(dProf.accountStatus || '').toUpperCase())) { skip(dProf, 'account blocked or suspended'); continue; }
       if (dProf.accessLocked) { skip(dProf, 'access not given yet'); continue; }
+      // A Business's own vehicle takes Vaayu orders only while its owner is not using it.
+      if (dProf.merchantVehicleId && typeof db.getMerchantVehicle === 'function') {
+        const mv = db.getMerchantVehicle(dProf.merchantVehicleId);
+        const tel = await driverLocationService.getDriverState(driverId);
+        const mins = Math.max(15, Number(order.durationMin) || 60);
+        const av = fleetGst.checkVehicleAvailability(mv, mv && mv.schedules, { now: now, start: now, end: now + mins * 60000, lat: tel && tel.lat, lng: tel && tel.lng });
+        if (!av.available) { skip(dProf, `owner's vehicle: ${av.message || av.reason}`); continue; }
+      }
       if (String(dProf.kycStatus || '').toUpperCase() === 'REJECTED') { skip(dProf, 'documents rejected'); continue; }
       if (declinedSet.has(driverId)) { skip(dProf, localDeclined.has(driverId) || redisDeclined.has(driverId) ? 'declined this order' : 'missed this offer recently (cooldown)'); continue; }
       if (busyDriverIds.has(driverId)) { skip(dProf, 'on another order'); continue; }

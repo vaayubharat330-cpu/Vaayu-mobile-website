@@ -402,6 +402,8 @@ function createOrderRoutes({
                 try { if (completedTrip.driverEarnings !== earnings) { completedTrip.driverEarnings = earnings; db.saveTrip?.(completedTrip); } } catch (_) { /* display only */ }
                 result.driverEarnings = earnings;
                 for (const k of ['trip', 'order']) { if (result[k] && typeof result[k] === 'object') result[k].driverEarnings = earnings; }
+                // A Business's own vehicle: the earnings go straight to the Business wallet (once per order).
+                if (profile.merchantId && earnings > 0 && db.creditMerchantWallet) { try { db.creditMerchantWallet(profile.merchantId, earnings, { type: 'EARNING', referenceId: orderId, note: profile.vehicleNumber || null }); } catch (_) { /* statement only */ } }
                 // The state machine frees the driver; a late repeat of this request must not touch his status
                 // (he may already be on his next order).
                 if (!result.duplicate) {

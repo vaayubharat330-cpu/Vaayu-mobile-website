@@ -5,6 +5,9 @@ const assert = require('node:assert/strict');
 const db = require('../../src/db/database');
 const { checkVehicleAvailability, buildGstRows, summariseGst, gstCsv } = require('../../src/services/businessFleetGst');
 
+// The test store keeps data between runs, so every run uses its own plates and phones.
+const RUN = String(Date.now()).slice(-6);
+const plate = (n) => `TS${n}${RUN}`;
 const T = (h, m = 0) => new Date(Date.UTC(2026, 11, 20, h, m)).toISOString();
 const active = { status: 'ACTIVE', keepForOwnUse: false, baseLat: 17.385, baseLng: 78.4867 };
 
@@ -36,15 +39,15 @@ test('when the next planned job is soon and the vehicle is far away, it is told 
 test('registering a vehicle: plate needed, GSTIN optional but checked, duplicates refused, admin approval needed', () => {
   const m = db.createMerchant({ businessName: 'Fleet Test Co', phone: '9000000061' });
   assert.equal(db.createMerchantVehicle(m.id, { registrationNumber: 'AB1' }).success, false);
-  assert.equal(db.createMerchantVehicle(m.id, { registrationNumber: 'TS09AB1234', gstin: 'bad' }).success, false);
-  const r = db.createMerchantVehicle(m.id, { registrationNumber: 'ts 09 ab 1234', vehicleId: 'v_ace', baseLat: 17.4, baseLng: 78.4, driver: { name: 'Raju', phone: '+91 90000 00062' } });
+  assert.equal(db.createMerchantVehicle(m.id, { registrationNumber: plate('09'), gstin: 'bad' }).success, false);
+  const r = db.createMerchantVehicle(m.id, { registrationNumber: `ts ${'09'} ${RUN}`, vehicleId: 'v_ace', baseLat: 17.4, baseLng: 78.4, driver: { name: 'Raju', phone: `+91 98${RUN}01` } });
   assert.equal(r.success, true);
-  assert.equal(r.vehicle.registrationNumber, 'TS09AB1234');
+  assert.equal(r.vehicle.registrationNumber, plate('09'));
   assert.equal(r.vehicle.gstin, null);
   assert.equal(r.vehicle.status, 'PENDING_CHECK');
-  assert.equal(r.vehicle.driver.phone, '9000000062');
-  assert.equal(db.createMerchantVehicle(m.id, { registrationNumber: 'TS09AB1234' }).success, false, 'duplicate');
-  const ok = db.createMerchantVehicle(m.id, { registrationNumber: 'TS10CD5678', gstin: '36ABCDE1234F1Z5' });
+  assert.equal(r.vehicle.driver.phone, `98${RUN}01`);
+  assert.equal(db.createMerchantVehicle(m.id, { registrationNumber: plate('09') }).success, false, 'duplicate');
+  const ok = db.createMerchantVehicle(m.id, { registrationNumber: plate('10'), gstin: '36ABCDE1234F1Z5' });
   assert.equal(ok.vehicle.gstin, '36ABCDE1234F1Z5');
   assert.equal(db.reviewMerchantVehicle(r.vehicle.id, 'MAYBE').success, false);
   assert.equal(db.reviewMerchantVehicle(r.vehicle.id, 'ACTIVE', 'admin1').vehicle.status, 'ACTIVE');
@@ -83,4 +86,22 @@ test('GST rows: only delivered orders of the month; credit shown only with a GST
   const csv = gstCsv(rows);
   assert.ok(csv.split('\n').length === 2);
   assert.ok(!/(^|,)=HYPERLINK/.test(csv), 'formula text is neutralised');
+});
+
+test('approving a vehicle gives it a locked driver identity linked to the business; no phone means no identity', () => {
+  const m = db.createMerchant({ businessName: 'Link Test Co', phone: '9000000064' });
+  const v = db.createMerchantVehicle(m.id, { registrationNumber: plate('11'), vehicleId: 'v_ace', driver: { name: 'Sai', phone: `98${RUN}02` } }).vehicle;
+  const r = db.reviewMerchantVehicle(v.id, 'ACTIVE', 'admin1');
+  assert.equal(r.success, true);
+  const prof = db.getDrivers().find((d) => d.id === r.driverProfileId);
+  assert.ok(prof, 'driver identity created');
+  assert.equal(prof.merchantId, m.id);
+  assert.equal(prof.merchantVehicleId, v.id);
+  assert.equal(prof.accessLocked, true, 'cannot go online until Vaayu checks the licence and gives access');
+  assert.equal(prof.vehicleNumber, plate('11'));
+  assert.equal(db.getMerchantVehicle(v.id).driverProfileId, prof.id);
+  // approving again does not make a second identity
+  assert.equal(db.reviewMerchantVehicle(v.id, 'ACTIVE', 'admin1').driverProfileId, undefined);
+  const nophone = db.createMerchantVehicle(m.id, { registrationNumber: plate('12'), vehicleId: 'v_ace' }).vehicle;
+  assert.equal(db.reviewMerchantVehicle(nophone.id, 'ACTIVE', 'admin1').driverProfileId, undefined);
 });
