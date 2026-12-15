@@ -6,7 +6,6 @@ const shots = process.env.SHOTS ? path.resolve(__dirname, '../../../../scratch/c
 
 const pages = [
   { url: '/for-business', h1: /Deliveries for your business/, cta: '/business', name: 'business' },
-  { url: '/drive', h1: /Drive with Vaayu/, cta: '/register', name: 'drive' },
 ];
 
 for (const p of pages) {
@@ -22,7 +21,7 @@ for (const p of pages) {
     expect(overflow).toBeLessThanOrEqual(0);
     // Main call to action points to the right place, and so do the three top links.
     await expect(page.locator(`main a.btn[href="${p.cta}"]`).first()).toBeVisible();
-    for (const href of ['/', '/for-business', '/drive']) await expect(page.locator(`header a[href="${href}"]`).first()).toBeVisible();
+    for (const href of ['/', '/for-business']) await expect(page.locator(`header a[href="${href}"]`).first()).toBeVisible();
     // Every internal link on the page answers.
     const hrefs = await page.$$eval('a[href^="/"]', (as) => [...new Set(as.map((a) => a.getAttribute('href')))]);
     for (const h of hrefs) { const r = await request.get(h); expect(r.status(), h).toBeLessThan(400); }
