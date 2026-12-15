@@ -295,20 +295,6 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                   Padding(padding: const EdgeInsets.only(top: 8), child: Text('${tr('You can withdraw from')} ${rupees(wallet.payoutMin)}', style: TextStyle(fontSize: 12, color: colors.textTertiary))),
               ]),
             ),
-            const SizedBox(height: 14),
-            card(
-              key: const Key('driver_tips_card'),
-              onTap: () => _push(TipsStatementScreen(trips: trips)),
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-              child: Row(children: [
-                Icon(Icons.payments_outlined, color: colors.textPrimary),
-                const SizedBox(width: 12),
-                Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Text(tr('Customer tips this week'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: colors.textPrimary)))),
-                Text(rupees(weekTips), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: colors.textPrimary)),
-                const SizedBox(width: 10),
-                Icon(Icons.chevron_right, color: colors.textPrimary),
-              ]),
-            ),
             heading(tr('MORE SERVICES')),
             Row(children: [
               service('driver_payout_tile',

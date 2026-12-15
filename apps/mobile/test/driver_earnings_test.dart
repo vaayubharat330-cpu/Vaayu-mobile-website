@@ -71,7 +71,7 @@ void main() {
     expect(find.text('₹380'), findsOneWidget); // only this week's day counts
     expect(find.text('₹853.45'), findsOneWidget);
     expect(find.text('₹500'), findsWidgets); // cash limit and this week's payout
-    expect(find.text('₹20'), findsOneWidget); // tips this week
+    expect(find.text('Customer tips this week'), findsNothing); // the tips row was removed from the page
 
     Future<void> open(String key) async {
       await tester.tap(find.byKey(ValueKey(key)));
