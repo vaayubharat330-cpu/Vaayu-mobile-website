@@ -96,13 +96,13 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
           key: const Key('driver_deposit_sheet'),
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(tr('Deposit cash'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+            Text(tr('Pay service fee'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: colors.textPrimary)),
             const SizedBox(height: 10),
             if (widget.cashInHand != null)
-              Text('${tr('Cash you are holding from cash trips')}: ${rupees(widget.cashInHand!)}', style: TextStyle(fontWeight: FontWeight.w700, color: colors.textPrimary)),
+              Text('${tr('Service fee you owe Vaayu')}: ${rupees(widget.cashInHand!)}', style: TextStyle(fontWeight: FontWeight.w700, color: colors.textPrimary)),
             const SizedBox(height: 8),
             Text(
-              tr('Depositing cash in the app is not available yet. When it is, paying in your cash raises your cash limit so you keep getting cash trips. Until then, ask Vaayu support how to settle cash.'),
+              tr('The service fee is what Vaayu charges for running and taking orders. Paying it in the app is not available yet. Until then, ask Vaayu support how to pay it.'),
               style: TextStyle(color: colors.textSecondary, height: 1.4),
             ),
             const SizedBox(height: 16),
@@ -286,7 +286,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                       key: const Key('driver_deposit'),
                       style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), foregroundColor: colors.textPrimary, side: BorderSide(color: colors.textPrimary, width: 1.2), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                       onPressed: _openDeposit,
-                      child: Text(tr('Hand in cash')),
+                      child: Text(tr('Pay service fee')),
                     ),
                   ),
                 ]),
@@ -299,7 +299,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                     child: Padding(
                       padding: const EdgeInsets.only(top: 12),
                       child: Row(children: [
-                        Expanded(child: Text(tr('Cash you can still collect'), style: TextStyle(fontSize: 14, color: colors.textSecondary))),
+                        Expanded(child: Text(tr('Service fee you can still owe'), style: TextStyle(fontSize: 14, color: colors.textSecondary))),
                         Text(rupees(widget.cashLimit!), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: colors.textPrimary)),
                       ]),
                     ),
