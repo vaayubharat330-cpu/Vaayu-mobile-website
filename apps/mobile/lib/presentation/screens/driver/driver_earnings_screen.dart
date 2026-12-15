@@ -115,6 +115,76 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
 
   void _push(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 
+  Widget _hero((DateTime, DateTime) week, DriverEarningsSummary? summary, double total, double tips, double paid, int tripCount) {
+    const navy = Color(0xFF082346);
+    const orange = Color(0xFFFE8006);
+    final days = List.generate(7, (i) => DateTime(week.$1.year, week.$1.month, week.$1.day).add(Duration(days: i)));
+    double amountOn(DateTime d) {
+      final key = '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+      return (summary?.dayRows ?? const <DriverEarningsDay>[]).where((r) => r.date.startsWith(key)).fold(0.0, (a, r) => a + r.total);
+    }
+    final amounts = days.map(amountOn).toList();
+    final peak = amounts.fold(0.0, (a, b) => b > a ? b : a);
+    const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    Widget stat(String label, String value) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(14)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFFC9D3E3))),
+              const SizedBox(height: 2),
+              Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
+            ]),
+          ),
+        );
+    return Material(
+      key: const Key('driver_week_earnings'),
+      color: navy,
+      borderRadius: BorderRadius.circular(24),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: summary == null ? null : () => _push(WeekEarningsScreen(days: summary.dayRows, week: week)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${tr('Earnings')}: ${weekLabel(week)} →', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFFC9D3E3))),
+            const SizedBox(height: 6),
+            Text(summary == null ? '—' : rupees(total), key: const Key('driver_week_total'), style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w900, color: Colors.white)),
+            const SizedBox(height: 16),
+            if (peak <= 0)
+              Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(tr('No trips this week yet. Go online to start earning.'), style: const TextStyle(fontSize: 14, color: Color(0xFFC9D3E3)))),
+            if (peak > 0)
+            SizedBox(
+              height: 86,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                for (var i = 0; i < 7; i++)
+                  Expanded(
+                    child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                      Container(
+                        height: peak <= 0 ? 4 : (amounts[i] / peak * 60).clamp(4, 60).toDouble(),
+                        margin: const EdgeInsets.symmetric(horizontal: 6),
+                        decoration: BoxDecoration(color: amounts[i] > 0 ? orange : Colors.white24, borderRadius: BorderRadius.circular(6)),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(letters[i], style: const TextStyle(fontSize: 12, color: Color(0xFFC9D3E3))),
+                    ]),
+                  ),
+              ]),
+            ),
+            const SizedBox(height: 14),
+            Row(children: [
+              stat(tr('Trips'), '$tripCount'),
+              const SizedBox(width: 10),
+              stat(tr('Per trip'), tripCount == 0 ? '—' : rupees(total / tripCount)),
+              const SizedBox(width: 10),
+              stat(tr('Paid out'), rupees(paid)),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = VaayuTheme.colorsOf(context);
@@ -187,6 +257,8 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
             ],
           ]
         : [
+            _hero(week, summary, weekTotal, weekTips, weekPaid, trips.where((t) => inWeek(t.completedAt, week)).length),
+            const SizedBox(height: 4),
             heading(tr('POCKET')),
             card(
               key: const Key('driver_pocket_card'),
@@ -213,7 +285,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                   Expanded(
                     child: FilledButton(
                       key: const Key('driver_wallet_withdraw'),
-                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), backgroundColor: colors.textPrimary, foregroundColor: colors.surface, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), backgroundColor: colors.cta, foregroundColor: colors.onCta, disabledBackgroundColor: colors.border, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                       onPressed: canWithdraw ? _openWithdraw : null,
                       child: Text(tr('Withdraw')),
                     ),
@@ -221,17 +293,6 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                 ]),
                 if (!canWithdraw)
                   Padding(padding: const EdgeInsets.only(top: 8), child: Text('${tr('You can withdraw from')} ${rupees(wallet.payoutMin)}', style: TextStyle(fontSize: 12, color: colors.textTertiary))),
-              ]),
-            ),
-            const SizedBox(height: 14),
-            card(
-              key: const Key('driver_week_earnings'),
-              onTap: summary == null ? null : () => _push(WeekEarningsScreen(days: summary.dayRows, week: week)),
-              padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 18),
-              child: Column(children: [
-                Text('${tr('Earnings')}: ${weekLabel(week)} →', textAlign: TextAlign.center, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: colors.textPrimary)),
-                const SizedBox(height: 12),
-                Text(summary == null ? '—' : rupees(weekTotal), key: const Key('driver_week_total'), style: TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: colors.textPrimary)),
               ]),
             ),
             const SizedBox(height: 14),
