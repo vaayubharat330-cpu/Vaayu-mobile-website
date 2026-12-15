@@ -76,10 +76,13 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Container(
-          width: 100,
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
-          child: Column(children: [Icon(icon, size: 26), const SizedBox(height: 6), Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))]),
+          child: Row(children: [
+            Icon(icon, size: 24),
+            const SizedBox(width: 10),
+            Expanded(child: Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
+          ]),
         ),
       );
 
@@ -136,7 +139,7 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
           ]),
         ),
         const SizedBox(height: 14),
-        Wrap(spacing: 10, runSpacing: 10, children: [
+        GridView.count(crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 2.9, children: [
           _action(const ValueKey('biz_qa_book'), Icons.add_box_outlined, 'Book delivery', () => widget.onTab?.call(2)),
           _action(const ValueKey('biz_qa_deliveries'), Icons.local_shipping_outlined, 'Track deliveries', () => widget.onTab?.call(1)),
           _action(const ValueKey('biz_qa_gst'), Icons.receipt_long_outlined, 'GST files', () => widget.onTab?.call(4)),
