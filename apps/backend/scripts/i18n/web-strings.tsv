@@ -307,3 +307,92 @@ Pickup 9 ft	పికప్ 9 అడుగులు	पिकअप 9 फ़ु�
 3W Electric	ఎలక్ట్రిక్ 3 చక్రాల వాహనం	इलेक्ट्रिक 3-पहिया
 Parcels for me	నాకు వచ్చే పార్సెల్‌లు	मेरे लिए पार्सल
 Log out	లాగ్ అవుట్	लॉग आउट
+# Business and Drive product pages
+Vaayu for Business · Hyderabad	Vaayu బిజినెస్ · హైదరాబాద్	Vaayu बिज़नेस · हैदराबाद
+Deliveries for your business, in one place	మీ వ్యాపారానికి డెలివరీలు, అన్నీ ఒకే చోట	आपके व्यापार की डिलीवरी, सब एक जगह
+Book any vehicle, pay from one wallet, get files ready for GST, and let your own vehicles earn when they are free.	ఏ వాహనమైనా బుక్ చేయండి, ఒకే వాలెట్‌తో చెల్లించండి, GST కోసం ఫైళ్లు పొందండి, మీ సొంత వాహనాలు ఖాళీగా ఉన్నప్పుడు సంపాదించనివ్వండి.	कोई भी वाहन बुक करें, एक ही वॉलेट से भुगतान करें, GST के लिए फ़ाइलें पाएँ, और आपके अपने वाहन खाली होने पर कमाएँ।
+Vehicle	వాహనం	वाहन
+Tata Ace	టాటా ఏస్	टाटा एस
+Any you need	మీకు కావలసినది	जो भी चाहिए
+Log in to see prices	ధరలు చూడటానికి లాగిన్ అవ్వండి	कीमतें देखने के लिए लॉग इन करें
+New to Vaayu?	Vaayu కి కొత్తవారా?	Vaayu में नए हैं?
+Create a business account	బిజినెస్ ఖాతా సృష్టించండి	बिज़नेस खाता बनाएँ
+Everything a business needs	వ్యాపారానికి కావలసినవన్నీ	व्यापार को जो चाहिए, सब कुछ
+One account to book deliveries and, if you have vehicles, to earn from them.	డెలివరీలు బుక్ చేయడానికి, మీకు వాహనాలు ఉంటే వాటితో సంపాదించడానికి ఒకే ఖాతా.	डिलीवरी बुक करने और, अगर आपके पास वाहन हैं, तो उनसे कमाने के लिए एक ही खाता।
+Business wallet	బిజినెస్ వాలెట్	बिज़नेस वॉलेट
+Deliveries are paid from it. Money your vehicles earn comes back to it.	డెలివరీలకు దీని నుండే చెల్లింపు. మీ వాహనాలు సంపాదించిన డబ్బు కూడా దీనికే వస్తుంది.	डिलीवरी का भुगतान इसी से होता है। आपके वाहनों की कमाई भी इसी में आती है।
+GST files	GST ఫైళ్లు	GST फ़ाइलें
+Invoices for every order and a monthly summary for your accountant.	ప్రతి ఆర్డర్‌కు ఇన్వాయిస్‌లు, మీ అకౌంటెంట్ కోసం నెలవారీ సారాంశం.	हर ऑर्डर का इनवॉइस और आपके अकाउंटेंट के लिए मासिक सारांश।
+Your own vehicles	మీ సొంత వాహనాలు	आपके अपने वाहन
+When a vehicle is free, it can take Vaayu deliveries and earn for you.	వాహనం ఖాళీగా ఉన్నప్పుడు Vaayu డెలివరీలు తీసుకుని మీ కోసం సంపాదిస్తుంది.	वाहन खाली हो तो Vaayu की डिलीवरी लेकर आपके लिए कमाता है।
+Any vehicle, any job	ఏ వాహనం, ఏ పనికైనా	कोई भी वाहन, कोई भी काम
+Bike for a small parcel, Tata Ace for a bigger load. Pick a different vehicle for each job and see the price before you book.	చిన్న పార్సెల్‌కు బైక్, పెద్ద లోడ్‌కు టాటా ఏస్. ప్రతి పనికి వేరే వాహనం ఎంచుకోండి, బుక్ చేసే ముందు ధర చూడండి.	छोटे पार्सल के लिए बाइक, बड़े माल के लिए टाटा एस। हर काम के लिए अलग वाहन चुनें और बुक करने से पहले कीमत देखें।
+Any vehicle you need	మీకు కావలసిన వాహనం	जो वाहन चाहिए
+Choose the vehicle for every job, not one plan for all.	ప్రతి పనికి వాహనం ఎంచుకోండి, అందరికీ ఒకే ప్లాన్ కాదు.	हर काम के लिए वाहन चुनें, सबके लिए एक ही प्लान नहीं।
+Many drops at once	ఒకేసారి చాలా డ్రాప్‌లు	एक साथ कई ड्रॉप
+One pickup and many drops, or paste a list and book all with one tap.	ఒక పికప్, చాలా డ్రాప్‌లు, లేదా జాబితా పేస్ట్ చేసి ఒక్క ట్యాప్‌తో అన్నీ బుక్ చేయండి.	एक पिकअप और कई ड्रॉप, या सूची पेस्ट करके एक टैप में सब बुक करें।
+Regular runs	రెగ్యులర్ రన్‌లు	नियमित फेरे
+Schedule deliveries that repeat every day or week.	ప్రతి రోజు లేదా వారం పునరావృతమయ్యే డెలివరీలను షెడ్యూల్ చేయండి.	हर दिन या हफ़्ते दोहराई जाने वाली डिलीवरी शेड्यूल करें।
+Your team can book	మీ బృందం బుక్ చేయవచ్చు	आपकी टीम बुक कर सकती है
+Add staff so they can book under the company.	సిబ్బందిని చేర్చండి, వారు కంపెనీ పేరుతో బుక్ చేయవచ్చు.	स्टाफ़ जोड़ें ताकि वे कंपनी के नाम से बुक कर सकें।
+Track and prove it	ట్రాక్ చేయండి, రుజువు పొందండి	ट्रैक करें और प्रमाण पाएँ
+Live tracking, a delivery code at the door, and a photo as proof.	లైవ్ ట్రాకింగ్, ద్వారం వద్ద డెలివరీ కోడ్, రుజువుగా ఫోటో.	लाइव ट्रैकिंग, दरवाज़े पर डिलीवरी कोड और प्रमाण के रूप में फ़ोटो।
+Drivers we verify	మేము ధృవీకరించే డ్రైవర్లు	हमारे जाँचे हुए ड्राइवर
+Every Vaayu driver is checked, including police verification, before taking orders.	ప్రతి Vaayu డ్రైవర్‌ను ఆర్డర్లు తీసుకునే ముందు పోలీస్ వెరిఫికేషన్‌తో సహా తనిఖీ చేస్తాము.	हर Vaayu ड्राइवर की ऑर्डर लेने से पहले पुलिस वेरिफ़िकेशन समेत जाँच होती है।
+Wallet and GST	వాలెట్ మరియు GST	वॉलेट और GST
+One wallet. Files ready for GST.	ఒకే వాలెట్. GST కోసం సిద్ధమైన ఫైళ్లు.	एक वॉलेट। GST के लिए तैयार फ़ाइलें।
+Top up your wallet and book from it. Every delivery gets a tax invoice, and each month you get a summary your accountant can use for GST filing and claims.	మీ వాలెట్‌లో డబ్బు జోడించి దాని నుండి బుక్ చేయండి. ప్రతి డెలివరీకి టాక్స్ ఇన్వాయిస్ వస్తుంది, ప్రతి నెలా మీ అకౌంటెంట్ GST ఫైలింగ్, క్లెయిమ్‌ల కోసం వాడగల సారాంశం వస్తుంది.	अपने वॉलेट में पैसे जोड़ें और उसी से बुक करें। हर डिलीवरी पर टैक्स इनवॉइस मिलता है और हर महीने एक सारांश, जिसे आपका अकाउंटेंट GST फ़ाइलिंग और क्लेम के लिए इस्तेमाल कर सकता है।
+Statement of everything paid and earned	చెల్లించిన, సంపాదించిన ప్రతిదాని స్టేట్‌మెంట్	जो भी भुगतान और कमाई हुई, उसका स्टेटमेंट
+Monthly GST summary and a file you can download	నెలవారీ GST సారాంశం, డౌన్‌లోడ్ చేసుకోగల ఫైల్	मासिक GST सारांश और डाउनलोड करने लायक फ़ाइल
+Add money online and withdraw to your bank	ఆన్‌లైన్‌లో డబ్బు జోడించడం, బ్యాంకుకు విత్‌డ్రా చేయడం	ऑनलाइन पैसे जोड़ना और बैंक में निकालना
+Coming soon	త్వరలో వస్తుంది	जल्द आ रहा है
+Add money	డబ్బు జోడించండి	पैसे जोड़ें
+Delivery · Madhapur to Kukatpally	డెలివరీ · మాదాపూర్ నుండి కూకట్‌పల్లి	डिलीवरी · माधापुर से कूकटपल्ली
+Earned · your Tata Ace	సంపాదన · మీ టాటా ఏస్	कमाई · आपका टाटा एस
+Delivery · Gachibowli to Uppal	డెలివరీ · గచ్చిబౌలి నుండి ఉప్పల్	डिलीवरी · गचीबौली से उप्पल
+Example screen. Your own figures appear after you sign up.	ఉదాహరణ స్క్రీన్. సైన్ అప్ తర్వాత మీ స్వంత వివరాలు కనిపిస్తాయి.	उदाहरण स्क्रीन। साइन अप के बाद आपके अपने आँकड़े दिखेंगे।
+Example screen. Add your own vehicles after you sign up.	ఉదాహరణ స్క్రీన్. సైన్ అప్ తర్వాత మీ సొంత వాహనాలను జోడించండి.	उदाहरण स्क्रीन। साइन अप के बाद अपने वाहन जोड़ें।
+Free · taking orders	ఖాళీ · ఆర్డర్లు తీసుకుంటోంది	खाली · ऑर्डर ले रहा है
+Kept for your own work	మీ సొంత పని కోసం ఉంచారు	आपके अपने काम के लिए रखा है
+Own vehicles	సొంత వాహనాలు	अपने वाहन
+Your vehicles can earn when they are free	మీ వాహనాలు ఖాళీగా ఉన్నప్పుడు సంపాదించగలవు	आपके वाहन खाली होने पर कमा सकते हैं
+Register your vehicles under your business. You choose the driver. When a vehicle is free it can take Vaayu deliveries, and the earnings go straight to your business wallet.	మీ వాహనాలను మీ వ్యాపారం కింద నమోదు చేయండి. డ్రైవర్‌ను మీరే ఎంచుకుంటారు. వాహనం ఖాళీగా ఉన్నప్పుడు Vaayu డెలివరీలు తీసుకోగలదు, సంపాదన నేరుగా మీ బిజినెస్ వాలెట్‌కు వెళ్తుంది.	अपने वाहन अपने व्यापार के तहत दर्ज करें। ड्राइवर आप चुनते हैं। वाहन खाली हो तो Vaayu की डिलीवरी ले सकता है और कमाई सीधे आपके बिज़नेस वॉलेट में जाती है।
+Keep a vehicle for your own work any time	ఎప్పుడైనా వాహనాన్ని మీ సొంత పని కోసం ఉంచుకోండి	कभी भी वाहन को अपने काम के लिए रखें
+No orders that clash with your planned schedule	మీ ప్లాన్ చేసిన షెడ్యూల్‌తో ఢీకొనే ఆర్డర్లు రావు	आपके तय शेड्यूल से टकराने वाले ऑर्डर नहीं आते
+If a vehicle is far from your work place, we suggest going there first	వాహనం మీ పని ప్రదేశానికి దూరంగా ఉంటే, ముందు అక్కడికి వెళ్లమని సూచిస్తాము	अगर वाहन आपके काम की जगह से दूर है, तो हम पहले वहाँ जाने का सुझाव देते हैं
+Ready to move your deliveries?	మీ డెలివరీలను మొదలుపెట్టడానికి సిద్ధమా?	अपनी डिलीवरी शुरू करने के लिए तैयार हैं?
+Create your business account, or log in if you already have one.	మీ బిజినెస్ ఖాతా సృష్టించండి, లేదా ఇప్పటికే ఉంటే లాగిన్ అవ్వండి.	अपना बिज़नेस खाता बनाएँ, या पहले से है तो लॉग इन करें।
+Send a parcel	పార్సెల్ పంపండి	पार्सल भेजें
+For business	వ్యాపారం కోసం	व्यापार के लिए
+Vaayu. Made proudly in Bharath.	Vaayu. భారత్‌లో గర్వంగా తయారైంది.	Vaayu. गर्व से भारत में बना।
+Drive with Vaayu	Vaayu తో డ్రైవ్ చేయండి	Vaayu के साथ ड्राइव करें
+Drive with Vaayu. Earn on your own time.	Vaayu తో డ్రైవ్ చేయండి. మీ సమయంలో సంపాదించండి.	Vaayu के साथ ड्राइव करें। अपने समय पर कमाएँ।
+Deliver parcels in Hyderabad with your bike, auto or Tata Ace. You see what you earn on every trip, and tips are all yours.	మీ బైక్, ఆటో లేదా టాటా ఏస్‌తో హైదరాబాద్‌లో పార్సెల్స్ డెలివరీ చేయండి. ప్రతి ట్రిప్‌లో మీ సంపాదన కనిపిస్తుంది, టిప్స్ అన్నీ మీవే.	अपनी बाइक, ऑटो या टाटा एस से हैदराबाद में पार्सल पहुँचाएँ। हर ट्रिप की कमाई आपको दिखती है और टिप पूरी आपकी है।
+Apply to drive	డ్రైవ్ చేయడానికి దరఖాస్తు చేయండి	ड्राइव के लिए आवेदन करें
+How to join	ఎలా చేరాలి	कैसे जुड़ें
+Why drivers choose Vaayu	డ్రైవర్లు Vaayu ను ఎందుకు ఎంచుకుంటారు	ड्राइवर Vaayu को क्यों चुनते हैं
+Simple rules, written down, so there are no surprises.	సులభమైన నియమాలు, రాసి ఉంచాము, ఆశ్చర్యాలు ఉండవు.	सीधे नियम, लिखे हुए, ताकि कोई आश्चर्य न हो।
+See every deduction	ప్రతి మినహాయింపు చూడండి	हर कटौती देखें
+A statement for each trip shows the fare, the commission and what you take home.	ప్రతి ట్రిప్‌కు స్టేట్‌మెంట్‌లో ఛార్జీ, కమీషన్, మీకు వచ్చేది కనిపిస్తాయి.	हर ट्रिप का स्टेटमेंट किराया, कमीशन और आपके हाथ में आने वाली रकम दिखाता है।
+Tips are 100% yours	టిప్స్ 100% మీవే	टिप 100% आपकी
+When a customer tips you, the whole amount goes to you.	కస్టమర్ టిప్ ఇస్తే, మొత్తం మీకే వస్తుంది.	ग्राहक टिप दे तो पूरी रकम आपको मिलती है।
+You choose when to work	ఎప్పుడు పని చేయాలో మీరే ఎంచుకోండి	कब काम करना है, आप चुनें
+Go online when you want orders and go offline when you want to stop.	ఆర్డర్లు కావాలంటే ఆన్‌లైన్ వెళ్లండి, ఆపాలంటే ఆఫ్‌లైన్ వెళ్లండి.	ऑर्डर चाहिए तो ऑनलाइन जाएँ, रुकना हो तो ऑफ़लाइन जाएँ।
+Apply in your language	మీ భాషలో దరఖాస్తు చేయండి	अपनी भाषा में आवेदन करें
+Our application speaks to you in English, Hindi or Telugu, one step at a time.	మా దరఖాస్తు ఇంగ్లీష్, హిందీ లేదా తెలుగులో, ఒక్కో దశగా మీతో మాట్లాడుతుంది.	हमारा आवेदन अंग्रेज़ी, हिंदी या तेलुगु में, एक-एक कदम पर आपसे बात करता है।
+Help when you need it	అవసరమైనప్పుడు సహాయం	ज़रूरत पर मदद
+An SOS button on every trip, support tickets, a call back and WhatsApp for questions.	ప్రతి ట్రిప్‌లో SOS బటన్, సపోర్ట్ టిక్కెట్లు, తిరిగి కాల్, ప్రశ్నలకు WhatsApp.	हर ट्रिप में SOS बटन, सपोर्ट टिकट, कॉल बैक और सवालों के लिए WhatsApp।
+Own several vehicles?	చాలా వాహనాలు ఉన్నాయా?	कई वाहन हैं?
+Fleet owners can add their own drivers and manage vehicles from the Partner app.	ఫ్లీట్ యజమానులు తమ డ్రైవర్లను చేర్చి, పార్ట్నర్ యాప్ నుండి వాహనాలను నిర్వహించవచ్చు.	फ़्लीट मालिक अपने ड्राइवर जोड़ सकते हैं और पार्टनर ऐप से वाहन संभाल सकते हैं।
+Four steps. We only ask for what we need and we keep it to a minimum.	నాలుగు దశలు. మాకు అవసరమైనదే అడుగుతాము, కనిష్టంగా ఉంచుతాము.	चार कदम। हम सिर्फ़ ज़रूरी चीज़ें माँगते हैं और उन्हें कम से कम रखते हैं।
+Apply	దరఖాస్తు చేయండి	आवेदन करें
+Open the application in the Vaayu Partner app or here on the web. Say yes to the consent, then tell us your name and address.	Vaayu పార్ట్నర్ యాప్‌లో లేదా ఇక్కడ వెబ్‌లో దరఖాస్తు తెరవండి. సమ్మతికి అవును చెప్పి, మీ పేరు, చిరునామా చెప్పండి.	Vaayu पार्टनर ऐप में या यहाँ वेब पर आवेदन खोलें। सहमति पर हाँ कहें, फिर अपना नाम और पता बताएँ।
+Take photos	ఫోటోలు తీయండి	फ़ोटो लें
+Your selfie, driving licence, PAN and a photo of your vehicle. Aadhaar, bank details, RC, PUC and insurance are asked too and may be optional.	మీ సెల్ఫీ, డ్రైవింగ్ లైసెన్స్, PAN, వాహనం ఫోటో. ఆధార్, బ్యాంక్ వివరాలు, RC, PUC, ఇన్సూరెన్స్ కూడా అడుగుతాము, కొన్ని ఐచ్ఛికం కావచ్చు.	आपकी सेल्फ़ी, ड्राइविंग लाइसेंस, PAN और वाहन की फ़ोटो। आधार, बैंक विवरण, RC, PUC और बीमा भी माँगे जाते हैं और कुछ वैकल्पिक हो सकते हैं।
+We verify	మేము ధృవీకరిస్తాము	हम जाँच करते हैं
+We check your documents and run police verification the proper way. We tell you at each step where your application stands.	మేము మీ పత్రాలను తనిఖీ చేసి, సరైన పద్ధతిలో పోలీస్ వెరిఫికేషన్ చేస్తాము. ప్రతి దశలో మీ దరఖాస్తు ఎక్కడ ఉందో చెబుతాము.	हम आपके दस्तावेज़ जाँचते हैं और सही तरीके से पुलिस वेरिफ़िकेशन कराते हैं। हर कदम पर बताते हैं कि आपका आवेदन कहाँ है।
+Get access and go online	యాక్సెస్ పొంది ఆన్‌లైన్ వెళ్లండి	एक्सेस पाएँ और ऑनलाइन जाएँ
+Once Vaayu gives you access, you can go online and start taking orders.	Vaayu యాక్సెస్ ఇచ్చిన తర్వాత, మీరు ఆన్‌లైన్ వెళ్లి ఆర్డర్లు తీసుకోవడం మొదలుపెట్టవచ్చు.	Vaayu एक्सेस दे दे, तो आप ऑनलाइन जाकर ऑर्डर लेना शुरू कर सकते हैं।
+Your documents are kept private. We keep only the last 4 digits of Aadhaar and only minimum bank details.	మీ పత్రాలు గోప్యంగా ఉంచబడతాయి. ఆధార్ చివరి 4 అంకెలు, కనిష్ట బ్యాంక్ వివరాలు మాత్రమే ఉంచుతాము.	आपके दस्तावेज़ निजी रखे जाते हैं। हम आधार के सिर्फ़ आख़िरी 4 अंक और न्यूनतम बैंक विवरण रखते हैं।
+Ready to start?	మొదలుపెట్టడానికి సిద్ధమా?	शुरू करने के लिए तैयार?
+It takes a few minutes. You can stop and continue later.	కొన్ని నిమిషాలు పడుతుంది. ఆపి తర్వాత కొనసాగించవచ్చు.	कुछ ही मिनट लगते हैं। आप रुककर बाद में जारी रख सकते हैं।

@@ -32,3 +32,27 @@ for (const p of pages) {
     expect(errors).toEqual([]);
   });
 }
+
+// The pages fill the screen like the customer page and can be read in Telugu and Hindi.
+for (const p of pages) {
+  test(`product page ${p.url}: full width and Telugu/Hindi`, async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.goto(p.url);
+    // Content starts near the left edge and the page has no big empty side bands.
+    const box = await page.locator('main .wrap').first().boundingBox();
+    expect(box.width).toBeGreaterThan(1400);
+    const h1 = page.locator('h1');
+    const english = await h1.innerText();
+    await page.locator('[data-lang="te"]').click();
+    await expect(h1).not.toHaveText(english);
+    await expect(h1).toContainText(/[ఀ-౿]/);
+    await page.locator('[data-lang="hi"]').click();
+    await expect(h1).toContainText(/[ऀ-ॿ]/);
+    await page.locator('[data-lang="en"]').click();
+    await expect(h1).toHaveText(english);
+    // After a reload the choice is kept.
+    await page.locator('[data-lang="te"]').click();
+    await page.reload();
+    await expect(page.locator('h1')).toContainText(/[ఀ-౿]/);
+  });
+}
