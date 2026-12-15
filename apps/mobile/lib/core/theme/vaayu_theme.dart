@@ -43,6 +43,7 @@ class VaayuTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: soft),
       ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(backgroundColor: c.cta, foregroundColor: c.onCta, elevation: 2, extendedTextStyle: const TextStyle(fontWeight: FontWeight.w800)),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: c.cta,
