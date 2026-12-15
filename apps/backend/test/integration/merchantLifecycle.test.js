@@ -90,6 +90,14 @@ test('E2E: Merchant booking -> dispatch -> driver accept -> recipient tracking -
   assert.ok(registerData.token);
   const merchantToken = 'Bearer ' + registerData.token;
 
+  // Business pays from its wallet: an empty wallet cannot book, so add money first.
+  const topUpRes = await jsonRequest('/api/merchant/wallet/top-up', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: merchantToken },
+    body: JSON.stringify({ amount: 5000, idempotencyKey: `topup-e2e-${Date.now()}` })
+  });
+  assert.equal(topUpRes.response.status, 200, JSON.stringify(topUpRes.body));
+  assert.equal(topUpRes.body.balance, 5000);
   // 3. Submit a genuine merchant batch-booking command with idempotency.
   const bookingIdempotencyKey = `merchant-e2e-${Date.now()}`;
   const bookingPayload = {

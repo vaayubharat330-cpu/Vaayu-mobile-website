@@ -6,8 +6,9 @@ import '../../../domain/customer/customer_models.dart';
 import '../../../domain/fleet/fleet_service.dart' show fleetVehicleChoices;
 import '../customer/address_search_sheet.dart';
 import 'business_overview_screen.dart' show rupees;
+import 'business_wallet_fleet_screens.dart';
 
-/// "More" in Business mode: scheduled deliveries, team members, own-truck savings, business details.
+/// "More" in Business mode: scheduled deliveries, team, wallet, own vehicles, GST files, business details.
 class BusinessMoreScreen extends StatelessWidget {
   final BusinessService service;
   final Future<List<PlaceResult>> Function(String) search;
@@ -24,8 +25,10 @@ class BusinessMoreScreen extends StatelessWidget {
       const SizedBox(height: 8),
       ListTile(key: const ValueKey('biz_open_schedules'), leading: const Icon(Icons.event_repeat), title: const Text('Scheduled deliveries'), subtitle: const Text('Daily or weekly pickups that dispatch by themselves'), trailing: const Icon(Icons.chevron_right), onTap: () => _go(context, BusinessSchedulesScreen(service: service, search: search, addressAt: addressAt, myPosition: myPosition))),
       ListTile(key: const ValueKey('biz_open_team'), leading: const Icon(Icons.groups_outlined), title: const Text('Team'), subtitle: const Text('Store managers and billing staff'), trailing: const Icon(Icons.chevron_right), onTap: () => _go(context, BusinessTeamScreen(service: service))),
-      ListTile(key: const ValueKey('biz_open_savings'), leading: const Icon(Icons.savings_outlined), title: const Text('Own truck or Vaayu?'), subtitle: const Text('Compare monthly cost'), trailing: const Icon(Icons.chevron_right), onTap: () => _go(context, BusinessSavingsScreen(service: service))),
-      ListTile(key: const ValueKey('biz_open_details'), leading: const Icon(Icons.business_outlined), title: const Text('Business details'), subtitle: const Text('Name, GST, address, credit'), trailing: const Icon(Icons.chevron_right), onTap: () => _go(context, BusinessDetailsScreen(service: service))),
+      ListTile(key: const ValueKey('biz_open_wallet'), leading: const Icon(Icons.account_balance_wallet_outlined), title: const Text('Business wallet'), subtitle: const Text('Balance, add money, statement'), trailing: const Icon(Icons.chevron_right), onTap: () => _go(context, BusinessWalletScreen(service: service))),
+      ListTile(key: const ValueKey('biz_open_vehicles'), leading: const Icon(Icons.local_shipping_outlined), title: const Text('My vehicles'), subtitle: const Text('Your own vehicles can earn when free'), trailing: const Icon(Icons.chevron_right), onTap: () => _go(context, BusinessVehiclesScreen(service: service))),
+      ListTile(key: const ValueKey('biz_open_gst'), leading: const Icon(Icons.receipt_long_outlined), title: const Text('GST files'), subtitle: const Text('Invoices and GST you can claim'), trailing: const Icon(Icons.chevron_right), onTap: () => _go(context, BusinessGstScreen(service: service))),
+      ListTile(key: const ValueKey('biz_open_details'), leading: const Icon(Icons.business_outlined), title: const Text('Business details'), subtitle: const Text('Name, GST, address'), trailing: const Icon(Icons.chevron_right), onTap: () => _go(context, BusinessDetailsScreen(service: service))),
     ]);
   }
 }
@@ -54,8 +57,7 @@ class BusinessDetailsScreen extends StatelessWidget {
             row('GST number', p.gstin),
             row('Address', p.address),
             row('Status', p.verified ? 'Verified' : p.rejected ? 'Not approved' : 'In review'),
-            row('Credit limit', rupees(p.creditLimit)),
-            row('Credit used', rupees(p.creditUsed)),
+            row('Wallet balance', rupees(p.walletBalance)),
           ]);
         },
       ),
@@ -368,61 +370,6 @@ class _BusinessTeamScreenState extends State<BusinessTeamScreen> {
                   : ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 90), children: [
                       for (final m in staff) Card(key: ValueKey('staff_${m.id}'), child: ListTile(title: Text(m.name), subtitle: Text('${staffRoles[m.role] ?? m.role} · ${m.branch}\n${m.phone}'), isThreeLine: true)),
                     ]),
-    );
-  }
-}
-
-class BusinessSavingsScreen extends StatefulWidget {
-  final BusinessService service;
-  const BusinessSavingsScreen({super.key, required this.service});
-  @override
-  State<BusinessSavingsScreen> createState() => _BusinessSavingsScreenState();
-}
-
-class _BusinessSavingsScreenState extends State<BusinessSavingsScreen> {
-  double _trips = 40;
-  String _vehicle = 'v_ace';
-  SavingsEstimate? _result;
-  String? _error;
-  bool _busy = false;
-
-  Future<void> _calc() async {
-    setState(() { _busy = true; _error = null; });
-    try {
-      final r = await widget.service.savings(trips: _trips.round(), vehicleId: _vehicle);
-      if (mounted) setState(() { _result = r; _busy = false; });
-    } catch (e) {
-      if (mounted) setState(() { _error = e.toString(); _busy = false; });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final r = _result;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Own truck or Vaayu?')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text('Deliveries per month: ${_trips.round()}'),
-        Slider(key: const ValueKey('sav_trips'), value: _trips, min: 5, max: 500, divisions: 99, onChanged: (v) => setState(() => _trips = v)),
-        DropdownButtonFormField<String>(
-          initialValue: _vehicle,
-          decoration: const InputDecoration(labelText: 'Vehicle', border: OutlineInputBorder()),
-          items: [for (final e in fleetVehicleChoices.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-          onChanged: (v) => setState(() => _vehicle = v ?? _vehicle),
-        ),
-        const SizedBox(height: 12),
-        FilledButton(key: const ValueKey('sav_calc'), onPressed: _busy ? null : _calc, child: Text(_busy ? 'Working...' : 'Compare')),
-        if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!)),
-        if (r != null) ...[
-          const SizedBox(height: 16),
-          Text('Your own truck: ${rupees(r.ownCost)} a month', key: const ValueKey('sav_own')),
-          Text('Vaayu for ${r.trips} deliveries: ${rupees(r.vaayuCost)} (about ${rupees(r.avgTripFare)} each)'),
-          const SizedBox(height: 6),
-          Text(r.saved > 0 ? 'You save about ${rupees(r.saved)} a month (${r.percentSaved}%).' : 'At this volume your own truck costs less.', key: const ValueKey('sav_result'), style: const TextStyle(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
-          const Text('Own-truck costs are typical figures (EMI, driver, fuel, permits), not your actual costs.', style: TextStyle(fontSize: 12)),
-        ],
-      ]),
     );
   }
 }

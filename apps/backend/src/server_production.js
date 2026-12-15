@@ -392,6 +392,8 @@ const server = http.createServer(async (req, res) => {
       requiredRoles = ['ADMIN', 'SUPER_ADMIN', 'SUPPORT_AGENT', 'DISPATCH_OPERATOR'];
     } else if (pathname === '/api/admin/fleet-owners' && req.method === 'GET') {
       requiredRoles = ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN', 'SUPPORT_AGENT', 'DISPATCH_OPERATOR'];
+    } else if (pathname === '/api/admin/merchant-vehicles/review') {
+      requiredRoles = ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN'];
     } else if (pathname === '/api/admin/fleet-owners/review' || pathname === '/api/admin/fleet/assign-driver') {
       requiredRoles = ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN'];
     } else if (pathname.startsWith('/api/admin/rejections')) {
@@ -403,7 +405,7 @@ const server = http.createServer(async (req, res) => {
     if (!secPassed) return;
   }
 
-  if (pathname.startsWith('/api/merchant/') && pathname !== '/api/merchant/register' && pathname !== '/api/merchant/calculate-savings') {
+  if (pathname.startsWith('/api/merchant/') && pathname !== '/api/merchant/register') {
     const requestedMerchantId = parsedUrl.query.merchant_id || parsedUrl.query.merchantId || null;
     if (!await enforceMerchantAccess(req, res, requestedMerchantId)) return;
   }

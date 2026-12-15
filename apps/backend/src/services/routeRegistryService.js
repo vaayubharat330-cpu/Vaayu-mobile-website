@@ -32,7 +32,8 @@ class RouteRegistryService {
       { path: '/api/merchant/schedules', method: 'POST', portal: 'MERCHANT_PORTAL', role: 'MERCHANT', name: 'Create Recurring Schedule' },
       { path: '/api/merchant/schedules/cancel', method: 'POST', portal: 'MERCHANT_PORTAL', role: 'MERCHANT', name: 'Cancel Recurring Schedule' },
       { path: '/api/merchant/export/orders', method: 'GET', portal: 'MERCHANT_PORTAL', role: 'MERCHANT', name: 'Export Monthly Deliveries CSV' },
-      { path: '/api/merchant/calculate-savings', method: 'GET', portal: 'MERCHANT_PORTAL', role: 'PUBLIC', name: 'ROI Cost Savings Calculator' },
+      { path: '/api/merchant/wallet', method: 'GET', portal: 'MERCHANT_PORTAL', role: 'MERCHANT', name: 'Business wallet' },
+      { path: '/api/merchant/wallet/top-up', method: 'POST', portal: 'MERCHANT_PORTAL', role: 'MERCHANT', name: 'Business wallet top-up' },
       { path: '/api/merchant/sla-metrics', method: 'GET', portal: 'MERCHANT_PORTAL', role: 'MERCHANT', name: 'Enterprise SLA Performance Scorecard' },
 
       // Customer On-Demand App Endpoints

@@ -1602,8 +1602,8 @@ module.exports = {
       locationPhotoUrl: merchantData.locationPhotoUrl || merchantData.location_photo || null,
       gstinDocUrl: merchantData.gstinDocUrl || merchantData.gstin_doc || null,
       verificationStatus: 'PENDING_REVIEW',
-      creditLimit: parseInt(merchantData.creditLimit || 50000, 10),
-      creditUsed: 0,
+      // Business pays from a prepaid wallet; there is no credit line.
+      walletBalance: 0,
       status: 'ACTIVE',
       // One-time business registration fee (GST included), added to the first booking.
       registrationFee: { rupees: businessRegistrationFeeRupees(), status: 'DUE', collectedOnOrderId: null },
@@ -1721,10 +1721,9 @@ module.exports = {
       first.fareBreakdown = { ...(first.fareBreakdown || {}), businessRegistrationFee: regFeeDue };
     }
     const requestedTotal = normalizedBookings.reduce((sum, booking) => sum + booking.fare, 0);
-    const creditLimit = Number(merchant.creditLimit) || 0;
-    const creditUsed = Number(merchant.creditUsed) || 0;
-    if (creditLimit > 0 && creditUsed + requestedTotal > creditLimit) {
-      return { success: false, error: `This batch exceeds the remaining corporate credit limit of ₹${Math.max(0, creditLimit - creditUsed).toFixed(2)}.`, count: 0, totalFare: 0, trips: [] };
+    const walletBalance = Number(merchant.walletBalance) || 0;
+    if (walletBalance + 1e-9 < requestedTotal) {
+      return { success: false, code: 'INSUFFICIENT_WALLET', error: `Your Business wallet has ₹${walletBalance.toFixed(2)}. This booking needs ₹${requestedTotal.toFixed(2)}. Please add money to your wallet.`, count: 0, totalFare: 0, trips: [], required: requestedTotal, balance: walletBalance };
     }
     normalizedBookings.forEach((b, idx) => {
       const fare = b.fare;
@@ -1758,7 +1757,7 @@ module.exports = {
         distanceKm: Number(b.distanceKm) || null,
         durationMin: Number(b.durationMin) || null,
         requiredSlaTime: b.requiredSlaTime || null,
-        paymentMode: 'POSTPAID_CREDIT_LINE',
+        paymentMode: 'BUSINESS_WALLET',
         status: 'CREATED',
         // Both OTPs are required by the delivery state machine: without a pickup OTP a merchant
         // order could never be confirmed at pickup.
@@ -1775,10 +1774,12 @@ module.exports = {
       merchant.registrationFee = { ...merchant.registrationFee, status: 'COLLECTED', collectedOnOrderId: createdTrips[0].id, collectedAt: new Date().toISOString() };
     }
 
-    // Update merchant credit used
-    if (merchant) {
-      merchant.creditUsed = (merchant.creditUsed || 0) + totalBatchFare;
-    }
+    // Money leaves the Business wallet now; a cancelled order puts it back.
+    if (!db.merchant_wallet_ledger) db.merchant_wallet_ledger = [];
+    createdTrips.forEach((t) => {
+      merchant.walletBalance = Math.round(((Number(merchant.walletBalance) || 0) - t.totalFare) * 100) / 100;
+      db.merchant_wallet_ledger.push({ id: `MW_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`, merchantId: merchant.id, type: 'ORDER_PAYMENT', amount: -t.totalFare, referenceId: t.id, balanceAfter: merchant.walletBalance, createdAt: new Date().toISOString() });
+    });
 
     if (schedule) {
       schedule.lastRunDate = scheduleRun.runDate;
@@ -1790,16 +1791,22 @@ module.exports = {
     return { success: true, count: createdTrips.length, totalFare: totalBatchFare, trips: createdTrips };
   },
 
-  // A cancelled Business order gives its fare back to the credit line. Safe to call twice: the
-  // trip remembers it was released. Orders that were not booked on credit are left alone.
+  // A cancelled Business order gives its fare back to the Business wallet. Safe to call twice: the
+  // trip remembers it was refunded. (Orders booked on the old credit line only free up that line.)
   releaseMerchantCredit: (tripId) => {
     const db = readDb();
     const trip = (db.trips || []).find(t => t.id === tripId || t.orderId === tripId);
-    if (!trip || trip.paymentMode !== 'POSTPAID_CREDIT_LINE' || trip.creditReleased) return { released: false, amount: 0 };
+    if (!trip || (trip.paymentMode !== 'BUSINESS_WALLET' && trip.paymentMode !== 'POSTPAID_CREDIT_LINE') || trip.creditReleased) return { released: false, amount: 0 };
     const merchant = (db.merchants || []).find(m => m.id === (trip.merchantId || trip.merchant_id));
     if (!merchant) return { released: false, amount: 0 };
     const amount = Number(trip.totalFare) || 0;
-    merchant.creditUsed = Math.max(0, (Number(merchant.creditUsed) || 0) - amount);
+    if (trip.paymentMode === 'BUSINESS_WALLET') {
+      merchant.walletBalance = Math.round(((Number(merchant.walletBalance) || 0) + amount) * 100) / 100;
+      if (!db.merchant_wallet_ledger) db.merchant_wallet_ledger = [];
+      db.merchant_wallet_ledger.push({ id: `MW_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`, merchantId: merchant.id, type: 'ORDER_REFUND', amount, referenceId: trip.id, balanceAfter: merchant.walletBalance, createdAt: new Date().toISOString() });
+    } else {
+      merchant.creditUsed = Math.max(0, (Number(merchant.creditUsed) || 0) - amount);
+    }
     trip.creditReleased = true;
     // The registration fee rode on this order; with the order cancelled it is due again on the next one.
     if (merchant.registrationFee && merchant.registrationFee.collectedOnOrderId === trip.id) {
@@ -1807,6 +1814,119 @@ module.exports = {
     }
     writeDb(db);
     return { released: true, amount };
+  },
+
+  // ---- Business's own vehicles ----
+  listMerchantVehicles: (merchantId) => {
+    const db = readDb();
+    const sched = db.merchant_vehicle_schedules || [];
+    return (db.merchant_vehicles || []).filter(v => v.merchantId === merchantId).map(v => ({ ...v, schedules: sched.filter(x => x.vehicleId === v.id && new Date(x.end).getTime() > Date.now()) }));
+  },
+  getMerchantVehicle: (vehicleId) => {
+    const db = readDb();
+    const v = (db.merchant_vehicles || []).find(x => x.id === vehicleId);
+    return v ? { ...v, schedules: (db.merchant_vehicle_schedules || []).filter(x => x.vehicleId === v.id) } : null;
+  },
+  createMerchantVehicle: (merchantId, data = {}) => {
+    const db = readDb();
+    const merchant = (db.merchants || []).find(m => m.id === merchantId);
+    if (!merchant) return { success: false, error: 'Business not found.' };
+    const plate = String(data.registrationNumber || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (plate.length < 6 || plate.length > 12) return { success: false, error: 'Enter the vehicle registration number, like TS09AB1234.' };
+    if (!db.merchant_vehicles) db.merchant_vehicles = [];
+    if (db.merchant_vehicles.some(v => v.registrationNumber === plate && v.status !== 'REMOVED')) return { success: false, error: 'This vehicle is already registered.' };
+    const gstin = String(data.gstin || '').toUpperCase().trim();
+    if (gstin && !/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(gstin)) return { success: false, error: 'That GSTIN does not look right. Leave it empty if the vehicle has none.' };
+    const lat = Number(data.baseLat), lng = Number(data.baseLng);
+    const driver = data.driver || {};
+    const vehicle = {
+      id: `mveh_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      merchantId,
+      vehicleId: String(data.vehicleId || 'v_ace'),
+      registrationNumber: plate,
+      // GSTIN is optional. With one, the vehicle earns like a driver with GST; without, like a driver without.
+      gstin: gstin || null,
+      baseAddress: String(data.baseAddress || '').slice(0, 200) || null,
+      baseLat: Number.isFinite(lat) ? lat : null,
+      baseLng: Number.isFinite(lng) ? lng : null,
+      // Only the name, phone and a licence photo for checking. No licence number is kept.
+      driver: { name: String(driver.name || '').slice(0, 80) || null, phone: String(driver.phone || '').replace(/\D/g, '').slice(-10) || null, licenceChecked: false },
+      status: 'PENDING_CHECK',
+      keepForOwnUse: false,
+      createdAt: new Date().toISOString()
+    };
+    db.merchant_vehicles.push(vehicle);
+    writeDb(db);
+    return { success: true, vehicle };
+  },
+  reviewMerchantVehicle: (vehicleId, decision, reviewer) => {
+    const db = readDb();
+    const v = (db.merchant_vehicles || []).find(x => x.id === vehicleId);
+    if (!v) return { success: false, error: 'Vehicle not found.' };
+    if (!['ACTIVE', 'REJECTED', 'SUSPENDED'].includes(decision)) return { success: false, error: 'Decision must be ACTIVE, REJECTED or SUSPENDED.' };
+    v.status = decision; v.reviewedBy = reviewer || null; v.reviewedAt = new Date().toISOString();
+    if (decision === 'ACTIVE' && v.driver) v.driver.licenceChecked = true;
+    writeDb(db);
+    return { success: true, vehicle: v };
+  },
+  setMerchantVehicleOwnUse: (merchantId, vehicleId, keep) => {
+    const db = readDb();
+    const v = (db.merchant_vehicles || []).find(x => x.id === vehicleId && x.merchantId === merchantId);
+    if (!v) return { success: false, error: 'Vehicle not found.' };
+    v.keepForOwnUse = !!keep;
+    writeDb(db);
+    return { success: true, vehicle: v };
+  },
+  addMerchantVehicleSchedule: (merchantId, vehicleId, data = {}) => {
+    const db = readDb();
+    const v = (db.merchant_vehicles || []).find(x => x.id === vehicleId && x.merchantId === merchantId);
+    if (!v) return { success: false, error: 'Vehicle not found.' };
+    const s0 = new Date(data.start).getTime(), s1 = new Date(data.end).getTime();
+    if (!Number.isFinite(s0) || !Number.isFinite(s1) || s1 <= s0) return { success: false, error: 'Give a start time and a later end time.' };
+    if (!db.merchant_vehicle_schedules) db.merchant_vehicle_schedules = [];
+    const lat = Number(data.lat), lng = Number(data.lng);
+    const row = { id: `msch_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`, vehicleId, merchantId, start: new Date(s0).toISOString(), end: new Date(s1).toISOString(), label: String(data.label || '').slice(0, 80) || null, lat: Number.isFinite(lat) ? lat : null, lng: Number.isFinite(lng) ? lng : null };
+    db.merchant_vehicle_schedules.push(row);
+    writeDb(db);
+    return { success: true, schedule: row };
+  },
+  removeMerchantVehicleSchedule: (merchantId, scheduleId) => {
+    const db = readDb();
+    const before = (db.merchant_vehicle_schedules || []).length;
+    db.merchant_vehicle_schedules = (db.merchant_vehicle_schedules || []).filter(x => !(x.id === scheduleId && x.merchantId === merchantId));
+    writeDb(db);
+    return { success: db.merchant_vehicle_schedules.length < before };
+  },
+  getMerchantTrips: (merchantId) => {
+    const db = readDb();
+    return (db.trips || []).filter(t => t.merchantId === merchantId || t.merchant_id === merchantId);
+  },
+
+  getMerchantWallet: (merchantId, limit = 50) => {
+    const db = readDb();
+    const merchant = (db.merchants || []).find(m => m.id === merchantId);
+    if (!merchant) return null;
+    const rows = (db.merchant_wallet_ledger || []).filter(e => e.merchantId === merchantId).slice(-Math.min(200, Math.max(1, Number(limit) || 50))).reverse();
+    return { balance: Math.round((Number(merchant.walletBalance) || 0) * 100) / 100, currency: 'INR', transactions: rows };
+  },
+
+  // Money into the Business wallet. type: TOP_UP (simulated for now), EARNING (own vehicle), ADMIN_CREDIT.
+  creditMerchantWallet: (merchantId, amount, { type = 'TOP_UP', referenceId = null, note = null } = {}) => {
+    const db = readDb();
+    const merchant = (db.merchants || []).find(m => m.id === merchantId);
+    if (!merchant) return { success: false, error: 'Business not found.' };
+    const credit = Math.round(Number(amount) * 100) / 100;
+    if (!Number.isFinite(credit) || credit <= 0) return { success: false, error: 'Enter an amount above zero.' };
+    if (!db.merchant_wallet_ledger) db.merchant_wallet_ledger = [];
+    if (referenceId) {
+      const existing = db.merchant_wallet_ledger.find(e => e.merchantId === merchantId && e.referenceId === referenceId && e.type === type);
+      if (existing) return { success: true, replay: true, balance: Number(merchant.walletBalance) || 0, entry: existing };
+    }
+    merchant.walletBalance = Math.round(((Number(merchant.walletBalance) || 0) + credit) * 100) / 100;
+    const entry = { id: `MW_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`, merchantId, type, amount: credit, referenceId, note, balanceAfter: merchant.walletBalance, createdAt: new Date().toISOString() };
+    db.merchant_wallet_ledger.push(entry);
+    writeDb(db);
+    return { success: true, balance: merchant.walletBalance, entry };
   },
 
   parseCsvOrders: (csvContent = '') => {

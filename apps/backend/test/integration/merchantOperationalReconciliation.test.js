@@ -121,6 +121,9 @@ test('Merchant operational reconciliation: merchant order, driver lifecycle, adm
   assert.equal(merchantProfile.status, 200, JSON.stringify(merchantProfile.data));
   assert.equal(merchantProfile.data.merchant.id, merchant.id);
 
+  const topUp = await request('POST', '/api/merchant/wallet/top-up', merchantToken, { amount: 5000, idempotencyKey: `MERCHANT-CERT:${suffix}:TOPUP` });
+  assert.equal(topUp.status, 200, JSON.stringify(topUp.data));
+
   // 3. Merchant creates a real B2B shipment. Batch booking must dispatch the shipment and
   // preserve the business order reference in the authoritative trip record.
   const businessOrderId = `B2B-${suffix}`;

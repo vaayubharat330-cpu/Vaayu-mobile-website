@@ -5,7 +5,7 @@ import '../../../domain/business/business_service.dart';
 
 String rupees(num v) => '₹${v.round().toString().replaceAllMapped(RegExp(r'(\d)(?=(\d\d)+\d$)'), (m) => '${m[1]},')}';
 
-/// Business at a glance: review status, credit, this month's orders and spend, and delivery performance.
+/// Business at a glance: review status, wallet, this month's orders and spend, and delivery performance.
 class BusinessOverviewScreen extends StatefulWidget {
   final BusinessService service;
   final BusinessProfile profile;
@@ -84,7 +84,7 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
           _tile('Orders this month', '${_month!.count}'),
           _tile('Delivered', '${_month!.completedCount}'),
           _tile('Spend this month', rupees(_month!.totalSpend)),
-          _tile('Credit left', rupees(p.creditLeft)),
+          _tile('Wallet balance', rupees(p.walletBalance)),
         ]),
         const SizedBox(height: 18),
         const Text('Delivery performance', style: TextStyle(fontWeight: FontWeight.w700)),

@@ -24,12 +24,11 @@ class BusinessProfile {
   final String id, businessName, category, phone;
   final String? contactName, email, gstin, city, address;
   final String verificationStatus;
-  final double creditLimit, creditUsed;
-  const BusinessProfile({required this.id, required this.businessName, required this.category, required this.phone, this.contactName, this.email, this.gstin, this.city, this.address, required this.verificationStatus, required this.creditLimit, required this.creditUsed});
+  final double walletBalance;
+  const BusinessProfile({required this.id, required this.businessName, required this.category, required this.phone, this.contactName, this.email, this.gstin, this.city, this.address, required this.verificationStatus, required this.walletBalance});
 
   bool get verified => verificationStatus.toUpperCase() == 'VERIFIED' || verificationStatus.toUpperCase() == 'APPROVED';
   bool get rejected => verificationStatus.toUpperCase() == 'REJECTED';
-  double get creditLeft => (creditLimit - creditUsed).clamp(0, double.infinity).toDouble();
 
   factory BusinessProfile.fromJson(Map<String, dynamic> j) => BusinessProfile(
         id: j['id']?.toString() ?? '',
@@ -42,8 +41,7 @@ class BusinessProfile {
         city: _str(j['city']),
         address: _str(j['address']),
         verificationStatus: j['verificationStatus']?.toString() ?? 'PENDING_REVIEW',
-        creditLimit: _num(j['creditLimit']),
-        creditUsed: _num(j['creditUsed']),
+        walletBalance: _num(j['walletBalance']),
       );
 }
 
@@ -183,21 +181,72 @@ class StaffMember {
 
 const staffRoles = <String, String>{'OWNER': 'Owner', 'STORE_MANAGER': 'Store manager', 'BILLING': 'Billing'};
 
-class SavingsEstimate {
-  final int trips;
-  final double avgTripFare, ownCost, vaayuCost, saved;
-  final int percentSaved;
-  final String? fareSource;
-  const SavingsEstimate({required this.trips, required this.avgTripFare, required this.ownCost, required this.vaayuCost, required this.saved, required this.percentSaved, this.fareSource});
-  factory SavingsEstimate.fromJson(Map<String, dynamic> j) => SavingsEstimate(
-        trips: _num(j['monthlyTripsCount']).toInt(),
-        avgTripFare: _num(j['avgTripFare']),
-        ownCost: _num(j['privateOwnershipCost']),
-        vaayuCost: _num(j['vaayuOnDemandCost']),
-        saved: _num(j['netMonthlySavings']),
-        percentSaved: _num(j['percentageSaved']).toInt(),
-        fareSource: _str(j['fareSource']),
+class WalletEntry {
+  final String id, type;
+  final double amount;
+  final DateTime? at;
+  const WalletEntry({required this.id, required this.type, required this.amount, this.at});
+  factory WalletEntry.fromJson(Map<String, dynamic> j) => WalletEntry(id: j['id']?.toString() ?? '', type: j['type']?.toString() ?? '', amount: _num(j['amount']), at: DateTime.tryParse(j['createdAt']?.toString() ?? ''));
+  String get label {
+    switch (type) {
+      case 'TOP_UP': return 'Money added';
+      case 'ORDER_PAYMENT': return 'Delivery booked';
+      case 'ORDER_REFUND': return 'Cancelled delivery, money back';
+      case 'EARNING': return 'Earned by your vehicle';
+      case 'ADMIN_CREDIT': return 'Credit from Vaayu support';
+      default: return 'Wallet entry';
+    }
+  }
+}
+
+class BusinessWallet {
+  final double balance;
+  final bool topUpAvailable;
+  final List<WalletEntry> entries;
+  const BusinessWallet({required this.balance, required this.topUpAvailable, required this.entries});
+  factory BusinessWallet.fromJson(Map<String, dynamic> j) => BusinessWallet(
+        balance: _num(j['balance']),
+        topUpAvailable: j['topUpAvailable'] == true,
+        entries: (j['transactions'] as List? ?? const []).whereType<Map>().map((m) => WalletEntry.fromJson(Map<String, dynamic>.from(m))).toList(),
       );
+}
+
+class OwnVehicle {
+  final String id, vehicleId, registrationNumber, status;
+  final String? gstin, baseAddress, driverName;
+  final bool keepForOwnUse;
+  final List<({String id, DateTime? start, DateTime? end, String? label})> schedules;
+  const OwnVehicle({required this.id, required this.vehicleId, required this.registrationNumber, required this.status, this.gstin, this.baseAddress, this.driverName, required this.keepForOwnUse, required this.schedules});
+  bool get approved => status == 'ACTIVE';
+  factory OwnVehicle.fromJson(Map<String, dynamic> j) => OwnVehicle(
+        id: j['id']?.toString() ?? '',
+        vehicleId: j['vehicleId']?.toString() ?? '',
+        registrationNumber: j['registrationNumber']?.toString() ?? '',
+        status: j['status']?.toString() ?? 'PENDING_CHECK',
+        gstin: _str(j['gstin']),
+        baseAddress: _str(j['baseAddress']),
+        driverName: j['driver'] is Map ? _str((j['driver'] as Map)['name']) : null,
+        keepForOwnUse: j['keepForOwnUse'] == true,
+        schedules: [
+          for (final m in (j['schedules'] as List? ?? const []).whereType<Map>())
+            (id: m['id']?.toString() ?? '', start: DateTime.tryParse(m['start']?.toString() ?? '')?.toLocal(), end: DateTime.tryParse(m['end']?.toString() ?? '')?.toLocal(), label: _str(m['label']))
+        ],
+      );
+}
+
+class GstInvoice {
+  final String invoiceNo, date, orderId;
+  final double taxableValue, gst, total;
+  const GstInvoice({required this.invoiceNo, required this.date, required this.orderId, required this.taxableValue, required this.gst, required this.total});
+}
+
+class GstMonth {
+  final String month, note;
+  final int orders;
+  final double taxableValue, gst, total, itcAmount;
+  final bool itcEligible;
+  final List<GstInvoice> invoices;
+  const GstMonth({required this.month, required this.note, required this.orders, required this.taxableValue, required this.gst, required this.total, required this.itcAmount, required this.itcEligible, required this.invoices});
 }
 
 class _FixedToken implements ITokenProvider {
@@ -364,6 +413,59 @@ class BusinessService {
     return StaffMember.fromJson(Map<String, dynamic>.from(d['staff'] as Map));
   }
 
-  Future<SavingsEstimate> savings({required int trips, required String vehicleId}) async =>
-      SavingsEstimate.fromJson(Map<String, dynamic>.from((await _getOk('/api/merchant/calculate-savings', query: {'trips': trips, 'category': vehicleId}))['savings'] as Map));
+  Future<BusinessWallet> wallet() async => BusinessWallet.fromJson(await _getOk('/api/merchant/wallet'));
+
+  /// Adds money to the Business wallet. The same [idempotencyKey] never adds twice.
+  Future<double> topUp(double amount, String idempotencyKey) async =>
+      _num((await _postOk('/api/merchant/wallet/top-up', {'amount': amount, 'idempotencyKey': idempotencyKey}))['balance']);
+
+  Future<List<OwnVehicle>> vehicles() async =>
+      ((await _getOk('/api/merchant/vehicles'))['vehicles'] as List? ?? const []).whereType<Map>().map((m) => OwnVehicle.fromJson(Map<String, dynamic>.from(m))).toList();
+
+  Future<void> addVehicle({required String registrationNumber, required String vehicleId, String? gstin, String? baseAddress, String? driverName, String? driverPhone}) async {
+    await _postOk('/api/merchant/vehicles', {
+      'registrationNumber': registrationNumber,
+      'vehicleId': vehicleId,
+      if (gstin != null && gstin.trim().isNotEmpty) 'gstin': gstin.trim(),
+      if (baseAddress != null && baseAddress.trim().isNotEmpty) 'baseAddress': baseAddress.trim(),
+      'driver': {'name': driverName ?? '', 'phone': driverPhone ?? ''},
+    });
+  }
+
+  Future<void> setKeepForOwnUse(String vehicleId, bool keep) async => _postOk('/api/merchant/vehicles/own-use', {'vehicleId': vehicleId, 'keepForOwnUse': keep});
+
+  Future<void> planVehicleJob(String vehicleId, DateTime start, DateTime end, String label) async =>
+      _postOk('/api/merchant/vehicles/schedule', {'vehicleId': vehicleId, 'start': start.toUtc().toIso8601String(), 'end': end.toUtc().toIso8601String(), 'label': label});
+
+  Future<void> removeVehicleJob(String scheduleId) async => _postOk('/api/merchant/vehicles/schedule/remove', {'scheduleId': scheduleId});
+
+  /// GST files for one month ("YYYY-MM").
+  Future<GstMonth> gst(String month) async {
+    final d = await _getOk('/api/merchant/gst/summary', query: {'month': month});
+    final sm = Map<String, dynamic>.from(d['summary'] as Map);
+    return GstMonth(
+      month: month,
+      note: sm['note']?.toString() ?? '',
+      orders: _num(sm['orders']).toInt(),
+      taxableValue: _num(sm['taxableValue']),
+      gst: _num(sm['gst']),
+      total: _num(sm['total']),
+      itcAmount: _num(sm['itcAmount']),
+      itcEligible: sm['itcEligible'] == true,
+      invoices: [
+        for (final m in (d['invoices'] as List? ?? const []).whereType<Map>())
+          GstInvoice(invoiceNo: m['invoiceNo']?.toString() ?? '', date: m['date']?.toString() ?? '', orderId: m['orderId']?.toString() ?? '', taxableValue: _num(m['taxableValue']), gst: _num(m['gst']), total: _num(m['total']))
+      ],
+    );
+  }
+
+  /// The month's GST file as CSV text, to copy or share.
+  Future<String> exportGstCsv(String month) async {
+    final client = await _client();
+    final response = await client.get('/api/merchant/gst/export', queryParameters: {'month': month});
+    final data = response.data;
+    if (response.isSuccess && data is String) return data;
+    if (response.isSuccess && data is List<int>) return utf8.decode(data);
+    throw BusinessUnavailable(apiErrorMessage(data, 'Could not prepare the GST file. Please try again.'));
+  }
 }

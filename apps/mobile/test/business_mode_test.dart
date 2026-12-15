@@ -45,7 +45,7 @@ Widget _app(BusinessService s) => MaterialApp(
       ),
     );
 
-const _merchant = {'id': 'm1', 'businessName': 'Sri Hardware', 'category': 'Retail Store', 'phone': '+919876500001', 'verificationStatus': 'PENDING_REVIEW', 'creditLimit': 50000, 'creditUsed': 1200};
+const _merchant = {'id': 'm1', 'businessName': 'Sri Hardware', 'category': 'Retail Store', 'phone': '+919876500001', 'verificationStatus': 'PENDING_REVIEW', 'walletBalance': 1200};
 
 void main() {
   testWidgets('a number with no business shows the setup form and registers it', (tester) async {

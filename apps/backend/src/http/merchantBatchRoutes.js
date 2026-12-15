@@ -6,6 +6,7 @@ const { csvCell, isLatitude, isLongitude } = require('./helpers');
 const { idempotencyService } = require('../services/idempotencyService');
 const { otpService } = require('../services/otpService');
 const { metricsService } = require('../services/metricsService');
+const fleetGst = require('../services/businessFleetGst');
 
 function createMerchantBatchRoutes({ db, authService, fareQuoteProvider, dispatchService, slaService, parseJsonBody, validateFields }) {
   return async function handleMerchantBatchRoute(req, res, { pathname, parsedUrl }) {
@@ -181,18 +182,84 @@ function createMerchantBatchRoutes({ db, authService, fareQuoteProvider, dispatc
       return true;
     }
 
-    if (pathname === '/api/merchant/calculate-savings' && req.method === 'GET') {
-      const trips = parsedUrl.query.trips || parsedUrl.query.deliveriesPerMonth || 20;
-      const category = parsedUrl.query.category || parsedUrl.query.vehicleCategory || 'v_ace';
-      const q = parsedUrl.query;
-      const resData = db.calculateVehicleSavings(trips, category, {
-        merchantId: req.authorizedMerchantId || (req.user && (req.user.merchantId || req.user.tenantId)) || null,
-        typicalTripKm: q.typicalTripKm, vehicleEmi: q.vehicleEmi, driverSalary: q.driverSalary,
-        fuelMaintenance: q.fuelMaintenance, insurancePermits: q.insurancePermits
-      });
-      if (resData && resData.success === false) { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(resData)); return true; }
+    if (pathname === '/api/merchant/wallet' && req.method === 'GET') {
+      const merchantId = req.authorizedMerchantId || parsedUrl.query.merchant_id || parsedUrl.query.merchantId;
+      const wallet = db.getMerchantWallet ? db.getMerchantWallet(merchantId, parsedUrl.query.limit) : null;
+      if (!wallet) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Business not found.' })); return true; }
+      const gw = String(process.env.WALLET_GATEWAY || 'SIMULATED').toUpperCase();
+      const simulated = gw === 'SIMULATED' && (process.env.NODE_ENV !== 'production' || process.env.ALLOW_SIMULATED_WALLET_IN_PRODUCTION === 'true');
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: true, savings: resData }));
+      res.end(JSON.stringify({ success: true, ...wallet, topUpAvailable: simulated, limits: { topUpMin: 100, topUpMax: 100000 } }));
+      return true;
+    }
+
+    if (pathname === '/api/merchant/wallet/top-up' && req.method === 'POST') {
+      let body = '';
+      req.on('data', chunk => { body += chunk; });
+      req.on('end', () => {
+        const data = parseJsonBody(res, body);
+        if (!data) return;
+        const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
+        const gw = String(process.env.WALLET_GATEWAY || 'SIMULATED').toUpperCase();
+        const simulated = gw === 'SIMULATED' && (process.env.NODE_ENV !== 'production' || process.env.ALLOW_SIMULATED_WALLET_IN_PRODUCTION === 'true');
+        if (!simulated) return send(503, { success: false, error: 'Adding money is not available on this server yet.' });
+        const merchantId = req.authorizedMerchantId || data.merchantId;
+        const key = String(data.idempotencyKey || '');
+        if (!/^[\w:.-]{8,128}$/.test(key)) return send(400, { success: false, error: 'idempotencyKey (8-128 characters) is required.' });
+        const amount = Math.round(Number(data.amount) * 100) / 100;
+        if (!Number.isFinite(amount) || amount < 100 || amount > 100000) return send(400, { success: false, error: 'Add between ₹100 and ₹1,00,000 at a time.' });
+        const r = db.creditMerchantWallet(merchantId, amount, { type: 'TOP_UP', referenceId: `TOPUP:${merchantId}:${key}` });
+        if (!r.success) return send(404, r);
+        return send(200, { success: true, balance: r.balance, replay: !!r.replay, gateway: 'SIMULATED' });
+      });
+      return true;
+    }
+
+    // ---- Own vehicles ----
+    const sendJ = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); return true; };
+    const readBody = (cb) => { let b = ''; req.on('data', c => { b += c; }); req.on('end', () => { const d = parseJsonBody(res, b); if (d) cb(d); }); return true; };
+    const ownMerchantId = () => req.authorizedMerchantId || parsedUrl.query.merchant_id || parsedUrl.query.merchantId;
+
+    if (pathname === '/api/merchant/vehicles' && req.method === 'GET') {
+      return sendJ(200, { success: true, vehicles: db.listMerchantVehicles(ownMerchantId()) });
+    }
+    if (pathname === '/api/merchant/vehicles' && req.method === 'POST') {
+      return readBody((d) => { const r = db.createMerchantVehicle(req.authorizedMerchantId || d.merchantId, d); sendJ(r.success ? 200 : 400, r); });
+    }
+    if (pathname === '/api/merchant/vehicles/own-use' && req.method === 'POST') {
+      return readBody((d) => { const r = db.setMerchantVehicleOwnUse(req.authorizedMerchantId || d.merchantId, d.vehicleId, d.keepForOwnUse); sendJ(r.success ? 200 : 404, r); });
+    }
+    if (pathname === '/api/merchant/vehicles/schedule' && req.method === 'POST') {
+      return readBody((d) => { const r = db.addMerchantVehicleSchedule(req.authorizedMerchantId || d.merchantId, d.vehicleId, d); sendJ(r.success ? 200 : 400, r); });
+    }
+    if (pathname === '/api/merchant/vehicles/schedule/remove' && req.method === 'POST') {
+      return readBody((d) => { const r = db.removeMerchantVehicleSchedule(req.authorizedMerchantId || d.merchantId, d.scheduleId); sendJ(r.success ? 200 : 404, r); });
+    }
+    if (pathname === '/api/merchant/vehicles/check' && req.method === 'GET') {
+      const q = parsedUrl.query;
+      const v = db.getMerchantVehicle(q.vehicleId);
+      if (!v || v.merchantId !== ownMerchantId()) return sendJ(404, { success: false, error: 'Vehicle not found.' });
+      return sendJ(200, { success: true, ...fleetGst.checkVehicleAvailability(v, v.schedules, { start: q.start, end: q.end, lat: q.lat, lng: q.lng }) });
+    }
+    if (pathname === '/api/admin/merchant-vehicles/review' && req.method === 'POST') {
+      return readBody((d) => { const r = db.reviewMerchantVehicle(d.vehicleId, d.decision, req.user && req.user.id); sendJ(r.success ? 200 : 400, r); });
+    }
+
+    // ---- GST files ----
+    if (pathname === '/api/merchant/gst/summary' && req.method === 'GET') {
+      const id = ownMerchantId(); const month = parsedUrl.query.month || new Date().toISOString().slice(0, 7);
+      const merchant = (db.getMerchants() || []).find(m => m.id === id);
+      if (!merchant) return sendJ(404, { success: false, error: 'Business not found.' });
+      const rows = fleetGst.buildGstRows(db.getMerchantTrips(id), merchant, month);
+      return sendJ(200, { success: true, summary: fleetGst.summariseGst(rows, merchant, month), invoices: rows });
+    }
+    if (pathname === '/api/merchant/gst/export' && req.method === 'GET') {
+      const id = ownMerchantId(); const month = parsedUrl.query.month || new Date().toISOString().slice(0, 7);
+      const merchant = (db.getMerchants() || []).find(m => m.id === id);
+      if (!merchant) return sendJ(404, { success: false, error: 'Business not found.' });
+      const csv = fleetGst.gstCsv(fleetGst.buildGstRows(db.getMerchantTrips(id), merchant, month));
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="vaayu-gst-${String(month).replace(/[^0-9-]/g, '')}.csv"` });
+      res.end(csv);
       return true;
     }
 

@@ -51,6 +51,13 @@ test('E2E Enterprise Operations: B2B Merchant, Breakdown, Emergency Replacement,
   const merchantId = merchant.id;
   const merchantToken = regData.token;
 
+  const topUpRes = await fetch(base + '/api/merchant/wallet/top-up', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + merchantToken },
+    body: JSON.stringify({ amount: 5000, idempotencyKey: 'ops-topup-' + Date.now() })
+  });
+  assert.equal(topUpRes.status, 200, 'Business wallet top-up must succeed');
+
   // -------------------------------------------------------------
   // Step 2: Merchant B2B Batch Booking
   // -------------------------------------------------------------
