@@ -30,7 +30,7 @@
   </style>
   <link rel="stylesheet" href="/built/tailwind.css">
   <link rel="stylesheet" href="/built/portal.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/brand.css"><link rel="stylesheet" href="/brand-v2.css"><link rel="icon" type="image/png" href="/brand/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/brand.css"><link rel="stylesheet" href="/brand-v2.css"><link rel="icon" type="image/png" href="/brand/icon.png"><script src="/vaayu-i18n.js"></script>
 </head>
 <body class="vx-light v2 min-h-screen">
 
@@ -71,47 +71,145 @@
             <div style={{ fontSize: 15, margin: '8px 0' }} data-testid="biz-home-fleet">
               {v.length === 0 ? 'Own a vehicle? Add it. When it is free it can earn from Vaayu deliveries.' : `${v.length} vehicle${v.length === 1 ? '' : 's'}: ${free} free for Vaayu orders${own ? ', ' + own + ' kept for your work' : ''}${checking ? ', ' + checking + ' being checked' : ''}`}
             </div>
-            <button type="button" className="v2-btn ghost" onClick={() => goTab('money')}>Manage vehicles</button>
+            <button type="button" className="v2-btn ghost" onClick={() => goTab('fleet')} data-testid="biz-home-manage">Manage vehicles</button>
           </div>
         </div>
       );
     }
 
-    // Wallet, own vehicles and GST files for one business.
-    function BusinessMoneyPanel() {
-      const rupee = (n) => '₹' + (Number(n) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
-      const thisMonth = new Date().toISOString().slice(0, 7);
-      const [wallet, setWallet] = useState(null);
-      const [vehicles, setVehicles] = useState([]);
-      const [gst, setGst] = useState(null);
-      const [month, setMonth] = useState(thisMonth);
+    function LangSwitch() {
+      const [lang, setLang] = useState(() => (window.VaayuI18n ? window.VaayuI18n.get() : 'en'));
+      useEffect(() => {
+        const on = (e) => setLang(e.detail);
+        window.addEventListener('vaayu-language', on);
+        return () => window.removeEventListener('vaayu-language', on);
+      }, []);
+      const pick = (code) => { if (window.VaayuI18n) window.VaayuI18n.set(code); };
+      return (
+        <div className="v2-lang" role="group" aria-label="Language" data-no-translate data-testid="lang-switch">
+          {[['en', 'EN', 'English'], ['te', 'తె', 'తెలుగు'], ['hi', 'हि', 'हिन्दी']].map(([code, short, full]) => (
+            <button key={code} type="button" title={full} aria-pressed={lang === code} className={lang === code ? 'on' : ''} onClick={() => pick(code)} data-testid={`top-lang-${code}`}>{short}</button>
+          ))}
+        </div>
+      );
+    }
+
+    // Shared helpers for the Business money and fleet pages.
+    const bizRupee = (n) => '₹' + (Number(n) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    async function bizCall(url, opts) {
+      const r = await fetch(url, opts);
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || d.success === false) throw new Error((d && (d.error && (d.error.message || d.error))) || 'Something went wrong. Please try again.');
+      return d;
+    }
+    const bizPost = (url, body) => bizCall(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+    // Fleet: own vehicles that can earn when they are free.
+    function BusinessFleetPanel() {
+      const [vehicles, setVehicles] = useState(null);
       const [msg, setMsg] = useState('');
+      const [open, setOpen] = useState(null);
+      const [plan, setPlan] = useState({ start: '', end: '', label: '' });
       const [form, setForm] = useState({ registrationNumber: '', vehicleId: 'v_ace', gstin: '', baseAddress: '', driverName: '', driverPhone: '' });
-      const call = async (url, opts) => {
-        const r = await fetch(url, opts);
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok || d.success === false) throw new Error((d && (d.error && (d.error.message || d.error))) || 'Something went wrong. Please try again.');
-        return d;
-      };
-      const post = (url, body) => call(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      const load = async () => {
-        try { setWallet(await call('/api/merchant/wallet')); } catch (e) { setMsg(String(e.message || e)); }
-        try { setVehicles((await call('/api/merchant/vehicles')).vehicles || []); } catch (e) { /* shown by wallet */ }
-      };
-      const loadGst = async (m) => { try { setGst(await call('/api/merchant/gst/summary?month=' + m)); } catch (e) { setMsg(String(e.message || e)); } };
+      const load = async () => { try { setVehicles((await bizCall('/api/merchant/vehicles')).vehicles || []); } catch (e) { setMsg(String(e.message || e)); setVehicles([]); } };
       useEffect(() => { load(); }, []);
-      useEffect(() => { loadGst(month); }, [month]);
-      const addMoney = async (amount) => {
-        try { await post('/api/merchant/wallet/top-up', { amount, idempotencyKey: 'web-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) }); setMsg(rupee(amount) + ' added'); load(); } catch (e) { setMsg(String(e.message || e)); }
-      };
       const addVehicle = async (e) => {
         e.preventDefault();
         try {
-          await post('/api/merchant/vehicles', { registrationNumber: form.registrationNumber, vehicleId: form.vehicleId, gstin: form.gstin, baseAddress: form.baseAddress, driver: { name: form.driverName, phone: form.driverPhone } });
+          await bizPost('/api/merchant/vehicles', { registrationNumber: form.registrationNumber, vehicleId: form.vehicleId, gstin: form.gstin, baseAddress: form.baseAddress, driver: { name: form.driverName, phone: form.driverPhone } });
           setForm({ registrationNumber: '', vehicleId: 'v_ace', gstin: '', baseAddress: '', driverName: '', driverPhone: '' }); setMsg('Vehicle added. It will be approved after a check.'); load();
         } catch (er) { setMsg(String(er.message || er)); }
       };
-      const keep = async (v, on) => { try { await post('/api/merchant/vehicles/own-use', { vehicleId: v.id, keepForOwnUse: on }); load(); } catch (er) { setMsg(String(er.message || er)); } };
+      const keep = async (v, on) => { try { await bizPost('/api/merchant/vehicles/own-use', { vehicleId: v.id, keepForOwnUse: on }); load(); } catch (er) { setMsg(String(er.message || er)); } };
+      const addJob = async (v) => {
+        try {
+          if (!plan.start || !plan.end) throw new Error('Choose a start and an end time.');
+          await bizPost('/api/merchant/vehicles/schedule', { vehicleId: v.id, start: new Date(plan.start).toISOString(), end: new Date(plan.end).toISOString(), label: plan.label });
+          setPlan({ start: '', end: '', label: '' }); setMsg('Job added. Vaayu will not send orders that clash with it.'); load();
+        } catch (er) { setMsg(String(er.message || er)); }
+      };
+      const dropJob = async (s) => { try { await bizPost('/api/merchant/vehicles/schedule/remove', { scheduleId: s.id }); load(); } catch (er) { setMsg(String(er.message || er)); } };
+      const chip = (v) => v.status === 'ACTIVE' ? (v.keepForOwnUse ? ['off', 'Kept for your own work'] : ['ok', 'Free for Vaayu orders']) : v.status === 'REJECTED' ? ['off', 'Not approved'] : v.status === 'SUSPENDED' ? ['off', 'On hold'] : ['', 'Being checked'];
+      const list = vehicles || [];
+      const fmt = (iso) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+      return (
+        <div className="space-y-6" data-testid="biz-fleet">
+          <div className="v2-page-head">
+            <div><h2>Your fleet</h2><p>Add your own vehicles. When one is free it takes Vaayu deliveries and the money goes to your wallet.</p></div>
+          </div>
+          {msg && <div className="v2-card v2-toast" data-testid="biz-fleet-msg">{msg}</div>}
+          <div className="v2-grid2">
+            <div className="v2-card">
+              <h3 className="v2-h">Vehicles</h3>
+              <p className="v2-sub">You choose the driver. Vaayu only checks their driving licence.</p>
+              {vehicles && list.length === 0 && <div className="v2-empty" data-testid="biz-no-vehicles">No vehicles yet. Add your first one.</div>}
+              {list.map((v) => {
+                const [cls, text] = chip(v);
+                return (
+                  <div key={v.id} className="v2-item" data-testid={`biz-vehicle-${v.id}`}>
+                    <div className="top"><span className="plate">{v.registrationNumber}</span><span className={`v2-chip ${cls}`}>{text}</span></div>
+                    <div className="meta">{v.driver && v.driver.name ? v.driver.name : 'Driver not added'} · {v.gstin ? 'GST ' + v.gstin : 'No GST number'}</div>
+                    {v.status === 'ACTIVE' && (
+                      <>
+                        <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, fontSize: 14 }}>
+                          <input type="checkbox" checked={!!v.keepForOwnUse} onChange={(e) => keep(v, e.target.checked)} /> Keep for my own work
+                        </label>
+                        {(v.schedules || []).map((s) => (
+                          <div key={s.id} className="meta" style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}>
+                            <span>{s.label || 'My job'} · {fmt(s.start)} to {fmt(s.end)}</span>
+                            <button type="button" className="v2-btn ghost" style={{ height: 32, padding: '0 10px', fontSize: 13 }} onClick={() => dropJob(s)}>Remove</button>
+                          </div>
+                        ))}
+                        <button type="button" className="v2-btn ghost" style={{ height: 38, marginTop: 8 }} onClick={() => setOpen(open === v.id ? null : v.id)} data-testid={`biz-plan-${v.id}`}>Plan my own job</button>
+                        {open === v.id && (
+                          <div className="v2-form" style={{ marginTop: 10 }}>
+                            <div><label className="v2-label">From</label><input type="datetime-local" className="v2-input" value={plan.start} onChange={(e) => setPlan({ ...plan, start: e.target.value })} data-testid="biz-plan-start" /></div>
+                            <div><label className="v2-label">Until</label><input type="datetime-local" className="v2-input" value={plan.end} onChange={(e) => setPlan({ ...plan, end: e.target.value })} data-testid="biz-plan-end" /></div>
+                            <div className="wide"><label className="v2-label">What is it for? (optional)</label><input className="v2-input" value={plan.label} onChange={(e) => setPlan({ ...plan, label: e.target.value })} /></div>
+                            <div className="wide"><button type="button" className="v2-btn" onClick={() => addJob(v)} data-testid="biz-plan-save">Save my job</button></div>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <form className="v2-card" onSubmit={addVehicle}>
+              <h3 className="v2-h">Add a vehicle</h3>
+              <p className="v2-sub">It is approved after a quick check.</p>
+              <div className="v2-form">
+                <div><label className="v2-label">Registration number</label><input required className="v2-input" placeholder="TS09AB1234" value={form.registrationNumber} onChange={(e) => setForm({ ...form, registrationNumber: e.target.value })} data-testid="biz-veh-plate" /></div>
+                <div><label className="v2-label">Vehicle</label>
+                  <select className="v2-input" value={form.vehicleId} onChange={(e) => setForm({ ...form, vehicleId: e.target.value })}>
+                    <option value="v_2w">Bike</option><option value="v_3w">Auto</option><option value="v_ace">Tata Ace</option><option value="v_pickup">Pickup</option>
+                  </select></div>
+                <div className="wide"><label className="v2-label">GST number (only if the vehicle has one)</label><input className="v2-input" value={form.gstin} onChange={(e) => setForm({ ...form, gstin: e.target.value })} /></div>
+                <div className="wide"><label className="v2-label">Where it stays (work place)</label><input className="v2-input" value={form.baseAddress} onChange={(e) => setForm({ ...form, baseAddress: e.target.value })} /></div>
+                <div><label className="v2-label">Driver name</label><input className="v2-input" value={form.driverName} onChange={(e) => setForm({ ...form, driverName: e.target.value })} /></div>
+                <div><label className="v2-label">Driver mobile</label><input className="v2-input" inputMode="numeric" value={form.driverPhone} onChange={(e) => setForm({ ...form, driverPhone: e.target.value })} /></div>
+                <div className="wide"><button type="submit" className="v2-btn" data-testid="biz-veh-add">Add vehicle</button></div>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    // Money: the wallet and the GST files.
+    function BusinessMoneyPanel() {
+      const thisMonth = new Date().toISOString().slice(0, 7);
+      const [wallet, setWallet] = useState(null);
+      const [gst, setGst] = useState(null);
+      const [month, setMonth] = useState(thisMonth);
+      const [msg, setMsg] = useState('');
+      const load = async () => { try { setWallet(await bizCall('/api/merchant/wallet')); } catch (e) { setMsg(String(e.message || e)); } };
+      const loadGst = async (m) => { try { setGst(await bizCall('/api/merchant/gst/summary?month=' + m)); } catch (e) { setMsg(String(e.message || e)); } };
+      useEffect(() => { load(); }, []);
+      useEffect(() => { loadGst(month); }, [month]);
+      const addMoney = async (amount) => {
+        try { await bizPost('/api/merchant/wallet/top-up', { amount, idempotencyKey: 'web-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) }); setMsg(bizRupee(amount) + ' added'); load(); } catch (e) { setMsg(String(e.message || e)); }
+      };
       const downloadGst = async () => {
         try {
           const r = await fetch('/api/merchant/gst/export?month=' + month);
@@ -119,69 +217,53 @@
           const url = URL.createObjectURL(await r.blob()); const a = document.createElement('a'); a.href = url; a.download = 'vaayu-gst-' + month + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
         } catch (er) { setMsg(String(er.message || er)); }
       };
-      const status = (v) => v.status === 'ACTIVE' ? (v.keepForOwnUse ? 'Approved · kept for your own work' : 'Approved · free for Vaayu orders') : v.status === 'REJECTED' ? 'Not approved' : v.status === 'SUSPENDED' ? 'On hold' : 'Being checked';
       const label = (t) => ({ TOP_UP: 'Money added', ORDER_PAYMENT: 'Delivery booked', ORDER_REFUND: 'Cancelled delivery, money back', EARNING: 'Earned by your vehicle', ADMIN_CREDIT: 'Credit from Vaayu support' }[t] || 'Wallet entry');
       const sm = gst && gst.summary;
       return (
         <div className="space-y-6" data-testid="biz-money">
-          {msg && <div className="v2-card" data-testid="biz-money-msg">{msg}</div>}
-          <div className="v2-card">
-            <h3 style={{ fontWeight: 800, fontSize: 18 }}>Business wallet</h3>
-            <p style={{ color: 'var(--slate)', fontSize: 13 }}>Deliveries are paid from this wallet. Money your own vehicles earn comes here too.</p>
-            <div style={{ fontSize: 32, fontWeight: 800, margin: '8px 0' }} data-testid="biz-wallet-balance">{wallet ? rupee(wallet.balance) : '...'}</div>
-            {wallet && wallet.topUpAvailable ? (
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {[500, 1000, 2000, 5000].map((a) => <button key={a} type="button" className="v2-btn ghost" onClick={() => addMoney(a)} data-testid={`biz-add-${a}`}>+ {rupee(a)}</button>)}
+          <div className="v2-page-head"><div><h2>Money</h2><p>Your wallet pays for deliveries. Your GST files are ready every month.</p></div></div>
+          {msg && <div className="v2-card v2-toast" data-testid="biz-money-msg">{msg}</div>}
+          <div className="v2-grid2">
+            <div>
+              <div className="v2-wallet">
+                <small>Business wallet</small>
+                <div className="bal" data-testid="biz-wallet-balance">{wallet ? bizRupee(wallet.balance) : '...'}</div>
+                {wallet && wallet.topUpAvailable ? (
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {[500, 1000, 2000, 5000].map((a) => <button key={a} type="button" className="v2-btn ghost" onClick={() => addMoney(a)} data-testid={`biz-add-${a}`}>+ {bizRupee(a)}</button>)}
+                  </div>
+                ) : <small>Adding money will be available soon.</small>}
               </div>
-            ) : <p style={{ fontSize: 13 }}>Adding money will be available soon.</p>}
-            <div style={{ marginTop: 14 }}>
-              {(wallet && wallet.transactions || []).map((t) => (
-                <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderTop: '1px solid var(--line)', fontSize: 14 }}>
-                  <span>{label(t.type)}<br /><small style={{ color: 'var(--slate)' }}>{new Date(t.createdAt).toLocaleString('en-IN')}</small></span>
-                  <strong style={{ color: t.amount >= 0 ? '#047857' : 'inherit' }}>{t.amount >= 0 ? '+' : '−'}{rupee(Math.abs(t.amount))}</strong>
-                </div>
-              ))}
+              <div className="v2-card" style={{ marginTop: 16 }}>
+                <h3 className="v2-h">Statement</h3>
+                {!(wallet && wallet.transactions && wallet.transactions.length) && <div className="v2-empty">Nothing yet.</div>}
+                {(wallet && wallet.transactions || []).map((t) => (
+                  <div key={t.id} className="v2-item" style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                    <span>{label(t.type)}<br /><small className="meta">{new Date(t.createdAt).toLocaleString('en-IN')}</small></span>
+                    <strong style={{ color: t.amount >= 0 ? '#0b6b3a' : 'inherit' }}>{t.amount >= 0 ? '+' : '−'}{bizRupee(Math.abs(t.amount))}</strong>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-
-          <div className="v2-card">
-            <h3 style={{ fontWeight: 800, fontSize: 18 }}>My vehicles</h3>
-            <p style={{ color: 'var(--slate)', fontSize: 13 }}>When your vehicle is free it can take Vaayu deliveries, and the money goes to your wallet. You choose the driver; Vaayu only checks their driving licence.</p>
-            {vehicles.length === 0 && <p data-testid="biz-no-vehicles">No vehicles yet.</p>}
-            {vehicles.map((v) => (
-              <div key={v.id} style={{ padding: '10px 0', borderTop: '1px solid var(--line)' }} data-testid={`biz-vehicle-${v.id}`}>
-                <strong>{v.registrationNumber}</strong> <span style={{ color: 'var(--slate)' }}>· {v.driver && v.driver.name ? v.driver.name : 'Driver not added'} · {v.gstin ? 'GST ' + v.gstin : 'No GST number'}</span>
-                <div>{status(v)}</div>
-                {v.status === 'ACTIVE' && <label style={{ fontSize: 13 }}><input type="checkbox" checked={!!v.keepForOwnUse} onChange={(e) => keep(v, e.target.checked)} /> Keep for my own work</label>}
-              </div>
-            ))}
-            <form onSubmit={addVehicle} style={{ display: 'grid', gap: 8, marginTop: 14, maxWidth: 420 }}>
-              <input required placeholder="Registration number (TS09AB1234)" value={form.registrationNumber} onChange={(e) => setForm({ ...form, registrationNumber: e.target.value })} data-testid="biz-veh-plate" />
-              <select value={form.vehicleId} onChange={(e) => setForm({ ...form, vehicleId: e.target.value })}>
-                <option value="v_2w">Bike</option><option value="v_3w">Auto</option><option value="v_ace">Tata Ace</option><option value="v_pickup">Pickup</option>
-              </select>
-              <input placeholder="GST number (only if the vehicle has one)" value={form.gstin} onChange={(e) => setForm({ ...form, gstin: e.target.value })} />
-              <input placeholder="Where it stays (work place)" value={form.baseAddress} onChange={(e) => setForm({ ...form, baseAddress: e.target.value })} />
-              <input placeholder="Driver name" value={form.driverName} onChange={(e) => setForm({ ...form, driverName: e.target.value })} />
-              <input placeholder="Driver mobile" value={form.driverPhone} onChange={(e) => setForm({ ...form, driverPhone: e.target.value })} />
-              <button type="submit" className="v2-btn" data-testid="biz-veh-add">Add vehicle</button>
-            </form>
-          </div>
-
-          <div className="v2-card">
-            <h3 style={{ fontWeight: 800, fontSize: 18 }}>GST files</h3>
-            <label style={{ fontSize: 13 }}>Month <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} data-testid="biz-gst-month" /></label>
-            {sm && (
-              <div style={{ marginTop: 8 }} data-testid="biz-gst-summary">
-                <div>{sm.orders} delivered orders</div>
-                <div>Value before GST: {rupee(sm.taxableValue)}</div>
-                <div>GST paid: {rupee(sm.gst)}</div>
-                <div>Total paid: {rupee(sm.total)}</div>
-                {sm.itcEligible && <div style={{ fontWeight: 800 }}>GST you can claim: {rupee(sm.itcAmount)}</div>}
-                <p style={{ fontSize: 12, color: 'var(--slate)' }}>{sm.note} Your accountant should check the figures before you file.</p>
-                {sm.orders > 0 && <button type="button" className="v2-btn ghost" onClick={downloadGst} data-testid="biz-gst-download">Download GST file (CSV)</button>}
-              </div>
-            )}
+            <div className="v2-card">
+              <h3 className="v2-h">GST files</h3>
+              <p className="v2-sub">A tax invoice for every delivered order, and a monthly summary for your accountant.</p>
+              <label className="v2-label">Month</label>
+              <input type="month" className="v2-input" style={{ maxWidth: 220 }} value={month} onChange={(e) => setMonth(e.target.value)} data-testid="biz-gst-month" />
+              {sm && (
+                <div data-testid="biz-gst-summary">
+                  <div className="v2-kpis">
+                    <div className="v2-kpi"><small>Delivered orders</small><b>{sm.orders}</b></div>
+                    <div className="v2-kpi"><small>Value before GST</small><b>{bizRupee(sm.taxableValue)}</b></div>
+                    <div className="v2-kpi"><small>GST paid</small><b>{bizRupee(sm.gst)}</b></div>
+                    <div className="v2-kpi"><small>Total paid</small><b>{bizRupee(sm.total)}</b></div>
+                    {sm.itcEligible && <div className="v2-kpi hot"><small>GST you can claim</small><b>{bizRupee(sm.itcAmount)}</b></div>}
+                  </div>
+                  <p className="v2-sub">{sm.note} Your accountant should check the figures before you file.</p>
+                  {sm.orders > 0 && <button type="button" className="v2-btn" onClick={downloadGst} data-testid="biz-gst-download">Download GST file (CSV)</button>}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       );
@@ -1101,6 +1183,7 @@
               <button type="button" role="tab" aria-selected="true" className="on" disabled><i className="fa-solid fa-briefcase"></i>Business</button>
             </div>
             <div className="v2-top-actions">
+              <LangSwitch />
               <span className={`v2-live ${wsConnected ? 'on' : ''}`} title={wsConnected ? 'Live updates on' : 'Reconnecting'}><span></span>{wsConnected ? 'Live' : 'Syncing'}</span>
               <label className="v2-select" title="Branch">
                 <i className="fa-solid fa-store"></i>
@@ -1119,7 +1202,8 @@
 
           <div className="v2-app">
           {(() => {
-            const items = [['dashboard', 'fa-house', 'Home'], ['new-booking', 'fa-plus', 'New booking'], ['deliveries', 'fa-boxes-stacked', 'Deliveries'], ['schedule', 'fa-calendar-days', 'Schedules'], ['money', 'fa-wallet', 'Wallet, fleet & GST'], ['account', 'fa-building', 'Account']];
+            const items = [['dashboard', 'fa-house', 'Home'], ['new-booking', 'fa-plus', 'Book'], ['deliveries', 'fa-boxes-stacked', 'Deliveries'], ['fleet', 'fa-truck', 'Fleet'], ['money', 'fa-wallet', 'Money'], ['schedule', 'fa-calendar-days', 'Repeat runs'], ['account', 'fa-building', 'Account']];
+            const phoneItems = items.filter(([id]) => id !== 'schedule' && id !== 'account');
             const go = (id) => { setActiveTab(id); if (id === 'new-booking') setBookingStep(1); };
             return (
               <>
@@ -1130,7 +1214,7 @@
                   <button type="button" className="out" onClick={handleLogout}><i className="fa-solid fa-right-from-bracket"></i><span>Log out</span></button>
                 </nav>
                 <nav className="v2-tabs" aria-label="Main">
-                  {items.map(([id, icon, label]) => (
+                  {phoneItems.map(([id, icon, label]) => (
                     <button key={id} type="button" className={activeTab === id ? 'on' : ''} onClick={() => go(id)}><i className={`fa-solid ${icon}`}></i><span>{label}</span></button>
                   ))}
                 </nav>
@@ -1164,6 +1248,7 @@
                     <p className="v2-muted">Here is what needs your attention.</p>
                   </div>
                   <div className="v2-dash-actions">
+                    <button type="button" className="v2-btn ghost" onClick={() => setActiveTab('schedule')}><i className="fa-solid fa-calendar-days"></i>Repeat runs</button>
                     <button type="button" className="v2-btn ghost" onClick={() => setActiveTab('deliveries')}><i className="fa-solid fa-boxes-stacked"></i>All deliveries</button>
                     <button type="button" className="v2-btn" onClick={() => { setActiveTab('new-booking'); setBookingStep(1); }}><i className="fa-solid fa-plus"></i>New booking</button>
                   </div>
@@ -1302,7 +1387,7 @@
                       ←
                     </button>
                     <div>
-                      <h2 className="text-xl font-black text-white">New Delivery Workspace</h2>
+                      <h2 className="text-xl font-black text-white">Book a delivery</h2>
                       <p className="text-xs text-slate-400">Step {bookingStep} of 3</p>
                     </div>
                   </div>
@@ -1320,17 +1405,17 @@
                 <div className="flex justify-between items-center text-xs font-bold bg-slate-900 p-4 rounded-2xl border border-slate-800">
                   <div className="flex space-x-2 items-center">
                     <span className={`w-7 h-7 rounded-full flex items-center justify-center font-mono text-xs ${bookingStep >= 1 ? 'bg-amber-500 text-slate-950 font-black' : 'bg-slate-800 text-slate-400'}`}>1</span>
-                    <span className={bookingStep >= 1 ? 'text-white' : 'text-slate-500'}>Location + Clean Map</span>
+                    <span className={bookingStep >= 1 ? 'text-white' : 'text-slate-500'}>Pickup and drop</span>
                   </div>
                   <div className="text-slate-700">──</div>
                   <div className="flex space-x-2 items-center">
                     <span className={`w-7 h-7 rounded-full flex items-center justify-center font-mono text-xs ${bookingStep >= 2 ? 'bg-amber-500 text-slate-950 font-black' : 'bg-slate-800 text-slate-400'}`}>2</span>
-                    <span className={bookingStep >= 2 ? 'text-white' : 'text-slate-500'}>Delivery Details</span>
+                    <span className={bookingStep >= 2 ? 'text-white' : 'text-slate-500'}>Parcel details</span>
                   </div>
                   <div className="text-slate-700">──</div>
                   <div className="flex space-x-2 items-center">
                     <span className={`w-7 h-7 rounded-full flex items-center justify-center font-mono text-xs ${bookingStep >= 3 ? 'bg-amber-500 text-slate-950 font-black' : 'bg-slate-800 text-slate-400'}`}>3</span>
-                    <span className={bookingStep >= 3 ? 'text-white' : 'text-slate-500'}>Vehicle & Confirm</span>
+                    <span className={bookingStep >= 3 ? 'text-white' : 'text-slate-500'}>Vehicle and pay</span>
                   </div>
                 </div>
 
@@ -1437,7 +1522,7 @@
                     </div>
 
                     <button onClick={() => setBookingStep(2)} className="w-full py-4 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 text-slate-950 font-black rounded-2xl transition shadow-xl shadow-amber-500/20 text-xs uppercase tracking-wider">
-                      Continue to Step 2 (Delivery Details) →
+                      Next: parcel details →
                     </button>
                   </div>
                 )}
@@ -1861,6 +1946,7 @@
             )}
 
             {/* TAB 5: ACCOUNT & B2B ANALYTICS */}
+            {activeTab === 'fleet' && <BusinessFleetPanel />}
             {activeTab === 'money' && <BusinessMoneyPanel />}
             {activeTab === 'account' && (
               <div className="space-y-6">

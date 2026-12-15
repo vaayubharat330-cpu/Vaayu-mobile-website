@@ -41,6 +41,7 @@ test('wallet, own vehicles and GST files on the business web portal', async ({ p
   await page.getByTestId('biz-add-1000').click();
   await expect(page.getByTestId('biz-wallet-balance')).toHaveText('₹1,000');
 
+  await page.getByTestId('biz-nav-fleet').click();
   await page.getByTestId('biz-veh-plate').fill(`TS09ZZ${suffix.slice(0, 4)}`);
   await page.getByTestId('biz-veh-add').click();
   const card = page.locator('[data-testid^="biz-vehicle-"]').first();
@@ -56,11 +57,38 @@ test('wallet, own vehicles and GST files on the business web portal', async ({ p
   const review = await api('POST', '/api/admin/merchant-vehicles/review', admin, { vehicleId, decision: 'ACTIVE' });
   expect(review.status).toBe(200);
   await page.getByTestId('biz-nav-dashboard').click();
-  await page.getByTestId('biz-nav-money').click();
-  await expect(page.getByTestId(`biz-vehicle-${vehicleId}`)).toContainText('free for Vaayu orders');
+  await page.getByTestId('biz-home-manage').click();
+  await expect(page.getByTestId(`biz-vehicle-${vehicleId}`)).toContainText('Free for Vaayu orders');
   await page.getByTestId(`biz-vehicle-${vehicleId}`).getByRole('checkbox').click();
-  await expect(page.getByTestId(`biz-vehicle-${vehicleId}`)).toContainText('kept for your own work');
+  await expect(page.getByTestId(`biz-vehicle-${vehicleId}`)).toContainText('Kept for your own work');
+  // Plan my own job: Vaayu will not send orders that clash with it.
+  await page.getByTestId(`biz-plan-${vehicleId}`).click();
+  const day = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  await page.getByTestId('biz-plan-start').fill(`${day}T09:00`);
+  await page.getByTestId('biz-plan-end').fill(`${day}T11:00`);
+  await page.getByTestId('biz-plan-save').click();
+  await expect(page.getByTestId('biz-fleet-msg')).toContainText('Job added');
+  await expect(page.getByTestId(`biz-vehicle-${vehicleId}`)).toContainText('My job');
+  await page.getByTestId('biz-nav-money').click();
 
-  await expect(page.getByTestId('biz-gst-summary')).toContainText('0 delivered orders');
+  await expect(page.getByTestId('biz-gst-summary')).toContainText('Delivered orders0');
   expect(errors).toEqual([]);
+});
+
+test('business portal can be read in Telugu and Hindi', async ({ page, request }) => {
+  const suffix = String(Math.floor(10000 + Math.random() * 90000));
+  const admin = jwt.sign({ id: 'adm_browser_lang', name: 'Browser Admin', phone: '9999944448', role: 'ADMIN', city: 'Hyderabad' }, secret, { algorithm: 'HS256', expiresIn: 600 });
+  const res = await request.fetch('/api/merchant/register', { method: 'POST', headers: { Authorization: `Bearer ${admin}` }, data: { businessName: `Lang Test ${suffix}`, contactName: 'Owner', phone: '98777' + suffix, address: 'Hyderabad', gstin: '36ABCDE1234F1Z5' } });
+  const token = (await res.json()).token;
+  await useLocalCdn(page.context());
+  await page.addInitScript((t) => { try { sessionStorage.setItem('vaayu_merchant_token', t); } catch (_) {} }, token);
+  await page.goto('/merchant');
+  await expect(page.getByTestId('biz-home-balance')).toBeVisible({ timeout: 20000 });
+  await page.getByTestId('biz-nav-fleet').click();
+  await page.getByTestId('top-lang-te').click();
+  await expect(page.getByTestId('biz-fleet')).toContainText('మీ ఫ్లీట్');
+  await page.getByTestId('top-lang-hi').click();
+  await expect(page.getByTestId('biz-fleet')).toContainText('आपका फ़्लीट');
+  await page.getByTestId('top-lang-en').click();
+  await expect(page.getByTestId('biz-fleet')).toContainText('Your fleet');
 });
