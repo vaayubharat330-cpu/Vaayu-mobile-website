@@ -1,17 +1,14 @@
 {
-  "name": "VAAYU Driver Partner Cockpit",
-  "short_name": "VAAYU Driver",
-  "start_url": "/driver/index.html",
+  "name": "Vaayu Partner",
+  "short_name": "Vaayu Partner",
+  "start_url": "/driver/",
+  "scope": "/driver/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#020617",
-  "theme_color": "#10b981",
-  "description": "Enterprise commercial logistics driver partner app for VAAYU",
+  "background_color": "#F2F5FA",
+  "theme_color": "#082346",
+  "description": "Vaayu Partner: take delivery orders, track your earnings and manage your vehicle.",
   "icons": [
-    {
-      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%2310b981'/><text y='70' font-size='60' x='20'>🚚</text></svg>",
-      "sizes": "192x192 512x512",
-      "type": "image/svg+xml"
-    }
+    { "src": "/brand/icon.png", "sizes": "any", "type": "image/png" }
   ]
 }

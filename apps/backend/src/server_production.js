@@ -798,12 +798,12 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (pathname === '/fleet' || pathname === '/fleet/' || pathname === '/fleet.html') {
-    res.writeHead(302, { Location: '/driver/index.html?tab=fleet', 'Cache-Control': 'no-store' });
+    res.writeHead(302, { Location: '/driver/#/fleet', 'Cache-Control': 'no-store' });
     return res.end();
   }
   let targetPath = pathname;
   // The new designs (Brand Guidelines v1.0) are the main pages. The earlier designs stay reachable at
-  // /classic, /merchant-classic and /driver/classic.html as a fallback.
+  // /classic and /merchant-classic as a fallback. The driver website is a fresh build (public/driver/).
   // The driver pages load files relative to /driver/, so /driver goes to /driver/.
   if (targetPath === '/driver') {
     res.writeHead(302, { Location: '/driver/', 'Cache-Control': 'no-store' });
@@ -816,8 +816,6 @@ const server = http.createServer(async (req, res) => {
       res.end();
       return;
     }
-    targetPath = '/driver/v2.html';
-  } else if (targetPath === '/driver/classic' || targetPath === '/driver/classic.html') {
     targetPath = '/driver/index.html';
   }
   if (targetPath === '/' || targetPath === '/index.html' || targetPath === '/new' || targetPath === '/new/') {
@@ -847,10 +845,10 @@ const server = http.createServer(async (req, res) => {
   const PUBLIC_ASSETS = new Set([
     '/', '/index.html', '/admin.html', '/merchant.html', '/public-track.html',
     '/business-info.html', '/site.css', '/site.js', '/legal.html', '/legal.js', '/legal.css', '/register.html', '/register.js', '/register.css', '/customer-v2.html', '/built/customer-v2.js', '/brand-v2.css', '/vaayu-i18n.js',
-    '/merchant-v2.html', '/built/merchant-v2.js', '/driver/v2.html', '/driver/driver-v2.css',
+    '/merchant-v2.html', '/built/merchant-v2.js',
     '/brand.css', '/brand/logo.png', '/brand/logo-reversed.png', '/brand/monogram.png', '/brand/monogram-reversed.png', '/brand/icon.png', '/otp-console.html', '/otp-console.js', '/map-engine.js', '/delivery-proof.js', '/manifest.json', '/favicon.ico', '/favicon.svg',
-    '/driver/index.html', '/driver/app.js', '/driver/style.css',
-    '/driver/leaflet.js', '/driver/leaflet.css', '/driver/hero_driver.jpg', '/driver/manifest.json',
+    '/driver/index.html', '/driver/driver.css', '/driver/driver-i18n.js', '/driver/core.js', '/driver/duty.js', '/driver/money.js', '/driver/more.js', '/driver/apply.js',
+    '/driver/leaflet.js', '/driver/leaflet.css', '/driver/manifest.json',
     '/built/index.js', '/built/merchant.js', '/built/fleet.js', '/built/admin.js', '/built/public-track.js', '/built/tailwind.css', '/built/portal.css',
   ]);
   const publicRoot = path.resolve(__dirname, '../public');

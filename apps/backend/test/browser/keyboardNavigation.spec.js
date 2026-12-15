@@ -7,7 +7,7 @@ const surfaces = [
   { name: 'merchant', path: '/merchant-classic' },
   { name: 'recipient tracking', path: '/public-track.html' },
   { name: 'admin', path: '/admin.html' },
-  { name: 'driver', path: '/driver/classic.html' },
+  { name: 'driver', path: '/driver/' },
 ];
 
 for (const surface of surfaces) {

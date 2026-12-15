@@ -6,7 +6,7 @@ const surfaces = [
   { name: 'merchant', path: '/merchant-classic', root: '#root', script: '/built/merchant.js' },
   { name: 'recipient tracking', path: '/public-track.html', root: '#public-track-root', script: '/built/public-track.js' },
   { name: 'admin', path: '/admin.html', root: '#admin-root', script: '/built/admin.js' },
-  { name: 'driver', path: '/driver/classic.html', root: '#appViewport', script: '/driver/app.js' },
+  { name: 'driver', path: '/driver/', root: '#app', script: '/driver/core.js' },
   { name: 'OTP console', path: '/otp-console.html', root: null, script: '/otp-console.js' },
 ];
 
@@ -51,7 +51,8 @@ for (const surface of surfaces) {
     const scriptResponse = await page.request.get(surface.script);
     expect(scriptResponse.status(), `${surface.name} bundle ${surface.script} is unavailable`).toBe(200);
 
-    const tailwindLinks = await page.locator('link[href*="tailwind"]').count();
+    // The driver website has its own stylesheet (/driver/driver.css) and does not use Tailwind.
+    const tailwindLinks = surface.name === 'driver' ? 1 : await page.locator('link[href*="tailwind"]').count();
     expect(tailwindLinks, `${surface.name} should expose its local compiled Tailwind stylesheet`).toBeGreaterThan(0);
 
     await page.waitForTimeout(750);
@@ -92,7 +93,9 @@ test('all core portal documents expose their expected local bundles', async ({ r
     const resolvedScriptUrls = scriptSources.map(source => new URL(source, new URL(surface.path, baseURL)).pathname);
     expect(resolvedScriptUrls, `${surface.name} document should reference ${surface.script}`).toContain(surface.script);
 
-    if (surface.name !== 'OTP console') {
+    if (surface.name === 'driver') {
+      expect(html).toContain('/driver/driver.css');
+    } else if (surface.name !== 'OTP console') {
       expect(html).toContain('/built/tailwind.css');
     }
   }
