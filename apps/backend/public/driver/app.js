@@ -3601,6 +3601,12 @@ function updateKycUIFromSummary(summary, documents) {
   if (settingsKycSub) settingsKycSub.innerText = summary.status === 'APPROVED' ? 'Approved by Vaayu' : 'Documents waiting for review';
   const headerBadge = document.getElementById('kycStatusHeaderBadgeText');
   if (headerBadge) headerBadge.innerText = summary.status === 'APPROVED' ? 'Approved' : 'In review';
+  // The four document ticks follow the real approval, not a fixed tick.
+  document.querySelectorAll('.kyc-tick').forEach(t => {
+    const ok = summary.status === 'APPROVED';
+    t.innerText = ok ? '✓' : '⏳';
+    t.className = 'kyc-tick font-bold ' + (ok ? 'text-emerald-400' : 'text-amber-400');
+  });
 
   // 9. Top Cockpit KYC Badge (Clean badge without tick mark)
   const isKycApproved = Boolean(
