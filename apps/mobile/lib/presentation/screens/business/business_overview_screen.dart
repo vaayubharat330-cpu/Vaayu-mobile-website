@@ -5,13 +5,17 @@ import '../../../domain/business/business_service.dart';
 
 String rupees(num v) => '₹${v.round().toString().replaceAllMapped(RegExp(r'(\d)(?=(\d\d)+\d$)'), (m) => '${m[1]},')}';
 
-/// Business at a glance: review status, wallet, this month's orders and spend, and delivery performance.
+/// Business home: the wallet first, what to do next, your vehicles, this month, and delivery performance.
 class BusinessOverviewScreen extends StatefulWidget {
   final BusinessService service;
   final BusinessProfile profile;
   /// Changes each time the tab is opened, so the numbers reload without a spinner.
   final int refreshTick;
-  const BusinessOverviewScreen({super.key, required this.service, required this.profile, this.refreshTick = 0});
+  /// Moves to a tab of Business mode (1 Deliveries, 2 Book, 3 Fleet, 4 Money).
+  final void Function(int tab)? onTab;
+  /// Opens "Manage your business" (scheduled deliveries, team, details).
+  final VoidCallback? onManage;
+  const BusinessOverviewScreen({super.key, required this.service, required this.profile, this.refreshTick = 0, this.onTab, this.onManage});
 
   @override
   State<BusinessOverviewScreen> createState() => _BusinessOverviewScreenState();
@@ -21,6 +25,7 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
   BusinessOrders? _month;
   SlaMetrics? _sla;
   BusinessProfile? _fresh;
+  List<OwnVehicle>? _vehicles;
   String? _error;
   bool _loading = true;
 
@@ -43,6 +48,8 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
 
   Future<void> _load() async {
     setState(() { _loading = _month == null; _error = null; });
+    // Vehicles are a bonus on this screen: if they cannot load, the rest still shows.
+    widget.service.vehicles().then((v) { if (mounted) setState(() => _vehicles = v); }).catchError((_) {});
     try {
       final r = await Future.wait([widget.service.orders(month: _thisMonth), widget.service.sla(), widget.service.profile()]);
       if (!mounted) return;
@@ -64,6 +71,42 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
         ]),
       );
 
+  Widget _action(Key key, IconData icon, String label, VoidCallback? onTap) => InkWell(
+        key: key,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          width: 100,
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
+          child: Column(children: [Icon(icon, size: 26), const SizedBox(height: 6), Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))]),
+        ),
+      );
+
+  Widget _fleetStrip(List<OwnVehicle> v) {
+    final free = v.where((x) => x.approved && !x.keepForOwnUse).length;
+    final own = v.where((x) => x.approved && x.keepForOwnUse).length;
+    final checking = v.where((x) => !x.approved && x.status != 'REJECTED').length;
+    return InkWell(
+      key: const ValueKey('biz_home_fleet'),
+      onTap: () => widget.onTab?.call(3),
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
+        child: Row(children: [
+          const Icon(Icons.local_shipping_outlined),
+          const SizedBox(width: 12),
+          Expanded(child: v.isEmpty
+              ? const Text('Own a vehicle? Add it. When it is free it can earn from Vaayu deliveries.')
+              : Text('${v.length} vehicle${v.length == 1 ? '' : 's'}: $free free for Vaayu orders'
+                  '${own > 0 ? ', $own kept for your work' : ''}${checking > 0 ? ', $checking being checked' : ''}', key: const ValueKey('biz_home_fleet_text'))),
+          const Icon(Icons.chevron_right),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = _fresh ?? widget.profile;
@@ -74,18 +117,45 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
         Row(children: [
           Expanded(child: Text(p.businessName, key: const ValueKey('biz_title'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
           Chip(label: Text(p.verified ? 'Verified' : p.rejected ? 'Not approved' : 'In review')),
+          IconButton(key: const ValueKey('biz_manage'), tooltip: 'Manage your business', onPressed: widget.onManage, icon: const Icon(Icons.tune)),
         ]),
         if (p.rejected) const Padding(padding: EdgeInsets.only(top: 6), child: Text('Your business was not approved. Contact Vaayu support to fix this.', key: ValueKey('biz_rejected'))),
         if (!p.verified && !p.rejected) const Padding(padding: EdgeInsets.only(top: 6), child: Text('You can book deliveries while Vaayu reviews your details.', style: TextStyle(fontSize: 12))),
         const SizedBox(height: 12),
+        // Wallet first: it decides whether the next booking goes through.
+        Container(
+          key: const ValueKey('biz_home_wallet'),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white24)),
+          child: Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Business wallet', style: TextStyle(fontSize: 12)),
+              Text(rupees(p.walletBalance), key: const ValueKey('biz_home_balance'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+            ])),
+            FilledButton(key: const ValueKey('biz_home_add_money'), onPressed: () => widget.onTab?.call(4), child: const Text('Add money')),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        Wrap(spacing: 10, runSpacing: 10, children: [
+          _action(const ValueKey('biz_qa_book'), Icons.add_box_outlined, 'Book delivery', () => widget.onTab?.call(2)),
+          _action(const ValueKey('biz_qa_deliveries'), Icons.local_shipping_outlined, 'Track deliveries', () => widget.onTab?.call(1)),
+          _action(const ValueKey('biz_qa_gst'), Icons.receipt_long_outlined, 'GST files', () => widget.onTab?.call(4)),
+          _action(const ValueKey('biz_qa_manage'), Icons.event_repeat, 'Repeat runs and team', widget.onManage),
+        ]),
+        const SizedBox(height: 14),
+        _fleetStrip(_vehicles ?? const []),
+        const SizedBox(height: 14),
         if (_loading) const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
         if (_error != null) Text(_error!, key: const ValueKey('biz_overview_error')),
-        if (_month != null) Wrap(spacing: 10, runSpacing: 10, children: [
-          _tile('Orders this month', '${_month!.count}'),
-          _tile('Delivered', '${_month!.completedCount}'),
-          _tile('Spend this month', rupees(_month!.totalSpend)),
-          _tile('Wallet balance', rupees(p.walletBalance)),
-        ]),
+        if (_month != null) ...[
+          const Text('This month', style: TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          Wrap(spacing: 10, runSpacing: 10, children: [
+            _tile('Orders this month', '${_month!.count}'),
+            _tile('Delivered', '${_month!.completedCount}'),
+            _tile('Spend this month', rupees(_month!.totalSpend)),
+          ]),
+        ],
         const SizedBox(height: 18),
         const Text('Delivery performance', style: TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),

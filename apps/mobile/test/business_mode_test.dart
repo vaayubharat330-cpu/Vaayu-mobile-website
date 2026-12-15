@@ -83,6 +83,8 @@ void main() {
     expect(sent!['phone'], '+919876500001');
     expect(find.text('Sri Hardware'), findsWidgets);
     expect(find.text('In review'), findsOneWidget);
+    // Home is longer now: performance sits below the wallet and quick actions.
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('biz_sla_none')), 200, scrollable: find.byType(Scrollable).first);
     expect(find.byKey(const ValueKey('biz_sla_none')), findsOneWidget);
   });
 

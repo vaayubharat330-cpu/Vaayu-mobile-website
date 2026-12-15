@@ -19,6 +19,8 @@ const STATUS = Object.freeze({
 });
 
 const REQUIRED_DOCUMENTS = Object.freeze(['DRIVING_LICENSE', 'PAN', 'VEHICLE_PHOTO', 'PROFILE_PHOTO']);
+// A driver of a Business's own vehicle is chosen by the business owner; Vaayu checks only the driving licence.
+const LICENCE_ONLY_DOCUMENTS = Object.freeze(['DRIVING_LICENSE']);
 const DOCUMENT_NAMES = Object.freeze({
   DRIVING_LICENSE: { en: 'driving licence', hi: 'ड्राइविंग लाइसेंस', te: 'డ్రైవింగ్ లైసెన్స్' },
   PAN: { en: 'PAN card', hi: 'पैन कार्ड', te: 'పాన్ కార్డ్' },
@@ -111,13 +113,15 @@ function createDriverOnboarding({ db, now = () => new Date() }) {
     if (!c) return null;
     const docs = db.getDriverDocuments ? db.getDriverDocuments(driverId) : [];
     const verified = new Set(docs.filter(d => d.status === 'VERIFIED' || d.status === 'APPROVED').map(d => d.docType));
-    const all = REQUIRED_DOCUMENTS.every(t => verified.has(t));
-    c.documentsVerified = REQUIRED_DOCUMENTS.filter(t => verified.has(t));
+    const prof = (db.getDrivers ? db.getDrivers() : []).find(d => d.id === driverId || d.userId === driverId);
+    const REQUIRED = prof && prof.merchantId ? LICENCE_ONLY_DOCUMENTS : REQUIRED_DOCUMENTS;
+    const all = REQUIRED.every(t => verified.has(t));
+    c.documentsVerified = REQUIRED.filter(t => verified.has(t));
     if (all && OPEN_STATUSES.has(c.status)) {
       move(c, STATUS.POLICE_PENDING, 'system', 'All documents verified');
       queue(s, driverId, 'DOCUMENTS_COMPLETE');
     } else if (!all && verified.size > 0 && c.status === STATUS.APPLIED) {
-      move(c, STATUS.DOCUMENTS_IN, 'system', `${verified.size} of ${REQUIRED_DOCUMENTS.length} verified`);
+      move(c, STATUS.DOCUMENTS_IN, 'system', `${verified.size} of ${REQUIRED.length} verified`);
     } else if (!all && c.status === STATUS.NEEDS_ATTENTION && !c.lastRetake) {
       move(c, verified.size ? STATUS.DOCUMENTS_IN : STATUS.APPLIED, 'system', 'Retake accepted');
     }
@@ -272,4 +276,4 @@ function createDriverOnboarding({ db, now = () => new Date() }) {
   return { STATUS, started, documentChecked, refresh, saveDetails, submitToPolice, recordPoliceOutcome, setAccess, getCase, listCases, inbox, runReminders, logAccess, accessLog };
 }
 
-module.exports = { createDriverOnboarding, STATUS, REQUIRED_DOCUMENTS };
+module.exports = { createDriverOnboarding, STATUS, REQUIRED_DOCUMENTS, LICENCE_ONLY_DOCUMENTS };

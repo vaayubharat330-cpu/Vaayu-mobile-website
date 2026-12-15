@@ -392,7 +392,7 @@ const server = http.createServer(async (req, res) => {
       requiredRoles = ['ADMIN', 'SUPER_ADMIN', 'SUPPORT_AGENT', 'DISPATCH_OPERATOR'];
     } else if (pathname === '/api/admin/fleet-owners' && req.method === 'GET') {
       requiredRoles = ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN', 'SUPPORT_AGENT', 'DISPATCH_OPERATOR'];
-    } else if (pathname === '/api/admin/merchant-vehicles/review') {
+    } else if (pathname === '/api/admin/merchant-vehicles' || pathname === '/api/admin/merchant-vehicles/review') {
       requiredRoles = ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN'];
     } else if (pathname === '/api/admin/fleet-owners/review' || pathname === '/api/admin/fleet/assign-driver') {
       requiredRoles = ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN'];

@@ -8,10 +8,11 @@ import 'business_more_screens.dart';
 import 'business_orders_screen.dart';
 import 'business_overview_screen.dart';
 import 'business_register_screen.dart';
+import 'business_wallet_fleet_screens.dart';
 
 typedef BusinessPlaceSearch = Future<List<PlaceResult>> Function(String query);
 
-/// The customer app in Business mode: overview, orders, bulk booking, and schedules / team / savings.
+/// The customer app in Business mode: home, deliveries, booking, own vehicles, and money (wallet and GST files).
 class BusinessModeScreen extends StatefulWidget {
   final BusinessService service;
   final String phone;
@@ -66,6 +67,8 @@ class _BusinessModeScreenState extends State<BusinessModeScreen> {
     }
   }
 
+  void _goTab(int i) => setState(() { if (i == 1) _ordersVisits++; if (i == 0 && _tab != 0) _overviewVisits++; _tab = i; });
+
   @override
   Widget build(BuildContext context) {
     Widget body;
@@ -91,21 +94,29 @@ class _BusinessModeScreenState extends State<BusinessModeScreen> {
       );
     } else {
       final pages = <Widget>[
-        BusinessOverviewScreen(service: widget.service, profile: _profile!, refreshTick: _overviewVisits),
+        BusinessOverviewScreen(
+          service: widget.service,
+          profile: _profile!,
+          refreshTick: _overviewVisits,
+          onTab: _goTab,
+          onManage: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BusinessMoreScreen(service: widget.service, search: widget.search, addressAt: widget.addressAt, myPosition: widget.myPosition))),
+        ),
         BusinessOrdersScreen(key: ValueKey('b_orders_$_ordersVisits'), service: widget.service),
         BusinessBookScreen(service: widget.service, search: widget.search, addressAt: widget.addressAt, myPosition: widget.myPosition, onBooked: () => setState(() { _ordersVisits++; _tab = 1; })),
-        BusinessMoreScreen(service: widget.service, search: widget.search, addressAt: widget.addressAt, myPosition: widget.myPosition),
+        BusinessVehiclesScreen(service: widget.service, embedded: true),
+        BusinessMoneyScreen(service: widget.service),
       ];
       body = Scaffold(
         body: IndexedStack(index: _tab, children: pages),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() { if (i == 1) _ordersVisits++; if (i == 0 && _tab != 0) _overviewVisits++; _tab = i; }),
+          onDestinationSelected: _goTab,
           destinations: const [
-            NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Overview'),
-            NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Orders'),
+            NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Home'),
+            NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Deliveries'),
             NavigationDestination(icon: Icon(Icons.library_add_outlined), selectedIcon: Icon(Icons.library_add), label: 'Book'),
-            NavigationDestination(icon: Icon(Icons.more_horiz), selectedIcon: Icon(Icons.more_horiz), label: 'More'),
+            NavigationDestination(icon: Icon(Icons.local_shipping_outlined), selectedIcon: Icon(Icons.local_shipping), label: 'Fleet'),
+            NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: 'Money'),
           ],
         ),
       );

@@ -1822,6 +1822,7 @@ module.exports = {
     const sched = db.merchant_vehicle_schedules || [];
     return (db.merchant_vehicles || []).filter(v => v.merchantId === merchantId).map(v => ({ ...v, schedules: sched.filter(x => x.vehicleId === v.id && new Date(x.end).getTime() > Date.now()) }));
   },
+  listAllMerchantVehicles: () => (readDb().merchant_vehicles || []).map(v => ({ ...v })),
   getMerchantVehicle: (vehicleId) => {
     const db = readDb();
     const v = (db.merchant_vehicles || []).find(x => x.id === vehicleId);

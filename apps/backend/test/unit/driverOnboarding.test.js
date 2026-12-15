@@ -111,3 +111,14 @@ test('name, current address and typed bank details are checked, and only the las
   assert.deepEqual(ok.details.bank, { holderName: 'Ravi Kumar Reddy', ifsc: 'SBIN0001234', accountLast4: '9012', source: 'TYPED', verified: false });
   assert.ok(!JSON.stringify(ok.details).includes('123456789012'), 'the full account number is never kept');
 });
+
+test('a driver of a Business\'s own vehicle needs only a verified driving licence to reach the police check', () => {
+  const store = { driver_consents: [{ driverId: 'd1', language: 'en' }], driver_documents: [] };
+  const db = { getDb: () => store, saveDb: () => {}, getDriverDocuments: (id) => store.driver_documents.filter(d => d.driverId === id), getDrivers: () => [{ id: 'd1', merchantId: 'm1' }] };
+  const ob = createDriverOnboarding({ db, now: () => new Date('2026-12-01T10:00:00Z') });
+  ob.started('d1');
+  store.driver_documents.push({ driverId: 'd1', docType: 'DRIVING_LICENSE', status: 'VERIFIED' });
+  ob.documentChecked('d1', 'DRIVING_LICENSE', { approved: true });
+  assert.equal(ob.getCase('d1').status, STATUS.POLICE_PENDING);
+  assert.equal(ob.setAccess('d1', STATUS.ACTIVE, { id: 'adm' }).status, 409, 'still no access before the police answer');
+});

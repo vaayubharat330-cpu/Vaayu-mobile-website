@@ -42,6 +42,41 @@
     try { vaayuMerchantToken = sessionStorage.getItem('vaayu_merchant_token'); } catch (_) {}
     const nativeMerchantFetch = window.fetch.bind(window);
 
+
+    // Home strip: wallet first, then what to do next, then the fleet at a glance. Real data only.
+    function BusinessHomeStrip({ goTab }) {
+      const [wallet, setWallet] = useState(null);
+      const [vehicles, setVehicles] = useState(null);
+      useEffect(() => {
+        fetch('/api/merchant/wallet').then(r => r.json()).then(d => { if (d && d.success !== false) setWallet(d); }).catch(() => {});
+        fetch('/api/merchant/vehicles').then(r => r.json()).then(d => { if (d && d.vehicles) setVehicles(d.vehicles); }).catch(() => {});
+      }, []);
+      const rupee = (n) => '₹' + (Number(n) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+      const v = vehicles || [];
+      const free = v.filter(x => x.status === 'ACTIVE' && !x.keepForOwnUse).length;
+      const own = v.filter(x => x.status === 'ACTIVE' && x.keepForOwnUse).length;
+      const checking = v.filter(x => x.status !== 'ACTIVE' && x.status !== 'REJECTED').length;
+      return (
+        <div className="grid md:grid-cols-2 gap-4" data-testid="biz-home-strip">
+          <div className="v2-card">
+            <span className="v2-muted" style={{ fontSize: 12 }}>Business wallet</span>
+            <div style={{ fontSize: 30, fontWeight: 800 }} data-testid="biz-home-balance">{wallet ? rupee(wallet.balance) : '...'}</div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+              <button type="button" className="v2-btn" onClick={() => goTab('money')} data-testid="biz-home-add-money">Add money</button>
+              <button type="button" className="v2-btn ghost" onClick={() => goTab('money')}>GST files</button>
+            </div>
+          </div>
+          <div className="v2-card">
+            <span className="v2-muted" style={{ fontSize: 12 }}>Your vehicles</span>
+            <div style={{ fontSize: 15, margin: '8px 0' }} data-testid="biz-home-fleet">
+              {v.length === 0 ? 'Own a vehicle? Add it. When it is free it can earn from Vaayu deliveries.' : `${v.length} vehicle${v.length === 1 ? '' : 's'}: ${free} free for Vaayu orders${own ? ', ' + own + ' kept for your work' : ''}${checking ? ', ' + checking + ' being checked' : ''}`}
+            </div>
+            <button type="button" className="v2-btn ghost" onClick={() => goTab('money')}>Manage vehicles</button>
+          </div>
+        </div>
+      );
+    }
+
     // Wallet, own vehicles and GST files for one business.
     function BusinessMoneyPanel() {
       const rupee = (n) => '₹' + (Number(n) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
@@ -1084,7 +1119,7 @@
 
           <div className="v2-app">
           {(() => {
-            const items = [['dashboard', 'fa-chart-line', 'Overview'], ['new-booking', 'fa-plus', 'New booking'], ['deliveries', 'fa-boxes-stacked', 'Deliveries'], ['schedule', 'fa-calendar-days', 'Schedules'], ['money', 'fa-wallet', 'Wallet & GST'], ['account', 'fa-building', 'Account']];
+            const items = [['dashboard', 'fa-house', 'Home'], ['new-booking', 'fa-plus', 'New booking'], ['deliveries', 'fa-boxes-stacked', 'Deliveries'], ['schedule', 'fa-calendar-days', 'Schedules'], ['money', 'fa-wallet', 'Wallet, fleet & GST'], ['account', 'fa-building', 'Account']];
             const go = (id) => { setActiveTab(id); if (id === 'new-booking') setBookingStep(1); };
             return (
               <>
@@ -1133,43 +1168,19 @@
                     <button type="button" className="v2-btn" onClick={() => { setActiveTab('new-booking'); setBookingStep(1); }}><i className="fa-solid fa-plus"></i>New booking</button>
                   </div>
                 </div>
-                {/* ENTERPRISE SLA PERFORMANCE & COMPLIANCE SCORECARD */}
-                <div className="bg-slate-900 p-6 rounded-3xl border border-amber-500/30 shadow-2xl space-y-4">
-                  <div className="flex justify-between items-center border-b border-slate-800 pb-3">
-                    <h3 className="text-xs font-bold text-amber-400 uppercase tracking-widest flex items-center space-x-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
-                      <span>📊 ENTERPRISE SLA SCORECARD & COMPLIANCE METRICS</span>
-                    </h3>
-                    <span className="px-3 py-1 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-full text-[10px] font-black uppercase tracking-wider">
-                      🥇 {slaMetrics.slaTier || 'GOLD SLA COMPLIANT'}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-                    <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-1">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase block">Overall SLA Target</span>
-                      <span className="text-xl font-black text-emerald-400">{slaMetrics.slaComplianceRate || 98.4}%</span>
-                      <span className="text-[10px] text-slate-400 block font-mono">Target: 95.0% Standard</span>
+                <BusinessHomeStrip goTab={(t) => { setActiveTab(t); if (t === 'new-booking') setBookingStep(1); }} />
+                {/* DELIVERY PERFORMANCE: real numbers only; nothing is shown until there are deliveries */}
+                <div className="v2-card" data-testid="biz-performance">
+                  <h3 style={{ fontWeight: 800, fontSize: 16, marginBottom: 8 }}>Delivery performance</h3>
+                  {slaMetrics.slaTier === 'NO_DATA' ? (
+                    <p className="v2-muted" data-testid="biz-performance-none">No deliveries yet. Performance appears after your first orders.</p>
+                  ) : (
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                      {[['Within promise', slaMetrics.slaComplianceRate, '%'], ['On-time pickup', slaMetrics.onTimePickupRate, '%'], ['On-time delivery', slaMetrics.onTimeDeliveryRate, '%'], ['Late orders', slaMetrics.totalBreaches, '']].map(([k, v, u]) => (
+                        <div key={k} className="v2-card" style={{ padding: 14 }}><span className="v2-muted" style={{ fontSize: 12 }}>{k}</span><div style={{ fontSize: 22, fontWeight: 800 }}>{v == null ? '-' : Math.round(Number(v)) + u}</div></div>
+                      ))}
                     </div>
-
-                    <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-1">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase block">Avg Driver Pickup Time</span>
-                      <span className="text-xl font-black text-white">{slaMetrics.avgPickupTimeMins || 11.2}m</span>
-                      <span className="text-[10px] text-slate-400 block font-mono">Target: ≤ 15.0 mins</span>
-                    </div>
-
-                    <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-1">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase block">On-Time Delivery Rate</span>
-                      <span className="text-xl font-black text-cyan-400">{slaMetrics.onTimeDeliveryRate || 98.2}%</span>
-                      <span className="text-[10px] text-slate-400 block font-mono">Transit ETA Compliant</span>
-                    </div>
-
-                    <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-1">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase block">Active SLA Breaches</span>
-                      <span className="text-xl font-black text-amber-400">{slaMetrics.totalBreaches || 0}</span>
-                      <span className="text-[10px] text-emerald-400 block font-mono">Zero Critical Breaches</span>
-                    </div>
-                  </div>
+                  )}
                 </div>
 
                 <div className="v2-dash-grid">
@@ -1855,116 +1866,28 @@
               <div className="space-y-6">
                 
                 {/* FEATURE 6: BUSINESS DELIVERY ANALYTICS PANEL */}
-                <div className="bg-slate-900 p-6 md:p-8 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
-                  <div className="flex justify-between items-center border-b border-slate-800 pb-4">
-                    <div>
-                      <h3 className="text-base font-black text-white flex items-center space-x-2">
-                        <span>📊</span><span>B2B Logistics Analytics & Spend Intelligence</span>
-                      </h3>
-                      <p className="text-xs text-slate-400 mt-0.5">Real-time spend, SLA performance & fleet utilization insights.</p>
-                    </div>
-                    <span className="text-[10px] text-amber-400 font-mono font-bold bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/30">October 2026</span>
-                  </div>
-
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-                    <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-1">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase block">MONTHLY SPEND</span>
-                      <span className="text-emerald-400 font-mono font-black text-lg">₹1,84,650</span>
-                      <span className="text-[9px] text-slate-500 block">Across 3 branches</span>
-                    </div>
-
-                    <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-1">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase block">TOTAL DISPATCHES</span>
-                      <span className="text-white font-mono font-black text-lg">142 Runs</span>
-                      <span className="text-[9px] text-emerald-400 block">+12% vs last month</span>
-                    </div>
-
-                    <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-1">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase block">ON-TIME SLA RATE</span>
-                      <span className="text-amber-400 font-mono font-black text-lg">98.4%</span>
-                      <span className="text-[9px] text-slate-500 block">Target: 95.0%</span>
-                    </div>
-
-                    <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-1">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase block">EXCEPTION RATE</span>
-                      <span className="text-cyan-400 font-mono font-black text-lg">0.7%</span>
-                      <span className="text-[9px] text-emerald-400 block">Low breakdown rate</span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-2">
-                    {/* SPEND BY BRANCH */}
-                    <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3">
-                      <h4 className="font-bold text-white uppercase text-[10px] tracking-wider">SPEND BY BRANCH DEPOT</h4>
-                      <div className="space-y-2">
-                        <div>
-                          <div className="flex justify-between text-[11px] mb-1">
-                            <span className="text-slate-300">Kukatpally Depot</span>
-                            <span className="font-mono text-emerald-400 font-bold">₹1,12,000 (60%)</span>
-                          </div>
-                          <div className="w-full bg-slate-900 rounded-full h-2">
-                            <div className="bg-emerald-500 h-2 rounded-full" style={{ width: '60%' }}></div>
-                          </div>
+                <div className="v2-card" data-testid="biz-month-summary">
+                  <h3 style={{ fontWeight: 800, fontSize: 16 }}>This month</h3>
+                  {(() => {
+                    const key = new Date().toISOString().slice(0, 7);
+                    const mine = ordersData.filter(o => String(o.createdAt || '').startsWith(key) && o.status !== 'CANCELLED');
+                    const done = mine.filter(o => o.status === 'DELIVERED' || o.status === 'COMPLETED');
+                    const spend = mine.reduce((t, o) => t + (Number(o.totalFare) || 0), 0);
+                    const byVehicle = {};
+                    mine.forEach(o => { const k = o.vehicleName || 'Vehicle'; byVehicle[k] = (byVehicle[k] || 0) + 1; });
+                    return (
+                      <div>
+                        <div className="grid grid-cols-3 gap-3" style={{ margin: '10px 0' }}>
+                          <div><span className="v2-muted" style={{ fontSize: 12 }}>Orders</span><div style={{ fontSize: 22, fontWeight: 800 }}>{mine.length}</div></div>
+                          <div><span className="v2-muted" style={{ fontSize: 12 }}>Delivered</span><div style={{ fontSize: 22, fontWeight: 800 }}>{done.length}</div></div>
+                          <div><span className="v2-muted" style={{ fontSize: 12 }}>Spend</span><div style={{ fontSize: 22, fontWeight: 800 }}>₹{spend.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</div></div>
                         </div>
-
-                        <div>
-                          <div className="flex justify-between text-[11px] mb-1">
-                            <span className="text-slate-300">Hitec City Store #1</span>
-                            <span className="font-mono text-amber-400 font-bold">₹48,500 (26%)</span>
-                          </div>
-                          <div className="w-full bg-slate-900 rounded-full h-2">
-                            <div className="bg-amber-500 h-2 rounded-full" style={{ width: '26%' }}></div>
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="flex justify-between text-[11px] mb-1">
-                            <span className="text-slate-300">Gachibowli Site #4</span>
-                            <span className="font-mono text-cyan-400 font-bold">₹24,150 (14%)</span>
-                          </div>
-                          <div className="w-full bg-slate-900 rounded-full h-2">
-                            <div className="bg-cyan-500 h-2 rounded-full" style={{ width: '14%' }}></div>
-                          </div>
-                        </div>
+                        {mine.length === 0 ? <p className="v2-muted">No orders this month yet.</p> : Object.entries(byVehicle).map(([k, n]) => (
+                          <div key={k} style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--line)', padding: '6px 0', fontSize: 14 }}><span>{k}</span><strong>{n}</strong></div>
+                        ))}
                       </div>
-                    </div>
-
-                    {/* FLEET TYPE UTILIZATION */}
-                    <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3">
-                      <h4 className="font-bold text-white uppercase text-[10px] tracking-wider">FLEET CATEGORY UTILIZATION</h4>
-                      <div className="space-y-2">
-                        <div>
-                          <div className="flex justify-between text-[11px] mb-1">
-                            <span className="text-slate-300">🚚 Vaayu Ace (Tata Ace)</span>
-                            <span className="font-mono text-amber-400 font-bold">64 Dispatches (45%)</span>
-                          </div>
-                          <div className="w-full bg-slate-900 rounded-full h-2">
-                            <div className="bg-amber-500 h-2 rounded-full" style={{ width: '45%' }}></div>
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="flex justify-between text-[11px] mb-1">
-                            <span className="text-slate-300">🚛 Bolero Pickup (8ft)</span>
-                            <span className="font-mono text-cyan-400 font-bold">42 Dispatches (30%)</span>
-                          </div>
-                          <div className="w-full bg-slate-900 rounded-full h-2">
-                            <div className="bg-cyan-500 h-2 rounded-full" style={{ width: '30%' }}></div>
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="flex justify-between text-[11px] mb-1">
-                            <span className="text-slate-300">🛺 3W Auto Commercial</span>
-                            <span className="font-mono text-emerald-400 font-bold">22 Dispatches (15%)</span>
-                          </div>
-                          <div className="w-full bg-slate-900 rounded-full h-2">
-                            <div className="bg-emerald-500 h-2 rounded-full" style={{ width: '15%' }}></div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                    );
+                  })()}
                 </div>
 
                 <div className="bg-slate-900 p-6 md:p-8 rounded-3xl border border-slate-800 shadow-2xl space-y-6 text-xs">

@@ -971,6 +971,7 @@
       const [partnerFleets, setPartnerFleets] = useState([]);
       const [partnerNotes, setPartnerNotes] = useState({});
       const [partnerFilter, setPartnerFilter] = useState('PENDING_REVIEW');
+      const [partnerVehicles, setPartnerVehicles] = useState([]);
       const [fleetLinkDraft, setFleetLinkDraft] = useState({});
       const loadPartners = async () => {
         if (!activeAdminToken || !hasPermission('PARTNERS')) return;
@@ -980,6 +981,10 @@
         ]);
         if (biz && biz.success) setPartnerBusinesses(biz.businesses || []);
         if (fleets && fleets.success) setPartnerFleets(fleets.fleetOwners || []);
+        fetch('/api/admin/merchant-vehicles').then(r => r.json()).then(d => { if (d && d.success) setPartnerVehicles(d.vehicles || []); }).catch(() => {});
+      };
+      const reviewVehicle = async (vehicleId, decision) => {
+        if (await performAdminAction('/api/admin/merchant-vehicles/review', { vehicleId, decision })) loadPartners();
       };
       useEffect(() => { if (activeTab === 'PARTNERS' || activeTab === 'DRIVERS') loadPartners(); }, [activeTab, adminUser && adminUser.role]);
       const canDecideBusiness = adminUser && ['ADMIN', 'SUPER_ADMIN'].includes(adminUser.role);
@@ -1602,6 +1607,28 @@
                                   {String(b.verificationStatus).toUpperCase() !== 'REJECTED' && <button data-testid={`business-reject-${b.id}`} onClick={() => reviewPartner('business', b.id, 'REJECT')} className="flex-1 py-2 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-bold rounded-xl">✕ Reject</button>}
                                 </div>
                               </>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-3" data-testid="admin-business-vehicles">
+                    <h3 className="text-sm font-bold text-white">Business vehicles <span className="text-slate-500 font-mono">({partnerVehicles.filter(v => v.status === 'PENDING_CHECK').length} waiting)</span></h3>
+                    {partnerVehicles.length === 0 ? (
+                      <p className="text-xs text-slate-500 bg-slate-900 p-4 rounded-2xl border border-slate-800">No business vehicles yet.</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {partnerVehicles.map(v => (
+                          <div key={v.id} className="bg-slate-900 p-4 rounded-2xl border border-slate-800 text-xs space-y-1" data-testid={`admin-vehicle-${v.id}`}>
+                            <div className="flex justify-between"><span className="font-bold text-white">{v.registrationNumber}</span><span className="text-slate-400">{v.status}</span></div>
+                            <p className="text-slate-400">{v.businessName || 'Business'} · {v.driver && v.driver.name ? v.driver.name : 'no driver named'}{v.driver && v.driver.phone ? ' · ' + v.driver.phone : ''} · {v.gstin ? 'GST ' + v.gstin : 'no GST number'}</p>
+                            {v.status === 'PENDING_CHECK' && canDecideFleet && (
+                              <div className="flex gap-2 pt-1">
+                                <button onClick={() => reviewVehicle(v.id, 'ACTIVE')} className="px-3 py-1.5 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-lg font-bold">Approve</button>
+                                <button onClick={() => reviewVehicle(v.id, 'REJECTED')} className="px-3 py-1.5 bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg font-bold">Reject</button>
+                              </div>
                             )}
                           </div>
                         ))}

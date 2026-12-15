@@ -241,6 +241,11 @@ function createMerchantBatchRoutes({ db, authService, fareQuoteProvider, dispatc
       if (!v || v.merchantId !== ownMerchantId()) return sendJ(404, { success: false, error: 'Vehicle not found.' });
       return sendJ(200, { success: true, ...fleetGst.checkVehicleAvailability(v, v.schedules, { start: q.start, end: q.end, lat: q.lat, lng: q.lng }) });
     }
+    if (pathname === '/api/admin/merchant-vehicles' && req.method === 'GET') {
+      const names = new Map((db.getMerchants() || []).map(m => [m.id, m.businessName]));
+      const rows = (db.listAllMerchantVehicles ? db.listAllMerchantVehicles() : []).map(v => ({ ...v, businessName: names.get(v.merchantId) || null }));
+      return sendJ(200, { success: true, vehicles: rows });
+    }
     if (pathname === '/api/admin/merchant-vehicles/review' && req.method === 'POST') {
       return readBody((d) => { const r = db.reviewMerchantVehicle(d.vehicleId, d.decision, req.user && req.user.id); sendJ(r.success ? 200 : 400, r); });
     }

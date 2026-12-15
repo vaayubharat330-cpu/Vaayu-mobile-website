@@ -12,7 +12,8 @@ String _when(DateTime? d) => d == null ? '' : '${_two(d.day)}/${_two(d.month)} $
 /// Business wallet: one balance, add money, and a statement of every movement.
 class BusinessWalletScreen extends StatefulWidget {
   final BusinessService service;
-  const BusinessWalletScreen({super.key, required this.service});
+  final bool embedded;
+  const BusinessWalletScreen({super.key, required this.service, this.embedded = false});
   @override
   State<BusinessWalletScreen> createState() => _BusinessWalletScreenState();
 }
@@ -53,7 +54,7 @@ class _BusinessWalletScreenState extends State<BusinessWalletScreen> {
   Widget build(BuildContext context) {
     final w = _w;
     return Scaffold(
-      appBar: AppBar(title: const Text('Business wallet')),
+      appBar: widget.embedded ? null : AppBar(title: const Text('Business wallet')),
       body: w == null
           ? Center(child: _error != null ? Padding(padding: const EdgeInsets.all(24), child: Text(_error!, key: const ValueKey('biz_wallet_error'))) : const CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.all(16), children: [
@@ -94,7 +95,8 @@ class _BusinessWalletScreenState extends State<BusinessWalletScreen> {
 /// own work, or plan jobs, and orders that would clash with them are not offered.
 class BusinessVehiclesScreen extends StatefulWidget {
   final BusinessService service;
-  const BusinessVehiclesScreen({super.key, required this.service});
+  final bool embedded;
+  const BusinessVehiclesScreen({super.key, required this.service, this.embedded = false});
   @override
   State<BusinessVehiclesScreen> createState() => _BusinessVehiclesScreenState();
 }
@@ -190,7 +192,7 @@ class _BusinessVehiclesScreenState extends State<BusinessVehiclesScreen> {
   Widget build(BuildContext context) {
     final l = _list;
     return Scaffold(
-      appBar: AppBar(title: const Text('My vehicles')),
+      appBar: widget.embedded ? null : AppBar(title: const Text('My vehicles')),
       floatingActionButton: FloatingActionButton.extended(key: const ValueKey('veh_add'), onPressed: _add, icon: const Icon(Icons.add), label: const Text('Add vehicle')),
       body: l == null
           ? Center(child: _error != null ? Text(_error!) : const CircularProgressIndicator())
@@ -219,7 +221,8 @@ class _BusinessVehiclesScreenState extends State<BusinessVehiclesScreen> {
 /// GST files: the month's tax invoices, totals, and the credit a business with a GST number can claim.
 class BusinessGstScreen extends StatefulWidget {
   final BusinessService service;
-  const BusinessGstScreen({super.key, required this.service});
+  final bool embedded;
+  const BusinessGstScreen({super.key, required this.service, this.embedded = false});
   @override
   State<BusinessGstScreen> createState() => _BusinessGstScreenState();
 }
@@ -268,7 +271,7 @@ class _BusinessGstScreenState extends State<BusinessGstScreen> {
   Widget build(BuildContext context) {
     final g = _g;
     return Scaffold(
-      appBar: AppBar(title: const Text('GST files')),
+      appBar: widget.embedded ? null : AppBar(title: const Text('GST files')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
@@ -295,6 +298,22 @@ class _BusinessGstScreenState extends State<BusinessGstScreen> {
           const SizedBox(height: 10),
           const Text('Figures follow the GST in each order\'s price. Your accountant should check them before you file.', style: TextStyle(fontSize: 12)),
         ],
+      ]),
+    );
+  }
+}
+
+/// "Money" tab: the wallet and the GST files side by side.
+class BusinessMoneyScreen extends StatelessWidget {
+  final BusinessService service;
+  const BusinessMoneyScreen({super.key, required this.service});
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Column(children: [
+        const TabBar(tabs: [Tab(key: ValueKey('money_tab_wallet'), text: 'Wallet'), Tab(key: ValueKey('money_tab_gst'), text: 'GST files')]),
+        Expanded(child: TabBarView(children: [BusinessWalletScreen(service: service, embedded: true), BusinessGstScreen(service: service, embedded: true)])),
       ]),
     );
   }

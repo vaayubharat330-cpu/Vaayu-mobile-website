@@ -114,6 +114,11 @@ class DriverProfile {
   final double? cashInHand;
   /// True while the driver's application is still being checked: the server refuses duty until an admin gives access.
   final bool accessPending;
+  /// A Business's own vehicle: true when the owner is a business, and the hint to head back to base before the owner's next planned job.
+  final bool ownedByBusiness;
+  final double? goToBaseKm;
+  final DateTime? goToBaseBy;
+  final String? goToBaseLabel;
 
   const DriverProfile({
     required this.id,
@@ -131,6 +136,10 @@ class DriverProfile {
     this.availableCashLimit,
     this.cashInHand,
     this.accessPending = false,
+    this.ownedByBusiness = false,
+    this.goToBaseKm,
+    this.goToBaseBy,
+    this.goToBaseLabel,
   });
 
   factory DriverProfile.fromJson(Map<String, dynamic> json) {
@@ -151,6 +160,10 @@ class DriverProfile {
       availableCashLimit: (json['available_cash_limit'] as num?)?.toDouble(),
       cashInHand: (json['cod_cash_in_hand'] as num?)?.toDouble(),
       accessPending: json['accessLocked'] == true,
+      ownedByBusiness: json['own_vehicle'] is Map && (json['own_vehicle'] as Map)['ownedByBusiness'] == true,
+      goToBaseKm: _baseHint(json)?['distanceKm'] is num ? (_baseHint(json)!['distanceKm'] as num).toDouble() : null,
+      goToBaseBy: DateTime.tryParse('${_baseHint(json)?['by'] ?? ''}')?.toLocal(),
+      goToBaseLabel: _baseHint(json)?['label']?.toString(),
     );
   }
 
@@ -186,6 +199,16 @@ class DriverProfile {
       availableCashLimit: availableCashLimit ?? this.availableCashLimit,
       cashInHand: cashInHand ?? this.cashInHand,
       accessPending: accessPending,
+      ownedByBusiness: ownedByBusiness,
+      goToBaseKm: goToBaseKm,
+      goToBaseBy: goToBaseBy,
+      goToBaseLabel: goToBaseLabel,
     );
   }
+}
+
+Map? _baseHint(Map json) {
+  final o = json['own_vehicle'];
+  final g = o is Map ? o['goToBase'] : null;
+  return g is Map ? g : null;
 }

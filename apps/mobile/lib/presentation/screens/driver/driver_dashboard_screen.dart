@@ -425,6 +425,19 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
                     ),
                   ),
                 ],
+                if (profile?.goToBaseKm != null) ...[
+                  const SizedBox(height: VaayuSpacing.md),
+                  Material(
+                    color: colors.warning.withValues(alpha: 0.12),
+                    shape: RoundedRectangleBorder(borderRadius: VaayuRadius.mdBorder, side: BorderSide(color: colors.warning)),
+                    child: ListTile(
+                      key: const Key('go_to_base_card'),
+                      leading: Icon(Icons.home_work_outlined, color: colors.warning),
+                      title: Text(tr('Head back to your work place first'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text('${tr('The owner has planned work for this vehicle')}${profile!.goToBaseBy != null ? ' ${tr('at')} ${profile.goToBaseBy!.hour.toString().padLeft(2, '0')}:${profile.goToBaseBy!.minute.toString().padLeft(2, '0')}' : ''}. ${tr('You are about')} ${profile.goToBaseKm!.toStringAsFixed(1)} km ${tr('away')}.'),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: VaayuSpacing.md),
                 _todayCard(isOnline),
                 const SizedBox(height: VaayuSpacing.md),

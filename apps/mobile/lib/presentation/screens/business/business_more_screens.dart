@@ -6,7 +6,6 @@ import '../../../domain/customer/customer_models.dart';
 import '../../../domain/fleet/fleet_service.dart' show fleetVehicleChoices;
 import '../customer/address_search_sheet.dart';
 import 'business_overview_screen.dart' show rupees;
-import 'business_wallet_fleet_screens.dart';
 
 /// "More" in Business mode: scheduled deliveries, team, wallet, own vehicles, GST files, business details.
 class BusinessMoreScreen extends StatelessWidget {
@@ -20,16 +19,11 @@ class BusinessMoreScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('More', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 8),
+    return Scaffold(appBar: AppBar(title: const Text('Manage your business')), body: ListView(padding: const EdgeInsets.all(16), children: [
       ListTile(key: const ValueKey('biz_open_schedules'), leading: const Icon(Icons.event_repeat), title: const Text('Scheduled deliveries'), subtitle: const Text('Daily or weekly pickups that dispatch by themselves'), trailing: const Icon(Icons.chevron_right), onTap: () => _go(context, BusinessSchedulesScreen(service: service, search: search, addressAt: addressAt, myPosition: myPosition))),
       ListTile(key: const ValueKey('biz_open_team'), leading: const Icon(Icons.groups_outlined), title: const Text('Team'), subtitle: const Text('Store managers and billing staff'), trailing: const Icon(Icons.chevron_right), onTap: () => _go(context, BusinessTeamScreen(service: service))),
-      ListTile(key: const ValueKey('biz_open_wallet'), leading: const Icon(Icons.account_balance_wallet_outlined), title: const Text('Business wallet'), subtitle: const Text('Balance, add money, statement'), trailing: const Icon(Icons.chevron_right), onTap: () => _go(context, BusinessWalletScreen(service: service))),
-      ListTile(key: const ValueKey('biz_open_vehicles'), leading: const Icon(Icons.local_shipping_outlined), title: const Text('My vehicles'), subtitle: const Text('Your own vehicles can earn when free'), trailing: const Icon(Icons.chevron_right), onTap: () => _go(context, BusinessVehiclesScreen(service: service))),
-      ListTile(key: const ValueKey('biz_open_gst'), leading: const Icon(Icons.receipt_long_outlined), title: const Text('GST files'), subtitle: const Text('Invoices and GST you can claim'), trailing: const Icon(Icons.chevron_right), onTap: () => _go(context, BusinessGstScreen(service: service))),
       ListTile(key: const ValueKey('biz_open_details'), leading: const Icon(Icons.business_outlined), title: const Text('Business details'), subtitle: const Text('Name, GST, address'), trailing: const Icon(Icons.chevron_right), onTap: () => _go(context, BusinessDetailsScreen(service: service))),
-    ]);
+    ]));
   }
 }
 

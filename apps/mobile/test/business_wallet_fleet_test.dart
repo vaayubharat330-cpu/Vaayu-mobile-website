@@ -9,6 +9,8 @@ import 'package:vaayu_mobile/core/security/secure_storage_service.dart';
 import 'package:vaayu_mobile/core/session/session_manager.dart';
 import 'package:vaayu_mobile/core/theme/vaayu_theme.dart';
 import 'package:vaayu_mobile/domain/business/business_service.dart';
+import 'package:vaayu_mobile/domain/customer/customer_models.dart';
+import 'package:vaayu_mobile/presentation/screens/business/business_mode_screen.dart';
 import 'package:vaayu_mobile/presentation/screens/business/business_wallet_fleet_screens.dart';
 
 class _Adapter implements HttpClientAdapter {
@@ -97,5 +99,43 @@ void main() {
     expect(find.byKey(const ValueKey('gst_orders')), findsOneWidget);
     expect(find.byKey(const ValueKey('gst_itc')), findsOneWidget);
     expect(find.text('VBI-ABC'), findsOneWidget);
+  });
+
+  testWidgets('Business home puts the wallet first, links to the right tabs, and shows the fleet at a glance', (tester) async {
+    const merchant = {'id': 'm1', 'businessName': 'Sri Hardware', 'category': 'Retail Store', 'phone': '+919876500001', 'verificationStatus': 'VERIFIED', 'walletBalance': 2500};
+    final service = _service((o) async {
+      if (o.path.endsWith('/api/auth/switch-profile')) return _j(200, {'success': true, 'token': 'biz-token'});
+      if (o.path.endsWith('/api/merchant/profile')) return _j(200, {'success': true, 'merchant': merchant});
+      if (o.path.endsWith('/api/merchant/orders')) return _j(200, {'success': true, 'count': 0, 'completedCount': 0, 'totalSpend': 0, 'orders': []});
+      if (o.path.endsWith('/api/merchant/sla-metrics')) return _j(200, {'success': true, 'metrics': {'totalOrders': 0, 'deliveredOrders': 0, 'slaTier': 'NO_DATA', 'totalBreaches': 0}});
+      if (o.path.endsWith('/api/merchant/vehicles')) {
+        return _j(200, {'success': true, 'vehicles': [
+          {'id': 'a', 'vehicleId': 'v_ace', 'registrationNumber': 'TS09AB1234', 'status': 'ACTIVE', 'keepForOwnUse': false, 'schedules': []},
+          {'id': 'b', 'vehicleId': 'v_ace', 'registrationNumber': 'TS10CD5678', 'status': 'PENDING_CHECK', 'keepForOwnUse': false, 'schedules': []},
+        ]});
+      }
+      if (o.path.endsWith('/api/merchant/wallet')) return _j(200, {'success': true, 'balance': 2500, 'topUpAvailable': true, 'transactions': []});
+      if (o.path.endsWith('/api/merchant/gst/summary')) return _j(200, {'success': true, 'summary': {'orders': 0, 'taxableValue': 0, 'gst': 0, 'total': 0, 'itcEligible': false, 'itcAmount': 0, 'note': ''}, 'invoices': []});
+      return _j(404, {'success': false});
+    });
+    await tester.pumpWidget(MaterialApp(
+      theme: VaayuTheme.dark(),
+      home: Scaffold(body: BusinessModeScreen(service: service, phone: '+919876500001', search: (q) async => <PlaceResult>[], modeSwitch: const SizedBox())),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('biz_home_balance')), findsOneWidget);
+    expect(find.text('₹2,500'), findsOneWidget);
+    expect(find.byKey(const ValueKey('biz_home_fleet_text')), findsOneWidget);
+    expect(find.textContaining('1 free for Vaayu orders'), findsOneWidget);
+    expect(find.textContaining('1 being checked'), findsOneWidget);
+    // Add money goes to the Money tab, which holds the wallet and the GST files.
+    await tester.tap(find.byKey(const ValueKey('biz_home_add_money')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('money_tab_gst')), findsOneWidget);
+    expect(find.byKey(const ValueKey('biz_add_500')), findsOneWidget);
+    // The Fleet tab lists the vehicles.
+    await tester.tap(find.text('Fleet'));
+    await tester.pumpAndSettle();
+    expect(find.text('TS09AB1234'), findsOneWidget);
   });
 }

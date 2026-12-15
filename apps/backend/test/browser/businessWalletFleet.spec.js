@@ -28,7 +28,13 @@ test('wallet, own vehicles and GST files on the business web portal', async ({ p
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript((t) => { try { sessionStorage.setItem('vaayu_merchant_token', t); } catch (_) {} }, token);
   await page.goto('/merchant');
-  await page.getByTestId('biz-nav-money').click();
+  // Home: wallet first, honest numbers (a new business has no performance data and no made-up figures).
+  await expect(page.getByTestId('biz-home-balance')).toHaveText('₹0', { timeout: 20000 });
+  await expect(page.getByTestId('biz-home-fleet')).toContainText('Own a vehicle?');
+  await expect(page.getByTestId('biz-performance-none')).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('GOLD SLA');
+  await expect(page.locator('body')).not.toContainText('98.4');
+  await page.getByTestId('biz-home-add-money').click();
   await expect(page.getByTestId('biz-money')).toBeVisible({ timeout: 20000 });
   await expect(page.getByTestId('biz-wallet-balance')).toHaveText('₹0');
 
@@ -41,6 +47,12 @@ test('wallet, own vehicles and GST files on the business web portal', async ({ p
   await expect(card).toContainText('Being checked');
   const vehicleId = (await card.getAttribute('data-testid')).replace('biz-vehicle-', '');
 
+  const listed = await api('GET', '/api/admin/merchant-vehicles', admin);
+  expect(listed.status).toBe(200);
+  const row = listed.data.vehicles.find((v) => v.id === vehicleId);
+  expect(row.businessName).toContain('Money Test');
+  expect(row.status).toBe('PENDING_CHECK');
+  expect((await api('GET', '/api/admin/merchant-vehicles', token)).status, 'a business cannot list all vehicles').toBeGreaterThanOrEqual(400);
   const review = await api('POST', '/api/admin/merchant-vehicles/review', admin, { vehicleId, decision: 'ACTIVE' });
   expect(review.status).toBe(200);
   await page.getByTestId('biz-nav-dashboard').click();

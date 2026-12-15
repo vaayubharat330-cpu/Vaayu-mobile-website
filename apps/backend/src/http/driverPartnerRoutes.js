@@ -38,6 +38,17 @@ function createDriverPartnerRoutes({
       let driver = drivers.find(d => d.id === req.authorizedDriverId || d.userId === req.authorizedDriverId || d.id === driverId || d.userId === driverId);
       if (driver) {
         const payouts = db.getPayouts ? db.getPayouts(driver.id) : [];
+        // A Business's own vehicle: tell the driver when to head back to base for the owner's next planned job.
+        let ownVehicle = null;
+        if (driver.merchantVehicleId && db.getMerchantVehicle) {
+          try {
+            const mv = db.getMerchantVehicle(driver.merchantVehicleId);
+            const tel = driverLocationService && driverLocationService.getDriverState ? await driverLocationService.getDriverState(driver.id) : null;
+            const nowMs = Date.now();
+            const av = require('../services/businessFleetGst').checkVehicleAvailability(mv, mv && mv.schedules, { now: nowMs, start: nowMs, end: nowMs + 3600000, lat: tel && tel.lat, lng: tel && tel.lng });
+            ownVehicle = { ownedByBusiness: true, keepForOwnUse: !!(mv && mv.keepForOwnUse), goToBase: av.goToBase || null };
+          } catch (_) { ownVehicle = { ownedByBusiness: true, keepForOwnUse: false, goToBase: null }; }
+        }
         const daily_logs = db.getDailyLogs ? db.getDailyLogs(driver.id) : [];
         const allTrips = db.getTrips ? db.getTrips() : [];
         const driverTrips = allTrips.filter(trip => trip.driver && String(trip.driver.id || trip.driver.userId) === String(driver.id));
@@ -64,7 +75,7 @@ function createDriverPartnerRoutes({
         const resolvedLicenseNumber = driver.licenseNumber || (driverApp ? driverApp.licenseNumber : null);
         const resolvedKycStatus = driver.kycStatus || (driverApp ? (driverApp.status === 'APPROVED' ? 'APPROVED' : driverApp.status) : 'APPROVED');
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, profile: driver, ...driver, partner_id: driver.userId || driver.id, today_earnings: todayEarningsVal, today_trips: todayTripsCount, today_bonus: Number(driver.todayBonus ?? 0), total_trips: totalTripsCount, rating: computedRating, acceptance_rate: computedAcceptanceRate, pocket_balance: Number(driver.pocketBalance ?? 0), available_cash_limit: Number(driver.availableCashLimit ?? 1500), cod_cash_in_hand: Number(driver.codCashInHand ?? 0), payout_upi_id: driver.payoutUpiId || driver.upiId || (payouts[0] ? payouts[0].upiId : null), bank_account: driver.bankAccount || null, avg_delivery_mins: driver.avgDeliveryMins ? Number(driver.avgDeliveryMins) : null, yesterday_diff_trips: driver.yesterdayDiffTrips !== undefined ? Number(driver.yesterdayDiffTrips) : null, vehicle_id: driver.vehicleId, vehicle_number: resolvedVehicleNumber, vehicle_plate: resolvedVehicleNumber, license_number: resolvedLicenseNumber, kyc_status: resolvedKycStatus, shift_seconds: Number(driver.shiftSeconds || 0), shiftSeconds: Number(driver.shiftSeconds || 0), duty_start_time: driver.dutyStartTime || null, payouts, daily_logs, activeTrips }));
+        res.end(JSON.stringify({ success: true, own_vehicle: ownVehicle, profile: driver, ...driver, partner_id: driver.userId || driver.id, today_earnings: todayEarningsVal, today_trips: todayTripsCount, today_bonus: Number(driver.todayBonus ?? 0), total_trips: totalTripsCount, rating: computedRating, acceptance_rate: computedAcceptanceRate, pocket_balance: Number(driver.pocketBalance ?? 0), available_cash_limit: Number(driver.availableCashLimit ?? 1500), cod_cash_in_hand: Number(driver.codCashInHand ?? 0), payout_upi_id: driver.payoutUpiId || driver.upiId || (payouts[0] ? payouts[0].upiId : null), bank_account: driver.bankAccount || null, avg_delivery_mins: driver.avgDeliveryMins ? Number(driver.avgDeliveryMins) : null, yesterday_diff_trips: driver.yesterdayDiffTrips !== undefined ? Number(driver.yesterdayDiffTrips) : null, vehicle_id: driver.vehicleId, vehicle_number: resolvedVehicleNumber, vehicle_plate: resolvedVehicleNumber, license_number: resolvedLicenseNumber, kyc_status: resolvedKycStatus, shift_seconds: Number(driver.shiftSeconds || 0), shiftSeconds: Number(driver.shiftSeconds || 0), duty_start_time: driver.dutyStartTime || null, payouts, daily_logs, activeTrips }));
         return true;
       }
       res.writeHead(404, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Driver profile not found' })); return true;
@@ -150,6 +161,8 @@ function createDriverPartnerRoutes({
         if (!await enforceDriverAccess(req, res, data.driver_id || null, 'driver:payouts:create')) return;
         const profile = walletService && walletService.findDriverProfile(req.authorizedDriverId);
         if (!walletService || !profile) { res.writeHead(walletService ? 404 : 503, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: { code: walletService ? 'DRIVER_NOT_FOUND' : 'WALLET_UNAVAILABLE', message: walletService ? 'Driver profile not found.' : 'Wallet is not available on this server.' } })); }
+        // A Business's own vehicle: its earnings are paid into the Business wallet, never out to the driver.
+        if (profile.merchantId) { res.writeHead(409, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: { code: 'EARNINGS_GO_TO_BUSINESS', message: 'This vehicle belongs to a business. Its earnings go to the business wallet.' } })); }
         try {
           const idempotencyKey = data.idempotencyKey || req.headers['x-idempotency-key'] || null;
           const result = await walletService.requestPayout({ driverId: profile.id, amount: data.amount, upiId: data.upiId || data.upi_id, idempotencyKey });
