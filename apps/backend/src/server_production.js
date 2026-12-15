@@ -823,6 +823,9 @@ const server = http.createServer(async (req, res) => {
   } else if (targetPath === '/classic' || targetPath === '/classic/') {
     targetPath = '/index.html';
   }
+  // Product pages shown before anyone signs in.
+  if (targetPath === '/for-business' || targetPath === '/for-business/') targetPath = '/business-info.html';
+  if (targetPath === '/drive' || targetPath === '/drive/') targetPath = '/drive-info.html';
   if (['/merchant', '/merchant/', '/merchant.html', '/business', '/business/', '/business-new', '/business-new/'].includes(targetPath)) {
     targetPath = '/merchant-v2.html';
   } else if (targetPath === '/merchant-classic' || targetPath === '/merchant-classic/') {
@@ -842,7 +845,7 @@ const server = http.createServer(async (req, res) => {
   // public/ must never be served, so anything not on this list gets a plain 404.
   const PUBLIC_ASSETS = new Set([
     '/', '/index.html', '/admin.html', '/merchant.html', '/public-track.html',
-    '/legal.html', '/legal.js', '/legal.css', '/register.html', '/register.js', '/register.css', '/customer-v2.html', '/built/customer-v2.js', '/brand-v2.css', '/vaayu-i18n.js',
+    '/business-info.html', '/drive-info.html', '/site.css', '/legal.html', '/legal.js', '/legal.css', '/register.html', '/register.js', '/register.css', '/customer-v2.html', '/built/customer-v2.js', '/brand-v2.css', '/vaayu-i18n.js',
     '/merchant-v2.html', '/built/merchant-v2.js', '/driver/v2.html', '/driver/driver-v2.css',
     '/brand.css', '/brand/logo.png', '/brand/logo-reversed.png', '/brand/monogram.png', '/brand/monogram-reversed.png', '/brand/icon.png', '/otp-console.html', '/otp-console.js', '/map-engine.js', '/delivery-proof.js', '/manifest.json', '/favicon.ico', '/favicon.svg',
     '/driver/index.html', '/driver/app.js', '/driver/style.css',
