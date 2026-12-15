@@ -115,7 +115,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
 
   void _push(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 
-  Widget _hero((DateTime, DateTime) week, DriverEarningsSummary? summary, double total, double tips, double paid, int tripCount) {
+  Widget _hero((DateTime, DateTime) week, DriverEarningsSummary? summary, double total) {
     const navy = Color(0xFF082346);
     const orange = Color(0xFFFE8006);
     final days = List.generate(7, (i) => DateTime(week.$1.year, week.$1.month, week.$1.day).add(Duration(days: i)));
@@ -126,17 +126,6 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     final amounts = days.map(amountOn).toList();
     final peak = amounts.fold(0.0, (a, b) => b > a ? b : a);
     const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-    Widget stat(String label, String value) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(14)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFFC9D3E3))),
-              const SizedBox(height: 2),
-              Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
-            ]),
-          ),
-        );
     return Material(
       key: const Key('driver_week_earnings'),
       color: navy,
@@ -171,14 +160,6 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                   ),
               ]),
             ),
-            const SizedBox(height: 14),
-            Row(children: [
-              stat(tr('Trips'), '$tripCount'),
-              const SizedBox(width: 10),
-              stat(tr('Per trip'), tripCount == 0 ? '—' : rupees(total / tripCount)),
-              const SizedBox(width: 10),
-              stat(tr('Paid out'), rupees(paid)),
-            ]),
           ]),
         ),
       ),
@@ -193,7 +174,6 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     final week = _week;
     final trips = summary?.trips ?? const <DriverTripRow>[];
     final weekTotal = (summary?.dayRows ?? const <DriverEarningsDay>[]).where((d) => inWeek(DateTime.tryParse(d.date), week)).fold(0.0, (s, d) => s + d.total);
-    final weekTips = trips.where((t) => inWeek(t.completedAt, week)).fold(0.0, (s, t) => s + t.tip);
     final weekPayouts = (wallet?.payouts ?? const <DriverPayout>[]).where((p) => inWeek(p.createdAt, week)).toList();
     final weekPaid = weekPayouts.fold(0.0, (s, p) => s + p.amount);
     final allPaid = weekPayouts.isNotEmpty && weekPayouts.every((p) => p.status == 'PAID');
@@ -257,7 +237,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
             ],
           ]
         : [
-            _hero(week, summary, weekTotal, weekTips, weekPaid, trips.where((t) => inWeek(t.completedAt, week)).length),
+            _hero(week, summary, weekTotal),
             const SizedBox(height: 4),
             heading(tr('POCKET')),
             card(
