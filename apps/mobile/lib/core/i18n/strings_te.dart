@@ -758,6 +758,8 @@ const Map<String, String> stringsTe = {
   'GST paid': 'చెల్లించిన GST',
   'No delivered orders this month.': 'ఈ నెల డెలివరీ అయిన ఆర్డర్లు లేవు.',
   'Copy GST file (CSV)': 'GST ఫైల్ కాపీ చేయండి (CSV)',
+  'This vehicle belongs to a business': 'ఈ వాహనం ఒక బిజినెస్‌కు చెందినది',
+  'Your trips are for the vehicle owner. Earnings go to the owner\'s Business wallet, not to you.': 'ఈ ట్రిప్‌లు వాహన యజమాని కోసం. సంపాదన యజమాని Business వాలెట్‌కు వెళ్తుంది, మీకు కాదు.',
   'Head back to your work place first': 'ముందు మీ పని స్థలానికి తిరిగి వెళ్లండి',
   'The owner has planned work for this vehicle': 'యజమాని ఈ వాహనానికి పని ప్లాన్ చేశారు',
   'at': 'కి',

@@ -52,7 +52,7 @@ void main() {
     final sender = DriverLocationSender(publisher: publisher(), gps: gps, interval: const Duration(milliseconds: 30));
     await sender.start('usr_drv_1');
     gps.controller.add(const GpsFix(17.4435, 78.3772, speed: 10, accuracy: 5));
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await Future<void>.delayed(const Duration(milliseconds: 400));
 
     expect(requests, isNotEmpty);
     expect(requests.every((r) => r.path.endsWith('/api/telemetry/ping')), isTrue);

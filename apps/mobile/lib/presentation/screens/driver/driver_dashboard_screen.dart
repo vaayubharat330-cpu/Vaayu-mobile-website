@@ -425,6 +425,19 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
                     ),
                   ),
                 ],
+                if (profile?.ownedByBusiness == true) ...[
+                  const SizedBox(height: VaayuSpacing.md),
+                  Material(
+                    color: colors.surface,
+                    shape: RoundedRectangleBorder(borderRadius: VaayuRadius.mdBorder, side: BorderSide(color: colors.border)),
+                    child: ListTile(
+                      key: const Key('business_vehicle_card'),
+                      leading: Icon(Icons.business_center_outlined, color: colors.textPrimary),
+                      title: Text(tr('This vehicle belongs to a business'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text(tr('Your trips are for the vehicle owner. Earnings go to the owner\'s Business wallet, not to you.')),
+                    ),
+                  ),
+                ],
                 if (profile?.goToBaseKm != null) ...[
                   const SizedBox(height: VaayuSpacing.md),
                   Material(

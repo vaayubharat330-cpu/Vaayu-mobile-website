@@ -758,6 +758,8 @@ const Map<String, String> stringsHi = {
   'GST paid': 'चुकाया गया GST',
   'No delivered orders this month.': 'इस महीने कोई डिलीवर हुआ ऑर्डर नहीं।',
   'Copy GST file (CSV)': 'GST फ़ाइल कॉपी करें (CSV)',
+  'This vehicle belongs to a business': 'यह वाहन एक बिज़नेस का है',
+  'Your trips are for the vehicle owner. Earnings go to the owner\'s Business wallet, not to you.': 'वाहन के मालिक के लिए आपकी ट्रिप हैं। कमाई मालिक के Business वॉलेट में जाती है, आपको नहीं।',
   'Head back to your work place first': 'पहले अपने कार्यस्थल पर लौटें',
   'The owner has planned work for this vehicle': 'मालिक ने इस गाड़ी के लिए काम तय किया है',
   'at': 'को',
