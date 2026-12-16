@@ -139,8 +139,8 @@ class VaayuTheme {
 
     final cardBorder = BorderSide(color: colors.border, width: 1);
     final fieldBorder = OutlineInputBorder(
-      borderRadius: VaayuRadius.mdBorder,
-      borderSide: BorderSide(color: colors.border, width: 1),
+      borderRadius: BorderRadius.circular(14),
+      borderSide: colors.isDarkSurface ? BorderSide(color: colors.border, width: 1) : BorderSide.none,
     );
 
     return ThemeData(
@@ -202,13 +202,14 @@ class VaayuTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: colors.surface,
+        fillColor: colors.isDarkSurface ? colors.surface : const Color(0xFFF2F5FA),
         border: fieldBorder,
         enabledBorder: fieldBorder,
         focusedBorder: OutlineInputBorder(
-          borderRadius: VaayuRadius.mdBorder,
-          borderSide: BorderSide(color: colors.isDarkSurface ? colors.cta : colors.primary, width: 2),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: colors.cta, width: 2),
         ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         labelStyle: TextStyle(color: colors.textSecondary),
         hintStyle: TextStyle(color: colors.textSecondary),
       ),

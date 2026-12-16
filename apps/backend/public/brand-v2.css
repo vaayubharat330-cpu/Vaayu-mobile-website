@@ -396,3 +396,9 @@ html.v2-leaving .v2-main { opacity: 0; transform: translateY(4px); transition: o
 .v2-note { font-size: 14px; margin: 14px 0 0; }
 .v2-inline { color: var(--deep-orange); font-weight: 600; text-decoration: underline; }
 .v2-section-tight { padding-top: 8px; }
+
+/* Tracking page: same chip, heading and button shapes as the rest of the product */
+.v2-chip-live { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 999px; background: var(--cloud); border: 1px solid var(--line); font: 700 13px/18px var(--display); color: var(--navy); }
+.v2-chip-live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
+.vx-light.v2 #public-track-root button[type="submit"] { height: 52px; border-radius: 14px; font: 700 16px/24px var(--display); background: var(--orange); color: var(--navy); border: 0; }
+.vx-light.v2 #public-track-root input { height: 48px; border-radius: 12px; font-size: 15px; font-family: var(--text); }

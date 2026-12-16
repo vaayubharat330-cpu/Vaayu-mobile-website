@@ -173,7 +173,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
     // New look (customer app): a navy welcome with the reversed logo and three short promises,
     // then the sign-in form on a white panel rising from the bottom.
-    if (AppDesign.fresh.value && widget.fixedRole == SignInRole.customer) {
+    if (AppDesign.fresh.value && widget.fixedRole != null) {
+      final isDriver = widget.fixedRole == SignInRole.driver;
       final top = MediaQuery.of(context).padding.top;
       Widget point(IconData icon, String text) => Padding(
             padding: const EdgeInsets.only(top: 10),
@@ -189,23 +190,30 @@ class _LoginScreenState extends State<LoginScreen> {
           );
       return Scaffold(
         backgroundColor: const Color(0xFF082346),
-        body: SingleChildScrollView(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        body: LayoutBuilder(builder: (context, box) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight),
+            child: IntrinsicHeight(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Padding(
               padding: EdgeInsets.fromLTRB(24, top + 28, 24, 30),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const VaayuWordmark(height: 40, reversed: true),
                 const SizedBox(height: 26),
-                Text(tr('Send anything across the city'),
+                Text(tr(isDriver ? 'Drive with Vaayu. Earn on your terms.' : 'Send anything across the city'),
                     style: const TextStyle(color: Colors.white, fontFamily: 'Montserrat', fontSize: 28, height: 1.15, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
-                point(Icons.two_wheeler, 'From a bike to a 17 ft truck'),
-                point(Icons.verified_user_outlined, 'Two codes keep every delivery safe'),
-                point(Icons.near_me_outlined, 'Track the driver live'),
+                if (isDriver) ...[
+                  point(Icons.verified_user_outlined, 'Safe and verified'),
+                  point(Icons.account_balance_wallet_outlined, 'Clear earnings, no surprises'),
+                  point(Icons.schedule, 'Work when you want'),
+                ] else ...[
+                  point(Icons.two_wheeler, 'From a bike to a 17 ft truck'),
+                  point(Icons.verified_user_outlined, 'Two codes keep every delivery safe'),
+                  point(Icons.near_me_outlined, 'Track the driver live'),
+                ],
               ]),
             ),
-            Container(
-              constraints: BoxConstraints(minHeight: MediaQuery.of(context).size.height * 0.55),
+            Expanded(child: Container(
               padding: EdgeInsets.fromLTRB(24, 28, 24, 24 + MediaQuery.of(context).padding.bottom),
               decoration: const BoxDecoration(
                 color: Colors.white,
@@ -232,9 +240,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: VaayuSpacing.lg),
                 const MadeInBharath(),
               ]),
-            ),
-          ]),
-        ),
+            )),
+          ])),
+          ),
+        )),
       );
     }
 
