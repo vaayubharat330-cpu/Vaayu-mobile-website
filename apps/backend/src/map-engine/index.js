@@ -18,6 +18,7 @@ const mapEngine = {
         osrm: Boolean(this.routing.osrmProvider.baseUrl),
         offlineEstimate: true
       },
+      google: require('./googleGuard').googleGuard.status(),
       geocodingLandmarkCount: this.geocoding.landmarks.length,
       geocodingProviders: ['local-landmarks', 'photon', 'nominatim']
     };

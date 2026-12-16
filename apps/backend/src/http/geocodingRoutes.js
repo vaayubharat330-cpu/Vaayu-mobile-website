@@ -119,7 +119,7 @@ function createGeocodingRoutes({ mapEngine, redisRateLimiter }) {
       const refLat = parsedUrl.query.refLat == null ? 17.4850 : Number(parsedUrl.query.refLat);
       const refLng = parsedUrl.query.refLng == null ? 78.4041 : Number(parsedUrl.query.refLng);
 
-      const searchResponse = await mapEngine.geocoding.search(qRaw, refLat, refLng);
+      const searchResponse = await mapEngine.geocoding.search(qRaw, refLat, refLng, { clientKey: req.ip || 'anon' });
 
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(searchResponse));

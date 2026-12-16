@@ -3,6 +3,8 @@ const http = require('http');
 const url = require('url');
 const { metricsService } = require('../services/metricsService');
 const { expectedMinutes } = require('./traffic');
+const { googleGuard, GoogleCapError } = require('./googleGuard');
+const googleClient = require('./googleClient');
 
 // Within this straight-line distance the driver counts as arriving: the apps say "arriving now" and
 // offer the driver the next step.
@@ -106,74 +108,39 @@ class BaseRoutingProvider {
 
 // 3. Google Maps Routing Provider Adapter
 class GoogleRoutingProvider extends BaseRoutingProvider {
+  // Uses Google's Routes API through the usage guard (daily cap and cache). At the cap it steps aside
+  // so booking and pricing keep working on OSRM or the estimate; `capReached` tells the UI why.
   constructor(apiKey = process.env.GOOGLE_MAPS_API_KEY) {
     super('GoogleRoutingProvider');
     this.apiKey = apiKey;
+    this.lastCapMessage = null;
   }
 
   isAvailable() {
-    return Boolean(this.apiKey && this.apiKey.trim().length > 5);
+    return googleGuard.isConfigured();
   }
 
   async calculateRoute(waypoints, options = {}) {
     if (!this.isAvailable()) return null;
     if (!waypoints || waypoints.length < 2) return null;
-
     try {
-      const originStr = `${waypoints[0].lat},${waypoints[0].lng}`;
-      const destStr = `${waypoints[waypoints.length - 1].lat},${waypoints[waypoints.length - 1].lng}`;
-      
-      let waypointsParam = '';
-      if (waypoints.length > 2) {
-        const intermediates = waypoints.slice(1, -1).map(w => `${w.lat},${w.lng}`).join('|');
-        waypointsParam = `&waypoints=${encodeURIComponent(intermediates)}`;
+      const r = await googleClient.computeRoute(waypoints);
+      this.lastCapMessage = null;
+      if (!r) return null;
+      const routePoints = decodeGooglePolyline(r.encodedPolyline);
+      if (routePoints.length < 2) {
+        routePoints.push([waypoints[0].lat, waypoints[0].lng]);
+        routePoints.push([waypoints[waypoints.length - 1].lat, waypoints[waypoints.length - 1].lng]);
       }
-
-      const googleUrl = `https://maps.googleapis.com/maps/api/directions/json?origin=${originStr}&destination=${destStr}${waypointsParam}&mode=driving&departure_time=now&traffic_model=best_guess&key=${this.apiKey}`;
-
-      return new Promise((resolve) => {
-        const req = https.get(googleUrl, { timeout: 3000 }, (res) => {
-          let body = '';
-          res.on('data', chunk => body += chunk);
-          res.on('end', () => {
-            try {
-              const data = JSON.parse(body);
-              if (data.status === 'OK' && data.routes && data.routes[0]) {
-                const route = data.routes[0];
-                let totalDistMeters = 0;
-                let totalDurationSec = 0;
-                let trafficAware = true;
-                for (const leg of route.legs) {
-                  totalDistMeters += leg.distance ? leg.distance.value : 0;
-                  // With departure_time=now Google adds duration_in_traffic; fall back to the free-flow time.
-                  if (leg.duration_in_traffic) totalDurationSec += leg.duration_in_traffic.value;
-                  else { trafficAware = false; totalDurationSec += leg.duration ? leg.duration.value : 0; }
-                }
-                const distanceKm = Math.round((totalDistMeters / 1000) * 10) / 10;
-                const durationMin = Math.max(1, Math.round(totalDurationSec / 60));
-
-                const routePoints = decodeGooglePolyline(route.overview_polyline?.points);
-                if (routePoints.length < 2) {
-                  routePoints.push([waypoints[0].lat, waypoints[0].lng]);
-                  routePoints.push([waypoints[waypoints.length - 1].lat, waypoints[waypoints.length - 1].lng]);
-                }
-
-                return resolve({
-                  distanceKm,
-                  durationMin,
-                  routePoints,
-                  provider: this.name,
-                  trafficAware
-                });
-              }
-            } catch (e) {}
-            resolve(null);
-          });
-        });
-        req.on('error', () => resolve(null));
-        req.on('timeout', () => { req.destroy(); resolve(null); });
-      });
+      return {
+        distanceKm: Math.round((r.distanceMeters / 1000) * 10) / 10,
+        durationMin: Math.max(1, Math.round(r.durationSec / 60)),
+        routePoints,
+        provider: this.name,
+        trafficAware: true
+      };
     } catch (e) {
+      if (e instanceof GoogleCapError) this.lastCapMessage = e.message;
       return null;
     }
   }

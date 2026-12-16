@@ -211,6 +211,14 @@ function createDispatchRoutes({
       return true;
     }
 
+    // Google Maps usage today against the test caps (admins only). Never includes the key.
+    if (pathname === '/api/admin/google-usage' && req.method === 'GET') {
+      if (!await enforceSecurityChecks(req, res, { routeName: 'admin:google-usage', requiredRoles: ['ADMIN', 'SUPER_ADMIN'] })) return true;
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: true, usage: require('../map-engine/googleGuard').googleGuard.status() }));
+      return true;
+    }
+
     // Routing cache statistics (admins only).
     if (pathname === '/api/routing/cache-stats' && req.method === 'GET') {
       if (!await enforceSecurityChecks(req, res, { routeName: 'routing:cache-stats', requiredRoles: ['ADMIN', 'SUPER_ADMIN'] })) return true;

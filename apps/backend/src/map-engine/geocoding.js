@@ -17,6 +17,8 @@ const https = require('https');
 const url = require('url');
 const { metricsService } = require('../services/metricsService');
 const { circuitBreakerService } = require('../services/circuitBreakerService');
+const { googleGuard, GoogleCapError } = require('./googleGuard');
+const googleClient = require('./googleClient');
 
 // ---------------------------------------------------------------------------
 // 1. High-Density Micro-Landmark Registry & Regional POIs
@@ -400,7 +402,7 @@ class LocationSearchService {
     this.cache = searchCacheInstance;
   }
 
-  async search(rawQuery, refLat = 17.4850, refLng = 78.4041) {
+  async search(rawQuery, refLat = 17.4850, refLng = 78.4041, opts = {}) {
     const startTime = Date.now();
     const qRaw = (rawQuery || '').trim();
 
@@ -471,8 +473,39 @@ class LocationSearchService {
     
     // External Providers
     let externalResults = [];
+    let googleNote = null; // set when Google was wanted but not used (daily test limit)
     if (intentData.intent === 'HOUSE_ADDRESS' || topLocalScore < 90 || localResults.length < 5 || intentData.explicitCity) {
-      externalResults = await this.fetchExternalProviders(qRaw, refLat, refLng, intentData);
+      let usedGoogle = false;
+      // Google first, when a key is set, the query is long enough and our own places do not already answer it.
+      if (googleGuard.isConfigured() && qRaw.length >= 4 && topLocalScore < 90) {
+        try {
+          const latest = await googleGuard.settleLatest(opts.clientKey || 'anon', qRaw);
+          if (!latest) return { success: true, query: qRaw, intent: intentData.intent, results: [], superseded: true };
+          const { places } = await googleClient.geocodeSearch(qRaw, { lat: refLat, lng: refLng });
+          externalResults = places.map((p) => {
+            const conf = googleClient.typeToConfidence(p.locationType);
+            const parts = String(p.address || '').split(',').map((x) => x.trim()).filter(Boolean);
+            return {
+              id: `google_${p.placeId}`,
+              name: p.address, title: parts[0] || p.address, subtitle: parts.slice(1).join(', '),
+              lat: p.lat, lng: p.lng,
+              distanceKm: calcHaversine(refLat, refLng, p.lat, p.lng),
+              score: 150, source: 'GOOGLE', type: 'ADDRESS',
+              confidence: conf.confidence, confidenceLevel: conf.confidenceLevel,
+              requiresPinConfirmation: conf.requiresPinConfirmation,
+              addressDetails: p.details
+            };
+          });
+          usedGoogle = true;
+        } catch (e) {
+          if (e instanceof GoogleCapError) {
+            googleNote = e.message;
+            if (googleGuard.atCapMode() === 'stop') usedGoogle = true; // do not fall back to free providers
+          }
+          // any other Google problem: carry on with the free providers
+        }
+      }
+      if (!usedGoogle) externalResults = await this.fetchExternalProviders(qRaw, refLat, refLng, intentData);
       candidatePool.push(...externalResults);
     }
 
@@ -508,12 +541,13 @@ class LocationSearchService {
       explicitCity: intentData.explicitCity || null,
       results: finalResults,
       // Nothing found even after trying other wordings: say so, so the app can offer the map pin instead of a blank list.
+      ...(googleNote ? { googleLimit: true, googleMessage: googleNote } : {}),
       ...(finalResults.length === 0 ? { fallback: 'PICK_ON_MAP', message: 'No match found. Try a nearby landmark or area name, or pick the spot on the map.' } : {}),
       responseTimeMs: Date.now() - startTime
     };
 
     metricsService.recordLatency('location_search_latency', Date.now() - startTime);
-    this.cache.set(cacheKey, response);
+    if (!googleNote) this.cache.set(cacheKey, response);
     return response;
   }
 
@@ -998,7 +1032,28 @@ class LocationSearchService {
       };
     }
 
+    // 2a. Google reverse geocode (cached by rounded position; stops at the daily test limit).
+    let googleStopped = null;
+    if (googleGuard.isConfigured()) {
+      try {
+        const { result } = await googleClient.geocodeReverse(latNum, lngNum);
+        if (result) {
+          const parts = String(result.address || '').split(',').map((x) => x.trim()).filter(Boolean);
+          const conf = googleClient.typeToConfidence(result.locationType);
+          return {
+            success: true, address: result.address, title: parts[0] || result.address, subtitle: parts.slice(1).join(', '),
+            lat: latNum, lng: lngNum, source: 'GOOGLE_REVERSE',
+            confidenceLevel: conf.confidenceLevel, precisionTier: 'GEOCODER_ADDRESS',
+            requiresPinConfirmation: true, addressDetails: result.details
+          };
+        }
+      } catch (e) {
+        if (e instanceof GoogleCapError && googleGuard.atCapMode() === 'stop') googleStopped = e.message;
+      }
+    }
+
     // 2. High-Resolution External OSM Geocoder (Zoom 18 for street & building level precision)
+    if (googleStopped) return { success: false, googleLimit: true, error: googleStopped };
     try {
       const reverseUrl = `${NOMINATIM_BASE_URL}/reverse?format=json&lat=${latNum}&lon=${lngNum}&addressdetails=1&zoom=18`;
       const data = await fetchNominatimJson(reverseUrl, 1500);

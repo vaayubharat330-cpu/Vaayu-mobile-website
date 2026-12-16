@@ -264,7 +264,31 @@ class DispatchService {
     // Intra-city: a driver too far from the pickup is not asked, however well they score otherwise.
     const pickupCapKm = maxPickupKm(order && order.vehicleId, this.MAX_PICKUP_KM); // a bike is not sent 12 km to a pickup
     if (explain) for (const c of candidates) if (Number.isFinite(c.distKm) && c.distKm > pickupCapKm) explain.push({ driverId: c.driverId, name: c.driverName || null, vehicleId: c.vehicleId, reason: `too far from the pickup (${c.distKm} km, limit ${pickupCapKm} km)` });
-    return candidates.filter((c) => !Number.isFinite(c.distKm) || c.distKm <= pickupCapKm).sort((a, b) => (b.totalScore - a.totalScore) || (b.locationAt - a.locationAt)); // equal scores: freshest location first
+    const ranked = candidates.filter((c) => !Number.isFinite(c.distKm) || c.distKm <= pickupCapKm).sort((a, b) => (b.totalScore - a.totalScore) || (b.locationAt - a.locationAt)); // equal scores: freshest location first
+    return await this.refineByRoadTime(ranked, pickupLat, pickupLng, !explain);
+  }
+
+  // Google road time for the few best drivers (real offers only, never previews). Among drivers whose scores are
+  // within 5 points of the best, the one with the shortest road time goes first. Any Google problem or the daily
+  // test limit leaves the original order untouched.
+  async refineByRoadTime(ranked, pickupLat, pickupLng, enabled) {
+    try {
+      if (!enabled || ranked.length < 2 || !Number.isFinite(pickupLat) || !Number.isFinite(pickupLng)) return ranked;
+      const { googleGuard } = require('../map-engine/googleGuard');
+      if (!googleGuard.isConfigured()) return ranked;
+      const googleClient = require('../map-engine/googleClient');
+      const close = ranked.filter((c) => ranked[0].totalScore - c.totalScore <= 5 && Number.isFinite(Number(c.lat)) && Number.isFinite(Number(c.lng))).slice(0, 3);
+      if (close.length < 2) return ranked;
+      const rows = await googleClient.computeMatrix(close.map((c) => ({ lat: Number(c.lat), lng: Number(c.lng) })), { lat: pickupLat, lng: pickupLng });
+      if (!rows.length) return ranked;
+      for (const r of rows) { const c = close[r.originIndex]; if (c) c.roadMinutes = Math.round(r.durationSec / 60); }
+      const timed = close.filter((c) => Number.isFinite(c.roadMinutes)).sort((a, b) => a.roadMinutes - b.roadMinutes);
+      if (timed.length < 2) return ranked;
+      const rest = ranked.filter((c) => !timed.includes(c));
+      return [...timed, ...rest];
+    } catch (e) {
+      return ranked;
+    }
   }
 
   /**
