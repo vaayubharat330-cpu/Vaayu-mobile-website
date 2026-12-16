@@ -416,6 +416,7 @@ const Map<String, String> stringsHi = {
   'Change vehicle or area': 'वाहन या इलाका बदलें',
   'Ask the Vaayu team to update your vehicle or where you work': 'अपना वाहन या काम का इलाका बदलवाने के लिए Vaayu टीम से कहें',
   'Refer and earn': 'रेफ़र करें और कमाएँ',
+  'Your code': 'आपका कोड',
   'Your code for friends who want to drive with Vaayu': 'Vaayu के साथ गाड़ी चलाना चाहने वाले दोस्तों के लिए आपका कोड',
   'Rating': 'रेटिंग',
   'On time': 'समय पर',

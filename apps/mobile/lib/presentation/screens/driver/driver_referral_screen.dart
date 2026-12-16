@@ -57,7 +57,7 @@ class _DriverReferralScreenState extends State<DriverReferralScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 20),
                       decoration: BoxDecoration(color: colors.surfaceElevated, borderRadius: BorderRadius.circular(14), border: Border.all(color: colors.border)),
                       child: Column(children: [
-                        Text('YOUR CODE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: colors.textTertiary)),
+                        Text('Your code', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.textTertiary)),
                         const SizedBox(height: 6),
                         SelectableText(info.code, key: const Key('referral_code'), style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: 3, color: colors.textPrimary)),
                       ]),

@@ -211,7 +211,7 @@ class AccountScreen extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(
               padding: const EdgeInsets.only(left: 6, bottom: 8),
-              child: Text(title.toUpperCase(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: colors.textSecondary)),
+              child: Text(title, style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, color: colors.textPrimary)),
             ),
             Material(
               color: Colors.white,

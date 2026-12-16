@@ -416,6 +416,7 @@ const Map<String, String> stringsTe = {
   'Change vehicle or area': 'వాహనం లేదా ప్రాంతం మార్చండి',
   'Ask the Vaayu team to update your vehicle or where you work': 'మీ వాహనం లేదా పని చేసే ప్రాంతాన్ని మార్చడానికి Vaayu బృందాన్ని అడగండి',
   'Refer and earn': 'రిఫర్ చేసి సంపాదించండి',
+  'Your code': 'మీ కోడ్',
   'Your code for friends who want to drive with Vaayu': 'Vaayu తో నడపాలనుకునే స్నేహితుల కోసం మీ కోడ్',
   'Rating': 'రేటింగ్',
   'On time': 'సమయానికి',
