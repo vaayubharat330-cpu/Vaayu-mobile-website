@@ -285,24 +285,24 @@ class _BusinessGstScreenState extends State<BusinessGstScreen> {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
-          Text(_key, key: const ValueKey('gst_month'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          Text(_key, key: const ValueKey('gst_month'), style: const TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: [FontVariation('wght', 800)], color: Color(0xFF082346))),
           IconButton(onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
         ]),
         if (_error != null) Text(_error!),
         if (g == null && _error == null) const Center(child: CircularProgressIndicator()),
         if (g != null) ...[
           Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${g.orders} delivered orders', key: const ValueKey('gst_orders')),
+            Text('${g.orders} delivered orders', key: const ValueKey('gst_orders'), style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF082346))),
             Text('Value before GST: ${rupees(g.taxableValue)}'),
             Text('GST paid: ${rupees(g.gst)}', key: const ValueKey('gst_total')),
-            Text('Total paid: ${rupees(g.total)}'),
+            Text('Total paid: ${rupees(g.total)}', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF082346))),
             if (g.itcEligible) Text('GST you can claim: ${rupees(g.itcAmount)}', key: const ValueKey('gst_itc'), style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             Text(g.note, style: const TextStyle(fontSize: 12)),
           ]))),
           const SizedBox(height: 8),
           if (g.orders > 0) OutlinedButton.icon(key: const ValueKey('gst_copy'), onPressed: _copy, icon: const Icon(Icons.copy), label: const Text('Copy GST file (CSV)')),
-          if (g.orders == 0) const Padding(padding: EdgeInsets.all(12), child: Text('No delivered orders this month.', key: ValueKey('gst_none'))),
+          if (g.orders == 0) const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('No delivered orders this month.', key: ValueKey('gst_none'))),
           for (final i in g.invoices)
             ListTile(dense: true, title: Text(i.invoiceNo), subtitle: Text(i.date), trailing: Text('${rupees(i.total)}\nGST ${rupees(i.gst)}', textAlign: TextAlign.right, style: const TextStyle(fontSize: 12))),
           const SizedBox(height: 10),
