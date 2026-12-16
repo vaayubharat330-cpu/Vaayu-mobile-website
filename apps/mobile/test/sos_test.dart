@@ -26,7 +26,7 @@ void main() {
 
   testWidgets('confirming sends once and shows the server message', (tester) async {
     var calls = 0;
-    await pump(tester, () async { calls++; return 'SOS sent to the VAAYU operations team. For police or ambulance, call 112 or 108.'; });
+    await pump(tester, () async { calls++; return 'SOS sent to the Vaayu operations team. For police or ambulance, call 112 or 108.'; });
     await tester.tap(find.byKey(const Key('sos')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('sos_send')));
@@ -34,7 +34,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(calls, 1);
     expect(find.byKey(const Key('sos_sent')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('sos_sent')), matching: find.textContaining('VAAYU operations team')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('sos_sent')), matching: find.textContaining('Vaayu operations team')), findsOneWidget);
   });
 
   testWidgets('a failed send says it was not sent and points to 112 and 108', (tester) async {
