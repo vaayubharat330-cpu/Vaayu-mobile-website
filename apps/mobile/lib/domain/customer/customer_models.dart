@@ -453,17 +453,30 @@ class PlaceResult {
   final double lat;
   final double lng;
 
+  /// A Google suggestion has no coordinates until it is tapped: [resolve] fetches the exact point.
+  final String? placeId;
+  final Future<PlaceResult?> Function(PlaceResult)? resolver;
+
   const PlaceResult({
     required this.title,
     required this.subtitle,
     required this.address,
     required this.lat,
     required this.lng,
+    this.placeId,
+    this.resolver,
   });
 
-  static PlaceResult? fromJson(Map<String, dynamic> json) {
-    final lat = (json['lat'] as num?)?.toDouble();
-    final lng = (json['lng'] as num?)?.toDouble();
+  bool get needsResolve => resolver != null;
+
+  /// This place with its coordinates (itself when it already has them). Null when Google could not give them.
+  Future<PlaceResult?> resolve() async => resolver == null ? this : resolver!(this);
+
+  static PlaceResult? fromJson(Map<String, dynamic> json, {Future<PlaceResult?> Function(PlaceResult)? resolver}) {
+    final placeId = (json['placeId'] ?? '').toString();
+    final suggestion = json['needsResolve'] == true && placeId.isNotEmpty && resolver != null;
+    final lat = (json['lat'] as num?)?.toDouble() ?? (suggestion ? 0.0 : null);
+    final lng = (json['lng'] as num?)?.toDouble() ?? (suggestion ? 0.0 : null);
     if (lat == null || lng == null) return null;
     final name = (json['name'] ?? '').toString().trim();
     final title = (json['title'] ?? '').toString().trim();
@@ -474,6 +487,8 @@ class PlaceResult {
       address: name.isNotEmpty ? name : [title, subtitle].where((s) => s.isNotEmpty).join(', '),
       lat: lat,
       lng: lng,
+      placeId: placeId.isEmpty ? null : placeId,
+      resolver: suggestion ? resolver : null,
     );
   }
 }

@@ -477,25 +477,39 @@ class LocationSearchService {
     if (intentData.intent === 'HOUSE_ADDRESS' || topLocalScore < 90 || localResults.length < 5 || intentData.explicitCity) {
       let usedGoogle = false;
       // Google first, when a key is set, the query is long enough and our own places do not already answer it.
-      if (googleGuard.isConfigured() && qRaw.length >= 4 && topLocalScore < 90) {
+      if (googleGuard.isConfigured() && qRaw.length >= 3) {
         try {
-          const latest = await googleGuard.settleLatest(opts.clientKey || 'anon', qRaw);
+          const latest = await (opts.suggest ? googleGuard.settleLatest(opts.clientKey || 'anon', qRaw, 300) : Promise.resolve(true));
           if (!latest) return { success: true, query: qRaw, intent: intentData.intent, results: [], superseded: true };
-          const { places } = await googleClient.geocodeSearch(qRaw, { lat: refLat, lng: refLng });
-          externalResults = places.map((p) => {
-            const conf = googleClient.typeToConfidence(p.locationType);
-            const parts = String(p.address || '').split(',').map((x) => x.trim()).filter(Boolean);
-            return {
-              id: `google_${p.placeId}`,
-              name: p.address, title: parts[0] || p.address, subtitle: parts.slice(1).join(', '),
-              lat: p.lat, lng: p.lng,
-              distanceKm: calcHaversine(refLat, refLng, p.lat, p.lng),
-              score: 150, source: 'GOOGLE', type: 'ADDRESS',
-              confidence: conf.confidence, confidenceLevel: conf.confidenceLevel,
-              requiresPinConfirmation: conf.requiresPinConfirmation,
-              addressDetails: p.details
-            };
-          });
+          if (opts.suggest) {
+            const { suggestions } = await googleClient.autocomplete(qRaw, { lat: refLat, lng: refLng }, opts.clientKey || 'anon');
+            // Suggestions carry no coordinates: the app or page asks /api/geocoding/place for the exact point of the one picked.
+            externalResults = suggestions.map((p, idx) => ({
+              id: `gp_${p.placeId}`,
+              placeId: p.placeId, needsResolve: true,
+              name: p.address || p.title, title: p.title, subtitle: p.subtitle,
+              lat: null, lng: null,
+              distanceKm: Number.isFinite(p.distanceMeters) ? p.distanceMeters / 1000 : NaN,
+              score: 195 - idx * 3, source: 'GOOGLE', type: 'ADDRESS',
+              confidence: 0.9, confidenceLevel: 'HIGH_CONFIDENCE', requiresPinConfirmation: false,
+              addressDetails: { houseNumber: null, street: null, locality: null, city: null, state: null, pincode: null, country: 'India' }
+            }));
+          } else {
+            // Whole-address lookups (no typing in progress) get coordinates straight away from one Text Search call.
+            const { places } = await googleClient.geocodeSearch(qRaw, { lat: refLat, lng: refLng });
+            externalResults = places.map((p, idx) => {
+              const conf = googleClient.typeToConfidence(p.locationType);
+              const parts = String(p.address || '').split(',').map((x) => x.trim()).filter(Boolean);
+              return {
+                id: `google_${p.placeId}`, placeId: p.placeId,
+                name: p.address, title: p.name || parts[0] || p.address, subtitle: parts.slice(1).join(', '),
+                lat: p.lat, lng: p.lng, distanceKm: calcHaversine(refLat, refLng, p.lat, p.lng),
+                score: 195 - idx * 3, source: 'GOOGLE', type: 'ADDRESS',
+                confidence: conf.confidence, confidenceLevel: conf.confidenceLevel,
+                requiresPinConfirmation: conf.requiresPinConfirmation, addressDetails: p.details
+              };
+            });
+          }
           usedGoogle = true;
         } catch (e) {
           if (e instanceof GoogleCapError) {
@@ -549,6 +563,27 @@ class LocationSearchService {
     metricsService.recordLatency('location_search_latency', Date.now() - startTime);
     if (!googleNote) this.cache.set(cacheKey, response);
     return response;
+  }
+
+  // The exact point of one Google suggestion (called when the customer taps it).
+  async resolvePlace(placeId, refLat, refLng, clientKey) {
+    try {
+      const { place } = await googleClient.placeDetails(placeId, clientKey || 'anon');
+      const parts = String(place.address || '').split(',').map((x) => x.trim()).filter(Boolean);
+      return {
+        success: true,
+        place: {
+          id: `gp_${place.placeId}`, placeId: place.placeId, name: place.address, title: place.name || parts[0] || place.address,
+          subtitle: parts.slice(place.name ? 1 : 1).join(', '), lat: place.lat, lng: place.lng,
+          distanceKm: Number.isFinite(refLat) && Number.isFinite(refLng) ? calcHaversine(refLat, refLng, place.lat, place.lng) : null,
+          score: 195, source: 'GOOGLE', type: 'ADDRESS', confidence: 0.95, confidenceLevel: 'HIGH_CONFIDENCE',
+          requiresPinConfirmation: false, addressDetails: place.details
+        }
+      };
+    } catch (e) {
+      if (e instanceof GoogleCapError) return { success: false, googleLimit: true, error: e.message };
+      return { success: false, error: 'Could not get this place right now.' };
+    }
   }
 
   detectIntent(qRaw) {

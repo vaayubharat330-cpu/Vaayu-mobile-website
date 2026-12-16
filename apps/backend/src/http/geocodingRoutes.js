@@ -100,7 +100,7 @@ function createGeocodingRoutes({ mapEngine, redisRateLimiter }) {
       return true;
     }
 
-    if ((pathname === '/api/geocoding/search' || pathname === '/api/geocoding/reverse') && req.method === 'GET') {
+    if ((pathname === '/api/geocoding/search' || pathname === '/api/geocoding/reverse' || pathname === '/api/geocoding/place') && req.method === 'GET') {
       const rateCheck = await redisRateLimiter.checkRateLimit(req, res, 'public:map');
       if (rateCheck.error && process.env.NODE_ENV === 'production') {
         res.writeHead(503, { 'Content-Type': 'application/json' });
@@ -119,10 +119,23 @@ function createGeocodingRoutes({ mapEngine, redisRateLimiter }) {
       const refLat = parsedUrl.query.refLat == null ? 17.4850 : Number(parsedUrl.query.refLat);
       const refLng = parsedUrl.query.refLng == null ? 78.4041 : Number(parsedUrl.query.refLng);
 
-      const searchResponse = await mapEngine.geocoding.search(qRaw, refLat, refLng, { clientKey: req.ip || 'anon' });
+      const searchResponse = await mapEngine.geocoding.search(qRaw, refLat, refLng, { clientKey: req.ip || 'anon', suggest: parsedUrl.query.suggest === '1' });
 
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(searchResponse));
+      return true;
+    }
+
+    if (pathname === '/api/geocoding/place' && req.method === 'GET') {
+      const placeId = String(parsedUrl.query.placeId || '').trim();
+      if (!placeId) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: 'placeId required' }));
+        return true;
+      }
+      const r = await mapEngine.geocoding.resolvePlace(placeId, Number(parsedUrl.query.refLat), Number(parsedUrl.query.refLng), req.ip || 'anon');
+      res.writeHead(r.success ? 200 : (r.googleLimit ? 429 : 502), { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(r));
       return true;
     }
 

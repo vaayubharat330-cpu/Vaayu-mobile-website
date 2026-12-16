@@ -84,6 +84,19 @@
     // The one bar at the top of every screen: the Vaayu logo on the left, the screen's own buttons on the right.
     // Address search, like the app's sheet: suggestions as you type, current location, pick on the map,
     // saved and recent places, and a star to save a place. onPick({ address, lat, lng, confirmed }).
+    // A Google suggestion has no coordinates yet: ask the server for the exact point of the one the customer tapped.
+    window.vaayuPlace = window.vaayuPlace || (async function (item, ref) {
+      if (!item || !item.needsResolve) return item;
+      try {
+        const near = ref && Number.isFinite(Number(ref.lat)) && Number.isFinite(Number(ref.lng)) ? `&refLat=${ref.lat}&refLng=${ref.lng}` : '';
+        const res = await fetch('/api/geocoding/place?placeId=' + encodeURIComponent(item.placeId) + near);
+        const d = await res.json();
+        if (d && d.success && d.place) return d.place;
+        alert((d && d.error) || 'Could not get this place right now. Try another or pick it on the map.');
+      } catch (_) { alert('Could not get this place right now. Try another or pick it on the map.'); }
+      return null;
+    });
+
     function PlacePicker({ title, initialQuery, refPoint, saved, recent, onPick, onClose, onSaved }) {
       const [query, setQuery] = useState(initialQuery || '');
       const [results, setResults] = useState([]);
@@ -114,7 +127,7 @@
         setSearching(true);
         timer.current = setTimeout(async () => {
           try {
-            const res = await fetch(`/api/geocoding/search?q=${encodeURIComponent(q.trim())}&refLat=${refPoint.lat}&refLng=${refPoint.lng}`);
+            const res = await fetch(`/api/geocoding/search?suggest=1&q=${encodeURIComponent(q.trim())}&refLat=${refPoint.lat}&refLng=${refPoint.lng}`);
             const data = await res.json();
             setResults(data.success ? (data.results || []) : []);
           } catch (_) { setResults([]); }
@@ -133,7 +146,9 @@
 
       const openMap = (center, hint) => { setMapCenter(center); setMapAddress(''); setNote(hint || ''); setMode('MAP'); };
 
-      const choose = (r) => {
+      const choose = async (r0) => {
+        const r = await window.vaayuPlace(r0, refPoint);
+        if (!r) return;
         if (r.requiresPinConfirmation) { openMap({ lat: r.lat, lng: r.lng }, 'This address is approximate. Move the map so the pin is on the exact building or gate.'); return; }
         onPick({ address: r.name || r.address || r.title, lat: Number(r.lat), lng: Number(r.lng), confirmed: true });
       };
@@ -353,13 +368,15 @@
         clearTimeout(timer.current);
         if (text.trim().length < 2) { setResults({ field, items: [] }); return; }
         timer.current = setTimeout(() => {
-          fetch(`/api/geocoding/search?q=${encodeURIComponent(text.trim())}`)
+          fetch(`/api/geocoding/search?suggest=1&q=${encodeURIComponent(text.trim())}`)
             .then(r => r.json())
             .then(d => setResults({ field, items: d.success ? (d.results || []).slice(0, 5) : [] }))
             .catch(() => {});
         }, 250);
       }
-      function choose(field, item) {
+      async function choose(field, item0) {
+        const item = await window.vaayuPlace(item0);
+        if (!item) return;
         (field === 'pickup' ? setPickup : setDrop)({ address: item.name, lat: item.lat, lng: item.lng });
         setResults({ field: null, items: [] });
         setQuotes(null);
@@ -604,7 +621,7 @@
           return;
         }
 
-        fetch(`/api/geocoding/search?q=${encodeURIComponent(query.trim())}&refLat=${pickupCoords.lat}&refLng=${pickupCoords.lng}`)
+        fetch(`/api/geocoding/search?suggest=1&q=${encodeURIComponent(query.trim())}&refLat=${pickupCoords.lat}&refLng=${pickupCoords.lng}`)
           .then(res => res.json())
           .then(data => {
             if (data.success) {
@@ -614,7 +631,9 @@
           .catch(() => {});
       }
 
-      function handleSelectStopResult(stopId, item) {
+      async function handleSelectStopResult(stopId, item0) {
+        const item = await window.vaayuPlace(item0, pickupCoords);
+        if (!item) return;
         setIntermediateStops(prev => prev.map(s => {
           if (s.id === stopId) {
             return { ...s, address: item.name, lat: item.lat, lng: item.lng, searchResults: [] };
@@ -1193,14 +1212,16 @@
 
         searchPickupTimer.current = setTimeout(async () => {
           try {
-            const res = await fetch(`/api/geocoding/search?q=${encodeURIComponent(query.trim())}&refLat=${pickupCoords.lat}&refLng=${pickupCoords.lng}`);
+            const res = await fetch(`/api/geocoding/search?suggest=1&q=${encodeURIComponent(query.trim())}&refLat=${pickupCoords.lat}&refLng=${pickupCoords.lng}`);
             const data = await res.json();
             if (data.success) setPickupSearchResults(data.results);
           } catch (e) {}
-        }, 80);
+        }, 300);
       }
 
-      function selectPickupResult(item) {
+      async function selectPickupResult(item0) {
+        const item = await window.vaayuPlace(item0, pickupCoords);
+        if (!item) return;
         setPickupCoords({ lat: item.lat, lng: item.lng });
         setPickupAddress(item.name);
         setPickupCoordinatesConfirmed(!item.requiresPinConfirmation);
@@ -1222,14 +1243,16 @@
 
         searchDropTimer.current = setTimeout(async () => {
           try {
-            const res = await fetch(`/api/geocoding/search?q=${encodeURIComponent(query.trim())}&refLat=${pickupCoords.lat}&refLng=${pickupCoords.lng}`);
+            const res = await fetch(`/api/geocoding/search?suggest=1&q=${encodeURIComponent(query.trim())}&refLat=${pickupCoords.lat}&refLng=${pickupCoords.lng}`);
             const data = await res.json();
             if (data.success) setDropSearchResults(data.results);
           } catch (e) {}
-        }, 80);
+        }, 300);
       }
 
-      function selectDropResult(item) {
+      async function selectDropResult(item0) {
+        const item = await window.vaayuPlace(item0, pickupCoords);
+        if (!item) return;
         setDropCoords({ lat: item.lat, lng: item.lng });
         setDropAddress(item.name);
         setDropSearchResults([]);
@@ -1603,7 +1626,7 @@
         setNewAddrText(query);
         setNewAddrPick(null);
         if (!query || query.trim().length < 2) { setNewAddrResults([]); return; }
-        fetch(`/api/geocoding/search?q=${encodeURIComponent(query.trim())}&refLat=${pickupCoords.lat}&refLng=${pickupCoords.lng}`)
+        fetch(`/api/geocoding/search?suggest=1&q=${encodeURIComponent(query.trim())}&refLat=${pickupCoords.lat}&refLng=${pickupCoords.lng}`)
           .then(res => res.json())
           .then(data => { if (data.success) setNewAddrResults(data.results || []); })
           .catch(() => {});
@@ -3467,7 +3490,7 @@
                         {newAddrResults.length > 0 && (
                           <div className="absolute z-20 left-0 right-0 mt-1 bg-slate-950 border border-slate-800 rounded-xl max-h-56 overflow-y-auto shadow-2xl">
                             {newAddrResults.map((item, i) => (
-                              <button type="button" key={`${item.name}-${i}`} data-testid="new-address-result" onClick={() => { setNewAddrPick({ address: item.name, lat: item.lat, lng: item.lng }); setNewAddrText(item.name); setNewAddrResults([]); }} className="w-full text-left px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 border-b border-slate-900">
+                              <button type="button" key={`${item.name}-${i}`} data-testid="new-address-result" onClick={async () => { const it = await window.vaayuPlace(item, pickupCoords); if (!it) return; setNewAddrPick({ address: it.name, lat: it.lat, lng: it.lng }); setNewAddrText(it.name); setNewAddrResults([]); }} className="w-full text-left px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 border-b border-slate-900">
                                 <span className="block font-bold text-white">{item.title || item.name}</span>
                                 {item.subtitle && <span className="block text-[11px] text-slate-400">{item.subtitle}</span>}
                               </button>

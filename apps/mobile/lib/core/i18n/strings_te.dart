@@ -207,6 +207,7 @@ const Map<String, String> stringsTe = {
   'START TRIP TO PICKUP': 'పికప్ వైపు బయలుదేరండి',
   'STOP CODE': 'స్టాప్ కోడ్',
   'Save': 'సేవ్ చేయండి',
+  'Could not get this place right now. Try another or pick it on the map.': 'ఈ స్థలం ఇప్పుడు దొరకలేదు. వేరొకటి ఎంచుకోండి లేదా మ్యాప్‌లో ఎంచుకోండి.',
   'Save this place': 'ఈ స్థలాన్ని సేవ్ చేయండి',
   'Saved places': 'సేవ్ చేసిన స్థలాలు',
   'Say thanks with a tip': 'టిప్ ఇచ్చి కృతజ్ఞతలు చెప్పండి',

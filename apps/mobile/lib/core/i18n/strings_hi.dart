@@ -207,6 +207,7 @@ const Map<String, String> stringsHi = {
   'START TRIP TO PICKUP': 'पिकअप की ओर निकलें',
   'STOP CODE': 'स्टॉप कोड',
   'Save': 'सहेजें',
+  'Could not get this place right now. Try another or pick it on the map.': 'यह जगह अभी नहीं मिल पाई। दूसरी जगह चुनें या मैप पर चुनें।',
   'Save this place': 'यह जगह सहेजें',
   'Saved places': 'सहेजी हुई जगहें',
   'Say thanks with a tip': 'टिप देकर धन्यवाद कहें',

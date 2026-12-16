@@ -279,6 +279,7 @@ class CustomerTripService {
     final q = query.trim();
     if (q.length < 2) return const [];
     final response = await _apiClient.get('/api/geocoding/search', queryParameters: {
+      'suggest': '1',
       'q': q,
       if (nearLat != null) 'refLat': nearLat.toString(),
       if (nearLng != null) 'refLng': nearLng.toString(),
@@ -288,13 +289,26 @@ class CustomerTripService {
       if (list is List) {
         return list
             .whereType<Map>()
-            .map((m) => PlaceResult.fromJson(Map<String, dynamic>.from(m)))
+            .map((m) => PlaceResult.fromJson(Map<String, dynamic>.from(m), resolver: (p) => _resolvePlace(p, nearLat, nearLng)))
             .whereType<PlaceResult>()
             .toList();
       }
       return const [];
     }
     throw ApiException.fromResponse(response.statusCode, response.data, 'Could not search addresses right now.');
+  }
+
+  /// The exact point of a tapped Google suggestion. Throws with the server's message at the Google test limit.
+  Future<PlaceResult?> _resolvePlace(PlaceResult p, double? nearLat, double? nearLng) async {
+    final response = await _apiClient.get('/api/geocoding/place', queryParameters: {
+      'placeId': p.placeId ?? '',
+      if (nearLat != null) 'refLat': nearLat.toString(),
+      if (nearLng != null) 'refLng': nearLng.toString(),
+    });
+    if (response.isSuccess && response.data is Map && (response.data as Map)['place'] is Map) {
+      return PlaceResult.fromJson(Map<String, dynamic>.from((response.data as Map)['place'] as Map));
+    }
+    throw ApiException.fromResponse(response.statusCode, response.data, 'Could not get this place right now.');
   }
 
   /// The vehicle types the server offers, in the server's order.

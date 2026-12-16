@@ -10,9 +10,12 @@ const path = require('path');
 const https = require('https');
 
 // Services that are billed by Google. One request = one call. Map loads are counted when the server hands the browser its map key.
-const SERVICES = ['search', 'geocode', 'routes', 'matrix', 'maploads'];
+const SERVICES = ['search', 'geocode', 'routes', 'matrix', 'maploads', 'details', 'autocomplete'];
+// Typing suggestions are free when the customer then picks one (Google bills the pick, not each keystroke), so they have
+// their own safety cap and do not use up the total of paid calls.
+const FREE_IN_TOTAL = new Set(['autocomplete']);
 // Default split of the strict 50 calls a day.
-const DEFAULT_CAPS = { search: 20, geocode: 12, routes: 10, matrix: 4, maploads: 4 };
+const DEFAULT_CAPS = { search: 5, geocode: 2, routes: 10, matrix: 4, maploads: 4, details: 25, autocomplete: 150 };
 const DEFAULT_TOTAL_CAP = 50;
 const MAX_CACHE_ENTRIES = 2000;
 const MAX_CACHE_AGE_MS = 30 * 24 * 3600 * 1000; // Google's terms allow keeping coordinates for at most 30 days.
@@ -145,10 +148,11 @@ class GoogleGuard {
     this._rollDay();
     const used = this.usage.counts[service] || 0;
     const cap = this.capFor(service);
-    if (this.usage.total + weight > this.totalCap()) { this.usage.blocked += 1; this._saveUsage(); throw new GoogleCapError(service, this.usage.total, this.totalCap(), 'total'); }
+    const counted = !FREE_IN_TOTAL.has(service);
+    if (counted && this.usage.total + weight > this.totalCap()) { this.usage.blocked += 1; this._saveUsage(); throw new GoogleCapError(service, this.usage.total, this.totalCap(), 'total'); }
     if (used + weight > cap) { this.usage.blocked += 1; this._saveUsage(); throw new GoogleCapError(service, used, cap, 'service'); }
     this.usage.counts[service] = used + weight;
-    this.usage.total += weight;
+    if (counted) this.usage.total += weight;
     this._saveUsage();
   }
 

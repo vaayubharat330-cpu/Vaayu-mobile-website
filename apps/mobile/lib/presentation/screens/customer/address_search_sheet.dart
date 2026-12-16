@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart' hide Text;
 import '../../../core/i18n/tr_text.dart';
+import '../../../core/network/api_error.dart';
 import '../../../core/theme/vaayu_colors.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/theme/vaayu_tokens.dart';
@@ -216,6 +217,28 @@ class _AddressSearchSheetState extends State<AddressSearchSheet> {
     }
   }
 
+  /// A Google suggestion has no coordinates yet: get them (one Google call) before the booking uses the place.
+  Future<void> _choose(PlaceResult place) async {
+    if (!place.needsResolve) {
+      Navigator.of(context).pop(place);
+      return;
+    }
+    try {
+      final resolved = await place.resolve();
+      if (!mounted) return;
+      if (resolved != null) {
+        Navigator.of(context).pop(resolved);
+        return;
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      return;
+    } catch (_) {}
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Could not get this place right now. Try another or pick it on the map.'))));
+  }
+
   Future<void> _openMap({required bool atMe}) async {
     final place = await MapPinPickerScreen.open(
       context,
@@ -307,7 +330,7 @@ class _AddressSearchSheetState extends State<AddressSearchSheet> {
                                   subtitle: place.subtitle.isEmpty
                                       ? null
                                       : Text(place.subtitle, style: TextStyle(color: colors.textSecondary)),
-                                  onTap: () => Navigator.of(context).pop(place),
+                                  onTap: () => _choose(place),
                                 );
                               },
                             ),

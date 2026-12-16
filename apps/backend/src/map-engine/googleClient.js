@@ -52,13 +52,13 @@ async function geocodeSearch(query, near) {
   const bias = near && Number.isFinite(near.lat) && Number.isFinite(near.lng) ? near : null;
   const key = `gs:${q}|${bias ? r2(bias.lat) + ',' + r2(bias.lng) : ''}`;
   const { value, cached } = await googleGuard.run('search', key, 14 * DAY, async () => {
-    const body = { textQuery: q, regionCode: 'IN', languageCode: 'en', maxResultCount: 5 };
+    const body = { textQuery: q, regionCode: 'IN', languageCode: 'en', maxResultCount: 8 };
     if (bias) body.locationBias = { circle: { center: { latitude: Number(r2(bias.lat)), longitude: Number(r2(bias.lng)) }, radius: 30000 } };
     const data = await googleGuard.request({
       method: 'POST', url: 'https://places.googleapis.com/v1/places:searchText', body,
       fieldMask: 'places.id,places.displayName,places.formattedAddress,places.location,places.types,places.addressComponents'
     });
-    return ((data && data.places) || []).slice(0, 5).map((p) => {
+    return ((data && data.places) || []).slice(0, 8).map((p) => {
       const comp = (...types) => { const c = (p.addressComponents || []).find((x) => types.some((t) => (x.types || []).includes(t))); return c ? c.longText : null; };
       const name = p.displayName && p.displayName.text;
       return {
@@ -152,4 +152,71 @@ async function computeMatrix(origins, destination) {
   return (value || []).map((r) => ({ ...r, cached }));
 }
 
-module.exports = { geocodeSearch, geocodeReverse, computeRoute, computeMatrix, typeToConfidence, GoogleCapError };
+// ---- typing suggestions (Places Autocomplete) and the exact point of the one picked (Place Details) ----
+// Google bills the pick, not each keystroke, as long as one session token covers the typing and the pick.
+// The server keeps one token per client and renews it after a pick, so the apps and pages need not send one.
+const crypto = require('crypto');
+const sessions = new Map();
+function sessionFor(clientKey) {
+  const now = Date.now();
+  const cur = sessions.get(clientKey);
+  if (cur && now - cur.at < 3 * 60 * 1000) return cur.token;
+  const token = crypto.randomUUID();
+  sessions.set(clientKey, { token, at: now });
+  if (sessions.size > 5000) for (const [k, v] of sessions) if (now - v.at > 3 * 60 * 1000) sessions.delete(k);
+  return token;
+}
+function endSession(clientKey) { sessions.delete(clientKey); }
+
+async function autocomplete(query, near, clientKey = 'anon') {
+  const q = String(query || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const bias = near && Number.isFinite(near.lat) && Number.isFinite(near.lng) ? near : null;
+  const key = `ac:${q}|${bias ? r2(bias.lat) + ',' + r2(bias.lng) : ''}`;
+  const { value, cached } = await googleGuard.run('autocomplete', key, 24 * 3600 * 1000, async () => {
+    const body = { input: q, includedRegionCodes: ['in'], languageCode: 'en', sessionToken: sessionFor(clientKey) };
+    if (bias) { body.locationBias = { circle: { center: { latitude: Number(r2(bias.lat)), longitude: Number(r2(bias.lng)) }, radius: 50000 } }; body.origin = { latitude: bias.lat, longitude: bias.lng }; }
+    const data = await googleGuard.request({ method: 'POST', url: 'https://places.googleapis.com/v1/places:autocomplete', body });
+    return ((data && data.suggestions) || []).filter((x) => x.placePrediction).slice(0, 8).map((x) => {
+      const p = x.placePrediction;
+      const sf = p.structuredFormat || {};
+      return {
+        placeId: p.placeId,
+        title: (sf.mainText && sf.mainText.text) || (p.text && p.text.text) || '',
+        subtitle: (sf.secondaryText && sf.secondaryText.text) || '',
+        address: (p.text && p.text.text) || '',
+        distanceMeters: Number.isFinite(p.distanceMeters) ? p.distanceMeters : null,
+        types: p.types || []
+      };
+    });
+  });
+  return { suggestions: value, cached };
+}
+
+async function placeDetails(placeId, clientKey = 'anon') {
+  const id = String(placeId || '').trim();
+  if (!/^[A-Za-z0-9_-]{10,200}$/.test(id)) throw new Error('Bad place id');
+  const { value, cached } = await googleGuard.run('details', `pd:${id}`, 30 * DAY, async () => {
+    const token = sessionFor(clientKey);
+    const p = await googleGuard.request({
+      url: `https://places.googleapis.com/v1/places/${id}?sessionToken=${encodeURIComponent(token)}&languageCode=en`,
+      fieldMask: 'id,displayName,formattedAddress,location,types,addressComponents'
+    });
+    endSession(clientKey);
+    const comp = (...types) => { const c = (p.addressComponents || []).find((x) => types.some((t) => (x.types || []).includes(t))); return c ? c.longText : null; };
+    const name = p.displayName && p.displayName.text;
+    return {
+      placeId: p.id, name,
+      address: name && p.formattedAddress && !p.formattedAddress.startsWith(name) ? `${name}, ${p.formattedAddress}` : p.formattedAddress,
+      lat: p.location.latitude, lng: p.location.longitude, types: p.types || [],
+      details: {
+        houseNumber: comp('street_number'), street: comp('route'),
+        locality: comp('sublocality_level_1', 'sublocality', 'neighborhood'),
+        city: comp('locality'), state: comp('administrative_area_level_1'),
+        pincode: comp('postal_code'), country: comp('country') || 'India'
+      }
+    };
+  });
+  return { place: value, cached };
+}
+
+module.exports = { autocomplete, placeDetails,  geocodeSearch, geocodeReverse, computeRoute, computeMatrix, typeToConfidence, GoogleCapError };
