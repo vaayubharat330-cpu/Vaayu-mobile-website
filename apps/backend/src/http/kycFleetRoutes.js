@@ -203,6 +203,35 @@ function createKycFleetRoutes({ db, redisLockManager, driverLocationService, web
       return true;
     }
 
+    // Staff record that a driver paid his service fee to Vaayu. He is unblocked by himself once what he owes drops under the limit.
+    if (pathname === '/api/admin/drivers/service-fee-payment' && req.method === 'POST') {
+      const secPassed = await enforceSecurityChecks(req, res, { requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN'] });
+      if (!secPassed) return true;
+      let body = '';
+      req.on('data', chunk => { body += chunk; });
+      req.on('end', () => {
+        const data = parseJsonBody(res, body);
+        if (!data) return;
+        const fee = require('../services/driverServiceFee');
+        const profile = (db.getDrivers() || []).find(d => d.id === data.driverId || d.userId === data.driverId);
+        const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
+        if (!profile) return send(404, { success: false, error: { code: 'DRIVER_NOT_FOUND', message: 'No such driver.' } });
+        const amount = Math.round(Number(data.amount) * 100) / 100;
+        if (!(amount > 0)) return send(400, { success: false, error: { code: 'INVALID_AMOUNT', message: 'Enter the amount the driver paid.' } });
+        // The same reference twice is the same payment: report it as done, never count it again.
+        if (data.reference && (profile.serviceFeePayments || []).some(p => p.reference === String(data.reference).slice(0, 80))) {
+          const same = fee.summarize(profile, db.getTrips ? db.getTrips() : []);
+          return send(200, { success: true, duplicate: true, service_fee_owed: same.owed, service_fee_limit: same.limit, can_work: !same.atLimit });
+        }
+        const before = fee.summarize(profile, db.getTrips ? db.getTrips() : []);
+        if (amount > before.owed + 0.001) return send(409, { success: false, error: { code: 'MORE_THAN_OWED', message: 'The driver owes only ₹' + before.owed + '.' }, service_fee_owed: before.owed });
+        const saved = db.recordServiceFeePayment(profile.id, amount, { reference: data.reference ? String(data.reference).slice(0, 80) : null, note: data.note ? String(data.note).slice(0, 200) : null, by: (req.user && (req.user.id || req.user.username)) || null });
+        const after = fee.summarize(saved.driver || profile, db.getTrips ? db.getTrips() : []);
+        return send(200, { success: true, duplicate: Boolean(saved.duplicate), service_fee_owed: after.owed, service_fee_limit: after.limit, can_work: !after.atLimit });
+      });
+      return true;
+    }
+
     if (pathname === '/api/admin/drivers/update-kyc' && req.method === 'POST') {
       const secPassed = await enforceSecurityChecks(req, res, { requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN', 'DISPATCH_OPERATOR'] });
       if (!secPassed) return true;

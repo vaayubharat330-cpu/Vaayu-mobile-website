@@ -13,6 +13,7 @@
 // bank transfer); balances, escrow, settlement and refunds stay as they are.
 'use strict';
 
+const { splitTripPaise } = require('./pricing/basicFareSplit');
 const crypto = require('crypto');
 const { settleForDriver } = require('./driverAdjustmentSettlement');
 
@@ -154,7 +155,7 @@ function createWalletService({ paymentService, db }) {
       }
     } catch (_) { /* ledger unavailable: wallet earnings show as pending */ }
 
-    const byDay = new Map(dayList.map(d => [d, { date: d, isToday: d === today, trips: 0, walletEarningsPaise: 0, cashCollectedPaise: 0, tipsPaise: 0, pendingTrips: 0 }]));
+    const byDay = new Map(dayList.map(d => [d, { date: d, isToday: d === today, trips: 0, walletEarningsPaise: 0, cashCollectedPaise: 0, cashEarnedPaise: 0, tipsPaise: 0, pendingTrips: 0 }]));
     const tripRows = [];
     const ratedTrips = new Set(((db.getDb && db.getDb().feedback) || []).filter(f => String(f.driverId) === String(driverId)).map(f => f.tripId));
     for (const t of trips.sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt)))) {
@@ -163,12 +164,13 @@ function createWalletService({ paymentService, db }) {
       const farePaise = Math.round(Number(t.totalFare ?? t.fareBreakdown?.total ?? 0) * 100);
       const method = String(t.paymentInfo?.paymentMethod || 'CASH_ON_DELIVERY').toUpperCase();
       const isWallet = method === 'WALLET' || t.paymentInfo?.provider === 'VAAYU_WALLET';
-      const earnedPaise = isWallet ? (credited.has(t.id) ? credited.get(t.id) : null) : null;
+      // Wallet order: what the ledger credited. Cash order: the driver's own share of the fare (the rest is Vaayu's fee, owed separately).
+      const earnedPaise = isWallet ? (credited.has(t.id) ? credited.get(t.id) : null) : splitTripPaise(t, farePaise).driverNetPaise;
       const tipPaise = Number(t.tip && t.tip.amountPaise) > 0 ? Math.round(t.tip.amountPaise) : 0;
       day.trips += 1;
       day.tipsPaise += tipPaise;
       if (isWallet) { if (earnedPaise === null) day.pendingTrips += 1; else day.walletEarningsPaise += earnedPaise; }
-      else day.cashCollectedPaise += farePaise;
+      else { day.cashCollectedPaise += farePaise; day.cashEarnedPaise += earnedPaise; }
       tripRows.push({
         tripId: t.id, completedAt: t.completedAt, date: istDay(t.completedAt),
         pickupAddress: t.pickupAddress || null, dropAddress: t.dropAddress || null,
@@ -182,18 +184,18 @@ function createWalletService({ paymentService, db }) {
     }
     const daysOut = dayList.map(d => byDay.get(d)).reverse().map(d => ({
       date: d.date, isToday: d.isToday, trips: d.trips, pendingTrips: d.pendingTrips,
-      walletEarnings: rupees(d.walletEarningsPaise), cashCollected: rupees(d.cashCollectedPaise), tips: rupees(d.tipsPaise),
-      total: rupees(d.walletEarningsPaise + d.cashCollectedPaise + d.tipsPaise)
+      walletEarnings: rupees(d.walletEarningsPaise), cashEarnings: rupees(d.cashEarnedPaise), cashCollected: rupees(d.cashCollectedPaise), tips: rupees(d.tipsPaise),
+      total: rupees(d.walletEarningsPaise + d.cashEarnedPaise + d.tipsPaise)
     }));
     const sum = (k) => daysOut.reduce((s, d) => s + Math.round(d[k] * 100), 0);
     const todayRow = daysOut.find(d => d.isToday) || { trips: 0, walletEarnings: 0, cashCollected: 0, tips: 0, total: 0 };
     return {
       currency: 'INR',
       from: first, to: today, days: daysOut,
-      today: { trips: todayRow.trips, walletEarnings: todayRow.walletEarnings, cashCollected: todayRow.cashCollected, tips: todayRow.tips, total: todayRow.total },
-      period: { trips: daysOut.reduce((s, d) => s + d.trips, 0), walletEarnings: rupees(sum('walletEarnings')), cashCollected: rupees(sum('cashCollected')), tips: rupees(sum('tips')), total: rupees(sum('total')) },
+      today: { trips: todayRow.trips, walletEarnings: todayRow.walletEarnings, cashEarnings: todayRow.cashEarnings, cashCollected: todayRow.cashCollected, tips: todayRow.tips, total: todayRow.total },
+      period: { trips: daysOut.reduce((s, d) => s + d.trips, 0), walletEarnings: rupees(sum('walletEarnings')), cashEarnings: rupees(sum('cashEarnings')), cashCollected: rupees(sum('cashCollected')), tips: rupees(sum('tips')), total: rupees(sum('total')) },
       trips: tripRows.slice(0, 100),
-      note: 'Wallet trips: what was credited to you after commission and GST. Cash trips: cash you collected from the customer; commission on cash trips is not deducted yet.'
+      note: 'What you earned: wallet orders as credited after commission and GST, cash orders as your share of the fare. The service fee on cash orders is owed to Vaayu separately.'
     };
   }
 

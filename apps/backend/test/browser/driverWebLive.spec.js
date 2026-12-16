@@ -123,6 +123,8 @@ test('driver website: accept a real cash order and run the whole trip', async ({
   // The earnings page on the website shows the same owed amount.
   await page.goto('/driver/#/earnings');
   await expect(page.locator('#page')).toContainText('Service fee you can still owe', { timeout: 10000 });
+  // The week card shows what the driver earned (his share), not the whole fare he collected.
+  await expect(page.locator('#week-total')).toHaveText(new RegExp('₹' + Number(done.driverEarnings).toLocaleString('en-IN') + '(\\.00)?$'));
   await page.screenshot({ path: path.join(outDir, 'live_earnings_after.png'), fullPage: true });
   // The pay sheet lists the four parts of the fee.
   await page.locator('#btn-fee').click();

@@ -618,6 +618,23 @@ module.exports = {
     return driver;
   },
 
+  // Money a driver has paid Vaayu toward his service fee (Vaayu received it and staff recorded it). What he still owes is
+  // worked out from his cash orders minus this total, so paying lifts the limit block by itself. A repeated reference is ignored.
+  recordServiceFeePayment: (driverId, amountRupees, meta = {}) => {
+    const db = readDb();
+    const driver = (db.driver_profiles || []).find(d => d.id === driverId || d.userId === driverId);
+    if (!driver) return null;
+    const amount = Math.round(Number(amountRupees) * 100) / 100;
+    if (!(amount > 0)) return { error: 'INVALID_AMOUNT' };
+    driver.serviceFeePayments = driver.serviceFeePayments || [];
+    if (meta.reference && driver.serviceFeePayments.some(p => p.reference === meta.reference)) return { duplicate: true, driver };
+    driver.serviceFeePayments.push({ id: 'sfp_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), amount, reference: meta.reference || null, note: meta.note || null, recordedBy: meta.by || null, at: new Date().toISOString() });
+    driver.serviceFeePaidRupees = Math.round(driver.serviceFeePayments.reduce((t, p) => t + p.amount, 0) * 100) / 100;
+    driver.updatedAt = new Date().toISOString();
+    writeDb(db);
+    return { driver };
+  },
+
   updateDriverProfile: (driverId, changes = {}) => {
     const db = readDb();
     const driver = (db.driver_profiles || []).find(d => d.id === driverId || d.userId === driverId);

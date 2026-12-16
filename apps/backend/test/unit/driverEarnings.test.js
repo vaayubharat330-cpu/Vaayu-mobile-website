@@ -43,13 +43,14 @@ test('earnings: wallet credit, cash collected, India-time days, only this driver
   assert.equal(e.days.length, 7);
   assert.equal(e.days[0].date, '2026-12-04', 'newest day first');
 
-  assert.deepEqual(e.today, { trips: 4, walletEarnings: 258.66, cashCollected: 200, tips: 0, total: 458.66 });
+  // Cash orders count only the driver's share of the fare (the rest is Vaayu's fee), so the total is what he earned.
+  assert.deepEqual(e.today, { trips: 4, walletEarnings: 258.66, cashEarnings: 176.4, cashCollected: 200, tips: 0, total: 435.06 });
   assert.equal(e.days[0].pendingTrips, 1, 'a wallet trip not yet settled is shown as pending, not as earned');
   assert.equal(e.days[1].date, '2026-12-03');
   assert.equal(e.days[1].trips, 1);
   assert.equal(e.days[1].cashCollected, 100);
 
-  assert.deepEqual(e.period, { trips: 5, walletEarnings: 258.66, cashCollected: 300, tips: 0, total: 558.66 });
+  assert.deepEqual(e.period, { trips: 5, walletEarnings: 258.66, cashEarnings: 264.6, cashCollected: 300, tips: 0, total: 523.26 });
   const ids = e.trips.map(t => t.tripId);
   assert.ok(!ids.includes('T_OTHER') && !ids.includes('T_CANCELLED') && !ids.includes('T_OLD'));
   const wallet = e.trips.find(t => t.tripId === 'T_WALLET');
@@ -82,7 +83,7 @@ test('earnings: a tip adds to that day, that trip and the total, and is not mixe
   const e = await service(trips, []).driverEarnings('DRV_1', { now: NOW });
   assert.equal(e.today.tips, 20);
   assert.equal(e.today.cashCollected, 150);
-  assert.equal(e.today.total, 170);
+  assert.equal(e.today.total, 152.3); // driver share 132.30 + tip 20
   assert.equal(e.period.tips, 20);
   assert.equal(e.trips[0].tip, 20);
   assert.equal(e.trips[0].fare, 150);

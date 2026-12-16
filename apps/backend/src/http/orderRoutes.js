@@ -275,6 +275,20 @@ function createOrderRoutes({
             return res.end(JSON.stringify({ success: false, error: { code: 'UNKNOWN_ACTION', message: `Unknown order lifecycle action: ${action}` } }));
           }
 
+          // A driver who already owes Vaayu the most allowed service fee cannot take a cash order. The check is on what he owes
+          // now, not what this order adds, so a driver just under the limit may still accept an order that takes him over it.
+          if (action === 'accept' && req.user && req.user.role === 'DRIVER') {
+            const feeSvc = require('../services/driverServiceFee');
+            const offered = db.getTripById ? db.getTripById(orderId) : null;
+            const me = (db.getDrivers() || []).find(d => d.id === (authenticatedActor && authenticatedActor.id) || d.userId === req.user.id || d.id === req.user.id);
+            if (offered && me && feeSvc.isCashTrip(offered)) {
+              const fee = feeSvc.summarize(me, db.getTrips ? db.getTrips() : []);
+              if (fee.atLimit) {
+                if (effKey && idempotencyService.abortResponse) { try { await idempotencyService.abortResponse(effKey); } catch (_) {} }
+                return sendJson(403, { success: false, error: { code: 'SERVICE_FEE_LIMIT', message: 'You owe Vaayu ₹' + fee.owed + ' in service fee, the most allowed (₹' + fee.limit + '). Pay it to take cash orders again.' }, service_fee_owed: fee.owed, service_fee_limit: fee.limit });
+              }
+            }
+          }
           let cancelQuote = null;
           const tripBefore = (action === 'cancel' || action === 'confirm-pickup' || action === 'complete') ? db.getTripById(orderId) : null;
           if (action === 'cancel' && authenticatedActor.type === 'CUSTOMER' && tripBefore) {

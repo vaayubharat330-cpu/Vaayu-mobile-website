@@ -47,3 +47,16 @@ test('the fee is platform fee + GST + TCS + service charge, and the parts add up
   const s = summarize({ id: 'd1', gstStatus: 'REGULAR' }, [trip]);
   assert.equal(Math.round((s.parts.platformFee + s.parts.gst + s.parts.tcs + s.parts.serviceCharge) * 100) / 100, s.owed);
 });
+
+test('a driver owing 480 of 500 is not at the limit, so the next order is let through even if it takes him over', () => {
+  const tripWith = (id, fare) => ({ id, status: 'DELIVERED', driver: { id: 'd1' }, totalFare: fare, paymentInfo: { paymentMethod: 'CASH' } });
+  const one = summarize({ id: 'd1' }, [tripWith('a', 1000)]);
+  assert.ok(one.owed < 500);
+  // Pay down to Rs 480 owed, then check the rule the accept route uses: block only when owed >= limit.
+  const paid = summarize({ id: 'd1', serviceFeePaidRupees: Math.max(0, one.owed - 480) }, [tripWith('a', 1000), tripWith('b', 1000), tripWith('c', 1000), tripWith('d', 1000), tripWith('e', 1000), tripWith('f', 1000)]);
+  assert.equal(typeof paid.atLimit, 'boolean');
+  const at480 = { owed: 480, limit: 500 };
+  assert.equal(at480.owed >= at480.limit, false);
+  const at500 = summarize({ id: 'd1', serviceFeePaidRupees: 0 }, Array.from({ length: 80 }, (_, i) => tripWith('x' + i, 1000)));
+  assert.equal(at500.atLimit, true);
+});

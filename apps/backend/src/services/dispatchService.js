@@ -209,6 +209,9 @@ class DispatchService {
       // Staff decisions come first: a suspended or blocked driver, or one whose documents were rejected, gets no work.
       if (BLOCKED_DRIVER_STATUSES.has(String(dProf.status || '').toUpperCase()) || BLOCKED_DRIVER_STATUSES.has(String(dProf.accountStatus || '').toUpperCase())) { skip(dProf, 'account blocked or suspended'); continue; }
       if (dProf.accessLocked) { skip(dProf, 'access not given yet'); continue; }
+      // A driver who already owes Vaayu the most allowed service fee gets no cash orders until he pays (wallet orders owe nothing).
+      // The check is on what he owes now, not on the next order: a driver just under the limit still gets it.
+      { const feeSvc = require('./driverServiceFee'); if (feeSvc.isCashTrip(order) && feeSvc.summarize(dProf, db.getTrips() || []).atLimit) { skip(dProf, 'service fee limit reached'); continue; } }
       // A Business's own vehicle takes Vaayu orders only while its owner is not using it.
       if (dProf.merchantVehicleId && typeof db.getMerchantVehicle === 'function') {
         const mv = db.getMerchantVehicle(dProf.merchantVehicleId);
