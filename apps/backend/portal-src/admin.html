@@ -611,6 +611,10 @@
       const [kycDocs, setKycDocs] = useState([]);
       const [accessCases, setAccessCases] = useState([]);
       const [accessMsg, setAccessMsg] = useState('');
+      const [feeRows, setFeeRows] = useState([]);
+      const [feeLimit, setFeeLimit] = useState(500);
+      const [feeMsg, setFeeMsg] = useState('');
+      const [feeDraft, setFeeDraft] = useState({});
       const [fleetLive, setFleetLive] = useState({ drivers: [], summary: {} });
       const [smsInbox, setSmsInbox] = useState([]);
       const [smsFilter, setSmsFilter] = useState('ALL');
@@ -961,6 +965,27 @@
       };
       useEffect(() => { if (activeTab === 'DRIVER_ACCESS' && adminUser) loadAccessCases(); }, [activeTab, adminUser]);
 
+      // Service fee: what each driver owes Vaayu after cash orders. Recording a payment lowers it; under the limit he is unblocked by himself.
+      const loadFees = async () => {
+        try {
+          const r = await fetch('/api/admin/drivers/service-fees');
+          const j = await r.json().catch(() => ({}));
+          if (r.ok && j.drivers) { setFeeRows(j.drivers); setFeeLimit(j.limit || 500); }
+        } catch (e) { /* the list stays as it was */ }
+      };
+      const recordFeePayment = async (driverId) => {
+        const d = feeDraft[driverId] || {};
+        setFeeMsg('');
+        const r = await fetch('/api/admin/drivers/service-fee-payment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ driverId, amount: Number(d.amount), reference: (d.reference || '').trim() || undefined, note: (d.note || '').trim() || undefined }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok) {
+          setFeeMsg(j.duplicate ? 'That payment reference was already recorded.' : `Payment recorded. The driver now owes ₹${j.service_fee_owed}${j.can_work ? ' and can take orders.' : ' and is still at the limit.'}`);
+          setFeeDraft(prev => ({ ...prev, [driverId]: {} }));
+        } else setFeeMsg((j.error && j.error.message) || 'The payment could not be recorded.');
+        loadFees();
+      };
+      useEffect(() => { if (activeTab === 'SERVICE_FEES' && adminUser) loadFees(); }, [activeTab, adminUser]);
+
       // Action Handlers
       const handleUpdateKyc = async (driverId, kycStatus) => {
         if (!hasPermission('DRIVERS')) return alert('Driver management permission is required.');
@@ -1264,6 +1289,7 @@
                 { id: 'CANCELLATIONS', icon: 'fa-video', label: 'Order Cancellations & Proof' },
                 { id: 'PAYOUTS', icon: 'fa-money-bill-transfer', label: 'Driver Payout Requests' },
                 { id: 'DRIVER_ACCESS', icon: 'fa-key', label: 'Driver Access (after legal)' },
+                { id: 'SERVICE_FEES', icon: 'fa-receipt', label: 'Service Fees' },
                 { id: 'KYC_AUDIT', icon: 'fa-shield-halved', label: 'KYC Document Review' },
                 { id: 'CUSTOMERS', icon: 'fa-users', label: 'Customer Wallets' },
                 { id: 'PRICING', icon: 'fa-sliders', label: 'Pricing & features' },
@@ -2564,6 +2590,44 @@
                               {c.status === 'ACTIVE' && <button onClick={() => { if (confirm('Suspend this driver?')) setDriverAccess(c.driverId, 'SUSPENDED'); }} className="px-3 py-1.5 bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold rounded-xl">Suspend</button>}
                               {c.status === 'SUSPENDED' && <button onClick={() => setDriverAccess(c.driverId, 'ACTIVE')} className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl">Restore access</button>}
                               {c.status === 'ADVERSE' && <span className="text-rose-300 font-bold">Police answer adverse</span>}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB: SERVICE FEES - what drivers owe Vaayu after cash orders; staff record payments here */}
+              {activeTab === 'SERVICE_FEES' && hasPermission('SERVICE_FEES') && (
+                <div className="space-y-6" data-testid="service-fees">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <h2 className="text-xl font-black text-white">Service Fees</h2>
+                      <p className="text-xs text-slate-400 mt-1">On a cash order the driver keeps his own share and owes Vaayu the rest: platform fee, GST, TCS and other charges. A driver who owes ₹{feeLimit} gets no cash orders until he pays. Record the payment when you receive it; he is unblocked by himself.</p>
+                    </div>
+                    <button onClick={loadFees} className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs rounded-xl">Refresh</button>
+                  </div>
+                  {feeMsg && <div role="status" data-testid="fee-msg" className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-bold">{feeMsg}</div>}
+                  <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-950 text-slate-400 uppercase text-[10px]"><tr><th className="p-4">Driver</th><th className="p-4">Owes</th><th className="p-4">Platform fee</th><th className="p-4">GST</th><th className="p-4">TCS</th><th className="p-4">Other</th><th className="p-4 text-right">Record a payment</th></tr></thead>
+                      <tbody className="divide-y divide-slate-800">
+                        {feeRows.length === 0 && <tr><td className="p-4 text-slate-500" colSpan="7">No driver owes a service fee.</td></tr>}
+                        {feeRows.map(r => (
+                          <tr key={r.driverId} data-testid={`fee-row-${r.driverId}`}>
+                            <td className="p-4"><span className="font-bold text-white block">{r.name || r.driverId}</span><span className="text-[10px] text-slate-500">{r.phone || ''} {r.vehicleNumber || ''}</span></td>
+                            <td className="p-4 font-black text-lg" data-testid={`fee-owed-${r.driverId}`}><span className={r.atLimit ? 'text-rose-400' : 'text-slate-100'}>₹{r.owed}</span>{r.atLimit && <span className="block text-[10px] text-rose-300 font-bold">AT LIMIT · no cash orders</span>}</td>
+                            <td className="p-4 text-slate-300">₹{r.parts.platformFee}</td>
+                            <td className="p-4 text-slate-300">₹{r.parts.gst}</td>
+                            <td className="p-4 text-slate-300">₹{r.parts.tcs}</td>
+                            <td className="p-4 text-slate-300">₹{r.parts.serviceCharge}</td>
+                            <td className="p-4 text-right space-x-2 whitespace-nowrap">
+                              <input data-testid={`fee-amount-${r.driverId}`} type="number" min="1" step="0.01" placeholder="Amount ₹" value={(feeDraft[r.driverId] || {}).amount || ''} onChange={e => setFeeDraft(prev => ({ ...prev, [r.driverId]: { ...(prev[r.driverId] || {}), amount: e.target.value } }))} className="w-24 px-2 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-slate-100" />
+                              <input data-testid={`fee-ref-${r.driverId}`} type="text" placeholder="UPI / receipt no." value={(feeDraft[r.driverId] || {}).reference || ''} onChange={e => setFeeDraft(prev => ({ ...prev, [r.driverId]: { ...(prev[r.driverId] || {}), reference: e.target.value } }))} className="w-36 px-2 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-slate-100" />
+                              <button data-testid={`fee-record-${r.driverId}`} disabled={!(Number((feeDraft[r.driverId] || {}).amount) > 0) || r.owed <= 0} onClick={() => recordFeePayment(r.driverId)} className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-bold rounded-xl">Record payment</button>
+                              {r.payments.length > 0 && <span className="block text-[10px] text-slate-500 mt-1">Last: ₹{r.payments[0].amount} {r.payments[0].reference || ''}</span>}
                             </td>
                           </tr>
                         ))}

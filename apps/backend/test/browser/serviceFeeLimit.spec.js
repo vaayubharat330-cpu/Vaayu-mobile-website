@@ -5,12 +5,15 @@ const path = require('path');
 const fs = require('fs');
 const jwt = require('jsonwebtoken');
 const dotenv = require('dotenv');
+const { useLocalCdn } = require('./localCdn');
 const { Pool } = require('pg');
 
 const envFile = path.resolve(__dirname, '..', '..', '.env');
 const env = fs.existsSync(envFile) ? dotenv.parse(fs.readFileSync(envFile)) : {};
 const secret = env.JWT_SECRET || process.env.JWT_SECRET;
 const databaseUrl = process.env.DATABASE_URL || env.DATABASE_URL;
+const adminAccounts = (() => { try { return JSON.parse(process.env.VAAYU_ADMIN_USERS_JSON || env.VAAYU_ADMIN_USERS_JSON || '[]'); } catch (_) { return []; } })();
+const superAdmin = adminAccounts.find(a => a.role === 'SUPER_ADMIN') || adminAccounts[0];
 const sign = (user) => jwt.sign({ ...user, city: 'Hyderabad' }, secret, { algorithm: 'HS256', expiresIn: 900 });
 
 async function readTrip(tripId) {
@@ -24,7 +27,7 @@ async function readTrip(tripId) {
   } finally { await pool.end(); }
 }
 
-test('at the limit: no going online, no accepting; staff payment unblocks him', async ({ request }) => {
+test('at the limit: no going online, no accepting; staff payment unblocks him', async ({ browser, request }) => {
   test.setTimeout(180000);
   const suffix = String(Math.floor(10000 + Math.random() * 90000));
   const admin = sign({ id: 'adm_fee_limit', name: 'Fee Admin', phone: '9999944446', role: 'ADMIN' });
@@ -79,9 +82,34 @@ test('at the limit: no going online, no accepting; staff payment unblocks him', 
   const owed = prof.service_fee_owed;
   const tooMuch = await call('POST', '/api/admin/drivers/service-fee-payment', admin, { driverId: driver.id, amount: owed + 100, reference: `UPI-X-${suffix}` });
   expect(tooMuch.status).toBe(409);
-  const part = await call('POST', '/api/admin/drivers/service-fee-payment', admin, { driverId: driver.id, amount: owed - 100, reference: `UPI-A-${suffix}` });
-  expect(part.status, JSON.stringify(part.data)).toBe(200);
-  expect(part.data.can_work).toBe(true); // below the limit again: unblocked by itself
+  if (superAdmin) {
+    // Staff do it in the admin portal: Service Fees tab, amount and receipt number, Record payment.
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await useLocalCdn(ctx);
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(`admin: ${e.message}`));
+    await page.goto('/admin.html');
+    await page.locator('input[type="email"]').fill(superAdmin.username);
+    await page.locator('input[type="password"]').fill(superAdmin.password);
+    await page.locator('form button[type="submit"]').click();
+    await page.getByText('Service Fees').first().click({ timeout: 15000 });
+    const row = page.getByTestId(`fee-row-${driver.id}`);
+    await expect(row).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId(`fee-owed-${driver.id}`)).toContainText('AT LIMIT');
+    await expect(page.getByTestId(`fee-record-${driver.id}`)).toBeDisabled(); // no amount yet
+    await page.getByTestId(`fee-amount-${driver.id}`).fill(String(Math.round((owed - 100) * 100) / 100));
+    await page.getByTestId(`fee-ref-${driver.id}`).fill(`UPI-A-${suffix}`);
+    await page.getByTestId(`fee-record-${driver.id}`).click();
+    await expect(page.getByTestId('fee-msg')).toContainText('can take orders', { timeout: 10000 });
+    await expect(page.getByTestId(`fee-owed-${driver.id}`)).not.toContainText('AT LIMIT');
+    expect(errors).toEqual([]);
+    await ctx.close();
+  } else {
+    const part = await call('POST', '/api/admin/drivers/service-fee-payment', admin, { driverId: driver.id, amount: owed - 100, reference: `UPI-A-${suffix}` });
+    expect(part.status, JSON.stringify(part.data)).toBe(200);
+    expect(part.data.can_work).toBe(true);
+  }
   const again = await call('POST', '/api/admin/drivers/service-fee-payment', admin, { driverId: driver.id, amount: owed - 100, reference: `UPI-A-${suffix}` });
   expect(again.data.duplicate).toBe(true); // the same reference is not counted twice
   expect((await call('POST', '/api/driver/update', dt, { driver_id: driver.id, status: 'ONLINE', ...drop })).status).toBe(200);

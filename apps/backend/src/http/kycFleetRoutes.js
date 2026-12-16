@@ -203,6 +203,21 @@ function createKycFleetRoutes({ db, redisLockManager, driverLocationService, web
       return true;
     }
 
+    // Every driver with what he owes Vaayu in service fee (cash orders), in its four parts, biggest first.
+    if (pathname === '/api/admin/drivers/service-fees' && req.method === 'GET') {
+      const secPassed = await enforceSecurityChecks(req, res, { requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN'] });
+      if (!secPassed) return true;
+      const fee = require('../services/driverServiceFee');
+      const trips = db.getTrips ? db.getTrips() : [];
+      const rows = (db.getDrivers() || []).map(d => {
+        const s = fee.summarize(d, trips);
+        return { driverId: d.id, name: d.name || null, phone: d.phone || null, vehicleNumber: d.vehicleNumber || d.vehiclePlate || null, owed: s.owed, limit: s.limit, parts: s.parts, atLimit: s.atLimit, paid: Number(d.serviceFeePaidRupees || 0), payments: (d.serviceFeePayments || []).slice(-5).reverse() };
+      }).filter(r => r.owed > 0 || r.paid > 0).sort((a, b) => b.owed - a.owed);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: true, limit: fee.SERVICE_FEE_LIMIT_RUPEES, drivers: rows }));
+      return true;
+    }
+
     // Staff record that a driver paid his service fee to Vaayu. He is unblocked by himself once what he owes drops under the limit.
     if (pathname === '/api/admin/drivers/service-fee-payment' && req.method === 'POST') {
       const secPassed = await enforceSecurityChecks(req, res, { requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'FLEET_ADMIN'] });
