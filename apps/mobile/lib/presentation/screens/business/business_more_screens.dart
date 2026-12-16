@@ -300,7 +300,7 @@ class _BusinessTeamScreenState extends State<BusinessTeamScreen> {
           padding: EdgeInsets.fromLTRB(20, 4, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Add a team member', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              const Text('Add a team member', style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: [FontVariation('wght', 800)], color: Color(0xFF082346))),
               const SizedBox(height: 10),
               TextField(key: const ValueKey('staff_name'), controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Name', border: OutlineInputBorder())),
               const SizedBox(height: 8),

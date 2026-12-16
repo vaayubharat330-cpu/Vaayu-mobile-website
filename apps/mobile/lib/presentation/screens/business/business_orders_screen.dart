@@ -125,7 +125,7 @@ class _BusinessOrdersScreenState extends State<BusinessOrdersScreen> {
       onRefresh: _load,
       child: ListView(padding: const EdgeInsets.all(16), children: [
         Row(children: [
-          const Expanded(child: Text('Orders', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+          const Expanded(child: Text('Orders', style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: [FontVariation('wght', 800)], color: Color(0xFF082346)))),
           TextButton.icon(key: const ValueKey('biz_export'), onPressed: _export, icon: const Icon(Icons.copy_all_outlined, size: 18), label: const Text('Copy CSV')),
         ]),
         Wrap(spacing: 8, children: [
