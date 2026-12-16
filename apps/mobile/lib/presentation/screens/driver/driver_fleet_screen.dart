@@ -177,7 +177,7 @@ class _DriverFleetScreenState extends State<DriverFleetScreen> {
     final colors = Theme.of(context).extension<VaayuColors>()!;
     final o = _overview;
     return Scaffold(
-      appBar: AppBar(title: const Text('My Fleet')),
+      appBar: AppBar(title: const Text('My fleet')),
       floatingActionButton: (o != null && !_notRegistered)
           ? FloatingActionButton.extended(key: const ValueKey('fleet_add_driver'), onPressed: _addDriver, icon: const Icon(Icons.person_add_alt), label: const Text('Add driver'))
           : null,

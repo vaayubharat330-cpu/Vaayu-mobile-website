@@ -412,7 +412,7 @@ const Map<String, String> stringsHi = {
   'Paid by wallet. Do not collect cash.': 'वॉलेट से भुगतान हुआ। नकद न लें।',
   'Photo added (tap to retake)': 'फ़ोटो जुड़ गई (दोबारा खींचने के लिए टैप करें)',
   'Vehicle not added': 'वाहन जोड़ा नहीं गया',
-  'My Fleet': 'मेरा बेड़ा',
+  'My fleet': 'मेरा बेड़ा',
   'Change vehicle or area': 'वाहन या इलाका बदलें',
   'Ask the Vaayu team to update your vehicle or where you work': 'अपना वाहन या काम का इलाका बदलवाने के लिए Vaayu टीम से कहें',
   'Refer and earn': 'रेफ़र करें और कमाएँ',

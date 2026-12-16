@@ -236,10 +236,10 @@
 
   /* ---------- Shell: rail on wide screens, tabs on phones ---------- */
   var NAV_MAIN = [['duty', 'Duty', 'power'], ['trips', 'My trips', 'list'], ['earnings', 'Earnings', 'wallet'], ['account', 'Account', 'user']];
-  var NAV_MORE = [['incentives', 'Incentives', 'award'], ['refer', 'Refer and earn', 'gift'], ['videos', 'Training videos', 'video'], ['help', 'Help', 'help'], ['documents', 'My application', 'file'], ['vehicle', 'Change vehicle', 'swap'], ['fleet', 'My Fleet', 'users']];
+  var NAV_MORE = [['incentives', 'Incentives', 'award'], ['refer', 'Refer and earn', 'gift'], ['videos', 'Training videos', 'video'], ['help', 'Help', 'help'], ['documents', 'My application', 'file'], ['vehicle', 'Change vehicle', 'swap'], ['fleet', 'My fleet', 'users']];
   VP.navMain = NAV_MAIN; VP.navMore = NAV_MORE;
   function navItemsFor() {
-    if (VP.s.role === 'FLEET_OWNER') return { main: [['fleet', 'My Fleet', 'users']], more: [] };
+    if (VP.s.role === 'FLEET_OWNER') return { main: [['fleet', 'My fleet', 'users']], more: [] };
     return { main: NAV_MAIN, more: NAV_MORE };
   }
   function initials(name) { var p = String(name || 'V').trim().split(/\s+/); return (p[0][0] + (p[1] ? p[1][0] : '')).toUpperCase(); }

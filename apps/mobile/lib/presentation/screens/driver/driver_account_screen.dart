@@ -150,7 +150,7 @@ class DriverAccountScreen extends StatelessWidget {
         if (p != null)
           section('account_section_partner', tr('Your work'), [
             row('account_vehicle', vehicleIconFor(p.vehicleId), tr('Vehicle'), value: p.vehiclePlate ?? tr('Vehicle not added'), trailing: const SizedBox.shrink()),
-            row('open_my_fleet', Icons.local_shipping_outlined, tr('My Fleet'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriverFleetScreen(service: FleetService(driverClient: controller.apiClient))))),
+            row('open_my_fleet', Icons.local_shipping_outlined, tr('My fleet'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriverFleetScreen(service: FleetService(driverClient: controller.apiClient))))),
             row('open_referral', Icons.card_giftcard, tr('Refer and earn'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriverReferralScreen(load: ReferralService(apiClient: controller.apiClient).load)))),
           ]),
         section('account_section_support', tr('Support'), [

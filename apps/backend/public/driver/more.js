@@ -1,4 +1,4 @@
-/* Vaayu Partner: account, help and support, incentives, refer and earn, training videos, change vehicle, My Fleet. */
+/* Vaayu Partner: account, help and support, incentives, refer and earn, training videos, change vehicle, My fleet. */
 (function () {
   'use strict';
   var VP = window.VP, h = VP.h, t = VP.t, ico = VP.ico, api = VP.api, rupees = VP.rupees;
@@ -21,7 +21,7 @@
       VP.item({ icon: 'award', title: t('Incentives'), onclick: function () { VP.go('/incentives'); } }),
       VP.item({ icon: 'gift', title: t('Refer and earn'), onclick: function () { VP.go('/refer'); } }),
       VP.item({ icon: 'video', title: t('Videos for you'), onclick: function () { VP.go('/videos'); } }),
-      VP.item({ icon: 'users', title: t('My Fleet'), onclick: function () { VP.go('/fleet'); } })));
+      VP.item({ icon: 'users', title: t('My fleet'), onclick: function () { VP.go('/fleet'); } })));
     var vehicle = VP.card('tight', h('div', { class: 'list' }, VP.item({ icon: 'truck', title: plate || t('Vehicle not added'), sub: p.vehicleName || t('Vehicle'), end: null }), VP.item({ icon: 'swap', title: t('Change vehicle or area'), onclick: function () { VP.go('/vehicle'); } })));
     var sound = h('button', { class: 'chip' + (soundOn ? ' on' : ''), id: 'sound-toggle', type: 'button', 'aria-pressed': soundOn ? 'true' : 'false', onclick: function () { soundOn = !soundOn; try { localStorage.setItem('vaayu_sound', soundOn ? 'on' : 'off'); } catch (e) {} sound.classList.toggle('on', soundOn); sound.setAttribute('aria-pressed', soundOn ? 'true' : 'false'); sound.textContent = soundOn ? t('On') : t('Off'); } }, soundOn ? t('On') : t('Off'));
     var settings = VP.card(null, h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', null, t('App language'))), VP.langSwitch()), h('div', { class: 'sp' }), h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', null, t('Order alert sound'))), sound));
@@ -115,7 +115,7 @@
     });
   }
 
-  /* ---------- My Fleet ---------- */
+  /* ---------- My fleet ---------- */
   function fleetTok() { return VP.s.role === 'FLEET_OWNER' ? VP.s.token : VP.s.fleetToken; }
   function fapi(path, o) { o = o || {}; o.tok = fleetTok(); o.keepSession = true; return api(path, o); }
   function openFleet() {
@@ -129,7 +129,7 @@
       if (name.value.trim().length < 2) return showErr(err, t('Enter your fleet name.')); var n = parseInt(size.value, 10); if (!(n >= 1)) return showErr(err, t('Enter how many vehicles you have.')); showErr(err, '');
       VP.busy(go, function () { return api('/api/auth/register-fleet', { body: { companyName: name.value.trim(), fleetSize: n, city: city.value.trim() || undefined }, keepSession: true }).then(function (r) { if (!r.ok || !r.data.token) return showErr(err, VP.errMsg(r, t('Could not register your fleet. Please try again.'))); VP.s.fleetToken = r.data.token; VP.render(); }); });
     });
-    return h('div', { class: 'col' }, VP.pageHead(t('My Fleet'), t('Manage vehicles and drivers under one account.'), VP.s.role === 'FLEET_OWNER' ? null : '/account'), VP.card(null, h('h2', null, t('No fleet is registered to this mobile number yet.')), h('div', { class: 'sp' }), h('div', { class: 'grid' }, VP.field(t('Fleet name'), name, null, 'fr-name'), VP.field(t('Number of vehicles'), size, null, 'fr-size'), VP.field(t('City'), city, null, 'fr-city')), h('div', { class: 'sp' }), err, go));
+    return h('div', { class: 'col' }, VP.pageHead(t('My fleet'), t('Manage vehicles and drivers under one account.'), VP.s.role === 'FLEET_OWNER' ? null : '/account'), VP.card(null, h('h2', null, t('No fleet is registered to this mobile number yet.')), h('div', { class: 'sp' }), h('div', { class: 'grid' }, VP.field(t('Fleet name'), name, null, 'fr-name'), VP.field(t('Number of vehicles'), size, null, 'fr-size'), VP.field(t('City'), city, null, 'fr-city')), h('div', { class: 'sp' }), err, go));
   }
   function addDriverDialog(done) {
     var name = h('input', { class: 'input', id: 'ad-name', maxlength: '60' }), phone = h('input', { class: 'input', id: 'ad-phone', inputmode: 'numeric', maxlength: '10' }), vt = select('ad-vehicle', VEHICLES, 'v_3w'), plate = h('input', { class: 'input', id: 'ad-plate', placeholder: 'TS09EA4589', maxlength: '14' }), lic = h('input', { class: 'input', id: 'ad-lic', maxlength: '24' });
@@ -148,16 +148,16 @@
   }
   function fleetView() {
     return openFleet().then(function (o) {
-      if (!o.ok) return o.notRegistered ? fleetRegister() : h('div', { class: 'col' }, VP.pageHead(t('My Fleet'), null, VP.s.role === 'FLEET_OWNER' ? null : '/account'), VP.card(null, h('div', { class: 'errtext' }, o.msg)));
+      if (!o.ok) return o.notRegistered ? fleetRegister() : h('div', { class: 'col' }, VP.pageHead(t('My fleet'), null, VP.s.role === 'FLEET_OWNER' ? null : '/account'), VP.card(null, h('div', { class: 'errtext' }, o.msg)));
       return Promise.all([fapi('/api/fleet/profile'), fapi('/api/fleet/summary'), fapi('/api/fleet/drivers')]).then(function (rs) {
         var blocked = rs.filter(function (r) { return r.data && r.data.error && r.data.error.code === 'FLEET_NOT_APPROVED'; })[0];
-        if (blocked) return h('div', { class: 'col' }, VP.pageHead(t('My Fleet'), null, VP.s.role === 'FLEET_OWNER' ? null : '/account'), VP.card('tint', h('div', { class: 'row' }, ico('clock', 'lg'), h('div', null, h('h3', null, t('Your fleet is waiting for approval')), h('div', { class: 'small' }, blocked.data.error.message || '')))));
-        if (rs.some(function (r) { return !r.ok; })) return h('div', { class: 'col' }, VP.pageHead(t('My Fleet')), VP.card(null, h('div', { class: 'errtext' }, VP.errMsg(rs.filter(function (r) { return !r.ok; })[0], t('Could not load your fleet. Please try again.'))), h('div', { class: 'sp' }), h('button', { class: 'btn', type: 'button', onclick: function () { VP.render(); } }, t('Try again'))));
+        if (blocked) return h('div', { class: 'col' }, VP.pageHead(t('My fleet'), null, VP.s.role === 'FLEET_OWNER' ? null : '/account'), VP.card('tint', h('div', { class: 'row' }, ico('clock', 'lg'), h('div', null, h('h3', null, t('Your fleet is waiting for approval')), h('div', { class: 'small' }, blocked.data.error.message || '')))));
+        if (rs.some(function (r) { return !r.ok; })) return h('div', { class: 'col' }, VP.pageHead(t('My fleet')), VP.card(null, h('div', { class: 'errtext' }, VP.errMsg(rs.filter(function (r) { return !r.ok; })[0], t('Could not load your fleet. Please try again.'))), h('div', { class: 'sp' }), h('button', { class: 'btn', type: 'button', onclick: function () { VP.render(); } }, t('Try again'))));
         var owner = rs[0].data.fleetOwner || {}, sm = rs[1].data.summary || {}, drivers = rs[2].data.drivers || [];
         function st(l, v) { return h('div', { class: 'stat' }, h('div', { class: 'v' }, v), h('div', { class: 'l' }, l)); }
         var verified = String(owner.verificationStatus || '').toUpperCase() === 'VERIFIED';
         var list = drivers.length ? VP.card('tight', h('div', { class: 'list' }, drivers.map(function (dr) { var on = String(dr.status).toUpperCase() === 'ONLINE', kyc = ['APPROVED', 'VERIFIED'].indexOf(String(dr.kycStatus || '').toUpperCase()) >= 0; return h('div', { class: 'item', 'data-driver': dr.id }, h('span', { class: 'ic' }, ico('user')), h('div', { class: 'grow' }, h('div', { class: 't' }, dr.name), h('div', { class: 's' }, [dr.phone, dr.vehicleName, dr.vehicleNumber].filter(Boolean).join(' · ')), h('div', { class: 'row wrap', style: { marginTop: '6px', gap: '6px' } }, h('span', { class: 'pill ' + (on ? 'ok' : '') }, on ? t('Online') : t('Offline')), h('span', { class: 'pill ' + (kyc ? 'ok' : 'warn') }, kyc ? t('Verified') : t('In review')), h('span', { class: 'pill' }, rupees(dr.todayEarnings)))), h('button', { class: 'btn ghost sm', type: 'button', onclick: function () { assignDialog(dr, function () { VP.render(); }); } }, t('Assign vehicle'))); }))) : VP.card(null, VP.empty('users', t('No drivers yet.'), t('Add your first driver to start.')));
-        return h('div', { class: 'col' }, VP.pageHead(owner.companyName || t('My Fleet'), verified ? t('Verified fleet') : t('Fleet in review'), VP.s.role === 'FLEET_OWNER' ? null : '/account'),
+        return h('div', { class: 'col' }, VP.pageHead(owner.companyName || t('My fleet'), verified ? t('Verified fleet') : t('Fleet in review'), VP.s.role === 'FLEET_OWNER' ? null : '/account'),
           h('div', { class: 'grid four' }, st(t('Vehicles'), String(num(sm.totalVehicles))), st(t('Drivers'), String(num(sm.totalDrivers))), st(t('Online now'), String(num(sm.onlineDrivers))), st(t('Earnings today'), rupees(num(sm.earningsToday)))),
           h('div', { class: 'row wrap' }, h('button', { class: 'btn', id: 'fleet-add', type: 'button', onclick: function () { addDriverDialog(function () { VP.render(); }); } }, ico('plus', 'sm'), t('Add a driver')), VP.s.role === 'FLEET_OWNER' ? h('button', { class: 'btn ghost', type: 'button', onclick: function () { VP.signOut(false); } }, ico('logout', 'sm'), t('Sign out')) : null), list);
       });
@@ -170,5 +170,5 @@
   VP.route('/videos', { title: 'Videos for you', nav: 'videos', view: videosView });
   VP.route('/vehicle', { title: 'Change vehicle or area', nav: 'vehicle', view: vehicleView });
   VP.route('/help', { title: 'Help centre', nav: 'help', view: helpView });
-  VP.route('/fleet', { title: 'My Fleet', nav: 'fleet', fleetOk: true, view: fleetView });
+  VP.route('/fleet', { title: 'My fleet', nav: 'fleet', fleetOk: true, view: fleetView });
 })();

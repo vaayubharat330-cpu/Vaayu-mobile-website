@@ -412,7 +412,7 @@ const Map<String, String> stringsTe = {
   'Paid by wallet. Do not collect cash.': 'వాలెట్ ద్వారా చెల్లించారు. నగదు తీసుకోవద్దు.',
   'Photo added (tap to retake)': 'ఫోటో జోడించబడింది (మళ్లీ తీయడానికి నొక్కండి)',
   'Vehicle not added': 'వాహనం జోడించలేదు',
-  'My Fleet': 'నా ఫ్లీట్',
+  'My fleet': 'నా ఫ్లీట్',
   'Change vehicle or area': 'వాహనం లేదా ప్రాంతం మార్చండి',
   'Ask the Vaayu team to update your vehicle or where you work': 'మీ వాహనం లేదా పని చేసే ప్రాంతాన్ని మార్చడానికి Vaayu బృందాన్ని అడగండి',
   'Refer and earn': 'రిఫర్ చేసి సంపాదించండి',
