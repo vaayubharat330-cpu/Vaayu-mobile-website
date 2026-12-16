@@ -1058,6 +1058,7 @@
           return;
         }
         setIsSwitchingProfile(true);
+        document.documentElement.classList.add('v2-leaving'); // fade the page while the switch is made
         try {
           const res = await fetch('/api/auth/switch-profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile: 'BUSINESS' }) });
           const data = await res.json();
@@ -1065,6 +1066,7 @@
           sessionStorage.setItem('vaayu_merchant_token', data.token);
           window.location.href = '/merchant';
         } catch (err) {
+          document.documentElement.classList.remove('v2-leaving');
           setProfileSwitchError(err.message || 'Could not open your business profile.');
         } finally {
           setIsSwitchingProfile(false);
@@ -3493,11 +3495,11 @@
               <div className="max-w-4xl mx-auto space-y-6">
                 
                 {/* WALLET BALANCE CARD */}
-                <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-950 p-8 rounded-3xl border border-cyan-500/30 shadow-2xl relative overflow-hidden space-y-6">
+                <div className="v2-wallet v2-wallet-cust relative overflow-hidden space-y-6">
                   <div className="flex justify-between items-start">
                     <div>
                       <span className="text-xs font-bold text-slate-400 uppercase tracking-widest block">Vaayu CUSTOMER LOGISTICS WALLET</span>
-                      <h2 className="text-4xl font-black text-emerald-400 font-mono mt-1">₹{walletBalance.toLocaleString()}</h2>
+                      <h2 className="mt-1">₹{walletBalance.toLocaleString()}</h2>
                       <p className="text-xs text-cyan-400 font-medium mt-1">Instant 1-Tap Payment for Goods Transport</p>
                     </div>
                     <div className="w-14 h-14 bg-cyan-500/20 text-cyan-400 rounded-2xl flex items-center justify-center text-3xl border border-cyan-500/30">

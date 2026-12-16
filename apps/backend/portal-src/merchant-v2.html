@@ -621,6 +621,7 @@
       // Back to the personal profile of the same customer app.
       const switchToPersonal = async () => {
         setAuthError('');
+        document.documentElement.classList.add('v2-leaving'); // fade the page while the switch is made
         try {
           const res = await fetch('/api/auth/switch-profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile: 'PERSONAL' }) });
           const data = await res.json();

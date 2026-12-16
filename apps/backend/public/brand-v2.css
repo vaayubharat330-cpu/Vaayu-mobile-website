@@ -342,3 +342,31 @@ body.v2 h1, body.v2 h2, body.v2 h3, body.v2 .v2-display { font-family: var(--dis
 .v2-kpi.hot { background: #fff3e6; }
 .v2-empty { background: var(--cloud); border-radius: 14px; padding: 18px; color: var(--slate); text-align: center; }
 .v2-toast { border-left: 4px solid var(--orange); }
+
+
+/* ---------- Customer and Business look the same ---------- */
+/* The older customer screens (wallet, account, orders, help) were built with dark-theme utility classes and re-coloured.
+   They now use the same card as the business screens: same radius, hairline border and soft shadow, and the same page width. */
+.v2 .v2-main .max-w-4xl { max-width: none; }
+.v2 .v2-main [class*="bg-slate-900"][class*="rounded-"]:is([class~="p-4"], [class~="p-5"], [class~="p-6"], [class~="p-8"]) {
+  border-radius: var(--radius-lg); border-color: var(--line); box-shadow: var(--shadow);
+}
+.v2 .v2-main [class*="bg-slate-900"][class*="rounded-"]:is([class~="p-4"], [class~="p-5"], [class~="p-6"], [class~="p-8"]) h3 { font: 700 18px/26px var(--display); }
+/* The customer wallet is the same navy wallet card as the business Money page. */
+.v2 .v2-wallet.v2-wallet-cust { background: var(--navy); border: 0; padding: 24px; }
+.v2 .v2-wallet-cust h2 { font: 800 42px/52px var(--display); color: #fff; margin: 2px 0 6px; }
+.v2 .v2-wallet-cust .text-slate-400, .v2 .v2-wallet-cust .text-slate-500, .v2 .v2-wallet-cust label { color: #cdd8ea; }
+.v2 .v2-wallet-cust p.text-cyan-400 { color: #ffb566 !important; }
+.v2 .v2-wallet-cust button[class*="bg-slate-950"] { background: transparent; color: #fff !important; border: 1px solid rgba(255, 255, 255, .35); }
+.v2 .v2-wallet-cust button[class*="bg-slate-950"]:hover { background: rgba(255, 255, 255, .1); color: #fff !important; border-color: #fff; }
+.v2 .v2-wallet-cust .bg-cyan-500\/20 { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .25); }
+
+/* ---------- Switching between Customer and Business ---------- */
+/* Both pages share the same shell, so the browser cross-fades them instead of flashing white (Chrome, Edge, Safari 18.2+). */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; animation-timing-function: ease; }
+.v2-top { view-transition-name: v2-top; }
+.v2-side, .v2-rail { view-transition-name: v2-side; }
+::view-transition-group(v2-top), ::view-transition-group(v2-side) { animation-duration: 0s; }
+html.v2-leaving .v2-main { opacity: 0; transform: translateY(4px); transition: opacity .16s ease, transform .16s ease; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } html.v2-leaving .v2-main { transition: none; } }
