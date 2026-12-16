@@ -119,7 +119,7 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
       onRefresh: _load,
       child: ListView(padding: const EdgeInsets.all(16), children: [
         Row(children: [
-          Expanded(child: Text(p.businessName, key: const ValueKey('biz_title'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+          Expanded(child: Text(p.businessName, key: const ValueKey('biz_title'), style: const TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: [FontVariation('wght', 800)], color: Color(0xFF082346)))),
           Chip(label: Text(p.verified ? 'Verified' : p.rejected ? 'Not approved' : 'In review')),
           IconButton(key: const ValueKey('biz_manage'), tooltip: 'Manage your business', onPressed: widget.onManage, icon: const Icon(Icons.tune)),
         ]),
@@ -151,7 +151,7 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
         if (_loading) const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
         if (_error != null) Text(_error!, key: const ValueKey('biz_overview_error')),
         if (_month != null) ...[
-          const Text('This month', style: TextStyle(fontWeight: FontWeight.w700)),
+          const Text('This month', style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: [FontVariation('wght', 800)], color: Color(0xFF082346))),
           const SizedBox(height: 6),
           Wrap(spacing: 10, runSpacing: 10, children: [
             _tile('Orders this month', '${_month!.count}'),
@@ -160,7 +160,7 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
           ]),
         ],
         const SizedBox(height: 18),
-        const Text('Delivery performance', style: TextStyle(fontWeight: FontWeight.w700)),
+        const Text('Delivery performance', style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: [FontVariation('wght', 800)], color: Color(0xFF082346))),
         const SizedBox(height: 6),
         if (sla != null && sla.tier == 'NO_DATA')
           const Text('No deliveries yet. Performance appears after your first orders.', key: ValueKey('biz_sla_none'))

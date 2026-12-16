@@ -76,9 +76,9 @@ class _BusinessRegisterScreenState extends State<BusinessRegisterScreen> {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Set up your business', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        const Text('Set up your business', style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: [FontVariation('wght', 800)], color: Color(0xFF082346))),
         const SizedBox(height: 4),
-        Text('Uses the same mobile number (${widget.phone}). You can start booking while Vaayu reviews your details.', style: const TextStyle(fontSize: 13)),
+        Text('Uses the same mobile number (${widget.phone}). You can start booking while Vaayu reviews your details.', style: const TextStyle(fontSize: 13, color: Color(0xFF5A6A82))),
         const SizedBox(height: 14),
         TextField(key: const ValueKey('biz_name'), controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Business name', border: OutlineInputBorder())),
         const SizedBox(height: 10),

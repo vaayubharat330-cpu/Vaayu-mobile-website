@@ -74,7 +74,7 @@ class _BusinessWalletScreenState extends State<BusinessWalletScreen> {
               ])),
               const SizedBox(height: 12),
               if (w.topUpAvailable) ...[
-                const Text('Add money', style: TextStyle(fontWeight: FontWeight.w700)),
+                const Text('Add money', style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: [FontVariation('wght', 800)], color: Color(0xFF082346))),
                 const SizedBox(height: 6),
                 Wrap(spacing: 8, children: [
                   for (final a in const [500, 1000, 2000, 5000])
@@ -85,8 +85,8 @@ class _BusinessWalletScreenState extends State<BusinessWalletScreen> {
               if (_info != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_info!, key: const ValueKey('biz_wallet_info'))),
               if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!)),
               const SizedBox(height: 16),
-              const Text('Statement', style: TextStyle(fontWeight: FontWeight.w700)),
-              if (w.entries.isEmpty) const Padding(padding: EdgeInsets.all(12), child: Text('Nothing yet.', key: ValueKey('biz_wallet_empty'))),
+              const Text('Statement', style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: [FontVariation('wght', 800)], color: Color(0xFF082346))),
+              if (w.entries.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('Nothing yet.', key: ValueKey('biz_wallet_empty'))),
               for (final e in w.entries)
                 ListTile(
                   dense: true,
@@ -207,7 +207,7 @@ class _BusinessVehiclesScreenState extends State<BusinessVehiclesScreen> {
           : ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 90), children: [
               const Text('When your vehicle is free, it can take Vaayu deliveries and the money goes to your Business wallet.', style: TextStyle(fontSize: 13)),
               const SizedBox(height: 10),
-              if (l.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('No vehicles yet.', key: ValueKey('veh_empty'))),
+              if (l.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Text('No vehicles yet.', key: ValueKey('veh_empty'))),
               for (final v in l)
                 Card(key: ValueKey('veh_${v.id}'), child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(v.registrationNumber, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),

@@ -109,7 +109,7 @@ class _BusinessModeScreenState extends State<BusinessModeScreen> {
       ];
       const titles = ['Home', 'Deliveries', 'Book a delivery', 'Fleet', 'Money'];
       body = Scaffold(
-        appBar: AppBar(title: Text(titles[_tab])),
+        appBar: AppBar(titleSpacing: 20, title: Text(titles[_tab])),
         body: IndexedStack(index: _tab, children: pages),
         bottomNavigationBar: VaayuNavBar(
           barKey: const ValueKey('business_nav'),
