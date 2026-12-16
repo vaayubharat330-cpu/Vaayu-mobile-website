@@ -236,3 +236,36 @@ button.item:hover { background: var(--cloud); }
   .auth .hero { padding: 24px 20px; } .auth .hero h1 { font-size: 28px; line-height: 34px; }
   .auth .formside .inner { padding: 20px; }
 }
+
+/* ===== Same layout as the customer and business pages: white top bar, white icon rail, page heading ===== */
+.shell { display: block; min-height: 100vh; }
+.dtop { position: sticky; top: 0; z-index: 50; background: #fff; border-bottom: 1px solid var(--line); }
+.dtop-in { height: 76px; padding: 0 24px; display: flex; align-items: center; gap: 14px; }
+.dtop .plogo { background: none; border: 0; padding: 0; cursor: pointer; display: flex; align-items: center; }
+.dtop .plogo img.full { width: 200px; height: auto; display: block; }
+.dtop .plogo img.monoimg { display: none; width: 34px; height: 34px; }
+.dtop .ptag { display: none; }
+.dtop .lang button { min-width: 38px; padding: 0 8px; }
+.dtop .me { padding: 0; background: none; gap: 0; } .dtop .me .grow { display: none; }
+.dtop .me .avatar { width: 40px; height: 40px; background: var(--navy); color: #fff; font-size: 16px; }
+.dbody { display: grid; grid-template-columns: 92px minmax(0, 1fr); min-height: calc(100vh - 77px); }
+.rail { background: #fff; color: var(--navy); border-right: 1px solid var(--line); padding: 12px 8px; position: sticky; top: 77px; height: calc(100vh - 77px); align-self: start; overflow-y: auto; }
+.nav { gap: 4px; }
+.nav button { flex-direction: column; justify-content: center; gap: 4px; height: auto; min-height: 62px; padding: 6px 4px; border-radius: 14px; color: var(--slate); font: 600 12px/15px var(--text); text-align: center; }
+.nav button svg { width: 20px; height: 20px; }
+.nav button:hover { background: var(--cloud); color: var(--navy); }
+.nav button.on { background: var(--navy); color: #fff; } .nav button.on svg { color: var(--orange); }
+.nav .grp { display: block; height: 1px; padding: 0; margin: 6px 8px; background: var(--line); font-size: 0; }
+.phead { padding: 28px 32px 0; }
+.phead .ttl { font: 800 28px/34px var(--display); margin: 0; color: var(--navy); }
+.page { padding: 20px 32px 40px; }
+.main { min-height: 0; }
+@media (max-width: 900px) {
+  .dtop-in { height: 64px; padding: 0 12px; gap: 8px; }
+  .dtop .plogo img.full { display: none; } .dtop .plogo img.monoimg { display: block; }
+  .dtop .lang button { min-width: 30px; padding: 0 6px; }
+  .dbody { grid-template-columns: minmax(0, 1fr); }
+  .rail { display: none; }
+  .phead { padding: 18px 16px 0; } .phead .ttl { font-size: 22px; line-height: 28px; }
+  .page { padding: 14px 16px 96px; }
+}

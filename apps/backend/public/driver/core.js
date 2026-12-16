@@ -247,17 +247,16 @@
     if (VP.shellBuilt && document.getElementById('page')) { retitleRail(); return; }
     var app = document.getElementById('app'); app.replaceChildren();
     var nav = navItemsFor();
-    var rail = h('aside', { class: 'rail', 'aria-label': t('Menu') },
-      h('button', { class: 'logo', type: 'button', onclick: function () { go(VP.s.role === 'FLEET_OWNER' ? '/fleet' : '/duty'); }, 'aria-label': 'Vaayu Partner' }, h('img', { src: '/brand/logo-reversed.png', alt: 'Vaayu' })),
-      h('div', { class: 'tag' }, 'Vaayu Partner'),
-      h('nav', { class: 'nav', id: 'railnav' }),
-      h('div', { class: 'foot' }, h('div', { class: 'me', id: 'me' }), langSwitch()));
-    var top = h('header', { class: 'topbar' },
-      h('img', { class: 'mono', src: '/brand/monogram.png', alt: 'Vaayu' }), h('div', { class: 'ttl', id: 'ttl' }), h('div', { class: 'grow' }),
-      h('span', { id: 'chip', class: 'duty-chip' }, h('i'), h('span', { id: 'chiptext' }, '')));
-    var main = h('main', { class: 'main' }, top, h('div', { class: 'page', id: 'page' }));
+    var rail = h('aside', { class: 'rail', 'aria-label': t('Menu') }, h('nav', { class: 'nav', id: 'railnav' }));
+    var top = h('header', { class: 'dtop' }, h('div', { class: 'dtop-in' },
+      h('button', { class: 'plogo', type: 'button', onclick: function () { go(VP.s.role === 'FLEET_OWNER' ? '/fleet' : '/duty'); }, 'aria-label': 'Vaayu Partner' }, h('img', { class: 'full', src: '/brand/logo.png', alt: 'Vaayu Fleet Services' }), h('img', { class: 'monoimg', src: '/brand/monogram.png', alt: 'Vaayu' })),
+      h('span', { class: 'ptag' }, 'Vaayu Partner'),
+      h('div', { class: 'grow' }), langSwitch(),
+      h('span', { id: 'chip', class: 'duty-chip' }, h('i'), h('span', { id: 'chiptext' }, '')),
+      h('div', { class: 'me', id: 'me' })));
+    var main = h('main', { class: 'main' }, h('div', { class: 'phead' }, h('h2', { class: 'ttl', id: 'ttl' })), h('div', { class: 'page', id: 'page' }));
     var tabs = h('nav', { class: 'tabs', id: 'tabs', 'aria-label': t('Menu') });
-    app.appendChild(h('div', { class: 'shell' }, rail, main)); app.appendChild(tabs);
+    app.appendChild(h('div', { class: 'shell' }, top, h('div', { class: 'dbody' }, rail, main))); app.appendChild(tabs);
     VP.shellBuilt = true; retitleRail(); chipUpdate();
     (VP.after.shell || []).forEach(function (f) { f(); });
   }
