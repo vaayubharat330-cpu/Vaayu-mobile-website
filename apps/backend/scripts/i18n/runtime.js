@@ -24,15 +24,26 @@
   var ATTRS = ['placeholder', 'aria-label', 'title'];
   var SKIP = { SCRIPT: 1, STYLE: 1, CODE: 1, PRE: 1, TEXTAREA: 1, NOSCRIPT: 1 };
 
+  var LOWER = {};
+  function lowerDict(code) {
+    if (LOWER[code]) return LOWER[code];
+    var out = {}, d = STR[code] || {};
+    for (var k in d) if (Object.prototype.hasOwnProperty.call(d, k)) { var lk = k.toLowerCase(); if (!Object.prototype.hasOwnProperty.call(out, lk)) out[lk] = d[k]; }
+    return (LOWER[code] = out);
+  }
+
   function lookup(text) {
     if (lang === 'en' || !text) return null;
     var dict = STR[lang] || {};
     if (Object.prototype.hasOwnProperty.call(dict, text)) return dict[text];
+    var low = lowerDict(lang), lt = text.toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(low, lt)) return low[lt];
     // Keep leading emoji, arrows or marks as they are: "📍 Where is my driver?" or "Track live ➔".
     var m = text.match(/^([^A-Za-z0-9]*?)([A-Za-z0-9][\s\S]*?)([\s➔→›»:.!?…]*)$/);
     if (m && (m[1] || m[3])) {
       if (Object.prototype.hasOwnProperty.call(dict, m[2])) return m[1] + dict[m[2]] + m[3];
       if (Object.prototype.hasOwnProperty.call(dict, m[2] + m[3])) return m[1] + dict[m[2] + m[3]];
+      if (Object.prototype.hasOwnProperty.call(low, m[2].toLowerCase())) return m[1] + low[m[2].toLowerCase()] + m[3];
     }
     for (var i = 0; i < PATTERNS.length; i++) {
       var p = PATTERNS[i];

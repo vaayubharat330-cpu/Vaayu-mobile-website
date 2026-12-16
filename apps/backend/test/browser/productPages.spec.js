@@ -20,7 +20,7 @@ for (const p of pages) {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     // Main call to action points to the right place, and so do the three top links.
-    await expect(page.locator(`main a.btn[href="${p.cta}"]`).first()).toBeVisible();
+    await expect(page.locator(`main a[href="${p.cta}"]`).first()).toBeVisible();
     for (const href of ['/', '/for-business']) await expect(page.locator(`header a[href="${href}"]`).first()).toBeVisible();
     // Every internal link on the page answers.
     const hrefs = await page.$$eval('a[href^="/"]', (as) => [...new Set(as.map((a) => a.getAttribute('href')))]);
@@ -38,7 +38,7 @@ for (const p of pages) {
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.goto(p.url);
     // Content starts near the left edge and the page has no big empty side bands.
-    const box = await page.locator('main .wrap').first().boundingBox();
+    const box = await page.locator('main.v2-wrap').first().boundingBox();
     expect(box.width).toBeGreaterThan(1400);
     const h1 = page.locator('h1');
     const english = await h1.innerText();

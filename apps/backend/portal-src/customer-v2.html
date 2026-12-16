@@ -1896,12 +1896,12 @@
                   {authTab === 'SIGNUP' && (
                     <form onSubmit={handleSendOtp} className="space-y-3.5">
                       <div>
-                        <label className="text-xs font-semibold text-slate-400 block mb-1">FULL NAME</label>
+                        <label className="text-xs font-semibold text-slate-400 block mb-1">Full name</label>
                         <input type="text" value={signupName} onChange={(e) => setSignupName(e.target.value)} required className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-500" placeholder="e.g. Full name" />
                       </div>
 
                       <div>
-                        <label className="text-xs font-semibold text-slate-400 block mb-1">MOBILE NUMBER</label>
+                        <label className="text-xs font-semibold text-slate-400 block mb-1">Mobile number</label>
                         <div className="flex">
                           <span className="px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-l-xl text-slate-400 text-sm font-mono flex items-center">+91</span>
                           <input type="text" value={signupPhone} onChange={(e) => setSignupPhone(e.target.value)} required className="flex-1 bg-slate-950 border border-slate-800 rounded-r-xl px-4 py-2.5 text-white font-mono text-sm focus:outline-none focus:border-cyan-500" placeholder="Mobile number or email" />
@@ -1909,7 +1909,7 @@
                       </div>
 
                       <div>
-                        <label className="text-xs font-semibold text-slate-400 block mb-1">EMAIL ADDRESS (FOR YOUR SIGN-IN CODE)</label>
+                        <label className="text-xs font-semibold text-slate-400 block mb-1">Email address (For your sign-in code)</label>
                         <input type="email" value={signupEmail} onChange={(e) => setSignupEmail(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-500" placeholder="suraj@example.com" />
                       </div>
 
@@ -1923,7 +1923,7 @@
                   {authTab === 'LOGIN' && (
                     <form onSubmit={handleSendOtp} className="space-y-4">
                       <div>
-                        <label className="text-xs font-semibold text-slate-400 block mb-1">REGISTERED MOBILE NUMBER OR EMAIL</label>
+                        <label className="text-xs font-semibold text-slate-400 block mb-1">Registered mobile number or email</label>
                         <div className="flex">
                           <span className="px-3 py-3 bg-slate-950 border border-slate-800 rounded-l-xl text-slate-400 text-sm font-mono flex items-center">+91 / @</span>
                           <input type="text" value={loginPhone} onChange={(e) => setLoginPhone(e.target.value)} required className="flex-1 bg-slate-950 border border-slate-800 rounded-r-xl px-4 py-3 text-white font-mono text-sm focus:outline-none focus:border-cyan-500" placeholder="10-digit mobile number" />
@@ -1932,7 +1932,7 @@
 
                       {needsEmail && (
                         <div>
-                          <label className="text-xs font-semibold text-slate-400 block mb-1">EMAIL ADDRESS</label>
+                          <label className="text-xs font-semibold text-slate-400 block mb-1">Email address</label>
                           <input data-testid="login-email" type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-cyan-500" placeholder="you@example.com" />
                           <p className="text-[11px] text-slate-500 mt-1">We send your sign-in code to this address and save it to your account.</p>
                         </div>
@@ -1953,13 +1953,13 @@
                 <div className="space-y-5">
                   <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                     <button onClick={() => { setAuthStep('PHONE'); setAuthError(''); }} className="text-xs font-bold text-cyan-400 hover:underline flex items-center">
-                      <i className="fa-solid fa-arrow-left mr-1"></i> Change Mobile Number
+                      <i className="fa-solid fa-arrow-left mr-1"></i> Change mobile number
                     </button>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">OTP VERIFICATION</span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">OTP verification</span>
                   </div>
 
                   <div className="text-center space-y-1">
-                    <h3 className="font-bold text-white text-base">Enter 6-Digit Verification OTP</h3>
+                    <h3 className="font-bold text-white text-base">Enter 6-Digit verification OTP</h3>
                     <p className="text-xs text-slate-400">
                       Verification code sent to <strong data-testid="otp-sent-to" className="text-cyan-400 font-mono">{otpSentTo ? otpSentTo : `+91 ${authTab === 'SIGNUP' ? signupPhone : loginPhone}`}</strong>
                     </p>
@@ -1969,9 +1969,9 @@
                   {activeOtp && (
                     <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-center space-y-1.5">
                       <div className="flex items-center justify-between px-1">
-                        <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">⚡ INCOMING SMS OTP</span>
+                        <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">Incoming SMS OTP</span>
                         <a href="/otp-console.html" target="_blank" className="text-[10px] text-cyan-400 hover:underline font-bold flex items-center gap-1">
-                          <i className="fa-solid fa-tower-broadcast"></i> Live OTP Console
+                          <i className="fa-solid fa-tower-broadcast"></i> Live OTP console
                         </a>
                       </div>
                       <strong className="text-3xl font-mono font-black text-emerald-400 tracking-widest block">{activeOtp}</strong>
@@ -1994,7 +1994,7 @@
 
                   <form onSubmit={handleVerifyOtp} className="space-y-4">
                     <div>
-                      <label className="text-xs font-semibold text-slate-400 block mb-1 text-center">ENTER VERIFICATION PIN</label>
+                      <label className="text-xs font-semibold text-slate-400 block mb-1 text-center">Enter verification pin</label>
                       <input 
                         type="text" 
                         maxLength={6} 
@@ -2017,7 +2017,7 @@
                       Didn't receive code? <span className="text-cyan-400 underline">Resend OTP</span>
                     </button>
                     <a href="/otp-console.html" target="_blank" className="text-emerald-400 hover:underline font-bold flex items-center gap-1">
-                      <i className="fa-solid fa-envelope-open-text"></i> Open OTP Console
+                      <i className="fa-solid fa-envelope-open-text"></i> Open OTP console
                     </a>
                   </div>
                 </div>
@@ -2172,14 +2172,14 @@
                               }}
                               className="px-3.5 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black rounded-xl text-xs transition shadow-lg flex items-center"
                             >
-                              <i className="fa-solid fa-comments mr-1.5 text-sm"></i> CHAT
+                              <i className="fa-solid fa-comments mr-1.5 text-sm"></i> Chat
                             </button>
                             <button
                               type="button"
                               onClick={() => setShowCallModal(true)}
                               className="px-3.5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl text-xs transition shadow-lg flex items-center"
                             >
-                              <i className="fa-solid fa-phone mr-1.5 text-sm"></i> CALL
+                              <i className="fa-solid fa-phone mr-1.5 text-sm"></i> Call
                             </button>
                           </div>
                         </div>
@@ -2238,7 +2238,7 @@
                         {/* ORDER DETAILS SUMMARY */}
                         <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2 text-xs">
                           <div className="flex justify-between items-center border-b border-slate-800 pb-1.5">
-                            <h4 className="font-bold text-white text-sm">Order Details</h4>
+                            <h4 className="font-bold text-white text-sm">Order details</h4>
                             {activeTrip.dispatchMode === 'SCHEDULED' && (
                               <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-bold text-[10px] border border-amber-500/30">
                                 📅 Scheduled ({activeTrip.scheduledDate} {activeTrip.scheduledTimeSlot})
@@ -2250,7 +2250,7 @@
                           
                           <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80">
                             <div>
-                              <span className="text-slate-400 block text-[10px]">Goods Category:</span>
+                              <span className="text-slate-400 block text-[10px]">Goods category:</span>
                               <span className="text-white font-bold inline-flex items-center space-x-1">
                                 <span>{activeTrip.goodsCategory || 'General Cargo'}</span>
                                 {activeTrip.isFragile && (
@@ -2261,20 +2261,20 @@
                               </span>
                             </div>
                             <div>
-                              <span className="text-slate-400 block text-[10px]">Vehicle Assigned:</span>
+                              <span className="text-slate-400 block text-[10px]">Vehicle assigned:</span>
                               <span className="text-cyan-400 font-bold">{activeTrip.vehicleName}</span>
                             </div>
                           </div>
 
                           {activeTrip.goodsNotes && (
                             <div className="pt-1.5 border-t border-slate-800/80">
-                              <span className="text-[10px] text-slate-400 uppercase font-bold block">Driver Instructions:</span>
+                              <span className="text-[10px] text-slate-400 uppercase font-bold block">Driver instructions:</span>
                               <span className="text-amber-300 italic text-[11px]">"{activeTrip.goodsNotes}"</span>
                             </div>
                           )}
 
                           <div className="flex justify-between pt-2 border-t border-slate-800 font-bold text-slate-200 text-sm">
-                            <span>Total Fare:</span>
+                            <span>Total fare:</span>
                             <span className="font-mono">₹{activeTrip.totalFare}</span>
                           </div>
                           <div className="flex justify-between text-[10px] font-semibold">
@@ -2296,7 +2296,7 @@
                     <div className="lg:col-span-7 bg-slate-900 p-3 rounded-2xl border border-slate-800 shadow-2xl flex flex-col min-h-[500px]">
                       <div className="px-3 py-2 text-xs font-bold text-slate-400 uppercase flex justify-between items-center border-b border-slate-800/80 mb-2">
                         <span><i className="fa-solid fa-map-pin text-cyan-400 mr-2"></i> Real-Time Live Driver Tracking</span>
-                        <span className="text-cyan-400 font-mono text-[10px]">MapLibre Vector + CARTO</span>
+                        <span className="text-cyan-400 font-mono text-[10px]">MapLibre vector + CARTO</span>
                       </div>
                       <div className="flex-1 rounded-xl overflow-hidden relative">
                         <div ref={mapRef} id="map"></div>
@@ -2453,7 +2453,7 @@
                           </button>
                           <div className="text-center">
                             <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-widest">STEP 1 OF 3</span>
-                            <h3 className="font-bold text-white text-base">Select Pickup & Drop Location</h3>
+                            <h3 className="font-bold text-white text-base">Select pickup & drop location</h3>
                           </div>
                           <button onClick={handleUseCurrentGPS} className="px-3.5 py-2 bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 text-xs font-bold rounded-xl transition hover:bg-cyan-500/30 flex items-center">
                             <i className={`fa-solid ${isRefiningGps ? 'fa-spinner fa-spin' : 'fa-crosshairs'} mr-1.5`}></i> {isRefiningGps ? 'Getting location...' : 'Current Location'}
@@ -2484,7 +2484,7 @@
                               {/* PICKUP ADDRESS FIELD */}
                               <div className="relative">
                                 <div className="flex items-center justify-between mb-1">
-                                  <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">PICKUP POINT</span>
+                                  <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Pickup point</span>
                                   {pickupAddress && (
                                     <span className="flex items-center gap-3">
                                       {pickupCoordinatesConfirmed && (
@@ -2546,7 +2546,7 @@
                                       🟡 INTERMEDIATE STOP #{idx + 1}
                                     </span>
                                     <button type="button" onClick={() => handleRemoveStop(stop.id)} className="text-[10px] text-rose-400 hover:text-rose-300 font-bold flex items-center">
-                                      <i className="fa-solid fa-trash-can mr-1"></i> Remove Stop
+                                      <i className="fa-solid fa-trash-can mr-1"></i> Remove stop
                                     </button>
                                   </div>
                                   <div className="relative">
@@ -2612,7 +2612,7 @@
                               {/* DROP ADDRESS FIELD */}
                               <div className="relative">
                                 <div className="flex items-center justify-between mb-1">
-                                  <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">DESTINATION DROP</span>
+                                  <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">Destination drop</span>
                                   {dropAddress && (
                                     <span className="flex items-center gap-3">
                                       <button type="button" data-testid="save-drop-place" onClick={() => handleSaveCurrentPlace('DROP')} title="Save this drop to your addresses" className="text-[10px] text-cyan-400 hover:text-cyan-300 font-bold">
@@ -2680,7 +2680,7 @@
 
                           {/* QUICK SAVED ADDRESSES CHIPS (OLA QUICK ACCESS) */}
                           <div className="space-y-2">
-                            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">QUICK SAVED PLACES</span>
+                            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Quick saved places</span>
                             <div className="flex items-center space-x-2 overflow-x-auto no-scrollbar pb-1">
                               <button type="button" onClick={handleUseCurrentGPS} className="px-3 py-2 bg-slate-950 hover:bg-slate-800 text-emerald-400 border border-slate-800 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 flex-shrink-0">
                                 <i className="fa-solid fa-crosshairs text-xs"></i>
@@ -2698,11 +2698,11 @@
                           {/* CONTACT RECIPIENT DETAILS */}
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
                             <div>
-                              <label className="text-[11px] font-bold text-slate-400 block mb-1">RECIPIENT NAME AT DROP</label>
+                              <label className="text-[11px] font-bold text-slate-400 block mb-1">Recipient name at drop</label>
                               <input type="text" value={receiverName} onChange={(e) => setReceiverName(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500" placeholder="Contact Person Name" />
                             </div>
                             <div>
-                              <label className="text-[11px] font-bold text-slate-400 block mb-1">RECIPIENT MOBILE NUMBER</label>
+                              <label className="text-[11px] font-bold text-slate-400 block mb-1">Recipient mobile number</label>
                               <input type="text" value={receiverPhone} onChange={(e) => setReceiverPhone(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono focus:outline-none focus:border-cyan-500" placeholder="10-digit mobile number" />
                             </div>
                           </div>
@@ -2726,7 +2726,7 @@
                                     : 'text-slate-400 hover:text-white'
                                 }`}
                               >
-                                <span>⚡ Book Now (Immediate)</span>
+                                <span>Book now (Immediate)</span>
                               </button>
                               <button
                                 type="button"
@@ -2737,7 +2737,7 @@
                                     : 'text-slate-400 hover:text-white'
                                 }`}
                               >
-                                <span>📅 Schedule for Later</span>
+                                <span>Schedule for Later</span>
                               </button>
                             </div>
 
@@ -2745,7 +2745,7 @@
                             {dispatchMode === 'SCHEDULED' && (
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800/80 animate-fadeIn">
                                 <div>
-                                  <label className="text-[10px] font-bold text-amber-400 uppercase block mb-1">SELECT BOOKING DATE</label>
+                                  <label className="text-[10px] font-bold text-amber-400 uppercase block mb-1">Select booking date</label>
                                   <input
                                     type="date"
                                     data-testid="schedule-date"
@@ -2757,7 +2757,7 @@
                                   />
                                 </div>
                                 <div>
-                                  <label className="text-[10px] font-bold text-amber-400 uppercase block mb-1">SELECT TIME SLOT</label>
+                                  <label className="text-[10px] font-bold text-amber-400 uppercase block mb-1">Select time slot</label>
                                   <select
                                     data-testid="schedule-slot"
                                     value={scheduledTimeSlot}
@@ -2782,20 +2782,20 @@
                               <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
                                 📦 GOODS CATEGORY & FRAGILE MATERAIL SELECTOR
                               </label>
-                              <span className="text-[10px] text-emerald-400 font-semibold">Specialized Cargo Handling</span>
+                              <span className="text-[10px] text-emerald-400 font-semibold">Specialized cargo handling</span>
                             </div>
 
                             {/* GOODS CATEGORY GRID */}
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                               {[
-                                { id: 'General Cargo', label: '📦 General Cargo', desc: 'Boxes, Packages' },
-                                { id: 'Furniture', label: '🛋️ Furniture', desc: 'Tables, Sofas, Beds' },
-                                { id: 'Machinery', label: '⚙️ Machinery', desc: 'Hardware, Tools' },
-                                { id: 'Electronics', label: '📺 Electronics', desc: 'TVs, Fridge, AC' },
-                                { id: 'Glassware & Fragile', label: '🍷 Glassware', desc: 'Mirrors, Crockery' },
-                                { id: 'Food & Agriculture', label: '🥦 Agri / Food', desc: 'Grains, Fruits, Milk' },
-                                { id: 'Office Relocation', label: '🏢 Office Cargo', desc: 'Desks, Monitors' },
-                                { id: 'Textiles & Apparel', label: '👕 Textiles', desc: 'Garments, Cloth' }
+                                { id: 'General Cargo', label: 'General cargo', desc: 'Boxes, Packages' },
+                                { id: 'Furniture', label: 'Furniture', desc: 'Tables, Sofas, Beds' },
+                                { id: 'Machinery', label: 'Machinery', desc: 'Hardware, Tools' },
+                                { id: 'Electronics', label: 'Electronics', desc: 'TVs, Fridge, AC' },
+                                { id: 'Glassware & Fragile', label: 'Glassware', desc: 'Mirrors, Crockery' },
+                                { id: 'Food & Agriculture', label: 'Agri / food', desc: 'Grains, Fruits, Milk' },
+                                { id: 'Office Relocation', label: 'Office cargo', desc: 'Desks, Monitors' },
+                                { id: 'Textiles & Apparel', label: 'Textiles', desc: 'Garments, Cloth' }
                               ].map((cat) => (
                                 <button
                                   key={cat.id}
@@ -2827,9 +2827,9 @@
                                 }`}
                               >
                                 <div className="flex items-center space-x-2.5">
-                                  <span className="text-lg">⚠️</span>
+                                  <span className="text-lg"></span>
                                   <div>
-                                    <h5 className="text-xs font-bold text-white">Fragile Material</h5>
+                                    <h5 className="text-xs font-bold text-white">Fragile material</h5>
                                     <p className="text-[10px] text-slate-400">Handle with extra care</p>
                                   </div>
                                 </div>
@@ -2853,7 +2853,7 @@
                           {/* MAP ROUTE PREVIEW BLOCK */}
                           <div className="bg-slate-950 p-3 rounded-2xl border border-slate-800 space-y-2">
                             <div className="flex justify-between items-center text-xs px-1">
-                              <span className="font-bold text-slate-400"><i className="fa-solid fa-map-location-dot text-cyan-400 mr-1.5"></i> Route Preview</span>
+                              <span className="font-bold text-slate-400"><i className="fa-solid fa-map-location-dot text-cyan-400 mr-1.5"></i> Route preview</span>
                               <span className="font-mono text-emerald-400 font-bold text-xs">{routeMetrics.distanceKm} km • ~{routeMetrics.durationMin} mins</span>
                             </div>
                             {routeMetrics.isDegraded && <p className="px-1 text-[10px] text-amber-300">Offline estimate: the line is approximate and does not follow street turns.</p>}
@@ -2889,13 +2889,13 @@
                             <button onClick={() => setBookingStep('LOCATION')} className="px-3 py-1.5 bg-slate-900 text-slate-300 font-bold text-xs rounded-xl border border-slate-800 transition">
                               ← Back to Locations
                             </button>
-                            <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-widest">STEP 2 OF 3: SELECT VEHICLE</span>
+                            <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-widest">STEP 2 OF 3: Select vehicle</span>
                           </div>
 
                           {/* ROUTE SUMMARY BADGE */}
                           <div className="bg-slate-900 p-4 rounded-2xl border border-slate-800 flex justify-between items-center text-xs">
                             <div>
-                              <span className="text-slate-400 block text-[10px]">ROUTE DISTANCE & ETA</span>
+                              <span className="text-slate-400 block text-[10px]">Route distance & ETA</span>
                               <strong className="text-white text-sm">{routeMetrics.distanceKm} km • ~{routeMetrics.durationMin} mins duration</strong>
                             </div>
                             <span className="px-3 py-1 bg-cyan-500/20 text-cyan-400 font-bold text-[11px] rounded-lg border border-cyan-500/30">
@@ -2929,9 +2929,9 @@
                           {/* ADDONS: LOADING HELPER (extra stops are added with their own addresses; they have no price of their own) */}
                           <div className="grid grid-cols-1 gap-3 bg-slate-900 p-4 rounded-2xl border border-slate-800">
                             <div>
-                              <label className="text-[11px] font-bold text-slate-400 block mb-1">LOADING HELPER</label>
+                              <label className="text-[11px] font-bold text-slate-400 block mb-1">Loading helper</label>
                               <select value={helperCount} onChange={(e) => setHelperCount(parseInt(e.target.value, 10))} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
-                                <option value="0">No Helper (₹0)</option>
+                                <option value="0">No helper (₹0)</option>
                                 <option value="1">1 Helper (one person)</option>
                               </select>
                             </div>
@@ -2943,7 +2943,7 @@
                             <div className="flex justify-between items-center border-b border-slate-800/80 pb-2">
                               <div>
                                 <span className="text-xs font-bold text-amber-400 flex items-center">
-                                  <i className="fa-solid fa-hourglass-half mr-1.5"></i> DRIVER WAITING TIME AT PICKUP / DROPS
+                                  <i className="fa-solid fa-hourglass-half mr-1.5"></i> Driver waiting time at pickup / DROPS
                                 </span>
                                 <span className="text-[10px] text-emerald-400 font-semibold block mt-0.5">
                                   🎁 First 5 mins FREE • Extra waiting time charged at ₹3 / min
@@ -3002,7 +3002,7 @@
                         {/* ROUTE MAP PANEL */}
                         <div className="lg:col-span-6 bg-slate-900 p-3 rounded-2xl border border-slate-800 shadow-2xl flex flex-col min-h-[480px]">
                           <div className="px-3 py-2 text-xs font-bold text-slate-400 uppercase flex justify-between items-center border-b border-slate-800/80 mb-2">
-                            <span><i className="fa-solid fa-route text-cyan-400 mr-2"></i> Live Calculated Route & Map</span>
+                            <span><i className="fa-solid fa-route text-cyan-400 mr-2"></i> Live calculated route & map</span>
                             <span className="text-cyan-400 font-mono text-[10px]">{routeMetrics.distanceKm} KM</span>
                           </div>
                           <div className="flex-1 rounded-xl overflow-hidden relative">
@@ -3022,13 +3022,13 @@
                           <button onClick={() => setBookingStep('VEHICLE')} className="px-3 py-1.5 bg-slate-900 text-slate-300 font-bold text-xs rounded-xl border border-slate-800 transition">
                             ← Back to Vehicle Selection
                           </button>
-                          <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-widest">STEP 3 OF 3: FINAL REVIEW & BOOKING</span>
+                          <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-widest">STEP 3 OF 3: Final review & booking</span>
                         </div>
 
                         {/* ORDER SUMMARY CARD */}
                         <div className="bg-slate-900 p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-4">
                           <h3 className="font-bold text-white text-base border-b border-slate-800 pb-3 flex items-center">
-                            <i className="fa-solid fa-receipt text-cyan-400 mr-2"></i> Trip Summary & Payment Method
+                            Trip summary & payment method
                           </h3>
 
                           <div className="space-y-3 text-xs bg-slate-950 p-4 rounded-2xl border border-slate-800">
@@ -3037,18 +3037,18 @@
                             
                             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80">
                               <div>
-                                <span className="text-slate-400">Selected Vehicle:</span>
+                                <span className="text-slate-400">Selected vehicle:</span>
                                 <strong className="text-cyan-400 block">{selectedEst ? selectedEst.vehicleName : 'Tata Ace'}</strong>
                               </div>
                               <div>
-                                <span className="text-slate-400">Recipient Contact:</span>
+                                <span className="text-slate-400">Recipient contact:</span>
                                 <strong className="text-white block">{receiverName} ({receiverPhone})</strong>
                               </div>
                             </div>
 
                             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80">
                               <div>
-                                <span className="text-slate-400">Dispatch Timing:</span>
+                                <span className="text-slate-400">Dispatch timing:</span>
                                 <strong className="text-amber-400 block flex items-center">
                                   {dispatchMode === 'SCHEDULED' ? `📅 Scheduled: ${scheduledDate}` : '⚡ Instant Dispatch'}
                                 </strong>
@@ -3057,7 +3057,7 @@
                                 )}
                               </div>
                               <div>
-                                <span className="text-slate-400">Goods Category:</span>
+                                <span className="text-slate-400">Goods category:</span>
                                 <strong className="text-white block flex items-center space-x-1">
                                   <span>{goodsCategory}</span>
                                   {isFragile && (
@@ -3071,7 +3071,7 @@
 
                             {goodsNotes && (
                               <div className="pt-2 border-t border-slate-800/80">
-                                <span className="text-slate-400 text-[10px] uppercase font-bold block">Special Driver Instructions:</span>
+                                <span className="text-slate-400 text-[10px] uppercase font-bold block">Special driver instructions:</span>
                                 <p className="text-amber-300 italic text-[11px]">"{goodsNotes}"</p>
                               </div>
                             )}
@@ -3086,7 +3086,7 @@
                                 </span>
                                 <div>
                                   <h4 className="text-xs font-bold text-white flex items-center">
-                                    Add Driver Partner Tip <span className="text-[10px] text-emerald-400 ml-1.5 font-normal">(100% goes to driver)</span>
+                                    Add driver partner tip <span className="text-[10px] text-emerald-400 ml-1.5 font-normal">(100% goes to driver)</span>
                                   </h4>
                                   <p className="text-[10px] text-slate-400">Slide or pick preset to thank your driver</p>
                                 </div>
@@ -3173,12 +3173,12 @@
                               )}
                               {driverTip > 0 && (
                                 <div className="flex justify-between text-emerald-400 font-bold">
-                                  <span>Driver Partner Tip:</span>
+                                  <span>Driver partner tip:</span>
                                   <span className="font-mono">+₹{driverTip}</span>
                                 </div>
                               )}
                               <div className="flex justify-between text-emerald-400 font-bold pt-2 border-t border-slate-800 text-base">
-                                <span>TOTAL FARE PAYABLE:</span>
+                                <span>Total fare payable:</span>
                                 <span className="font-mono text-lg">₹{selectedEst.totalFare + driverTip}</span>
                               </div>
                               <p data-testid="fare-notes" className="text-[10px] text-slate-500 leading-relaxed pt-1">Tolls are not included; pay them on the way if the route has any. At each stop the first 3 minutes of waiting are free, then a per-minute charge applies. Extra waiting is added to the final bill. This price is held for 5 minutes.</p>
@@ -3187,7 +3187,7 @@
 
                           {/* PAYMENT METHOD SELECTOR WITH LOW BALANCE VALIDATION */}
                           <div className="space-y-3">
-                            <label className="text-xs font-bold text-slate-300 block uppercase tracking-wider">SELECT PAYMENT METHOD</label>
+                            <label className="text-xs font-bold text-slate-300 block uppercase tracking-wider">Select payment method</label>
                             <div className="grid grid-cols-3 gap-3">
                               <button 
                                 type="button" 
@@ -3218,7 +3218,7 @@
                               >
                                 👛 Wallet (₹{walletBalance})
                                 {walletBalance < ((selectedEst ? selectedEst.totalFare : 0) + driverTip) && (
-                                  <span className="block text-[9px] text-rose-400 font-bold mt-0.5">⚠️ Short Balance</span>
+                                  <span className="block text-[9px] text-rose-400 font-bold mt-0.5">Short balance</span>
                                 )}
                               </button>
                             </div>
@@ -3229,7 +3229,7 @@
                                 <div className="flex items-start space-x-2.5">
                                   <i className="fa-solid fa-triangle-exclamation text-rose-400 text-lg flex-shrink-0 mt-0.5"></i>
                                   <div className="space-y-1">
-                                    <h4 className="font-bold text-rose-400 text-xs uppercase tracking-wider">Insufficient Wallet Balance</h4>
+                                    <h3 className="v2-h">Insufficient Wallet balance</h3>
                                     <p className="text-slate-300 text-[11px] leading-relaxed">
                                       Your wallet has <strong className="text-white font-mono">₹{walletBalance}</strong>, but the total fare payable is <strong className="text-white font-mono">₹{(selectedEst ? selectedEst.totalFare : 0) + driverTip}</strong>. You are short by <strong className="text-rose-400 font-mono font-bold">₹{((selectedEst ? selectedEst.totalFare : 0) + driverTip) - walletBalance}</strong>.
                                     </p>
@@ -3285,11 +3285,11 @@
 
                 {tripHistory.length === 0 ? (
                   <div className="bg-slate-900 p-12 rounded-2xl border border-slate-800 text-center space-y-3">
-                    <div className="text-4xl text-slate-600">📦</div>
-                    <h3 className="text-lg font-bold text-slate-300">No Orders Found</h3>
+                    <div className="text-4xl text-slate-600"></div>
+                    <h3 className="text-lg font-bold text-slate-300">No orders found</h3>
                     <p className="text-xs text-slate-500">You haven't placed any transport bookings yet.</p>
                     <button onClick={() => { setCurrentView('BOOKING'); setBookingStep('LOCATION'); }} className="px-6 py-2.5 bg-cyan-500 text-slate-950 font-black text-xs rounded-xl shadow-lg">
-                      BOOK YOUR FIRST TRUCK NOW
+                      Book your first truck now
                     </button>
                   </div>
                 ) : (
@@ -3303,7 +3303,7 @@
                             </span>
                             <span className="text-xs font-mono text-cyan-400 font-bold">{t.id}</span>
                             {t.isOutstation && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-500/20 text-blue-400">OUTSTATION</span>
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-500/20 text-blue-400">Outstation</span>
                             )}
                             {t.dispatchMode === 'SCHEDULED' && (
                               <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-400">
@@ -3319,14 +3319,14 @@
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                           <div className="space-y-1.5">
                             <p className="text-slate-400"><strong className="text-slate-200">Vehicle:</strong> {t.vehicleName}</p>
-                            <p className="text-slate-400"><strong className="text-slate-200">Goods:</strong> <span className="text-white font-bold">{t.goodsCategory || 'General Cargo'}</span> {t.isFragile && <span className="text-rose-400 font-bold text-[10px]"> (⚠️ FRAGILE)</span>}</p>
+                            <p className="text-slate-400"><strong className="text-slate-200">Goods:</strong> <span className="text-white font-bold">{t.goodsCategory || 'General Cargo'}</span> {t.isFragile && <span className="text-rose-400 font-bold text-[10px]"> ( FRAGILE)</span>}</p>
                             <p className="text-slate-400"><strong className="text-slate-200">Pickup:</strong> {t.pickupAddress}</p>
                             <p className="text-slate-400"><strong className="text-slate-200">Drop:</strong> {t.dropAddress}</p>
                           </div>
                           <div className="space-y-1.5">
                             <p className="text-slate-400"><strong className="text-slate-200">Driver:</strong> {t.driver ? t.driver.name : 'Vaayu Partner'} ({t.driver ? t.driver.phone : 'Unassigned'})</p>
                             {t.receiverName && <p className="text-slate-400"><strong className="text-slate-200">Receiver:</strong> {t.receiverName} {maskPhone(t.receiverPhone)}</p>}
-                            <p className="text-slate-400"><strong className="text-slate-200">Total Fare:</strong> <span className="font-mono text-emerald-400 font-bold text-sm">₹{t.totalFare}</span></p>
+                            <p className="text-slate-400"><strong className="text-slate-200">Total fare:</strong> <span className="font-mono text-emerald-400 font-bold text-sm">₹{t.totalFare}</span></p>
                           </div>
                         </div>
                         {t.status === 'DELIVERED' && window.VaayuDeliveryProof && React.createElement(window.VaayuDeliveryProof, { trip: t })}
@@ -3344,11 +3344,11 @@
                           )}
                           {t.status === 'DELIVERED' && (
                             <button onClick={() => setInvoiceTrip(t)} className="px-3.5 py-2 bg-slate-950 hover:bg-slate-800 text-emerald-400 text-xs font-bold rounded-xl border border-slate-800 transition flex items-center">
-                              <i className="fa-solid fa-file-invoice mr-1.5"></i> GST Tax Invoice
+                              <i className="fa-solid fa-file-invoice mr-1.5"></i> GST tax invoice
                             </button>
                           )}
                           <button onClick={() => { setActiveTrip(t); setCurrentView('BOOKING'); }} className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-cyan-400 text-xs font-bold rounded-xl border border-slate-700 transition">
-                            Track / Details
+                            Track / details
                           </button>
                         </div>
                       </div>
@@ -3367,7 +3367,7 @@
                 <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl space-y-4">
                   <div className="flex justify-between items-center">
                     <h2 className="text-xl font-bold text-white flex items-center">
-                      <i className="fa-solid fa-user-gear text-cyan-400 mr-2.5"></i> Profile & Customer Details
+                      Profile & customer details
                     </h2>
                     {!isEditingProfile && (
                       <button data-testid="edit-profile" onClick={() => { setProfileForm({ name: currentUser.name || '', email: currentUser.email || '', city: currentUser.city || 'Hyderabad' }); setProfileMsg(''); setIsEditingProfile(true); }} className="px-3 py-1.5 bg-slate-950 hover:bg-slate-800 text-cyan-400 border border-slate-800 rounded-xl text-xs font-bold">
@@ -3379,19 +3379,19 @@
                   {isEditingProfile ? (
                     <form onSubmit={handleSaveProfile} className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-2">
                       <label className="block">
-                        <span className="text-slate-400 block font-medium mb-1">FULL NAME</span>
+                        <span className="text-slate-400 block font-medium mb-1">Full name</span>
                         <input data-testid="profile-name" value={profileForm.name} onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })} maxLength={80} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500" />
                       </label>
                       <label className="block">
-                        <span className="text-slate-400 block font-medium mb-1">MOBILE NUMBER (sign-in, cannot be changed)</span>
+                        <span className="text-slate-400 block font-medium mb-1">Mobile number (sign-in, cannot be changed)</span>
                         <input value={currentUser.phone || ''} disabled className="w-full bg-slate-950/50 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-500 font-mono" />
                       </label>
                       <label className="block">
-                        <span className="text-slate-400 block font-medium mb-1">EMAIL (optional)</span>
+                        <span className="text-slate-400 block font-medium mb-1">Email (optional)</span>
                         <input data-testid="profile-email" type="email" value={profileForm.email} onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })} maxLength={120} placeholder="you@example.com" className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500" />
                       </label>
                       <label className="block">
-                        <span className="text-slate-400 block font-medium mb-1">CITY</span>
+                        <span className="text-slate-400 block font-medium mb-1">City</span>
                         <input value={profileForm.city} onChange={(e) => setProfileForm({ ...profileForm, city: e.target.value })} maxLength={60} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500" />
                       </label>
                       <div className="md:col-span-2 flex items-center gap-3">
@@ -3403,19 +3403,19 @@
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-2">
                       <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800">
-                        <span className="text-slate-400 block font-medium">FULL NAME</span>
+                        <span className="text-slate-400 block font-medium">Full name</span>
                         <strong data-testid="profile-name-view" className="text-white text-sm block mt-0.5">{currentUser.name}</strong>
                       </div>
                       <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800">
-                        <span className="text-slate-400 block font-medium">MOBILE NUMBER</span>
+                        <span className="text-slate-400 block font-medium">Mobile number</span>
                         <strong className="text-emerald-400 font-mono text-sm block mt-0.5">{currentUser.phone}</strong>
                       </div>
                       <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800">
-                        <span className="text-slate-400 block font-medium">EMAIL</span>
+                        <span className="text-slate-400 block font-medium">Email</span>
                         <strong data-testid="profile-email-view" className="text-white text-sm block mt-0.5">{currentUser.email || 'Not added'}</strong>
                       </div>
                       <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800">
-                        <span className="text-slate-400 block font-medium">CITY</span>
+                        <span className="text-slate-400 block font-medium">City</span>
                         <strong className="text-cyan-400 text-sm block mt-0.5">{currentUser.city || 'Hyderabad'}</strong>
                       </div>
                       {profileMsg && <p className="md:col-span-2 text-xs text-emerald-400">{profileMsg}</p>}
@@ -3426,7 +3426,7 @@
                 {/* SAVED ADDRESSES MANAGER (stored on the account) */}
                 <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl space-y-4">
                   <h3 className="text-lg font-bold text-white flex items-center">
-                    <i className="fa-solid fa-bookmark text-cyan-400 mr-2.5"></i> Saved Addresses
+                    Saved addresses
                   </h3>
 
                   {savedAddresses.length === 0 ? (
@@ -3459,7 +3459,7 @@
 
                   {/* ADD NEW ADDRESS FORM: the address must be chosen from search so its map location is real */}
                   <form onSubmit={handleAddSavedAddress} className="pt-4 border-t border-slate-800 space-y-3">
-                    <h4 className="text-xs font-bold text-slate-300">Add New Address</h4>
+                    <h4 className="text-xs font-bold text-slate-300">Add new address</h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <input data-testid="new-address-label" type="text" value={newAddrLabel} onChange={(e) => setNewAddrLabel(e.target.value)} maxLength={40} placeholder="Name (e.g. Home, Shop, Warehouse 2)" className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" />
                       <div className="relative">
@@ -3494,18 +3494,9 @@
                 <div className="v2-page-head" data-testid="page-wallet"><div><h2>Your wallet</h2><p>Your wallet pays for deliveries. Top it up any time.</p></div></div>
                 
                 {/* WALLET BALANCE CARD */}
-                <div className="v2-wallet v2-wallet-cust relative overflow-hidden space-y-6">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <span className="text-xs font-bold text-slate-400 uppercase tracking-widest block">Vaayu CUSTOMER LOGISTICS WALLET</span>
-                      <h2 className="mt-1">₹{walletBalance.toLocaleString()}</h2>
-                      <p className="text-xs text-cyan-400 font-medium mt-1">Instant 1-Tap Payment for Goods Transport</p>
-                    </div>
-                    <div className="w-14 h-14 bg-cyan-500/20 text-cyan-400 rounded-2xl flex items-center justify-center text-3xl border border-cyan-500/30">
-                      👛
-                    </div>
-                  </div>
-
+                <div className="v2-wallet v2-wallet-cust">
+                  <small>Wallet balance</small>
+                  <div className="bal">₹{walletBalance.toLocaleString()}</div>
                   {walletMsg && (
                     <div className="p-3 bg-emerald-500/20 border border-emerald-500/40 rounded-xl text-xs text-emerald-300 font-bold">
                       {walletMsg}
@@ -3514,21 +3505,12 @@
 
                   {/* QUICK TOP-UP BUTTONS */}
                   <div className="space-y-2">
-                    <label className="text-xs font-semibold text-slate-400 block">WALLET TOP-UP</label>
-                    <div className="flex flex-wrap gap-3">
-                      <button onClick={() => handleAddWalletMoney(500)} className="px-5 py-2.5 bg-slate-950 hover:bg-cyan-500 hover:text-slate-950 border border-slate-800 text-cyan-400 font-bold text-xs rounded-xl transition">
-                        + ₹500
-                      </button>
-                      <button onClick={() => handleAddWalletMoney(1000)} className="px-5 py-2.5 bg-slate-950 hover:bg-cyan-500 hover:text-slate-950 border border-slate-800 text-cyan-400 font-bold text-xs rounded-xl transition">
-                        + ₹1,000
-                      </button>
-                      <button onClick={() => handleAddWalletMoney(2000)} className="px-5 py-2.5 bg-slate-950 hover:bg-cyan-500 hover:text-slate-950 border border-slate-800 text-cyan-400 font-bold text-xs rounded-xl transition">
-                        + ₹2,000
-                      </button>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      {[500, 1000, 2000].map((a) => <button key={a} type="button" className="v2-btn ghost" onClick={() => handleAddWalletMoney(a)}>+ ₹{a.toLocaleString('en-IN')}</button>)}
                     </div>
                     <form onSubmit={(e) => { e.preventDefault(); handleAddWalletMoney(customTopUp); }} className="flex gap-2 pt-1">
-                      <input type="number" min={walletInfo?.limits?.topUpMin || 10} max={walletInfo?.limits?.topUpMax || 10000} step="0.01" value={customTopUp} onChange={(e) => setCustomTopUp(e.target.value)} placeholder="Other amount (₹)" className="flex-1 px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white" />
-                      <button type="submit" disabled={walletBusy || !customTopUp} className="px-5 py-2 bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 font-black text-xs rounded-xl transition">{walletBusy ? 'ADDING…' : 'ADD'}</button>
+                      <input type="number" min={walletInfo?.limits?.topUpMin || 10} max={walletInfo?.limits?.topUpMax || 10000} step="0.01" value={customTopUp} onChange={(e) => setCustomTopUp(e.target.value)} placeholder="Other amount (₹)" className="flex-1 v2-input" />
+                      <button type="submit" disabled={walletBusy || !customTopUp} className="v2-btn" style={{ height: 48 }}>{walletBusy ? 'Adding…' : 'Add'}</button>
                     </form>
                     {walletInfo && (
                       <p className="text-[10px] text-slate-500">
@@ -3543,14 +3525,12 @@
                 </div>
 
                 {/* TRANSACTIONS HISTORY LOG */}
-                <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-4">
-                  <h3 className="text-base font-bold text-white flex items-center">
-                    <i className="fa-solid fa-list-check text-cyan-400 mr-2"></i> Recent Wallet Transactions
-                  </h3>
+                <div className="v2-card v2-card-gap">
+                  <h3 className="v2-h">Statement</h3>
 
                   <div className="space-y-2 text-xs">
                     {!walletInfo && <p className="text-slate-500">Loading…</p>}
-                    {walletInfo && walletInfo.transactions.length === 0 && <p className="text-slate-500">No wallet activity yet.</p>}
+                    {walletInfo && walletInfo.transactions.length === 0 && <div className="v2-empty">Nothing yet.</div>}
                     {walletInfo && walletInfo.transactions.map(tx => {
                       const label = ({ CUSTOMER_TOPUP: 'Money added', TRIP_ESCROW: 'Trip fare held', TRIP_REFUND: 'Trip fare refunded', ESCROW_EXPIRY: 'Trip fare released', TRIP_ADJUSTMENT: 'Trip adjustment', GOODWILL_CREDIT: 'Credit from Vaayu support' })[tx.type] || tx.description || 'Wallet entry';
                       const credit = tx.amountPaise > 0;
@@ -3603,7 +3583,7 @@
                       {d.driver && d.driver.name && <p className="text-slate-400">Driver: <span className="text-white">{d.driver.name}{d.driver.vehicleNumber ? ` · ${d.driver.vehicleNumber}` : ''}</span></p>}
                       {!done && d.deliveryOtp && (
                         <div className="flex justify-between items-center p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl">
-                          <span className="font-bold text-emerald-400">YOUR DELIVERY CODE</span>
+                          <span className="font-bold text-emerald-400">Your delivery code</span>
                           <span className="text-2xl font-black font-mono tracking-widest text-emerald-400">{d.deliveryOtp}</span>
                         </div>
                       )}
@@ -3620,29 +3600,29 @@
                 <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl space-y-6">
                   
                   <h2 className="text-xl font-bold text-white flex items-center">
-                    <i className="fa-solid fa-sliders text-cyan-400 mr-2.5"></i> App Settings & Preferences
+                    App settings & preferences
                   </h2>
 
                   {/* LANGUAGE SELECTION */}
                   <div className="space-y-3 border-b border-slate-800 pb-5">
-                    <label className="text-xs font-bold text-slate-300 block">PREFERRED LANGUAGE</label>
+                    <label className="text-xs font-bold text-slate-300 block">Preferred language</label>
                     <p className="text-[11px] text-slate-400 -mt-1">Saved to your account. The website and messages use this language.</p>
                     <div className="grid grid-cols-3 gap-3">
                       <button data-testid="lang-en" onClick={() => { if (window.VaayuI18n) window.VaayuI18n.set('en'); }} className={`py-3 rounded-xl border font-bold text-xs transition ${selectedLanguage === 'en' ? 'border-cyan-500 bg-cyan-500/10 text-cyan-400' : 'border-slate-800 bg-slate-950 text-slate-400'}`}>
-                        🇬🇧 English
+                        English
                       </button>
                       <button data-testid="lang-te" onClick={() => { if (window.VaayuI18n) window.VaayuI18n.set('te'); }} className={`py-3 rounded-xl border font-bold text-xs transition ${selectedLanguage === 'te' ? 'border-cyan-500 bg-cyan-500/10 text-cyan-400' : 'border-slate-800 bg-slate-950 text-slate-400'}`}>
-                        🇮🇳 Telugu (తెలుగు)
+                        Telugu (తెలుగు)
                       </button>
                       <button data-testid="lang-hi" onClick={() => { if (window.VaayuI18n) window.VaayuI18n.set('hi'); }} className={`py-3 rounded-xl border font-bold text-xs transition ${selectedLanguage === 'hi' ? 'border-cyan-500 bg-cyan-500/10 text-cyan-400' : 'border-slate-800 bg-slate-950 text-slate-400'}`}>
-                        🇮🇳 Hindi (हिंदी)
+                        Hindi (हिंदी)
                       </button>
                     </div>
                   </div>
 
                   {/* NOTIFICATION TOGGLES */}
                   <div className="space-y-4">
-                    <label className="text-xs font-bold text-slate-300 block">NOTIFICATION PREFERENCES</label>
+                    <label className="text-xs font-bold text-slate-300 block">Notification preferences</label>
 
                     <div className="flex justify-between items-center p-3.5 bg-slate-950 rounded-xl border border-slate-800">
                       <div>
@@ -3654,7 +3634,7 @@
 
                     <div className="flex justify-between items-center p-3.5 bg-slate-950 rounded-xl border border-slate-800">
                       <div>
-                        <p className="text-xs font-bold text-white">WhatsApp Live Tracking Updates</p>
+                        <p className="text-xs font-bold text-white">WhatsApp live tracking updates</p>
                         <p className="text-[11px] text-slate-400">Receive real-time driver tracking links on WhatsApp</p>
                       </div>
                       <input data-testid="notif-whatsapp" type="checkbox" checked={notifWhatsapp} onChange={(e) => { const v = e.target.checked; setNotifWhatsapp(v); savePreference('notifyWhatsapp', v, () => setNotifWhatsapp(!v)); }} className="w-5 h-5 accent-cyan-500" />
@@ -3675,7 +3655,7 @@
                   <div className="flex justify-between items-center">
                     <div>
                       <h2 className="text-xl font-bold text-white flex items-center">
-                        <i className="fa-solid fa-headset text-cyan-400 mr-2.5"></i> 24/7 Customer Support & Help Center
+                        24/7 customer support & help center
                       </h2>
                       <p className="text-xs text-slate-400">Get immediate help with trip issues, driver assistance, or billing queries</p>
                     </div>
@@ -3732,15 +3712,15 @@
 
                   {/* FAQ ACCORDION */}
                   <div className="space-y-3 pt-2">
-                    <h3 className="text-sm font-bold text-slate-300">Frequently Asked Questions</h3>
+                    <h3 className="text-sm font-bold text-slate-300">Frequently asked questions</h3>
 
                     <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
-                      <h4 className="text-xs font-bold text-cyan-400">🔑 How do the pickup and delivery codes work?</h4>
+                      <h3 className="v2-h">How do the pickup and delivery codes work?</h3>
                       <p className="text-xs text-slate-300">Every booking has two 4-digit codes. The sender gives the pickup code to the driver when handing over the parcel. The receiver gives the delivery code to the driver only after checking the parcel has arrived safely. If you named a different receiver, they see the delivery code in their own Vaayu account under "Parcels for me".</p>
                     </div>
 
                     <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
-                      <h4 className="text-xs font-bold text-cyan-400">🛺 What is the maximum load capacity of Tata Ace?</h4>
+                      <h3 className="v2-h">What is the maximum load capacity of Tata Ace?</h3>
                       <p className="text-xs text-slate-300">Vaayu Ace (Tata Ace 7ft) has a payload limit of 750 kg and deck dimensions of 7ft x 4.8ft x 4.8ft.</p>
                     </div>
                   </div>
@@ -3758,13 +3738,13 @@
               <div className="max-w-md w-full bg-slate-900 p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-4">
                 <div className="flex justify-between items-center border-b border-slate-800 pb-3">
                   <h3 className="font-bold text-white text-base flex items-center">
-                    <i className="fa-solid fa-comments text-cyan-400 mr-2"></i> Vaayu Support Assistant
+                    Vaayu support assistant
                   </h3>
                   <button onClick={() => setShowSupportModal(false)} className="text-slate-400 hover:text-white font-bold text-lg">✕</button>
                 </div>
                 <div className="space-y-3 text-xs">
                   <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-slate-300">
-                    <p className="font-bold text-cyan-400 mb-1">Support Agent:</p>
+                    <p className="font-bold text-cyan-400 mb-1">Support agent:</p>
                     How can we assist you with order #{activeTrip ? activeTrip.id : 'Vaayu'}?
                   </div>
                   <div className="grid grid-cols-1 gap-2 pt-2">
@@ -3817,7 +3797,7 @@
                   )}
                 </div>
                 <button onClick={() => { setShowSupportModal(false); setSupportTicketNotice(''); }} className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs transition">
-                  Close Help Window
+                  Close help window
                 </button>
               </div>
             </div>
@@ -3835,8 +3815,8 @@
                   </div>
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-widest block">H3 SPATIAL DISPATCH IN PROGRESS</span>
-                  <h3 className="font-black text-white text-lg mt-1">Connecting Nearby Verified Driver...</h3>
+                  <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-widest block">H3 Spatial dispatch in progress</span>
+                  <h3 className="font-black text-white text-lg mt-1">Connecting nearby verified driver...</h3>
                   <p className="text-xs text-slate-400 mt-1">Matching closest rated driver in your dispatch zone...</p>
                 </div>
 
@@ -3844,9 +3824,9 @@
                 <div className="bg-slate-950 p-4 rounded-2xl border border-emerald-500/30 text-left space-y-3 shadow-inner">
                   <div className="flex justify-between items-center">
                     <div className="flex items-center space-x-2">
-                      <span className="text-base">🚀</span>
+                      <span className="text-base"></span>
                       <div>
-                        <h4 className="text-xs font-bold text-emerald-400">Boost Driver Acceptance Tip</h4>
+                        <h4 className="text-xs font-bold text-emerald-400">Boost driver acceptance tip</h4>
                         <p className="text-[10px] text-slate-400">Slide to add/increase tip for faster driver match</p>
                       </div>
                     </div>
@@ -3897,7 +3877,7 @@
                 <div className="flex justify-between items-center border-b border-slate-800 pb-3">
                   <div>
                     <h3 className="font-bold text-white text-base flex items-center">
-                      <i className="fa-solid fa-file-invoice text-emerald-400 mr-2"></i> GST Tax Billing Invoice
+                      GST tax billing invoice
                     </h3>
                     <span className="text-[10px] text-slate-400 font-mono">INV-{invoiceTrip.id}</span>
                   </div>
@@ -3908,37 +3888,37 @@
                 <div id="invoice-sheet" className="p-5 bg-slate-950 rounded-2xl border border-slate-800 space-y-4 text-xs">
                   <div className="flex justify-between items-start border-b border-slate-800 pb-3">
                     <div>
-                      <h2 className="text-lg font-black text-cyan-400">Vaayu LOGISTICS PVT LTD</h2>
+                      <h3 className="v2-h">Vaayu logistics Pvt Ltd</h3>
                       <p className="text-[10px] text-slate-400">GSTIN: 36AABCV1234F1Z9 • SAC Code: 996511</p>
                       <p className="text-[10px] text-slate-400">Hyderabad, Telangana, India</p>
                     </div>
                     <div className="text-right">
-                      <span className="px-2.5 py-1 bg-emerald-500/20 text-emerald-400 rounded text-[10px] font-bold uppercase">PAID & VERIFIED</span>
+                      <span className="px-2.5 py-1 bg-emerald-500/20 text-emerald-400 rounded text-[10px] font-bold uppercase">Paid & verified</span>
                       <p className="text-[10px] text-slate-400 font-mono mt-1">{new Date(invoiceTrip.createdAt).toLocaleDateString()}</p>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3 text-[11px] bg-slate-900 p-3 rounded-xl">
                     <div>
-                      <span className="text-slate-400 block font-semibold">CUSTOMER DETAILS</span>
+                      <span className="text-slate-400 block font-semibold">Customer details</span>
                       <strong className="text-white block">{currentUser.name}</strong>
                       <span className="text-slate-400">{currentUser.phone}</span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block font-semibold">ASSIGNED DRIVER & TRUCK</span>
+                      <span className="text-slate-400 block font-semibold">Assigned driver & truck</span>
                       <strong className="text-white block">{invoiceTrip.driver ? invoiceTrip.driver.name : 'Not assigned'}</strong>
                       <span className="text-slate-400 font-mono">{invoiceTrip.driver ? invoiceTrip.driver.vehicleNumber : ''} ({invoiceTrip.vehicleName})</span>
                     </div>
                   </div>
 
                   <div className="space-y-1 pt-1">
-                    <p className="text-slate-400"><strong className="text-slate-200">Pickup Address:</strong> {invoiceTrip.pickupAddress}</p>
-                    <p className="text-slate-400"><strong className="text-slate-200">Drop Address:</strong> {invoiceTrip.dropAddress}</p>
+                    <p className="text-slate-400"><strong className="text-slate-200">Pickup address:</strong> {invoiceTrip.pickupAddress}</p>
+                    <p className="text-slate-400"><strong className="text-slate-200">Drop address:</strong> {invoiceTrip.dropAddress}</p>
                   </div>
 
                   <div className="border-t border-slate-800 pt-3 space-y-1.5">
                     <div className="flex justify-between text-slate-400">
-                      <span>Freight Charges (Base + Distance):</span>
+                      <span>Freight charges (Base + distance):</span>
                       <span className="text-white font-mono">₹{Math.round(invoiceTrip.totalFare * 0.82)}</span>
                     </div>
                     <div className="flex justify-between text-slate-400">
@@ -3946,7 +3926,7 @@
                       <span className="text-white font-mono">₹{Math.round(invoiceTrip.totalFare * 0.18)}</span>
                     </div>
                     <div className="flex justify-between text-emerald-400 font-bold text-sm pt-2 border-t border-slate-800">
-                      <span>Total Amount Paid:</span>
+                      <span>Total amount paid:</span>
                       <span className="font-mono text-base">₹{invoiceTrip.totalFare}</span>
                     </div>
                   </div>
@@ -3955,7 +3935,7 @@
                 <div className="flex space-x-2 pt-1">
                   <button onClick={() => window.print()} className="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow transition flex items-center justify-center space-x-1.5">
                     <i className="fa-solid fa-print"></i>
-                    <span>Print / Save PDF Invoice</span>
+                    <span>Print / save PDF invoice</span>
                   </button>
                   <button onClick={() => setInvoiceTrip(null)} className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl transition">
                     Close
@@ -3982,7 +3962,7 @@
                       </h4>
                       <div className="flex items-center space-x-1.5">
                         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                        <span className="text-[10px] text-emerald-400 font-bold">Driver Online & Navigating</span>
+                        <span className="text-[10px] text-emerald-400 font-bold">Driver online & navigating</span>
                       </div>
                     </div>
                   </div>
@@ -4082,17 +4062,17 @@
                 </div>
 
                 <div>
-                  <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest block mb-1">Vaayu SECURE CALL MASKING</span>
+                  <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest block mb-1">Vaayu Secure call masking</span>
                   <h3 className="text-lg font-black text-white">
                     Calling {activeTrip?.driver?.name || 'your driver'}
                   </h3>
                   <p className="text-xs text-slate-400 mt-1">
-                    Virtual Proxy Number: <strong className="text-cyan-400 font-mono">+91 8000-VAAYU</strong>
+                    Virtual proxy number: <strong className="text-cyan-400 font-mono">+91 8000-VAAYU</strong>
                   </p>
                 </div>
 
                 <div className="p-3 bg-slate-950 rounded-2xl border border-slate-800 space-y-1 text-xs">
-                  <p className="text-slate-300 font-medium">🔒 Your real mobile number is kept 100% private.</p>
+                  <p className="text-slate-300 font-medium">Your real mobile number is kept 100% private.</p>
                   <p className="text-[10px] text-slate-500">Connected via Vaayu Telecom Gateway</p>
                 </div>
 
@@ -4102,7 +4082,7 @@
                     className="flex-1 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-2xl text-xs shadow-lg transition flex items-center justify-center space-x-1.5"
                   >
                     <i className="fa-solid fa-phone text-sm"></i>
-                    <span>Dial Proxy Number</span>
+                    <span>Dial proxy number</span>
                   </a>
                   <button
                     type="button"
@@ -4138,8 +4118,8 @@
                     🤖
                   </div>
                   <div>
-                    <h3 className="font-bold text-white text-xs">Vaayu AI Support Agent</h3>
-                    <span className="text-[9px] text-emerald-400 font-bold block">● ONLINE 24/7 AUTOMATED</span>
+                    <h3 className="font-bold text-white text-xs">Vaayu AI support agent</h3>
+                    <span className="text-[9px] text-emerald-400 font-bold block">Online 24/7, automated</span>
                   </div>
                 </div>
                 <button onClick={() => setShowAiChatModal(false)} className="text-slate-400 hover:text-white font-bold text-sm">✕</button>

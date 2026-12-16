@@ -402,3 +402,48 @@ html.v2-leaving .v2-main { opacity: 0; transform: translateY(4px); transition: o
 .v2-chip-live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
 .vx-light.v2 #public-track-root button[type="submit"] { height: 52px; border-radius: 14px; font: 700 16px/24px var(--display); background: var(--orange); color: var(--navy); border: 0; }
 .vx-light.v2 #public-track-root input { height: 48px; border-radius: 12px; font-size: 15px; font-family: var(--text); }
+
+/* ===== One standard for every screen: type scale, weights, radii, buttons ===== */
+body.v2 .text-\[9px\], body.v2 .text-\[10px\], body.v2 .text-\[11px\] { font-size: 12px; line-height: 16px; }
+body.v2 .text-xs { font-size: 13px; line-height: 18px; }
+body.v2 .text-sm { font-size: 15px; line-height: 22px; }
+body.v2 .text-base { font-size: 16px; line-height: 24px; }
+body.v2 .text-lg { font-size: 18px; line-height: 26px; }
+body.v2 .font-black, body.v2 .font-extrabold { font-weight: 700; }
+body.v2 .uppercase { text-transform: none; }
+body.v2 .tracking-wider, body.v2 .tracking-widest, body.v2 .tracking-wide { letter-spacing: 0; }
+body.v2 button, body.v2 .v2-btn { text-transform: none; letter-spacing: 0; }
+body.v2 .rounded-3xl { border-radius: 22px; }
+body.v2 .rounded-2xl { border-radius: 16px; }
+body.v2 .rounded-xl { border-radius: 12px; }
+/* Section card titles: same size, weight and no icon-in-title spacing differences */
+body.v2 h3 { font-family: var(--display); letter-spacing: 0; }
+body.v2 h3 { font-size: 18px; line-height: 24px; font-weight: 800; }
+body.v2 h4, body.v2 h5 { font-family: var(--display); font-size: 15px; line-height: 22px; font-weight: 700; letter-spacing: 0; }
+/* Field labels: one look */
+body.v2 label { text-transform: none; letter-spacing: 0; }
+
+/* Buttons: the small orange and grey buttons in older markup get the same size and shape as .v2-btn */
+body.v2 button[class*="bg-cyan-500"], body.v2 button[class*="bg-amber-500"], body.v2 a[class*="bg-cyan-500"], body.v2 a[class*="bg-amber-500"] { min-height: 44px; padding: 0 20px; border-radius: 12px; font: 700 15px/20px var(--text); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+body.v2 button[class*="bg-slate-800"], body.v2 a[class*="bg-slate-800"] { min-height: 44px; padding: 0 18px; border-radius: 12px; font: 600 15px/20px var(--text); }
+body.v2 .v2-page-head > button, body.v2 .v2-page-head > a { min-height: 44px; }
+body.v2 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), body.v2 select { min-height: 44px; border-radius: 12px; font-size: 15px; }
+body.v2 textarea { border-radius: 12px; font-size: 15px; }
+
+/* Small phones: the top bar must fit 360 px without sideways scrolling */
+@media (max-width: 480px) {
+  .v2-top-in { gap: 6px; padding: 0 10px; }
+  .v2-top-actions { gap: 6px; }
+  .v2-top-actions .v2-link { display: none; }
+  .v2-switch button, .v2-switch a { padding: 0 9px; font-size: 13px; }
+  .v2-lang button { min-width: 30px; padding: 0 5px; }
+  .v2-btn.v2-btn-sm { padding: 0 12px; font-size: 14px; }
+}
+@media (max-width: 400px) {
+  .v2-top-in { gap: 4px; padding: 0 8px; }
+  .v2-logo img.mono { width: 30px; }
+  .v2-switch { padding: 2px; } .v2-switch button, .v2-switch a { height: 32px; padding: 0 7px; font-size: 12.5px; }
+  .v2-lang { padding: 2px; } .v2-lang button { height: 30px; min-width: 26px; padding: 0 4px; font-size: 12px; }
+  .v2-btn.v2-btn-sm { height: 38px; padding: 0 10px; font-size: 13px; }
+}
+@media (max-width: 400px) { .v2-top-actions .v2-btn { height: 38px; padding: 0 10px; font-size: 13px; } }
