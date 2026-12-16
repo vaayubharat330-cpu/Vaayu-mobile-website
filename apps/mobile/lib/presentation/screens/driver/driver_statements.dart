@@ -175,7 +175,7 @@ class PocketStatementScreen extends StatelessWidget {
       title: tr('Balance history'),
       totalLabel: tr('Available balance'),
       total: rupees(balance),
-      note: tr('Trips from the last 31 days and all your payouts. Wallet trips show what was credited after commission and GST; cash trips show the cash you collected.'),
+      note: tr('Trips from the last 31 days and all your payouts. Wallet trips show what was credited after commission and GST; cash trips show the cash you collected and your share of it.'),
       emptyText: tr('No trips or payouts yet.'),
       rows: [for (var i = 0; i < items.length; i++) items[i].$2(i)],
     );
@@ -197,7 +197,7 @@ class DeductionStatementScreen extends StatelessWidget {
       title: tr('Deductions'),
       totalLabel: '${tr('Deducted this week')} (${weekLabel(week)})',
       total: rupees(total),
-      note: tr('Commission and GST kept by Vaayu from wallet trips (fare minus what was credited to you). Commission on cash trips is not deducted yet.'),
+      note: tr('Commission and GST kept by Vaayu from wallet trips (fare minus what was credited to you). On cash trips, the service fee you owe Vaayu is shown on the Earnings page.'),
       emptyText: tr('No deductions this week.'),
       rows: [
         for (var i = 0; i < rows.length; i++)
@@ -263,7 +263,7 @@ class WeekEarningsScreen extends StatelessWidget {
       title: '${tr('Earnings')}: ${weekLabel(week)}',
       totalLabel: tr('This week'),
       total: rupees(total),
-      note: tr('Wallet earnings after commission and GST, cash you collected, and customer tips.'),
+      note: tr('Wallet earnings after commission and GST, cash collected, and customer tips. Your earnings count only your share of cash orders.'),
       emptyText: tr('No trips this week yet.'),
       rows: [
         for (var i = 0; i < rows.length; i++)

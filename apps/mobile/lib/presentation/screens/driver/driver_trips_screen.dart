@@ -72,6 +72,8 @@ class _DriverTripsScreenState extends State<DriverTripsScreen> {
             _kv(colors, 'Trip fare', _money(trip.fare)),
             _kv(colors, 'Paid by', trip.isCash ? 'Cash from the customer' : 'Vaayu wallet'),
             _kv(colors, trip.isCash ? 'Cash you collected' : 'Credited to you', trip.isCash ? _money(trip.cashCollected) : (trip.earned == null ? 'Crediting soon' : _money(trip.earned!))),
+            if (trip.isCash && trip.earned != null) _kv(colors, 'Your share of the fare', _money(trip.earned!)),
+            if (trip.isCash && trip.earned != null) _kv(colors, 'Service fee you owe Vaayu', _money((trip.cashCollected - trip.earned!).clamp(0, double.infinity).toDouble())),
             if (trip.deduction != null) _kv(colors, 'Vaayu commission and GST', '− ${_money(trip.deduction!)}'),
             if (trip.tip > 0) _kv(colors, 'Tip from the customer', _money(trip.tip)),
             if (trip.customerRating != null) _kv(colors, 'Customer rated you', '${'★' * trip.customerRating!}${'☆' * (5 - trip.customerRating!)}'),
