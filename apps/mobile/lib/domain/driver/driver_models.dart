@@ -112,6 +112,8 @@ class DriverProfile {
   final double? availableCashLimit;
   /// Cash from cash trips the driver is holding (server: cod_cash_in_hand).
   final double? cashInHand;
+  /// What the service fee is made of (server: service_fee_parts): platformFee, gst, tcs, serviceCharge.
+  final Map<String, double>? serviceFeeParts;
   /// True while the driver's application is still being checked: the server refuses duty until an admin gives access.
   final bool accessPending;
   /// A Business's own vehicle: true when the owner is a business, and the hint to head back to base before the owner's next planned job.
@@ -135,6 +137,7 @@ class DriverProfile {
     this.payoutUpiId,
     this.availableCashLimit,
     this.cashInHand,
+    this.serviceFeeParts,
     this.accessPending = false,
     this.ownedByBusiness = false,
     this.goToBaseKm,
@@ -159,6 +162,9 @@ class DriverProfile {
       payoutUpiId: json['payout_upi_id']?.toString(),
       availableCashLimit: (json['available_cash_limit'] as num?)?.toDouble(),
       cashInHand: (json['cod_cash_in_hand'] as num?)?.toDouble(),
+      serviceFeeParts: json['service_fee_parts'] is Map
+          ? {for (final e in (json['service_fee_parts'] as Map).entries) e.key.toString(): (e.value is num ? (e.value as num).toDouble() : 0.0)}
+          : null,
       accessPending: json['accessLocked'] == true,
       ownedByBusiness: json['own_vehicle'] is Map && (json['own_vehicle'] as Map)['ownedByBusiness'] == true,
       goToBaseKm: _baseHint(json)?['distanceKm'] is num ? (_baseHint(json)!['distanceKm'] as num).toDouble() : null,
@@ -198,6 +204,7 @@ class DriverProfile {
       payoutUpiId: payoutUpiId ?? this.payoutUpiId,
       availableCashLimit: availableCashLimit ?? this.availableCashLimit,
       cashInHand: cashInHand ?? this.cashInHand,
+      serviceFeeParts: serviceFeeParts,
       accessPending: accessPending,
       ownedByBusiness: ownedByBusiness,
       goToBaseKm: goToBaseKm,

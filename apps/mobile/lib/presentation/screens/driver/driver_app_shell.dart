@@ -65,6 +65,7 @@ class _DriverAppShellState extends State<DriverAppShell> {
             savedUpiId: profile?.payoutUpiId,
             cashLimit: profile?.availableCashLimit,
             cashInHand: profile?.cashInHand,
+            serviceFeeParts: profile?.serviceFeeParts,
           ),
           DriverAccountScreen(
             session: widget.session,

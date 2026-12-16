@@ -22,10 +22,12 @@ class DriverEarningsScreen extends StatefulWidget {
   final double? cashLimit;
   /// Cash from cash trips the driver is holding.
   final double? cashInHand;
+  /// What the service fee is made of: platformFee, gst, tcs, serviceCharge.
+  final Map<String, double>? serviceFeeParts;
   /// Fixed "now" for tests.
   final DateTime? now;
 
-  const DriverEarningsScreen({super.key, required this.walletService, this.savedUpiId, this.cashLimit, this.cashInHand, this.now});
+  const DriverEarningsScreen({super.key, required this.walletService, this.savedUpiId, this.cashLimit, this.cashInHand, this.serviceFeeParts, this.now});
 
   @override
   State<DriverEarningsScreen> createState() => _DriverEarningsScreenState();
@@ -100,6 +102,17 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
             const SizedBox(height: 10),
             if (widget.cashInHand != null)
               Text('${tr('Service fee you owe Vaayu')}: ${rupees(widget.cashInHand!)}', style: TextStyle(fontWeight: FontWeight.w700, color: colors.textPrimary)),
+            if (widget.serviceFeeParts != null) ...[
+              const SizedBox(height: 8),
+              for (final row in const [('Platform fee', 'platformFee'), ('GST', 'gst'), ('TCS', 'tcs'), ('Service charge and other charges', 'serviceCharge')])
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(children: [
+                    Expanded(child: Text(tr(row.$1), style: TextStyle(color: colors.textSecondary))),
+                    Text(rupees(widget.serviceFeeParts![row.$2] ?? 0), style: TextStyle(fontWeight: FontWeight.w700, color: colors.textPrimary)),
+                  ]),
+                ),
+            ],
             const SizedBox(height: 8),
             Text(
               tr('The service fee is what Vaayu charges for running and taking orders. Paying it in the app is not available yet. Until then, ask Vaayu support how to pay it.'),
