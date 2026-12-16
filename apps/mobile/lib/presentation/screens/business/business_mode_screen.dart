@@ -1,3 +1,4 @@
+import '../customer/address_search_sheet.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../../core/i18n/tr_text.dart';
 
@@ -21,6 +22,7 @@ class BusinessModeScreen extends StatefulWidget {
   final BusinessPlaceSearch search;
   final Future<PlaceResult?> Function(double lat, double lng)? addressAt;
   final Future<(double, double)> Function()? myPosition;
+  final PlacesSource? places;
   final Widget modeSwitch;
 
   const BusinessModeScreen({
@@ -31,6 +33,7 @@ class BusinessModeScreen extends StatefulWidget {
     required this.search,
     this.addressAt,
     this.myPosition,
+    this.places,
     required this.modeSwitch,
   });
 
@@ -103,7 +106,7 @@ class _BusinessModeScreenState extends State<BusinessModeScreen> {
           onManage: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BusinessMoreScreen(service: widget.service, search: widget.search, addressAt: widget.addressAt, myPosition: widget.myPosition))),
         ),
         BusinessOrdersScreen(key: ValueKey('b_orders_$_ordersVisits'), service: widget.service),
-        BusinessBookScreen(service: widget.service, search: widget.search, addressAt: widget.addressAt, myPosition: widget.myPosition, onBooked: () => setState(() { _ordersVisits++; _tab = 1; })),
+        BusinessBookScreen(service: widget.service, search: widget.search, addressAt: widget.addressAt, myPosition: widget.myPosition, places: widget.places, onBooked: () => setState(() { _ordersVisits++; _tab = 1; })),
         BusinessVehiclesScreen(service: widget.service, embedded: true),
         BusinessMoneyScreen(service: widget.service),
       ];

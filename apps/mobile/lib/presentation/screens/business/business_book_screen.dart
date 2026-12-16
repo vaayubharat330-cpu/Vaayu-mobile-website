@@ -24,8 +24,9 @@ class BusinessBookScreen extends StatefulWidget {
   final Future<List<PlaceResult>> Function(String) search;
   final Future<PlaceResult?> Function(double, double)? addressAt;
   final Future<(double, double)> Function()? myPosition;
+  final PlacesSource? places;
   final VoidCallback onBooked;
-  const BusinessBookScreen({super.key, required this.service, required this.search, this.addressAt, this.myPosition, required this.onBooked});
+  const BusinessBookScreen({super.key, required this.service, required this.search, this.addressAt, this.myPosition, this.places, required this.onBooked});
 
   @override
   State<BusinessBookScreen> createState() => _BusinessBookScreenState();
@@ -51,15 +52,15 @@ class _BusinessBookScreenState extends State<BusinessBookScreen> {
     super.dispose();
   }
 
-  Future<PlaceResult?> _pick(String title) => AddressSearchSheet.show(context, title: title, search: widget.search, addressAt: widget.addressAt, myPosition: widget.myPosition);
+  Future<PlaceResult?> _pick(String title, {PlaceResult? near}) => AddressSearchSheet.show(context, title: title, search: widget.search, addressAt: widget.addressAt, myPosition: widget.myPosition, places: widget.places, mapStart: near == null ? null : (near.lat, near.lng));
 
   Future<void> _pickShared() async {
-    final p = await _pick('Pickup for these deliveries');
+    final p = await _pick('Pickup for these deliveries', near: _sharedPickup);
     if (p != null) setState(() => _sharedPickup = p);
   }
 
   Future<void> _addDrop() async {
-    final d = await _pick('Drop address');
+    final d = await _pick('Drop address', near: _sharedPickup);
     if (d == null) return;
     setState(() => _drafts.add(_Draft()..pickup = _sharedPickup..drop = d));
   }

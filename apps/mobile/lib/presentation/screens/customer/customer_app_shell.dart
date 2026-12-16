@@ -1,3 +1,4 @@
+import 'address_search_sheet.dart';
 import '../../../domain/profile/profile_service.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../../core/i18n/tr_text.dart';
@@ -297,6 +298,12 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
           contactName: widget.session?.name,
           search: (q) => widget.controller.searchPlaces(q),
           addressAt: widget.controller.addressAt,
+          places: PlacesSource(
+            saved: widget.controller.savedPlaces,
+            recent: widget.controller.recentPlaces,
+            save: (label, p) => widget.controller.savePlace(label, p.address, p.at.$1, p.at.$2),
+            delete: widget.controller.deletePlace,
+          ),
           modeSwitch: topRow!,
         ),
       );
