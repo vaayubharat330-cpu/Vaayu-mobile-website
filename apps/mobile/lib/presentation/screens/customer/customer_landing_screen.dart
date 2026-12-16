@@ -74,7 +74,8 @@ class _CustomerLandingScreenState extends State<CustomerLandingScreen> {
         initialData: widget.controller.activeTripState,
         builder: (context, tripSnap) {
           final trip = (tripSnap.data ?? widget.controller.activeTripState).data;
-          final live = trip != null && trip.tripId.isNotEmpty;
+          // A cancelled or finished order is not "on its way": the Send tab still shows it until it is dismissed.
+          final live = trip != null && trip.tripId.isNotEmpty && !const {'DELIVERED', 'COMPLETED', 'CANCELLED', 'FAILED'}.contains(trip.status.toUpperCase());
           return ValueListenableBuilder<BookingDraft?>(
             valueListenable: widget.link.draft,
             builder: (context, draft, _) {
