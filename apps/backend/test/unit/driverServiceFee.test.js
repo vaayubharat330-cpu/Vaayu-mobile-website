@@ -32,3 +32,18 @@ test('wallet orders, other drivers and unfinished orders owe nothing; payments r
   const owed = summarize({ id: 'd1' }, one).owed;
   assert.equal(summarize({ id: 'd1', serviceFeePaidRupees: owed }, one).owed, 0);
 });
+
+test('the fee is platform fee + GST + TCS + service charge, and the parts add up to what is owed', () => {
+  const { partsForTripPaise } = require(path.join(__dirname, '..', '..', 'src', 'services', 'driverServiceFee'));
+  const trip = { id: 't', status: 'DELIVERED', driver: { id: 'd1' }, totalFare: 419, paymentInfo: { paymentMethod: 'CASH' }, fareBreakdown: { total: 419, driverFare: 378, platformFee: 18.62, platformFeeGst: 3.35, fareGst: 18.9, roundingAdjustment: 0.13, fareGstTreatment: 'COLLECTED_BY_VAAYU' } };
+  const plain = partsForTripPaise(trip, { id: 'd1' });
+  assert.equal(plain.tcsPaise, 0, 'no TCS for a driver without GST registration');
+  assert.equal(plain.platformFeePaise, 1862);
+  assert.equal(plain.serviceChargePaise, 13);
+  assert.equal(plain.totalPaise, 4100); // 419 - 378 driver share
+  const reg = partsForTripPaise(trip, { id: 'd1', gstStatus: 'REGULAR' });
+  assert.equal(reg.tcsPaise, Math.round(37800 * 0.005));
+  assert.equal(reg.totalPaise, plain.totalPaise + reg.tcsPaise);
+  const s = summarize({ id: 'd1', gstStatus: 'REGULAR' }, [trip]);
+  assert.equal(Math.round((s.parts.platformFee + s.parts.gst + s.parts.tcs + s.parts.serviceCharge) * 100) / 100, s.owed);
+});

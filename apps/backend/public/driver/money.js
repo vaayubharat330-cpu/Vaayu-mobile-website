@@ -59,6 +59,7 @@
   function feeDialog(p) {
     var owed = p.cod_cash_in_hand;
     VP.dialog(t('Pay service fee'), h('div', { class: 'col', id: 'fee-sheet' }, owed !== undefined && owed !== null ? h('div', { class: 'stat' }, h('div', { class: 'v' }, rupees(owed)), h('div', { class: 'l' }, t('Service fee you owe Vaayu'))) : null,
+      p.service_fee_parts ? h('div', { class: 'list', id: 'fee-parts' }, [['Platform fee', 'platformFee'], ['GST', 'gst'], ['TCS', 'tcs'], ['Service charge and other charges', 'serviceCharge']].map(function (r) { return h('div', { class: 'item' }, h('div', { class: 'grow' }, t(r[0])), h('b', null, rupees(p.service_fee_parts[r[1]] || 0))); })) : null,
       h('p', { class: 'muted' }, t('The service fee is what Vaayu charges for running and taking orders. Paying it in the app is not available yet. Until then, ask Vaayu support how to pay it.')),
       h('button', { class: 'btn ghost block', type: 'button', onclick: function () { VP.go('/help'); } }, t('Open Help'))));
   }

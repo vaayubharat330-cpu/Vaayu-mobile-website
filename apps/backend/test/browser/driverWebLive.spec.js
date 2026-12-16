@@ -124,5 +124,12 @@ test('driver website: accept a real cash order and run the whole trip', async ({
   await page.goto('/driver/#/earnings');
   await expect(page.locator('#page')).toContainText('Service fee you can still owe', { timeout: 10000 });
   await page.screenshot({ path: path.join(outDir, 'live_earnings_after.png'), fullPage: true });
+  // The pay sheet lists the four parts of the fee.
+  await page.locator('#btn-fee').click();
+  await expect(page.locator('#fee-parts')).toContainText('Platform fee');
+  await expect(page.locator('#fee-parts')).toContainText('GST');
+  await expect(page.locator('#fee-parts')).toContainText('TCS');
+  await expect(page.locator('#fee-parts')).toContainText('Service charge');
+  expect(profile.service_fee_parts.platformFee).toBeGreaterThan(0);
   await ctx.close();
 });
