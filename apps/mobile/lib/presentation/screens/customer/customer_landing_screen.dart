@@ -150,7 +150,7 @@ class _CustomerLandingScreenState extends State<CustomerLandingScreen> {
                       key: const ValueKey('landing_outstation'),
                       emoji: '🛣️',
                       tag: 'INTER-CITY LONG HAUL',
-                      title: 'Outstation Transport Service',
+                      title: 'Outstation transport service',
                       body: 'Inter-city long haul transport (100+ km) across Telangana, Andhra Pradesh & PAN-India.',
                       footer: 'PAN-India Delivery',
                       action: 'Book Outstation',

@@ -211,7 +211,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(tr('Vaayu assistant'), style: const TextStyle(color: Colors.white, fontFamily: 'Montserrat', fontWeight: FontWeight.w800, fontSize: 17)),
+              Text(tr('Vaayu assistant'), style: const TextStyle(color: Colors.white, fontFamily: 'Montserrat', fontVariations: [FontVariation('wght', 800.0)],  fontWeight: FontWeight.w800, fontSize: 17)),
               Text(tr('Answers from your orders · our team steps in when needed'),
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
             ]),

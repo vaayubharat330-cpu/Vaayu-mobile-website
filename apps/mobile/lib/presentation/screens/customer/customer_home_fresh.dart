@@ -223,7 +223,7 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
                             padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                             child: Text(
                               live ? tr('Your delivery is on its way') : tr('What are we moving today?'),
-                              style: const TextStyle(color: _navy, fontFamily: 'Montserrat', fontSize: 22, height: 1.2, fontWeight: FontWeight.w800),
+                              style: const TextStyle(color: _navy, fontFamily: 'Montserrat', fontVariations: [FontVariation('wght', 800.0)],  fontSize: 22, height: 1.2, fontWeight: FontWeight.w800),
                             ),
                           ),
                           Padding(
@@ -537,7 +537,7 @@ class _SectionTitle extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 12, 8),
       child: Row(children: [
-        Expanded(child: Text(title, style: const TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF082346)))),
+        Expanded(child: Text(title, style: const TextStyle(fontFamily: 'Montserrat', fontVariations: [FontVariation('wght', 700.0)],  fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF082346)))),
         if (action != null) TextButton(
             onPressed: onAction,
             style: TextButton.styleFrom(minimumSize: Size.zero, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
@@ -615,7 +615,7 @@ class _ServiceTile extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Text(emoji, style: const TextStyle(fontSize: 30)),
               const SizedBox(height: 12),
-              Text(title, style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w800, fontSize: 16, color: fg)),
+              Text(title, style: TextStyle(fontFamily: 'Montserrat', fontVariations: const [FontVariation('wght', 800.0)],  fontWeight: FontWeight.w800, fontSize: 16, color: fg)),
               const SizedBox(height: 2),
               Text(note, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, height: 1.3, color: sub)),
               const SizedBox(height: 6),

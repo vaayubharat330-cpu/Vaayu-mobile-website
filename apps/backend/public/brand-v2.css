@@ -447,3 +447,8 @@ body.v2 textarea { border-radius: 12px; font-size: 15px; }
   .v2-btn.v2-btn-sm { height: 38px; padding: 0 10px; font-size: 13px; }
 }
 @media (max-width: 400px) { .v2-top-actions .v2-btn { height: 38px; padding: 0 10px; font-size: 13px; } }
+
+/* Help page FAQ rows */
+.v2-faq { background: #F2F5FA; border-radius: 16px; padding: 16px; }
+.v2-faq h3.v2-h { font-size: 15px; line-height: 22px; color: #082346; }
+.v2-faq p { color: #5A6A82; font-size: 13px; line-height: 20px; margin: 4px 0 0; }

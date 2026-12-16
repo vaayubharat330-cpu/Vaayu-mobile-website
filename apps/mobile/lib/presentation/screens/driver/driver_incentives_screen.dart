@@ -88,9 +88,9 @@ class _DriverIncentivesScreenState extends State<DriverIncentivesScreen> {
                   Container(
                     key: const Key('incentives_empty'),
                     padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: colors.border)),
+                    decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(22)),
                     child: Column(children: [
-                      const Text('🏆', style: TextStyle(fontSize: 44)),
+                      const Icon(Icons.emoji_events_outlined, size: 44, color: Color(0xFFB05804)),
                       const SizedBox(height: 8),
                       Text(tr('No incentive offers right now'), textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textPrimary)),
                       const SizedBox(height: 6),

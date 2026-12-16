@@ -219,7 +219,7 @@ function emailSupportReply(ticket, replyText) {
   if (!customer || !mailer.isValidEmail(customer.email)) return setStatus('NOT_SENT', 'The customer has no email address on their account.');
   setStatus('QUEUED', null);
   const name = customer.name || ticket.customerName || 'there';
-  const subject = `Re: ${ticket.subject || 'Your VAAYU support request'}`;
+  const subject = `Re: ${ticket.subject || 'Your Vaayu support request'}`;
   mailer.sendMail({
     to: customer.email,
     category: 'SUPPORT',

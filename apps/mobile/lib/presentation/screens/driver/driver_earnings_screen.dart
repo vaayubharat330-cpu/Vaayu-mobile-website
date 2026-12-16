@@ -201,12 +201,8 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
         );
 
     Widget heading(String text) => Padding(
-          padding: const EdgeInsets.fromLTRB(0, 22, 0, 10),
-          child: Row(children: [
-            Expanded(child: Divider(color: colors.border)),
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: colors.textSecondary))),
-            Expanded(child: Divider(color: colors.border)),
-          ]),
+          padding: const EdgeInsets.fromLTRB(6, 22, 0, 10),
+          child: Align(alignment: Alignment.centerLeft, child: Text(text, style: TextStyle(fontFamily: 'Montserrat', fontVariations: const [FontVariation('wght', 800.0)],  fontSize: 18, fontWeight: FontWeight.w800, color: colors.textPrimary))),
         );
 
     Widget record(String keyName, IconData icon, String title, String? sub, String? trailing, VoidCallback onTap) => InkWell(
@@ -320,7 +316,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                 ],
               ]),
             ),
-            heading(tr('RECORDS')),
+            heading(tr('Records')),
             card(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               child: Column(children: [

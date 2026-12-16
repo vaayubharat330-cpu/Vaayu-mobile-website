@@ -67,7 +67,7 @@ function createFleetVendorRoutes({ db, parseJsonBody, validateFields }) {
     }
 
     // A fleet owner adds a driver to their own fleet. The driver is created with KYC pending, so they cannot go online
-    // until they sign in with their own number, upload their documents and the VAAYU team approves them.
+    // until they sign in with their own number, upload their documents and the Vaayu team approves them.
     if (pathname === '/api/fleet/add-driver' && req.method === 'POST') {
       let body = '';
       req.on('data', chunk => { body += chunk; });
@@ -88,13 +88,13 @@ function createFleetVendorRoutes({ db, parseJsonBody, validateFields }) {
         if (vehicleNumber && !/^[A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{4}$/.test(vehicleNumber)) return fail(400, 'Enter a valid vehicle registration number, for example TS09EA4589.');
         if (licenseNumber && licenseNumber.length < 8) return fail(400, 'Enter a valid driving licence number.');
         const existing = (db.getDrivers() || []).filter(d => d.fleetOwnerId === owner.id).length;
-        if (owner.declaredFleetSize && existing >= Math.max(Number(owner.declaredFleetSize), 1) * 3) return fail(409, 'This fleet has reached its driver limit. Ask the VAAYU team to raise it.');
+        if (owner.declaredFleetSize && existing >= Math.max(Number(owner.declaredFleetSize), 1) * 3) return fail(409, 'This fleet has reached its driver limit. Ask the Vaayu team to raise it.');
         const result = db.createDriverProfile({ name, phone, vehicleId, vehicleNumber: vehicleNumber || null, licenseNumber: licenseNumber || null, fleetOwnerId: owner.id, city: owner.city, kycStatus: 'PENDING' });
         if (!result.success) return fail(409, result.error);
         // Same rule as any new driver: no going online until Vaayu gives access after the checks.
         if (db.setDriverAccessLocked && result.driver) db.setDriverAccessLocked(result.driver.id, true);
         res.writeHead(201, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, message: 'Driver added. They sign in with this number and upload their documents; the VAAYU team approves them before they can go online.', driver: { id: result.driver.id, name: result.driver.name, phone: result.driver.phone, vehicleId, vehicleNumber: result.driver.vehicleNumber, kycStatus: result.driver.kycStatus } }));
+        res.end(JSON.stringify({ success: true, message: 'Driver added. They sign in with this number and upload their documents; the Vaayu team approves them before they can go online.', driver: { id: result.driver.id, name: result.driver.name, phone: result.driver.phone, vehicleId, vehicleNumber: result.driver.vehicleNumber, kycStatus: result.driver.kycStatus } }));
       });
       return true;
     }

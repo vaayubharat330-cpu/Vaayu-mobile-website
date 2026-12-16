@@ -1122,9 +1122,9 @@ void phaseCTests() {
       );
 
       // Verify Driver Arriving Status and Monotonic Version
-      expect(find.text('Driver Arriving'), findsOneWidget);
+      expect(find.text('Driver arriving'), findsOneWidget);
       expect(find.text('v4'), findsOneWidget);
-      expect(find.text('PICKUP CODE'), findsOneWidget);
+      expect(find.text('Pickup code'), findsOneWidget);
       expect(find.text('8492'), findsOneWidget, reason: 'Prominent 4-digit pickup OTP must be displayed');
       expect(find.text('Suresh Kumar'), findsOneWidget);
       expect(find.text('+91 7842416560'), findsOneWidget);
@@ -1168,9 +1168,9 @@ void phaseCTests() {
         theme: VaayuTheme.dark(),
         home: Scaffold(body: CustomerActiveRideCockpit(controller: controller, locationStore: DriverLocationStore())),
       ));
-      expect(find.text('PICKUP CODE'), findsOneWidget);
+      expect(find.text('Pickup code'), findsOneWidget);
       expect(find.text('4821'), findsOneWidget);
-      expect(find.text('DELIVERY CODE'), findsNothing);
+      expect(find.text('Delivery code'), findsNothing);
       expect(find.byKey(const ValueKey('receiver_code_note')), findsOneWidget);
       expect(find.textContaining('••••••3210'), findsOneWidget);
 
@@ -1190,7 +1190,7 @@ void phaseCTests() {
         updatedAt: DateTime.now(),
       ));
       await tester.pump();
-      expect(find.text('PICKUP CODE'), findsNothing);
+      expect(find.text('Pickup code'), findsNothing);
       expect(find.text('On the Way'), findsOneWidget);
     });
 
@@ -1229,7 +1229,7 @@ void phaseCTests() {
       ));
       expect(find.text('1111'), findsOneWidget);
       expect(find.text('2222'), findsOneWidget);
-      expect(find.text('DELIVERY CODE'), findsOneWidget);
+      expect(find.text('Delivery code'), findsOneWidget);
       expect(find.text('4.6'), findsOneWidget);
     });
 
@@ -1489,8 +1489,8 @@ void phaseCTests() {
       expect(find.text('₹1250.00'), findsOneWidget);
       expect(find.text('8 Trips'), findsOneWidget);
       expect(find.text('KA 05 MN 1234'), findsOneWidget);
-      expect(find.text('OFFLINE'), findsOneWidget);
-      expect(find.text('GO ONLINE — START DUTY'), findsOneWidget);
+      expect(find.text('Offline'), findsOneWidget);
+      expect(find.text('Go online'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('btn_duty_toggle')));
       expect(toggledTarget, true);
@@ -1510,8 +1510,8 @@ void phaseCTests() {
         ),
       );
 
-      expect(find.text('ONLINE'), findsOneWidget);
-      expect(find.text('GO OFFLINE'), findsOneWidget);
+      expect(find.text('Online'), findsOneWidget);
+      expect(find.text('Go offline'), findsOneWidget);
       expect(find.text('Sharing your location'), findsOneWidget);
     });
 
@@ -1731,11 +1731,11 @@ void phaseCTests() {
 
       // Check version and trip info
       expect(find.text('v2'), findsOneWidget);
-      expect(find.text('Offer Accepted'), findsOneWidget);
+      expect(find.text('Offer accepted'), findsOneWidget);
       expect(find.text('₹185.00'), findsOneWidget);
       expect(find.text('Customer'), findsWidgets);
       expect(find.text('Driver GPS Telemetry active (#887)'), findsOneWidget);
-      expect(find.text('START TRIP TO PICKUP'), findsOneWidget);
+      expect(find.text('Start trip to pickup'), findsOneWidget);
 
       // The live map sits on top; dragging the handle down opens it, tapping it brings it back.
       expect(find.byKey(const Key('driver_cockpit_map')), findsOneWidget);
@@ -1753,23 +1753,23 @@ void phaseCTests() {
       tripStore.applyUpdate(initialProj.copyWith(status: 'DRIVER_ARRIVING', version: 3));
       await tester.pumpAndSettle();
 
-      expect(find.text('ARRIVED AT PICKUP POINT'), findsOneWidget);
+      expect(find.text('Arrived at pickup point'), findsOneWidget);
       expect(find.text('v3'), findsOneWidget);
 
       // Update projection to DRIVER_AT_PICKUP
       tripStore.applyUpdate(initialProj.copyWith(status: 'DRIVER_AT_PICKUP', version: 4));
       await tester.pumpAndSettle();
-      expect(find.text('ENTER PICKUP CODE'), findsOneWidget);
+      expect(find.text('Enter pickup code'), findsOneWidget);
 
       // Update projection to IN_TRANSIT
       tripStore.applyUpdate(initialProj.copyWith(status: 'IN_TRANSIT', version: 5));
       await tester.pumpAndSettle();
-      expect(find.text('ARRIVED AT DESTINATION'), findsOneWidget);
+      expect(find.text('Arrived at destination'), findsOneWidget);
 
       // Update projection to DRIVER_AT_DROPOFF
       tripStore.applyUpdate(initialProj.copyWith(status: 'DRIVER_AT_DROPOFF', version: 6));
       await tester.pumpAndSettle();
-      expect(find.text('COMPLETE TRIP & SETTLE'), findsOneWidget);
+      expect(find.text('Complete trip & settle'), findsOneWidget);
 
       // Update projection to DELIVERED
       tripStore.applyUpdate(initialProj.copyWith(status: 'DELIVERED', version: 7));

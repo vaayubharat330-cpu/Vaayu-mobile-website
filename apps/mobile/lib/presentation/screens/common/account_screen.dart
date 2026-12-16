@@ -211,7 +211,7 @@ class AccountScreen extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(
               padding: const EdgeInsets.only(left: 6, bottom: 8),
-              child: Text(title, style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+              child: Text(title, style: TextStyle(fontFamily: 'Montserrat', fontVariations: const [FontVariation('wght', 800.0)],  fontSize: 18, fontWeight: FontWeight.w800, color: colors.textPrimary)),
             ),
             Material(
               color: Colors.white,
@@ -254,13 +254,13 @@ class AccountScreen extends StatelessWidget {
                     height: 64,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: const Color(0xFFFE8006), borderRadius: BorderRadius.circular(20)),
-                    child: Text(initial, style: const TextStyle(color: Color(0xFF082346), fontFamily: 'Montserrat', fontSize: 28, fontWeight: FontWeight.w800)),
+                    child: Text(initial, style: const TextStyle(color: Color(0xFF082346), fontFamily: 'Montserrat', fontVariations: [FontVariation('wght', 800.0)],  fontSize: 28, fontWeight: FontWeight.w800)),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontFamily: 'Montserrat', fontSize: 20, fontWeight: FontWeight.w800)),
+                          style: const TextStyle(color: Colors.white, fontFamily: 'Montserrat', fontVariations: [FontVariation('wght', 800.0)],  fontSize: 20, fontWeight: FontWeight.w800)),
                       if (s != null && s.phone.isNotEmpty) ...[
                         const SizedBox(height: 2),
                         Text(maskPhone(s.phone), style: const TextStyle(color: Colors.white70)),

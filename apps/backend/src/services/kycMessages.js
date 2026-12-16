@@ -32,8 +32,8 @@ const MESSAGES = Object.freeze({
   LICENCE_CLASS_UNKNOWN: 'A team member will check that your licence covers your vehicle.',
   VEHICLE_NUMBER_MISMATCH: 'The vehicle number differs from your other documents. A team member will check.',
   PERMIT_NEEDS_PERSON: 'Permits are checked by a team member.',
-  IDENTITY_ALREADY_REGISTERED: 'This document is already registered with another VAAYU account.',
-  LICENSE_BELONGS_TO_ANOTHER_DRIVER: 'This licence is already registered with another VAAYU account.',
+  IDENTITY_ALREADY_REGISTERED: 'This document is already registered with another Vaayu account.',
+  LICENSE_BELONGS_TO_ANOTHER_DRIVER: 'This licence is already registered with another Vaayu account.',
 });
 
 // With nobody reviewing, a message must say what the driver can do, never "a team member will check".

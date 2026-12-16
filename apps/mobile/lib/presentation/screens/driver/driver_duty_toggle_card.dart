@@ -49,8 +49,7 @@ class DriverDutyToggleCard extends StatelessWidget {
 
     return VaayuCard(
       elevation: VaayuElevation.medium,
-      backgroundColor: colors.surfaceElevated,
-      borderColor: isOnline ? colors.primary.withValues(alpha: 0.3) : colors.border,
+      backgroundColor: Colors.white,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -113,7 +112,7 @@ class DriverDutyToggleCard extends StatelessWidget {
                 ),
               ),
               StatusBadge(
-                label: isOnline ? 'ONLINE' : 'OFFLINE',
+                label: isOnline ? 'Online' : 'Offline',
                 type: isOnline ? StatusBadgeType.online : StatusBadgeType.neutral,
               ),
             ],
@@ -133,19 +132,17 @@ class DriverDutyToggleCard extends StatelessWidget {
                     vertical: VaayuSpacing.sm,
                   ),
                   decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: VaayuRadius.mdBorder,
-                    border: Border.all(color: colors.border),
+                    color: colors.background,
+                    borderRadius: BorderRadius.circular(16),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        tr('TODAY EARNINGS'),
+                        tr('Today\'s earnings'),
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          letterSpacing: 0.5,
                           color: colors.textTertiary,
                         ),
                       ),
@@ -170,19 +167,17 @@ class DriverDutyToggleCard extends StatelessWidget {
                     vertical: VaayuSpacing.sm,
                   ),
                   decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: VaayuRadius.mdBorder,
-                    border: Border.all(color: colors.border),
+                    color: colors.background,
+                    borderRadius: BorderRadius.circular(16),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        tr('TRIPS TODAY'),
+                        tr('Trips today'),
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          letterSpacing: 0.5,
                           color: colors.textTertiary,
                         ),
                       ),
@@ -259,7 +254,7 @@ class DriverDutyToggleCard extends StatelessWidget {
           // 4. Primary Duty Mode Switch Button
           VaayuButton(
             key: const Key('btn_duty_toggle'),
-            label: isOnline ? 'GO OFFLINE' : 'GO ONLINE — START DUTY',
+            label: isOnline ? 'Go offline' : 'Go online',
             variant: isOnline ? VaayuButtonVariant.outlined : VaayuButtonVariant.primary,
             leadingIcon: isOnline ? Icons.power_settings_new : Icons.flash_on,
             isLoading: isLoading,

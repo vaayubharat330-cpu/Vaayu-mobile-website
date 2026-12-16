@@ -298,7 +298,13 @@
   function pageHead(title, sub, back) {
     return h('div', { class: 'row wrap', style: { marginBottom: '20px' } },
       back ? h('button', { class: 'x', type: 'button', 'aria-label': t('Back'), onclick: function () { go(back); } }, ico('chevL', 'sm')) : null,
-      h('div', { class: 'grow' }, h('h1', null, title), sub ? h('div', { class: 'muted' }, sub) : null));
+      h('div', { class: 'grow' }, dupTitle(title), sub ? h('div', { class: 'muted' }, sub) : null));
+  }
+  /* The shell already shows the screen's name as the page heading; a second copy of it is removed once the view is on screen. */
+  function dupTitle(title) {
+    var el = h('h1', null, title);
+    setTimeout(function () { var tt = document.getElementById('ttl'); if (tt && tt.textContent === el.textContent && el.parentNode) { el.remove(); } }, 0);
+    return el;
   }
   /* The driver's last known place, for arrival checks and the map. */
   VP.where = function () {

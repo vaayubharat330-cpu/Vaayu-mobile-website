@@ -162,7 +162,7 @@ class DriverAccountScreen extends StatelessWidget {
           if (support != null)
             row('account_support_tickets', Icons.confirmation_number, tr('Support tickets'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SupportScreen(service: support, isDriver: true)))),
         ]),
-        section('account_section_knowledge', tr('Knowledge Resources'), [
+        section('account_section_knowledge', tr('Knowledge resources'), [
           row('account_videos', Icons.video_library, tr('Videos for you'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriverVideosScreen(load: () => loadPartnerVideos(controller.apiClient))))),
         ]),
         section('account_section_settings', tr('App settings'), [

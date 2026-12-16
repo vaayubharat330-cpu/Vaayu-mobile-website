@@ -3650,14 +3650,12 @@
             {currentView === 'SUPPORT' && (
               <div className="max-w-4xl mx-auto space-y-6">
                 <div className="v2-page-head" data-testid="page-support"><div><h2>Help centre</h2><p>Ask a question or follow a request.</p></div></div>
-                <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl space-y-6">
+                <div className="v2-card space-y-6">
                   
                   <div className="flex justify-between items-center">
                     <div>
-                      <h2 className="text-xl font-bold text-white flex items-center">
-                        24/7 customer support & help center
-                      </h2>
-                      <p className="text-xs text-slate-400">Get immediate help with trip issues, driver assistance, or billing queries</p>
+                      <h3 className="v2-h">24/7 customer support and help centre</h3>
+                      <p className="text-sm text-slate-500">Get immediate help with trip issues, driver assistance, or billing queries</p>
                     </div>
                     <button data-testid="request-callback" disabled={callbackBusy} onClick={() => handleRequestCallback(null)} className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow-lg flex items-center disabled:opacity-60">
                       <i className="fa-solid fa-phone mr-1.5"></i> {callbackBusy ? 'Sending…' : 'Request a call back'}
@@ -3712,16 +3710,16 @@
 
                   {/* FAQ ACCORDION */}
                   <div className="space-y-3 pt-2">
-                    <h3 className="text-sm font-bold text-slate-300">Frequently asked questions</h3>
+                    <h3 className="v2-h">Frequently asked questions</h3>
 
-                    <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
+                    <div className="v2-faq space-y-1">
                       <h3 className="v2-h">How do the pickup and delivery codes work?</h3>
-                      <p className="text-xs text-slate-300">Every booking has two 4-digit codes. The sender gives the pickup code to the driver when handing over the parcel. The receiver gives the delivery code to the driver only after checking the parcel has arrived safely. If you named a different receiver, they see the delivery code in their own Vaayu account under "Parcels for me".</p>
+                      <p>Every booking has two 4-digit codes. The sender gives the pickup code to the driver when handing over the parcel. The receiver gives the delivery code to the driver only after checking the parcel has arrived safely. If you named a different receiver, they see the delivery code in their own Vaayu account under "Parcels for me".</p>
                     </div>
 
-                    <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
+                    <div className="v2-faq space-y-1">
                       <h3 className="v2-h">What is the maximum load capacity of Tata Ace?</h3>
-                      <p className="text-xs text-slate-300">Vaayu Ace (Tata Ace 7ft) has a payload limit of 750 kg and deck dimensions of 7ft x 4.8ft x 4.8ft.</p>
+                      <p>Vaayu Ace (Tata Ace 7ft) has a payload limit of 750 kg and deck dimensions of 7ft x 4.8ft x 4.8ft.</p>
                     </div>
                   </div>
 

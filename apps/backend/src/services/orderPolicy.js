@@ -154,7 +154,7 @@ function customerCancellationQuote(trip, { reasonCode = null, now = Date.now(), 
   if (!CUSTOMER_CANCELLABLE.has(status)) {
     if (status === 'CANCELLED') return { allowed: false, feeRupees: 0, free: false, why: 'This order is already cancelled.' };
     if (['COMPLETED', 'DELIVERED'].includes(status)) return { allowed: false, feeRupees: 0, free: false, why: 'This order has already been delivered.' };
-    return { allowed: false, feeRupees: 0, free: false, why: 'Your parcel is already with the driver. Contact VAAYU support to stop or return it.' };
+    return { allowed: false, feeRupees: 0, free: false, why: 'Your parcel is already with the driver. Contact Vaayu support to stop or return it.' };
   }
   const free = (why) => ({ allowed: true, feeRupees: 0, free: true, why });
   if (BEFORE_ACCEPT.has(status)) return free('No driver has accepted yet, so cancelling is free.');

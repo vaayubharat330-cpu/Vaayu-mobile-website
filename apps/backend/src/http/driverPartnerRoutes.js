@@ -128,7 +128,7 @@ function createDriverPartnerRoutes({
     }
 
     // Refer and earn: this driver's code and how many friends applied with it. No money moves here; the reward is
-    // paid by the VAAYU team once the amount is set.
+    // paid by the Vaayu team once the amount is set.
     if (pathname === '/api/driver/referral' && req.method === 'GET') {
       if (!await enforceDriverAccess(req, res, parsedUrl.query.driver_id || null, 'driver:referral')) return true;
       const code = referralCodeFor(req.authorizedDriverId);
@@ -390,7 +390,7 @@ function createDriverPartnerRoutes({
         if (!rej) { try { fs.unlinkSync(path.join(REJECTION_PROOFS, filename)); } catch (_) {} res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: false, error: 'Could not record rejection for Admin review.' })); }
         if (isCancelRequest) {
           try { websocketService && websocketService.broadcastToRoom('admin:support', 'driver_cancel_request', { rejectionId: rej.id, orderId: rej.orderId, driverName: rej.driverName, reason: rej.reason, tripStatus: assignedTrip.status, createdAt: rej.createdAt }); } catch (_) {}
-          res.writeHead(202, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: true, kind: 'CANCEL_REQUEST', message: 'Cancel request sent to the VAAYU team. The trip stays with you until they reply.', tripStatus: assignedTrip.status, rejection: rej }));
+          res.writeHead(202, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: true, kind: 'CANCEL_REQUEST', message: 'Cancel request sent to the Vaayu team. The trip stays with you until they reply.', tripStatus: assignedTrip.status, rejection: rej }));
         }
         res.writeHead(201, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ success: true, message: 'Rejection submitted for audit and the unaccepted trip returned to driver search.', tripStatus: transition.trip?.status || 'SEARCHING_DRIVER', rejection: rej }));
       }); return true;

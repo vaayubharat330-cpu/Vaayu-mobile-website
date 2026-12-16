@@ -89,7 +89,7 @@
         VP.item({ key: 'driver_pocket_statement', icon: 'history', title: t('Balance history'), onclick: function () { VP.go('/records/history'); } }),
         VP.item({ key: 'driver_deduction_statement', icon: 'minus', title: t('Deductions'), onclick: function () { VP.go('/records/deductions'); } }),
         VP.item({ key: 'driver_tips_statement', icon: 'gift', title: t('Tips received'), onclick: function () { VP.go('/records/tips'); } })));
-      return h('div', { class: 'col' }, h('div', { class: 'grid two' }, hero(w, earn), balanceCard(wallet, p)), VP.sect(t('RECORDS')), recs);
+      return h('div', { class: 'col' }, h('div', { class: 'grid two' }, hero(w, earn), balanceCard(wallet, p)), VP.sect(t('Records')), recs);
     });
   }
 

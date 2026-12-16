@@ -249,7 +249,7 @@ class _OrderCard extends StatelessWidget {
                 ),
                 if (item.totalFare != null)
                   Text('₹${item.totalFare!.toStringAsFixed(0)}',
-                      style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, color: colors.textPrimary)),
+                      style: TextStyle(fontFamily: 'Montserrat', fontVariations: const [FontVariation('wght', 800.0)],  fontSize: 18, fontWeight: FontWeight.w800, color: colors.textPrimary)),
               ]),
               const SizedBox(height: 14),
               // Pickup to drop, joined by a line.

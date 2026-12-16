@@ -212,7 +212,7 @@ function createAuthRoutes({ db, otpChallenges, OtpError, authService, logger, pa
             code: waiting ? 'DRIVER_APPLICATION_PENDING' : 'DRIVER_NOT_REGISTERED',
             error: waiting
               ? 'Your driver application is waiting for approval. You can sign in once it is approved.'
-              : 'There is no driver account for this number yet. Apply to drive with VAAYU first.'
+              : 'There is no driver account for this number yet. Apply to drive with Vaayu first.'
           }));
         }
 

@@ -473,7 +473,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      tr('ROUTE PROGRESSION'),
+                      tr('Route progression'),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
@@ -516,7 +516,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                tr('PICKUP POINT'),
+                                tr('Pickup point'),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
@@ -535,7 +535,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
                               ),
                               const SizedBox(height: 20),
                               Text(
-                                tr('DESTINATION DROPOFF'),
+                                tr('Destination dropoff'),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
@@ -1058,49 +1058,49 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
     return switch (status) {
       'DRIVER_ACCEPTED' => VaayuButton(
           key: const Key('btn_action_start_arriving'),
-          label: tr('START TRIP TO PICKUP'),
+          label: tr('Start trip to pickup'),
           leadingIcon: Icons.navigation_rounded,
           isLoading: _isActionInProgress,
           onPressed: () => _advanceAction('start-arriving'),
         ),
       'DRIVER_ARRIVING' => VaayuButton(
           key: const Key('btn_action_arrived_pickup'),
-          label: tr('ARRIVED AT PICKUP POINT'),
+          label: tr('Arrived at pickup point'),
           leadingIcon: Icons.pin_drop,
           isLoading: _isActionInProgress,
           onPressed: () => _advanceAction('arrived-pickup'),
         ),
       'DRIVER_AT_PICKUP' => VaayuButton(
           key: const Key('btn_action_verify_otp'),
-          label: tr('ENTER PICKUP CODE'),
+          label: tr('Enter pickup code'),
           leadingIcon: Icons.lock_open,
           variant: VaayuButtonVariant.primary,
           onPressed: _handlePickupOtpFlow,
         ),
       'PICKUP_CONFIRMED' => VaayuButton(
           key: const Key('btn_action_start_transit'),
-          label: tr('START TRANSIT TO DESTINATION'),
+          label: tr('Start transit to destination'),
           leadingIcon: Icons.navigation,
           isLoading: _isActionInProgress,
           onPressed: () => _advanceAction('start-transit'),
         ),
       'IN_TRANSIT' || 'PICKED_UP' => VaayuButton(
           key: const Key('btn_action_arrived_dropoff'),
-          label: tr('ARRIVED AT DESTINATION'),
+          label: tr('Arrived at destination'),
           leadingIcon: Icons.flag,
           isLoading: _isActionInProgress,
           onPressed: () => _advanceAction('arrived-dropoff'),
         ),
       'DRIVER_AT_DROPOFF' => VaayuButton(
           key: const Key('btn_action_complete_trip'),
-          label: tr('COMPLETE TRIP & SETTLE'),
+          label: tr('Complete trip & settle'),
           leadingIcon: Icons.check_circle,
           variant: VaayuButtonVariant.primary,
           onPressed: _handleCompleteTripFlow,
         ),
       'RETURNING_TO_SENDER' => VaayuButton(
           key: const Key('btn_action_returned'),
-          label: "ENTER SENDER'S CODE",
+          label: "Enter sender's code",
           leadingIcon: Icons.assignment_return,
           variant: VaayuButtonVariant.primary,
           onPressed: _handleReturnedFlow,
@@ -1111,12 +1111,12 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
 
   String _formatStatusLabel(String status) {
     return switch (status) {
-      'DRIVER_ACCEPTED' => tr('Offer Accepted'),
+      'DRIVER_ACCEPTED' => tr('Offer accepted'),
       'DRIVER_ARRIVING' => tr('Arriving to Pickup'),
-      'DRIVER_AT_PICKUP' => tr('At Pickup Location'),
-      'PICKUP_CONFIRMED' => tr('Pickup Verified'),
+      'DRIVER_AT_PICKUP' => tr('At pickup location'),
+      'PICKUP_CONFIRMED' => tr('Pickup verified'),
       'IN_TRANSIT' || 'PICKED_UP' => tr('Trip in Transit'),
-      'DRIVER_AT_DROPOFF' => tr('At Destination'),
+      'DRIVER_AT_DROPOFF' => tr('At destination'),
       'DELIVERED' || 'COMPLETED' => tr('Completed & Settled'),
       'RETURNING_TO_SENDER' => tr('Returning to sender'),
       'FAILED' => tr('Returned'),

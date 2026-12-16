@@ -133,7 +133,7 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
           child: Row(children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('Business wallet', style: TextStyle(fontSize: 13, color: Colors.white70, fontWeight: FontWeight.w700)),
-              Text(rupees(p.walletBalance), key: const ValueKey('biz_home_balance'), style: const TextStyle(fontFamily: 'Montserrat', fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white)),
+              Text(rupees(p.walletBalance), key: const ValueKey('biz_home_balance'), style: const TextStyle(fontFamily: 'Montserrat', fontVariations: [FontVariation('wght', 800.0)],  fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white)),
             ])),
             FilledButton(key: const ValueKey('biz_home_add_money'), onPressed: () => widget.onTab?.call(4), child: const Text('Add money')),
           ]),

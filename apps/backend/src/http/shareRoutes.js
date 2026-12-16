@@ -74,7 +74,7 @@ function createShareRoutes({ qr = loadQrLibrary(), linksFor = shareLinks } = {})
       const allowed = linksFor(req).map(link => link.url);
       if (!wanted || !allowed.includes(wanted)) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: false, error: 'Only VAAYU share links can be turned into a QR code.' }));
+        res.end(JSON.stringify({ success: false, error: 'Only Vaayu share links can be turned into a QR code.' }));
         return true;
       }
       if (!qr) {

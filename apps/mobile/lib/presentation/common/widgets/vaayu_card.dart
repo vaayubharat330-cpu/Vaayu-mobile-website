@@ -28,9 +28,9 @@ class VaayuCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = VaayuTheme.colorsOf(context);
-    final effectiveRadius = borderRadius ?? VaayuRadius.lgBorder;
+    final effectiveRadius = borderRadius ?? const BorderRadius.all(Radius.circular(22));
     final effectiveBg = backgroundColor ?? colors.surfaceElevated;
-    final effectiveBorder = borderColor ?? colors.border;
+    final effectiveBorder = borderColor ?? Colors.transparent;
 
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
 

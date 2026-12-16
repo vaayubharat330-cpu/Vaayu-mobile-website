@@ -105,7 +105,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
           child: Container(
             key: ValueKey(keyName),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-            decoration: BoxDecoration(color: colors.background, borderRadius: BorderRadius.circular(12), border: Border.all(color: colors.border)),
+            decoration: BoxDecoration(color: colors.background, borderRadius: BorderRadius.circular(16)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Icon(icon, size: 18, color: colors.secondary),
               const SizedBox(height: 6),
@@ -122,7 +122,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
         valueListenable: _stats.today,
         builder: (context, t, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Expanded(child: Text(tr('TODAY ON DUTY'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.0, color: colors.textTertiary))),
+            Expanded(child: Text(tr('Today on duty'), style: TextStyle(fontFamily: 'Montserrat', fontVariations: const [FontVariation('wght', 800.0)],  fontSize: 18, fontWeight: FontWeight.w800, color: colors.textPrimary))),
             if (isOnline)
               Row(mainAxisSize: MainAxisSize.min, children: [
                 Container(width: 8, height: 8, decoration: BoxDecoration(color: colors.success, shape: BoxShape.circle)),
@@ -144,11 +144,11 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
   /// Incentives and Refer & earn, side by side under Today on duty.
   Widget _rewardsRow(DriverProfile? profile) {
     final colors = VaayuTheme.colorsOf(context);
-    Widget tile(String keyName, String emoji, String title, String sub, Color tint, VoidCallback onTap) => Expanded(
+    Widget tile(String keyName, IconData icon, String title, String sub, VoidCallback onTap) => Expanded(
           child: Material(
             key: ValueKey(keyName),
-            color: tint,
-            borderRadius: BorderRadius.circular(16),
+            color: colors.surface,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: onTap,
@@ -156,25 +156,25 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    Text(emoji, style: const TextStyle(fontSize: 26)),
+                    Icon(icon, size: 28, color: const Color(0xFFB05804)),
                     const Spacer(),
                     Icon(Icons.chevron_right, color: colors.textSecondary),
                   ]),
                   const SizedBox(height: 8),
-                  Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF111111))),
+                  Text(title, style: TextStyle(fontFamily: 'Montserrat', fontVariations: const [FontVariation('wght', 800.0)],  fontSize: 15, fontWeight: FontWeight.w800, color: colors.textPrimary)),
                   const SizedBox(height: 2),
-                  Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF555555))),
+                  Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: colors.textSecondary)),
                 ]),
               ),
             ),
           ),
         );
     return IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      tile('driver_open_incentives', '🏆', tr('Incentives'), tr('Targets and bonus offers'), const Color(0xFFFFF1E0), () {
+      tile('driver_open_incentives', Icons.emoji_events_outlined, tr('Incentives'), tr('Targets and bonus offers'), () {
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriverIncentivesScreen(load: () => loadIncentives(widget.controller.apiClient), profile: profile)));
       }),
       const SizedBox(width: 10),
-      tile('driver_open_refer', '🎁', tr('Refer & earn'), tr('Invite friends to drive with Vaayu'), const Color(0xFFE6F0FF), () {
+      tile('driver_open_refer', Icons.card_giftcard_outlined, tr('Refer and earn'), tr('Invite friends to drive with Vaayu'), () {
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => DriverReferralScreen(load: ReferralService(apiClient: widget.controller.apiClient).load)));
       }),
     ]));
@@ -321,7 +321,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
     final colors = VaayuTheme.colorsOf(context);
     return Scaffold(
       appBar: AppBar(
-        title: Row(children: [const VaayuMonogram(size: 24, reversed: true), const SizedBox(width: VaayuSpacing.sm), Text('Driver Cockpit', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: colors.onHeader))]),
+        title: Row(children: [const VaayuMonogram(size: 24, reversed: true), const SizedBox(width: VaayuSpacing.sm), Text('Vaayu Partner', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: colors.onHeader))]),
         actions: [
           StreamBuilder<WebSocketStatus>(stream: widget.webSocketClient.statusStream, initialData: widget.webSocketClient.status, builder: (context, snapshot) { final status = snapshot.data ?? widget.webSocketClient.status; return Padding(padding: const EdgeInsets.only(right: VaayuSpacing.xs), child: Center(child: DecoratedBox(decoration: const BoxDecoration(color: Colors.white, borderRadius: VaayuRadius.pillBorder), child: StatusBadge.connection(isConnected: status == WebSocketStatus.connected, isReconnecting: status == WebSocketStatus.reconnecting || status == WebSocketStatus.connecting)))); }),
           // SOS: asks to confirm, then alerts the Vaayu safety team with the driver's location.
@@ -420,7 +420,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
                   const SizedBox(height: VaayuSpacing.md),
                   Material(
                     color: colors.warning.withValues(alpha: 0.12),
-                    shape: RoundedRectangleBorder(borderRadius: VaayuRadius.mdBorder, side: BorderSide(color: colors.warning)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: colors.warning)),
                     child: ListTile(
                       key: const Key('access_pending_card'),
                       leading: Icon(Icons.hourglass_top, color: colors.warning),
@@ -434,7 +434,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
                   const SizedBox(height: VaayuSpacing.md),
                   Material(
                     color: colors.surface,
-                    shape: RoundedRectangleBorder(borderRadius: VaayuRadius.mdBorder, side: BorderSide(color: colors.border)),
+                    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(22))),
                     child: ListTile(
                       key: const Key('business_vehicle_card'),
                       leading: Icon(Icons.business_center_outlined, color: colors.textPrimary),
@@ -447,7 +447,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
                   const SizedBox(height: VaayuSpacing.md),
                   Material(
                     color: colors.warning.withValues(alpha: 0.12),
-                    shape: RoundedRectangleBorder(borderRadius: VaayuRadius.mdBorder, side: BorderSide(color: colors.warning)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: colors.warning)),
                     child: ListTile(
                       key: const Key('go_to_base_card'),
                       leading: Icon(Icons.home_work_outlined, color: colors.warning),
@@ -463,11 +463,11 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
                 const SizedBox(height: VaayuSpacing.md),
                 Material(
                   color: colors.surface,
-                  shape: RoundedRectangleBorder(borderRadius: VaayuRadius.mdBorder, side: BorderSide(color: colors.border)),
+                  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(22))),
                   clipBehavior: Clip.antiAlias,
                   child: ListTile(
                     leading: Icon(Icons.verified_user_outlined, color: colors.primary),
-                    title: const Text('Identity & KYC', style: TextStyle(fontWeight: FontWeight.w800)),
+                    title: const Text('Identity and KYC', style: TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: const Text('Capture and securely submit identity and vehicle documents for verification.', style: TextStyle(fontSize: 12)),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: _openKyc,

@@ -200,7 +200,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const VaayuWordmark(height: 40, reversed: true),
                 const SizedBox(height: 26),
                 Text(tr(isDriver ? 'Drive with Vaayu. Earn on your terms.' : 'Send anything across the city'),
-                    style: const TextStyle(color: Colors.white, fontFamily: 'Montserrat', fontSize: 28, height: 1.15, fontWeight: FontWeight.w800)),
+                    style: const TextStyle(color: Colors.white, fontFamily: 'Montserrat', fontVariations: [FontVariation('wght', 800.0)],  fontSize: 28, height: 1.15, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
                 if (isDriver) ...[
                   point(Icons.verified_user_outlined, 'Safe and verified'),

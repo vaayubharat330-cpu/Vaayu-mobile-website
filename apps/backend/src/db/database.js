@@ -1351,7 +1351,7 @@ module.exports = {
       if (action === 'CLOSE') { rej.status = 'CLOSED'; rej.reviewNotes = notes || 'Closed.'; }
       else if (rej.kind === 'CANCEL_REQUEST') {
         rej.status = action === 'APPROVE' ? 'APPROVED_TRIP_CANCELLED' : 'DECLINED_CONTINUE_TRIP';
-        rej.reviewNotes = notes || (action === 'APPROVE' ? 'Approved. The trip was cancelled.' : 'Declined. Please continue the trip or call the VAAYU team.');
+        rej.reviewNotes = notes || (action === 'APPROVE' ? 'Approved. The trip was cancelled.' : 'Declined. Please continue the trip or call the Vaayu team.');
       } else {
         rej.status = action === 'APPROVE' ? 'APPROVED_NO_PENALTY' : 'REJECTED_PENALTY_PENDING_RECONCILIATION';
         rej.reviewNotes = notes || (action === 'APPROVE' ? 'Video proof accepted. No penalty.' : 'Video proof not accepted. Penalty decision pending.');
@@ -2230,13 +2230,13 @@ module.exports = {
       lat: Number.isFinite(parseFloat(lat)) ? parseFloat(lat) : null,
       lng: Number.isFinite(parseFloat(lng)) ? parseFloat(lng) : null,
       status: 'OPEN',
-      // Only the VAAYU admin panel is told. Police (112) and ambulance (108) are called by the driver directly.
+      // Only the Vaayu admin panel is told. Police (112) and ambulance (108) are called by the driver directly.
       notifiedContacts: ['VAAYU admin panel'],
       triggeredAt: new Date().toISOString()
     };
     db.sos_alerts.push(alert);
     writeDb(db);
-    return { success: true, message: 'SOS sent to the VAAYU operations team. For police or ambulance, call 112 or 108.', alert };
+    return { success: true, message: 'SOS sent to the Vaayu operations team. For police or ambulance, call 112 or 108.', alert };
   },
 
   // SOS raised by the customer on their own active order. Names the real customer, driver and order.
@@ -2246,7 +2246,7 @@ module.exports = {
     const trip = tripRecord || {};
     const tripId = trip.id || trip.tripId || null;
     const open = db.sos_alerts.find(a => a.raisedBy === 'CUSTOMER' && a.customerId === customerId && a.tripId === tripId && a.status !== 'RESOLVED');
-    if (open) return { success: true, alreadyOpen: true, message: 'Your SOS is already with the VAAYU operations team. For police or ambulance, call 112 or 108.', alert: open };
+    if (open) return { success: true, alreadyOpen: true, message: 'Your SOS is already with the Vaayu operations team. For police or ambulance, call 112 or 108.', alert: open };
     const alert = {
       id: `SOS_${crypto.randomUUID()}`,
       raisedBy: 'CUSTOMER',
@@ -2265,7 +2265,7 @@ module.exports = {
     };
     db.sos_alerts.push(alert);
     writeDb(db);
-    return { success: true, message: 'SOS sent to the VAAYU operations team. For police or ambulance, call 112 or 108.', alert };
+    return { success: true, message: 'SOS sent to the Vaayu operations team. For police or ambulance, call 112 or 108.', alert };
   },
 
   resolveSosAlert: (id, operatorId, note) => {

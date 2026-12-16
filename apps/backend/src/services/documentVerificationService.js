@@ -5,7 +5,7 @@ const crypto = require('crypto');
  *
  * This service deliberately separates three questions:
  *  1. Is the captured value structurally plausible?
- *  2. Is the value already owned by another VAAYU account?
+ *  2. Is the value already owned by another Vaayu account?
  *  3. Can an authoritative issuer verify the document?
  *
  * A readable OCR result is never treated as proof that a government document is
@@ -164,7 +164,7 @@ function checkInternalUniqueness({ db, driverId, documentType, fields, currentDo
         existingDriverId,
         sameDriver,
         existingType,
-        message: 'This driving licence number is already associated with another VAAYU driver account.'
+        message: 'This driving licence number is already associated with another Vaayu driver account.'
       });
     }
   }

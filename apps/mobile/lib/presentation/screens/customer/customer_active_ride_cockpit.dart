@@ -233,7 +233,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                       ),
                       const SizedBox(height: VaayuSpacing.lg),
                       VaayuButton(
-                        label: tr('Cancel Request'),
+                        label: tr('Cancel request'),
                         variant: VaayuButtonVariant.outlined,
                         onPressed: () => _openCancelSheet(context),
                       ),
@@ -265,7 +265,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                 if (projection.pickupOtp != null)
                   _HandoverCodeBanner(
                     key: const ValueKey('return_code_banner'),
-                    label: tr('RETURN CODE'),
+                    label: tr('Return code'),
                     hint: tr('Give this to the driver when they hand the parcel back to you'),
                     code: projection.pickupOtp!,
                     emphasised: true,
@@ -297,7 +297,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                 if (!isSearching && projection.pickupOtp != null && !projection.isPickupDone)
                   _HandoverCodeBanner(
                     key: const ValueKey('pickup_code_banner'),
-                    label: tr('PICKUP CODE'),
+                    label: tr('Pickup code'),
                     hint: tr('Give this to the driver when they collect the parcel'),
                     code: projection.pickupOtp!,
                   ),
@@ -311,14 +311,14 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                   else
                     _HandoverCodeBanner(
                       key: ValueKey('stop_code_banner_${st.id}'),
-                      label: tr('STOP CODE'),
+                      label: tr('Stop code'),
                       hint: '${st.isPickup ? 'Pickup' : 'Drop'} at ${st.address}. Give this to the driver there',
                       code: st.code!,
                     ),
                 if (projection.deliveryOtp != null)
                   _HandoverCodeBanner(
                     key: const ValueKey('delivery_code_banner'),
-                    label: tr('DELIVERY CODE'),
+                    label: tr('Delivery code'),
                     hint: tr('Give this to the driver only when the parcel reaches you'),
                     code: projection.deliveryOtp!,
                     emphasised: projection.isPickupDone,
@@ -554,7 +554,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                       Icon(Icons.check_circle, color: colors.success, size: 48),
                       const SizedBox(height: VaayuSpacing.sm),
                       Text(
-                        tr('Trip Completed Successfully'),
+                        tr('Trip completed successfully'),
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
@@ -646,7 +646,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                       Icon(Icons.cancel, color: colors.danger, size: 48),
                       const SizedBox(height: VaayuSpacing.sm),
                       Text(
-                        tr('Trip Cancelled'),
+                        tr('Trip cancelled'),
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
@@ -821,11 +821,11 @@ class CustomerActiveRideCockpit extends StatelessWidget {
 
   String _formatStatusLabel(String status) {
     return switch (status) {
-      'CREATED' || 'REQUESTED' || 'SEARCHING' || 'SEARCHING_DRIVER' || 'DRIVER_ASSIGNED' => tr('Finding Driver'),
-      'DRIVER_ACCEPTED' => tr('Driver Assigned'),
-      'DRIVER_ARRIVING' => tr('Driver Arriving'),
-      'DRIVER_AT_PICKUP' => tr('At Pickup Point'),
-      'PICKUP_CONFIRMED' => tr('Parcel Picked Up'),
+      'CREATED' || 'REQUESTED' || 'SEARCHING' || 'SEARCHING_DRIVER' || 'DRIVER_ASSIGNED' => tr('Finding driver'),
+      'DRIVER_ACCEPTED' => tr('Driver assigned'),
+      'DRIVER_ARRIVING' => tr('Driver arriving'),
+      'DRIVER_AT_PICKUP' => tr('At pickup point'),
+      'PICKUP_CONFIRMED' => tr('Parcel picked up'),
       'IN_TRANSIT' || 'PICKED_UP' => tr('On the Way'),
       'DRIVER_AT_DROPOFF' => tr('Arrived at Destination'),
       'DELIVERED' || 'COMPLETED' => tr('Completed'),

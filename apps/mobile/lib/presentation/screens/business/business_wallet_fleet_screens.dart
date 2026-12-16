@@ -68,7 +68,7 @@ class _BusinessWalletScreenState extends State<BusinessWalletScreen> {
                 const SizedBox(height: 18),
                 const Text('Balance', style: TextStyle(color: Colors.white70, fontSize: 13)),
                 const SizedBox(height: 2),
-                Text(rupees(w.balance), key: const ValueKey('biz_wallet_balance'), style: const TextStyle(color: Colors.white, fontFamily: 'Montserrat', fontSize: 34, fontWeight: FontWeight.w800)),
+                Text(rupees(w.balance), key: const ValueKey('biz_wallet_balance'), style: const TextStyle(color: Colors.white, fontFamily: 'Montserrat', fontVariations: [FontVariation('wght', 800.0)],  fontSize: 34, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
                 const Text('Deliveries are paid from this wallet. Money your own vehicles earn comes here too.', style: TextStyle(color: Colors.white70, fontSize: 12)),
               ])),

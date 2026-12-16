@@ -195,7 +195,7 @@ class _FreshBalanceCard extends StatelessWidget {
         const SizedBox(height: 2),
         Text('₹${wallet.balance.toStringAsFixed(2)}',
             key: const Key('customer_wallet_balance'),
-            style: const TextStyle(color: Colors.white, fontFamily: 'Montserrat', fontSize: 34, fontWeight: FontWeight.w800)),
+            style: const TextStyle(color: Colors.white, fontFamily: 'Montserrat', fontVariations: [FontVariation('wght', 800.0)],  fontSize: 34, fontWeight: FontWeight.w800)),
         if (wallet.isTestMoney) ...[
           const SizedBox(height: 8),
           Container(

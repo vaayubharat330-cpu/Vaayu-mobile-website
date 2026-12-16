@@ -95,6 +95,35 @@
     }
 
     // Shared helpers for the Business money and fleet pages.
+    // One address row with suggestions as you type (the same search the customer page and the app use).
+    function BizPlaceRow({ label, drop, value, onChange, onPick, placeholder, testId }) {
+      const [results, setResults] = useState([]);
+      const [open, setOpen] = useState(false);
+      const timer = useRef(null);
+      const type = (q) => {
+        onChange(q);
+        if (timer.current) clearTimeout(timer.current);
+        if (!q.trim() || q.trim().length < 3) { setResults([]); return; }
+        timer.current = setTimeout(async () => {
+          try { const r = await fetch('/api/geocoding/search?q=' + encodeURIComponent(q.trim())); const d = await r.json(); setResults(d.success ? (d.results || []).slice(0, 5) : []); setOpen(true); } catch (_) { setResults([]); }
+        }, 250);
+      };
+      return (
+        <div className="v2-route-row" style={{ position: 'relative' }}>
+          <span className={'v2-route-dot' + (drop ? ' drop' : '')}></span>
+          <label className="v2-route-input-wrap"><span className="lbl">{label}</span>
+            <input type="text" value={value} onChange={(e) => type(e.target.value)} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} className="v2-route-input" placeholder={placeholder} data-testid={testId} autoComplete="off" required />
+          </label>
+          {open && results.length > 0 && (
+            <ul className="v2-suggest">
+              {results.map((r, i) => (
+                <li key={i}><button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { onChange(r.name || r.address || r.title); if (r.lat != null) onPick({ lat: Number(r.lat), lng: Number(r.lng) }); setOpen(false); }}>{r.name || r.address || r.title}</button></li>
+              ))}
+            </ul>
+          )}
+        </div>
+      );
+    }
     const bizRupee = (n) => '₹' + (Number(n) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
     async function bizCall(url, opts) {
       const r = await fetch(url, opts);
@@ -204,6 +233,7 @@
       const [gst, setGst] = useState(null);
       const [month, setMonth] = useState(thisMonth);
       const [msg, setMsg] = useState('');
+      const [otherAmt, setOtherAmt] = useState('');
       const load = async () => { try { setWallet(await bizCall('/api/merchant/wallet')); } catch (e) { setMsg(String(e.message || e)); } };
       const loadGst = async (m) => { try { setGst(await bizCall('/api/merchant/gst/summary?month=' + m)); } catch (e) { setMsg(String(e.message || e)); } };
       useEffect(() => { load(); }, []);
@@ -234,6 +264,12 @@
                     {[500, 1000, 2000, 5000].map((a) => <button key={a} type="button" className="v2-btn ghost" onClick={() => addMoney(a)} data-testid={`biz-add-${a}`}>+ {bizRupee(a)}</button>)}
                   </div>
                 ) : <small>Adding money will be available soon.</small>}
+                {wallet && wallet.topUpAvailable && (
+                  <form onSubmit={(e) => { e.preventDefault(); const n = Number(otherAmt); if (n > 0) { addMoney(n); setOtherAmt(''); } }} style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                    <input type="number" min="10" step="0.01" value={otherAmt} onChange={(e) => setOtherAmt(e.target.value)} placeholder="Other amount (₹)" className="v2-input" data-testid="biz-other-amount" style={{ flex: 1 }} />
+                    <button type="submit" disabled={!otherAmt} className="v2-btn" data-testid="biz-add-other">Add</button>
+                  </form>
+                )}
               </div>
               <div className="v2-card" style={{ marginTop: 16 }}>
                 <h3 className="v2-h">Statement</h3>
@@ -1446,8 +1482,8 @@
                       </div>
                       <div className="v2-route">
                         <div className="v2-route-line"></div>
-                        <div className="v2-route-row"><span className="v2-route-dot"></span><label className="v2-route-input-wrap"><span className="lbl">Pickup</span><input type="text" value={pickupLoc} onChange={(e) => setPickupLoc(e.target.value)} className="v2-route-input" placeholder="Where should we pick up?" required /></label></div>
-                        <div className="v2-route-row"><span className="v2-route-dot drop"></span><label className="v2-route-input-wrap"><span className="lbl">Drop</span><input type="text" value={dropLoc} onChange={(e) => setDropLoc(e.target.value)} className="v2-route-input" placeholder="Where should we deliver?" required /></label></div>
+                        <BizPlaceRow label="Pickup" value={pickupLoc} onChange={setPickupLoc} onPick={setPickupCoords} placeholder="Where should we pick up?" />
+                        <BizPlaceRow label="Drop" drop value={dropLoc} onChange={setDropLoc} onPick={setDropCoords} placeholder="Where should we deliver?" />
                       </div>
                     {/* FEATURE 1: QUICK DELIVERY TEMPLATES */}
                     <div className="space-y-2">

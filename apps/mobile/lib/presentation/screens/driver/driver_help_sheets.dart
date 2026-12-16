@@ -55,7 +55,7 @@ class HelpRow extends StatelessWidget {
   }
 }
 
-Widget _emoji(String e) => Text(e, style: const TextStyle(fontSize: 40));
+Widget _emoji(String e) => Icon(const {'🚑': Icons.local_hospital_outlined, '🚨': Icons.warning_amber_outlined, '👮': Icons.local_police_outlined, '🪪': Icons.badge_outlined}[e] ?? Icons.help_outline, size: 36, color: const Color(0xFFB05804));
 Widget _roundIcon(IconData icon) => Container(
       width: 52,
       height: 52,
@@ -74,7 +74,7 @@ Future<void> _sheet(BuildContext context, {required String title, required Key k
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 8, 12),
           child: Row(children: [
-            Expanded(child: Text(title, style: const TextStyle(fontFamily: 'Montserrat', fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF111111)))),
+            Expanded(child: Text(title, style: const TextStyle(fontFamily: 'Montserrat', fontVariations: [FontVariation('wght', 800.0)],  fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF111111)))),
             IconButton(key: const Key('help_sheet_close'), icon: const Icon(Icons.close, size: 28, color: Color(0xFF111111)), onPressed: () => Navigator.of(sheet).pop()),
           ]),
         ),
@@ -303,18 +303,18 @@ class _InsuranceCardScreenState extends State<InsuranceCardScreen> {
                 key: const Key('insurance_card'),
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  gradient: const LinearGradient(colors: [Color(0xFFFFD68A), Color(0xFFFFB84D)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                  borderRadius: BorderRadius.circular(22),
+                  color: const Color(0xFFF2F5FA),
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    const Text('❤️', style: TextStyle(fontSize: 26)),
+                    const Icon(Icons.favorite_outline, size: 26, color: Color(0xFFB05804)),
                     const SizedBox(width: 10),
-                    Expanded(child: Text(tr('Vehicle insurance'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF3A2500)))),
+                    Expanded(child: Text(tr('Vehicle insurance'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF082346)))),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.8), borderRadius: BorderRadius.circular(999)),
-                      child: Text(tr(_statusWord(status)), key: const Key('insurance_status'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: Color(0xFF3A2500))),
+                      child: Text(tr(_statusWord(status)), key: const Key('insurance_status'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: Color(0xFF082346))),
                     ),
                   ]),
                   const SizedBox(height: 16),
@@ -351,7 +351,7 @@ class _InsuranceCardScreenState extends State<InsuranceCardScreen> {
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(children: [
           SizedBox(width: 120, child: Text(label, style: const TextStyle(color: Color(0xFF6B4A00)))),
-          Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF3A2500)))),
+          Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF082346)))),
         ]),
       );
 }
@@ -398,7 +398,7 @@ class _PartnerIdCardScreenState extends State<PartnerIdCardScreen> {
                 width: double.infinity,
                 color: const Color(0xFF082346),
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                child: const Text('VAAYU PARTNER', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFFE8006), fontWeight: FontWeight.w800, letterSpacing: 2)),
+                child: const Text('Vaayu partner', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFFE8006), fontWeight: FontWeight.w800, letterSpacing: 2)),
               ),
               const SizedBox(height: 22),
               CircleAvatar(radius: 44, backgroundColor: const Color(0xFFFE8006), child: Text(initials, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Color(0xFF082346)))),

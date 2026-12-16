@@ -83,7 +83,7 @@ body.vp { font-family: var(--text); font-size: 16px; line-height: 24px; color: v
 .card.navy .muted { color: #B9C7DD; }
 .card.tint { background: var(--warn-bg); }
 .card.ok { background: var(--ok-bg); } .card.bad { background: var(--bad-bg); }
-.eyebrow { font: 700 12px/16px var(--display); text-transform: uppercase; letter-spacing: .08em; color: #B05804; }
+.eyebrow { font: 600 13px/18px var(--text); color: var(--slate); }
 .card.navy .eyebrow { color: #B9C7DD; }
 .sect { font: 800 18px/24px var(--display); color: var(--navy); display: flex; align-items: center; margin: 28px 0 12px; }
 .big { font: 800 44px/52px var(--display); font-variant-numeric: tabular-nums; }
