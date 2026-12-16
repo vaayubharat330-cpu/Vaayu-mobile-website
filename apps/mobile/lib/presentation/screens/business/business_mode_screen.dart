@@ -123,6 +123,20 @@ class _BusinessModeScreenState extends State<BusinessModeScreen> {
         ),
       );
     }
+    // Cards here match the Personal screens: white, soft shadow, no outline.
+    body = Theme(
+      data: Theme.of(context).copyWith(
+        cardTheme: CardThemeData(
+          color: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          elevation: 2,
+          shadowColor: const Color(0x33082346),
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        ),
+      ),
+      child: body,
+    );
     return Column(children: [
       SafeArea(bottom: false, child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: widget.modeSwitch)),
       Expanded(child: body),

@@ -64,7 +64,7 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
   Widget _tile(String label, String value) => Container(
         width: 160,
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white24)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x14082346), blurRadius: 12, offset: Offset(0, 4))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label, style: const TextStyle(fontSize: 12)),
           const SizedBox(height: 4),
@@ -75,10 +75,10 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
   Widget _action(Key key, IconData icon, String label, VoidCallback? onTap) => InkWell(
         key: key,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x14082346), blurRadius: 12, offset: Offset(0, 4))]),
           child: Row(children: [
             Icon(icon, size: 24),
             const SizedBox(width: 10),
@@ -97,7 +97,7 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
       borderRadius: BorderRadius.circular(14),
       child: Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x14082346), blurRadius: 12, offset: Offset(0, 4))]),
         child: Row(children: [
           const Icon(Icons.local_shipping_outlined),
           const SizedBox(width: 12),

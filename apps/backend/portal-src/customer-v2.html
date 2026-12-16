@@ -3577,10 +3577,10 @@
             {/* VIEW: PARCELS OTHER PEOPLE ARE SENDING TO ME */}
             {currentView === 'INCOMING' && (
               <div className="max-w-4xl mx-auto space-y-4">
-                <div className="flex justify-between items-center">
+                <div className="v2-page-head">
                   <div>
-                    <h2 className="text-xl font-black text-white">Parcels for me</h2>
-                    <p className="text-xs text-slate-400">Parcels sent to {maskPhone(currentUser?.phone) || 'your number'}. Give the delivery code to the driver only when the parcel is in your hands.</p>
+                    <h2>Parcels for me</h2>
+                    <p>Parcels sent to {maskPhone(currentUser?.phone) || 'your number'}. Give the delivery code to the driver only when the parcel is in your hands.</p>
                   </div>
                   <button onClick={fetchIncomingDeliveries} className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-cyan-400 text-xs font-bold rounded-xl transition"><i className="fa-solid fa-rotate mr-1"></i> Refresh</button>
                 </div>
