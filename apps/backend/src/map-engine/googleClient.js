@@ -1,6 +1,6 @@
 'use strict';
 // The four Google calls Vaayu uses, all behind the usage guard (cache first, then a capped paid call).
-//   geocodeSearch   Geocoding API         text -> places with coordinates          (service "search")
+//   geocodeSearch   Places Text Search    text -> places with coordinates          (service "search")
 //   geocodeReverse  Geocoding API         coordinates -> address                   (service "geocode")
 //   computeRoute    Routes API            road distance, traffic ETA, line         (service "routes")
 //   computeMatrix   Routes API (matrix)   road time from several drivers to a pickup (service "matrix", billed per pair)
@@ -45,26 +45,39 @@ function googleError(data, label) {
   return e;
 }
 
-// Text search. Returns [{ id, name, title, subtitle, lat, lng, ... }] shaped like the other providers.
+// Text search through Places API (New) Text Search (the test key does not include the Geocoding API).
+// Returns places with coordinates, shaped like the other providers' data.
 async function geocodeSearch(query, near) {
   const q = String(query || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const bias = near && Number.isFinite(near.lat) && Number.isFinite(near.lng) ? near : null;
   const key = `gs:${q}|${bias ? r2(bias.lat) + ',' + r2(bias.lng) : ''}`;
   const { value, cached } = await googleGuard.run('search', key, 14 * DAY, async () => {
-    let url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(q)}&region=in&components=country:IN&language=en`;
-    if (bias) { const d = 0.35; url += `&bounds=${r2(bias.lat - d)},${r2(bias.lng - d)}|${r2(bias.lat + d)},${r2(bias.lng + d)}`; }
-    const data = await googleGuard.request({ url, keyInUrl: true });
-    const err = googleError(data, 'geocoding');
-    if (err) throw err;
-    return (data.results || []).slice(0, 5).map((r) => ({
-      placeId: r.place_id,
-      address: r.formatted_address,
-      lat: r.geometry.location.lat,
-      lng: r.geometry.location.lng,
-      locationType: r.geometry.location_type,
-      types: r.types || [],
-      details: addressDetails(r)
-    }));
+    const body = { textQuery: q, regionCode: 'IN', languageCode: 'en', maxResultCount: 5 };
+    if (bias) body.locationBias = { circle: { center: { latitude: Number(r2(bias.lat)), longitude: Number(r2(bias.lng)) }, radius: 30000 } };
+    const data = await googleGuard.request({
+      method: 'POST', url: 'https://places.googleapis.com/v1/places:searchText', body,
+      fieldMask: 'places.id,places.displayName,places.formattedAddress,places.location,places.types,places.addressComponents'
+    });
+    return ((data && data.places) || []).slice(0, 5).map((p) => {
+      const comp = (...types) => { const c = (p.addressComponents || []).find((x) => types.some((t) => (x.types || []).includes(t))); return c ? c.longText : null; };
+      const name = p.displayName && p.displayName.text;
+      return {
+        placeId: p.id,
+        name,
+        address: name && p.formattedAddress && !p.formattedAddress.startsWith(name) ? `${name}, ${p.formattedAddress}` : p.formattedAddress,
+        lat: p.location.latitude,
+        lng: p.location.longitude,
+        // Places returns a named place or address, not a rooftop grade: treat named places as precise.
+        locationType: name ? 'ROOFTOP' : 'GEOMETRIC_CENTER',
+        types: p.types || [],
+        details: {
+          houseNumber: comp('street_number'), street: comp('route'),
+          locality: comp('sublocality_level_1', 'sublocality', 'neighborhood'),
+          city: comp('locality'), state: comp('administrative_area_level_1'),
+          pincode: comp('postal_code'), country: comp('country') || 'India'
+        }
+      };
+    });
   });
   return { places: value, cached };
 }

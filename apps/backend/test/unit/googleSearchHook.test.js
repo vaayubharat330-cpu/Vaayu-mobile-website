@@ -19,7 +19,7 @@ function setup(cap) {
   googleGuard.transport = async ({ url }) => {
     seen.push(url);
     if (/latlng=/.test(url)) return { status: 'OK', results: [{ place_id: 'r1', formatted_address: '12 Test Road, Madhapur, Hyderabad', geometry: { location: { lat: 17.4, lng: 78.4 }, location_type: 'ROOFTOP' }, address_components: [] }] };
-    return { status: 'OK', results: [{ place_id: 'g1', formatted_address: 'Qwerty Towers, Gachibowli, Hyderabad', geometry: { location: { lat: 17.4401, lng: 78.3489 }, location_type: 'ROOFTOP' }, types: [], address_components: [{ long_name: 'Hyderabad', types: ['locality'] }] }] };
+    return { places: [{ id: 'g1', displayName: { text: 'Qwerty Towers' }, formattedAddress: 'Gachibowli, Hyderabad', location: { latitude: 17.4401, longitude: 78.3489 }, types: [], addressComponents: [{ longText: 'Hyderabad', types: ['locality'] }] }] };
   };
   return seen;
 }
@@ -57,12 +57,14 @@ test('typing on: only the last query is sent to Google', async () => {
 
 test('reverse geocode uses Google and caches by rounded position', async () => {
   const seen = setup(50);
+  process.env.GOOGLE_REVERSE = '1';
   const s = svc();
   const a = await s.reverseGeocode(17.40001, 78.40001);
   const b = await s.reverseGeocode(17.40002, 78.40002);
   assert.equal(a.source, 'GOOGLE_REVERSE');
   assert.equal(b.source, 'GOOGLE_REVERSE');
   assert.equal(seen.length, 1);
+  delete process.env.GOOGLE_REVERSE;
 });
 
 test('without a key nothing changes: Google is not called', async () => {

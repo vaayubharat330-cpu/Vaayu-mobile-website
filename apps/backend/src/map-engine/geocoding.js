@@ -1034,7 +1034,8 @@ class LocationSearchService {
 
     // 2a. Google reverse geocode (cached by rounded position; stops at the daily test limit).
     let googleStopped = null;
-    if (googleGuard.isConfigured()) {
+    // Off by default: the test key has no Geocoding API. Set GOOGLE_REVERSE=1 once it does.
+    if (googleGuard.isConfigured() && process.env.GOOGLE_REVERSE === '1') {
       try {
         const { result } = await googleClient.geocodeReverse(latNum, lngNum);
         if (result) {

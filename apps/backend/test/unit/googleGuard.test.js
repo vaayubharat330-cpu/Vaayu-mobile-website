@@ -104,18 +104,22 @@ function useFake(transport) {
   return googleGuard;
 }
 
-test('geocode search maps Google results and caches them', async () => {
+test('address search uses Places Text Search, maps the result and caches it', async () => {
   let n = 0;
-  useFake(async ({ url }) => {
+  useFake(async ({ method, url, body, fieldMask }) => {
     n++;
-    assert.match(url, /geocode\/json\?address=inorbit%20mall/);
-    return { status: 'OK', results: [{ place_id: 'p1', formatted_address: 'Inorbit Mall, Madhapur, Hyderabad', geometry: { location: { lat: 17.4337, lng: 78.3869 }, location_type: 'ROOFTOP' }, types: ['shopping_mall'], address_components: [{ long_name: 'Hyderabad', types: ['locality'] }, { long_name: '500081', types: ['postal_code'] }] }] };
+    assert.equal(method, 'POST');
+    assert.match(url, /places\.googleapis\.com\/v1\/places:searchText/);
+    assert.equal(body.textQuery, 'inorbit mall');
+    assert.ok(/places\.location/.test(fieldMask));
+    return { places: [{ id: 'p1', displayName: { text: 'Inorbit Mall' }, formattedAddress: 'Madhapur, Hyderabad 500081', location: { latitude: 17.4337, longitude: 78.3869 }, types: ['shopping_mall'], addressComponents: [{ longText: 'Hyderabad', types: ['locality'] }, { longText: '500081', types: ['postal_code'] }] }] };
   });
   const a = await client.geocodeSearch('Inorbit  Mall', { lat: 17.45, lng: 78.38 });
   const b = await client.geocodeSearch('inorbit mall', { lat: 17.451, lng: 78.381 });
   assert.equal(n, 1);
   assert.equal(a.places[0].lat, 17.4337);
   assert.equal(a.places[0].details.pincode, '500081');
+  assert.equal(a.places[0].address, 'Inorbit Mall, Madhapur, Hyderabad 500081');
   assert.equal(b.cached, true);
 });
 
