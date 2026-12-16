@@ -115,9 +115,9 @@
   }
   function mapView(opts) { // opts: {pickup, drop, stops, me}
     var el = h('div', { class: 'map' + (opts && opts.tall ? ' tall' : ''), id: 'map' });
-    var handle = { map: null, me: null };
+    var handle = { map: null, me: null, dead: false };
     setTimeout(function () {
-      if (!window.L || !document.body.contains(el)) return;
+      if (handle.dead || !window.L || !document.body.contains(el)) return;
       var map = window.L.map(el, { zoomControl: true, attributionControl: true }).setView([VP.pos ? VP.pos.lat : 17.385, VP.pos ? VP.pos.lng : 78.4867], VP.pos ? 14 : 11);
       window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(map);
       handle.map = map; var pts = [];
@@ -127,11 +127,11 @@
       (opts && opts.stops || []).forEach(function (s) { if (s.lat) dot(s.lat, s.lng, s.done ? '#5A6A82' : '#1B3A66', t('Stop')); });
       function meDot(p) { if (!p) return; if (handle.me) handle.me.setLatLng([p.lat, p.lng]); else { handle.me = window.L.circleMarker([p.lat, p.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#0B6B3A', fillOpacity: 1 }).addTo(map).bindTooltip(t('Your location')); } }
       meDot(VP.pos); if (VP.pos) pts.push([VP.pos.lat, VP.pos.lng]);
-      if (pts.length > 1) map.fitBounds(pts, { padding: [40, 40], maxZoom: 16 }); else if (pts.length === 1) map.setView(pts[0], 15);
+      if (pts.length > 1) map.fitBounds(pts, { padding: [40, 40], maxZoom: 16, animate: false }); else if (pts.length === 1) map.setView(pts[0], 15);
       var prev = VP.onPos; var first = !!VP.pos;
-      VP.onPos = function (p) { if (!document.body.contains(el)) return; meDot(p); if (p && !first && !(opts && opts.pickup)) { first = true; map.setView([p.lat, p.lng], 15); } };
-      VP.onLeave(function () { VP.onPos = null; try { map.remove(); } catch (e) {} });
-      setTimeout(function () { map.invalidateSize(); }, 200);
+      VP.onPos = function (p) { if (handle.dead || !document.body.contains(el)) return; meDot(p); if (p && !first && !(opts && opts.pickup)) { first = true; map.setView([p.lat, p.lng], 15, { animate: false }); } };
+      VP.onLeave(function () { handle.dead = true; VP.onPos = null; try { map.off(); map.remove(); } catch (e) {} });
+      setTimeout(function () { if (!handle.dead) { try { map.invalidateSize({ animate: false }); } catch (e) {} } }, 200);
     }, 0);
     return el;
   }
