@@ -10,6 +10,7 @@ import '../../../domain/support/support_service.dart';
 import '../../../domain/wallet/wallet_service.dart';
 import '../../common/widgets/status_badge.dart';
 import '../../common/widgets/vaayu_brand.dart';
+import '../../common/widgets/vaayu_nav_bar.dart';
 import '../../state/customer_trip_controller.dart';
 import '../business/business_mode_screen.dart';
 import '../common/account_screen.dart';
@@ -167,6 +168,20 @@ class _CustomerAppShellState extends State<CustomerAppShell> {
   }
 
   Widget _buildShell(BuildContext context, bool fresh) {
+    // Personal and Business fade into each other instead of cutting.
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 240),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, anim) => FadeTransition(
+        opacity: anim,
+        child: SlideTransition(position: Tween<Offset>(begin: const Offset(0, 0.015), end: Offset.zero).animate(anim), child: child),
+      ),
+      child: KeyedSubtree(key: ValueKey<bool>(_business), child: _buildMode(context, fresh)),
+    );
+  }
+
+  Widget _buildMode(BuildContext context, bool fresh) {
     final biz = widget.businessService;
     final pages = <Widget>[
       if (fresh)
@@ -319,72 +334,17 @@ class _FreshNavBar extends StatelessWidget {
   final VoidCallback onOrders;
   const _FreshNavBar({required this.index, required this.onTab, required this.onOrders});
 
-  static const _navy = Color(0xFF082346);
-  static const _slate = Color(0xFF5A6A82);
-  static const _orange = Color(0xFFFE8006);
-
-  Widget _item(String keyName, IconData icon, IconData on, String label, bool active, VoidCallback tap) {
-    return Expanded(
-      child: InkWell(
-        key: ValueKey(keyName),
-        onTap: tap,
-        child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(active ? on : icon, color: active ? _navy : _slate, size: 24),
-          const SizedBox(height: 3),
-          Text(label, style: TextStyle(fontSize: 11, fontWeight: active ? FontWeight.w800 : FontWeight.w500, color: active ? _navy : _slate)),
-          const SizedBox(height: 3),
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            width: active ? 18 : 0,
-            height: 3,
-            decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(2)),
-          ),
-        ]),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final sendOn = index == 1;
-    return Material(
-      key: const ValueKey('fresh_nav'),
-      color: Colors.white,
-      elevation: 12,
-      shadowColor: const Color(0x33082346),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 66,
-          child: Row(children: [
-            _item('nav_home', Icons.home_outlined, Icons.home_rounded, tr('Home'), index == 0, () => onTab(0)),
-            _item('nav_orders', Icons.receipt_long_outlined, Icons.receipt_long, tr('Orders'), false, onOrders),
-            Expanded(
-              child: Center(
-                child: GestureDetector(
-                  key: const ValueKey('nav_send'),
-                  onTap: () => onTab(1),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Container(
-                      width: 52, height: 40,
-                      decoration: BoxDecoration(
-                        color: sendOn ? _navy : _orange,
-                        borderRadius: BorderRadius.circular(14),
-                        boxShadow: const [BoxShadow(color: Color(0x40FE8006), blurRadius: 10, offset: Offset(0, 4))],
-                      ),
-                      child: Icon(Icons.local_shipping_rounded, color: sendOn ? _orange : _navy),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(tr('Send'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _navy)),
-                  ]),
-                ),
-              ),
-            ),
-            _item('nav_wallet', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet, tr('Wallet'), index == 2, () => onTab(2)),
-            _item('nav_account', Icons.person_outline, Icons.person, tr('Account'), index == 3, () => onTab(3)),
-          ]),
-        ),
-      ),
+    return VaayuNavBar(
+      barKey: const ValueKey('fresh_nav'),
+      items: [
+        VaayuNavItem(keyName: 'nav_home', icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: tr('Home'), active: index == 0, onTap: () => onTab(0)),
+        VaayuNavItem(keyName: 'nav_orders', icon: Icons.receipt_long_outlined, activeIcon: Icons.receipt_long, label: tr('Orders'), active: false, onTap: onOrders),
+        VaayuNavItem(keyName: 'nav_send', icon: Icons.local_shipping_outlined, activeIcon: Icons.local_shipping_rounded, label: tr('Send'), active: index == 1, raised: true, onTap: () => onTab(1)),
+        VaayuNavItem(keyName: 'nav_wallet', icon: Icons.account_balance_wallet_outlined, activeIcon: Icons.account_balance_wallet, label: tr('Wallet'), active: index == 2, onTap: () => onTab(2)),
+        VaayuNavItem(keyName: 'nav_account', icon: Icons.person_outline, activeIcon: Icons.person, label: tr('Account'), active: index == 3, onTap: () => onTab(3)),
+      ],
     );
   }
 }

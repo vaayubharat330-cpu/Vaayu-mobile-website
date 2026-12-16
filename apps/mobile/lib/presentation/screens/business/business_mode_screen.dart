@@ -3,6 +3,7 @@ import '../../../core/i18n/tr_text.dart';
 
 import '../../../domain/business/business_service.dart';
 import '../../../domain/customer/customer_models.dart';
+import '../../common/widgets/vaayu_nav_bar.dart';
 import 'business_book_screen.dart';
 import 'business_more_screens.dart';
 import 'business_orders_screen.dart';
@@ -106,17 +107,18 @@ class _BusinessModeScreenState extends State<BusinessModeScreen> {
         BusinessVehiclesScreen(service: widget.service, embedded: true),
         BusinessMoneyScreen(service: widget.service),
       ];
+      const titles = ['Home', 'Deliveries', 'Book a delivery', 'Fleet', 'Money'];
       body = Scaffold(
+        appBar: AppBar(title: Text(titles[_tab])),
         body: IndexedStack(index: _tab, children: pages),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: _goTab,
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Deliveries'),
-            NavigationDestination(icon: Icon(Icons.library_add_outlined), selectedIcon: Icon(Icons.library_add), label: 'Book'),
-            NavigationDestination(icon: Icon(Icons.local_shipping_outlined), selectedIcon: Icon(Icons.local_shipping), label: 'Fleet'),
-            NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: 'Money'),
+        bottomNavigationBar: VaayuNavBar(
+          barKey: const ValueKey('business_nav'),
+          items: [
+            VaayuNavItem(keyName: 'bnav_home', icon: Icons.dashboard_outlined, activeIcon: Icons.dashboard, label: 'Home', active: _tab == 0, onTap: () => _goTab(0)),
+            VaayuNavItem(keyName: 'bnav_deliveries', icon: Icons.receipt_long_outlined, activeIcon: Icons.receipt_long, label: 'Deliveries', active: _tab == 1, onTap: () => _goTab(1)),
+            VaayuNavItem(keyName: 'bnav_book', icon: Icons.library_add_outlined, activeIcon: Icons.library_add, label: 'Book', active: _tab == 2, raised: true, onTap: () => _goTab(2)),
+            VaayuNavItem(keyName: 'bnav_fleet', icon: Icons.local_shipping_outlined, activeIcon: Icons.local_shipping, label: 'Fleet', active: _tab == 3, onTap: () => _goTab(3)),
+            VaayuNavItem(keyName: 'bnav_money', icon: Icons.account_balance_wallet_outlined, activeIcon: Icons.account_balance_wallet, label: 'Money', active: _tab == 4, onTap: () => _goTab(4)),
           ],
         ),
       );

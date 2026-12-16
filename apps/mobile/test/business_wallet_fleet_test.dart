@@ -125,10 +125,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('biz_home_balance')), findsOneWidget);
     expect(find.text('₹2,500'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('biz_home_fleet_text')), 200, scrollable: find.byType(Scrollable).first);
     expect(find.byKey(const ValueKey('biz_home_fleet_text')), findsOneWidget);
     expect(find.textContaining('1 free for Vaayu orders'), findsOneWidget);
     expect(find.textContaining('1 being checked'), findsOneWidget);
     // Add money goes to the Money tab, which holds the wallet and the GST files.
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('biz_home_add_money')), -200, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.byKey(const ValueKey('biz_home_add_money')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('money_tab_gst')), findsOneWidget);

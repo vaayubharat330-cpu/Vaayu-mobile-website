@@ -1,3 +1,4 @@
+import '../../common/widgets/vaayu_navy_card.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import '../../../core/i18n/tr_text.dart';
@@ -58,12 +59,19 @@ class _BusinessWalletScreenState extends State<BusinessWalletScreen> {
       body: w == null
           ? Center(child: _error != null ? Padding(padding: const EdgeInsets.all(24), child: Text(_error!, key: const ValueKey('biz_wallet_error'))) : const CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.all(16), children: [
-              Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Balance', style: TextStyle(fontSize: 12)),
-                Text(rupees(w.balance), key: const ValueKey('biz_wallet_balance'), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                const Text('Deliveries are paid from this wallet. Money your own vehicles earn comes here too.', style: TextStyle(fontSize: 12)),
-              ]))),
+              VaayuNavyCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Row(children: [
+                  Icon(Icons.account_balance_wallet_rounded, color: Color(0xFFFE8006), size: 20),
+                  SizedBox(width: 8),
+                  Text('Business wallet', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, letterSpacing: 0.4)),
+                ]),
+                const SizedBox(height: 18),
+                const Text('Balance', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                const SizedBox(height: 2),
+                Text(rupees(w.balance), key: const ValueKey('biz_wallet_balance'), style: const TextStyle(color: Colors.white, fontFamily: 'Montserrat', fontSize: 34, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                const Text('Deliveries are paid from this wallet. Money your own vehicles earn comes here too.', style: TextStyle(color: Colors.white70, fontSize: 12)),
+              ])),
               const SizedBox(height: 12),
               if (w.topUpAvailable) ...[
                 const Text('Add money', style: TextStyle(fontWeight: FontWeight.w700)),

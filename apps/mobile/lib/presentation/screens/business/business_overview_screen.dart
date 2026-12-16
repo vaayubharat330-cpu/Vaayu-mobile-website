@@ -1,3 +1,4 @@
+import '../../common/widgets/vaayu_navy_card.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../../core/i18n/tr_text.dart';
 
@@ -126,14 +127,13 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
         if (!p.verified && !p.rejected) const Padding(padding: EdgeInsets.only(top: 6), child: Text('You can book deliveries while Vaayu reviews your details.', style: TextStyle(fontSize: 12))),
         const SizedBox(height: 12),
         // Wallet first: it decides whether the next booking goes through.
-        Container(
+        VaayuNavyCard(
           key: const ValueKey('biz_home_wallet'),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white24)),
+          padding: const EdgeInsets.all(18),
           child: Row(children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Business wallet', style: TextStyle(fontSize: 12)),
-              Text(rupees(p.walletBalance), key: const ValueKey('biz_home_balance'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+              const Text('Business wallet', style: TextStyle(fontSize: 13, color: Colors.white70, fontWeight: FontWeight.w700)),
+              Text(rupees(p.walletBalance), key: const ValueKey('biz_home_balance'), style: const TextStyle(fontFamily: 'Montserrat', fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white)),
             ])),
             FilledButton(key: const ValueKey('biz_home_add_money'), onPressed: () => widget.onTab?.call(4), child: const Text('Add money')),
           ]),
