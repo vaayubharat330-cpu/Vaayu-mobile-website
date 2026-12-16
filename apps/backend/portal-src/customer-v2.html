@@ -3274,6 +3274,7 @@
             {/* VIEW 2: MY ORDERS & TRIP HISTORY */}
             {currentView === 'ORDERS_HISTORY' && (
               <div className="max-w-4xl mx-auto space-y-6">
+                <div className="v2-page-head" data-testid="page-orders"><div><h2>Deliveries</h2><p>Everything you have sent, past and current.</p></div></div>
                 <div className="flex justify-between items-center bg-slate-900 p-5 rounded-2xl border border-slate-800">
                   <div>
                     <h2 className="text-xl font-bold text-white flex items-center">
@@ -3364,6 +3365,7 @@
             {/* VIEW 3: ACCOUNT & SAVED ADDRESSES */}
             {currentView === 'ACCOUNT' && (
               <div className="max-w-4xl mx-auto space-y-6">
+                <div className="v2-page-head" data-testid="page-account"><div><h2>Your account</h2><p>Your details, saved places and sign-in.</p></div></div>
                 
                 {/* ACCOUNT PROFILE CARD */}
                 <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl space-y-4">
@@ -3493,6 +3495,7 @@
             {/* VIEW 4: Vaayu WALLET & PAYMENTS */}
             {currentView === 'WALLET' && (
               <div className="max-w-4xl mx-auto space-y-6">
+                <div className="v2-page-head" data-testid="page-wallet"><div><h2>Your wallet</h2><p>Your wallet pays for deliveries. Top it up any time.</p></div></div>
                 
                 {/* WALLET BALANCE CARD */}
                 <div className="v2-wallet v2-wallet-cust relative overflow-hidden space-y-6">
@@ -3617,6 +3620,7 @@
             {/* VIEW 5: SETTINGS & PREFERENCES */}
             {currentView === 'SETTINGS' && (
               <div className="max-w-4xl mx-auto space-y-6">
+                <div className="v2-page-head" data-testid="page-settings"><div><h2>Preferences</h2><p>Language, alerts and how Vaayu works for you.</p></div></div>
                 <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl space-y-6">
                   
                   <h2 className="text-xl font-bold text-white flex items-center">
@@ -3669,6 +3673,7 @@
             {/* VIEW 6: 24/7 SUPPORT & HELP CENTER */}
             {currentView === 'SUPPORT' && (
               <div className="max-w-4xl mx-auto space-y-6">
+                <div className="v2-page-head" data-testid="page-support"><div><h2>Help centre</h2><p>Ask a question or follow a request.</p></div></div>
                 <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl space-y-6">
                   
                   <div className="flex justify-between items-center">
