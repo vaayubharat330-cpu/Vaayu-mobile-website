@@ -1450,9 +1450,7 @@
                 {/* STEP 1: LOCATION + CLEAN BOOKING MAP */}
                 {bookingStep === 1 && (
                   <div className="bg-slate-900 p-6 md:p-8 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-2">
-                      <span>📍</span><span>Step 1 — Where are you sending from & to?</span>
-                    </h3>
+                    <h3 style={{ font: '800 20px/28px var(--display)', margin: 0 }}>Where are you sending from and to?</h3>
 
                     {/* FEATURE 1: QUICK DELIVERY TEMPLATES */}
                     <div className="space-y-2">
@@ -1532,9 +1530,7 @@
                 {/* STEP 2: DELIVERY DETAILS */}
                 {bookingStep === 2 && (
                   <div className="bg-slate-900 p-6 md:p-8 rounded-3xl border border-slate-800 shadow-2xl space-y-6 text-xs">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-2">
-                      <span>📦</span><span>Step 2 — Tell us about the delivery</span>
-                    </h3>
+                    <h3 style={{ font: '800 20px/28px var(--display)', margin: 0 }}>Tell us about the delivery</h3>
 
                     <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
                       {[
@@ -1652,9 +1648,7 @@
                 {/* STEP 3: VEHICLE & CONFIRMATION */}
                 {bookingStep === 3 && (
                   <form onSubmit={handleBookAllVehicles} className="bg-slate-900 p-6 md:p-8 rounded-3xl border border-slate-800 shadow-2xl space-y-6 text-xs">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-2">
-                      <span>🚚</span><span>Step 3 — Choose Vehicles & Confirm</span>
-                    </h3>
+                    <h3 style={{ font: '800 20px/28px var(--display)', margin: 0 }}>Choose vehicles and confirm</h3>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {initialVehicles.map(v => {
@@ -1707,12 +1701,7 @@
             {activeTab === 'deliveries' && (
               <div className="space-y-6">
                 
-                <div className="flex justify-between items-center border-b border-slate-800 pb-4">
-                  <h2 className="text-xl font-black text-white flex items-center space-x-2">
-                    <span>📦</span>
-                    <span>Deliveries</span>
-                  </h2>
-                </div>
+                <div className="v2-page-head" data-testid="page-deliveries"><div><h2>Deliveries</h2><p>Everything you have booked, past and current.</p></div></div>
 
                 {/* FEATURE 4: ADVANCED SEARCH BAR & MULTI-FILTER CHIPS */}
                 <div className="flex flex-col md:flex-row gap-3 items-center justify-between bg-slate-900 p-4 rounded-2xl border border-slate-800">
@@ -1952,6 +1941,7 @@
             {activeTab === 'money' && <BusinessMoneyPanel />}
             {activeTab === 'account' && (
               <div className="space-y-6">
+                <div className="v2-page-head" data-testid="page-account"><div><h2>Your business</h2><p>Your business details, team and this month at a glance.</p></div></div>
                 
                 {/* FEATURE 6: BUSINESS DELIVERY ANALYTICS PANEL */}
                 <div className="v2-card" data-testid="biz-month-summary">
