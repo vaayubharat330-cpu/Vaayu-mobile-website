@@ -100,7 +100,7 @@ function createGeocodingRoutes({ mapEngine, redisRateLimiter }) {
       return true;
     }
 
-    if ((pathname === '/api/geocoding/search' || pathname === '/api/geocoding/reverse' || pathname === '/api/geocoding/place') && req.method === 'GET') {
+    if ((pathname === '/api/geocoding/search' || pathname === '/api/geocoding/reverse' || pathname === '/api/geocoding/place' || pathname === '/api/maps/config') && req.method === 'GET') {
       const rateCheck = await redisRateLimiter.checkRateLimit(req, res, 'public:map');
       if (rateCheck.error && process.env.NODE_ENV === 'production') {
         res.writeHead(503, { 'Content-Type': 'application/json' });
@@ -123,6 +123,12 @@ function createGeocodingRoutes({ mapEngine, redisRateLimiter }) {
 
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(searchResponse));
+      return true;
+    }
+
+    if (pathname === '/api/maps/config' && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ success: true, ...require('../map-engine/googleClient').mapConfig(req.ip || 'anon') }));
       return true;
     }
 

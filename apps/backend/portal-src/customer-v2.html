@@ -130,6 +130,7 @@
             const res = await fetch(`/api/geocoding/search?suggest=1&q=${encodeURIComponent(q.trim())}&refLat=${refPoint.lat}&refLng=${refPoint.lng}`);
             const data = await res.json();
             setResults(data.success ? (data.results || []) : []);
+            if (data && data.googleLimit) setNote(data.googleMessage || 'The Google test limit for today is reached.');
           } catch (_) { setResults([]); }
           setSearching(false);
         }, 200);

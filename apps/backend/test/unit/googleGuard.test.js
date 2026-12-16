@@ -153,3 +153,21 @@ test('Google refusing the key gives a readable error without the key', async () 
   useFake(async () => ({ status: 'REQUEST_DENIED', error_message: `The provided API key is invalid. key=${KEY}` }));
   await assert.rejects(() => client.geocodeReverse(17.1, 78.1), (e) => /REQUEST_DENIED/.test(e.message) && !e.message.includes(KEY));
 });
+
+test('map config hands the key out once an hour per client and stops at the map-load cap', async () => {
+  useFake(async () => ({}));
+  process.env.GOOGLE_CAP_MAPLOADS = '2';
+  const a = client.mapConfig('mc1');
+  assert.equal(a.provider, 'google');
+  assert.equal(client.mapConfig('mc1').provider, 'google');
+  assert.equal(googleGuard.status().services.maploads.used, 1);
+  assert.equal(client.mapConfig('mc2').provider, 'google');
+  const capped = client.mapConfig('mc3');
+  assert.equal(capped.provider, 'osm');
+  assert.equal(capped.googleLimit, true);
+  assert.ok(!JSON.stringify(capped).includes(KEY));
+  delete process.env.GOOGLE_CAP_MAPLOADS;
+  process.env.GOOGLE_MAPS_DISABLED = '1';
+  assert.deepEqual(client.mapConfig('mc4'), { provider: 'osm' });
+  delete process.env.GOOGLE_MAPS_DISABLED;
+});

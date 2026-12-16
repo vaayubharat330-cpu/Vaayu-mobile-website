@@ -1,6 +1,10 @@
 import 'package:flutter/widgets.dart';
 import '../../../domain/maps/geo.dart';
+import 'google_map_canvas.dart';
 import 'osm_map_canvas.dart';
+
+/// Set by building with --dart-define=GOOGLE_MAPS=true (and an Android key, see google_map_canvas.dart).
+const bool useGoogleMaps = bool.fromEnvironment('GOOGLE_MAPS');
 
 /// The one map surface every Vaayu screen draws on.
 ///
@@ -63,7 +67,7 @@ class MapLine {
 /// Moves the camera. Engine-neutral; create one with [MapCanvasController.create].
 abstract class MapCanvasController {
   /// ENGINE: the controller for the map engine in use.
-  static MapCanvasController create() => OsmMapCanvasController();
+  static MapCanvasController create() => useGoogleMaps ? GoogleMapCanvasController() : OsmMapCanvasController();
 
   bool get isReady;
   GeoPoint? get center;
@@ -108,5 +112,5 @@ class MapCanvas extends StatelessWidget {
 
   /// ENGINE: the widget for the map engine in use.
   @override
-  Widget build(BuildContext context) => OsmMapCanvas(canvas: this);
+  Widget build(BuildContext context) => useGoogleMaps ? GoogleMapCanvas(canvas: this) : OsmMapCanvas(canvas: this);
 }

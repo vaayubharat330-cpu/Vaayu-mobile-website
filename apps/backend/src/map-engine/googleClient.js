@@ -219,4 +219,21 @@ async function placeDetails(placeId, clientKey = 'anon') {
   return { place: value, cached };
 }
 
-module.exports = { autocomplete, placeDetails,  geocodeSearch, geocodeReverse, computeRoute, computeMatrix, typeToConfidence, GoogleCapError };
+// What a page or app needs to draw a Google map. Each fresh hand-out of the key counts as one map load against the
+// daily cap (the same client is not counted again for an hour). Without Google, or at the cap, the OpenStreetMap map is used.
+const mapGrants = new Map();
+function mapConfig(clientKey = 'anon') {
+  if (!googleGuard.isConfigured()) return { provider: 'osm' };
+  const now = Date.now();
+  const last = mapGrants.get(clientKey);
+  if (!(last && now - last < 3600 * 1000)) {
+    try { googleGuard.consume('maploads'); } catch (e) {
+      if (e instanceof GoogleCapError) return { provider: 'osm', googleLimit: true, message: e.message };
+      throw e;
+    }
+    mapGrants.set(clientKey, now);
+    if (mapGrants.size > 5000) for (const [k, v] of mapGrants) if (now - v > 3600 * 1000) mapGrants.delete(k);
+  }
+  return { provider: 'google', key: googleGuard.getKey() };
+}
+module.exports = { mapConfig, autocomplete, placeDetails,  geocodeSearch, geocodeReverse, computeRoute, computeMatrix, typeToConfidence, GoogleCapError };

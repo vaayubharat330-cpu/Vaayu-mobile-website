@@ -1,7 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Google Maps key for the map in the app: kept in android/local.properties (googleMapsAndroidKey=...), never committed.
+val googleMapsAndroidKey: String = run {
+    val props = Properties()
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { props.load(it) }
+    (project.findProperty("googleMapsAndroidKey") as String?) ?: props.getProperty("googleMapsAndroidKey") ?: ""
 }
 
 android {
@@ -32,6 +42,8 @@ android {
         // asks for them with -Pvaayu.allowCleartext=true. Store builds keep the Android default (https only).
         manifestPlaceholders["usesCleartextTraffic"] =
             (project.findProperty("vaayu.allowCleartext")?.toString() == "true").toString()
+
+        manifestPlaceholders["googleMapsKey"] = googleMapsAndroidKey
 
         ndk {
             abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a", "x86_64"))
