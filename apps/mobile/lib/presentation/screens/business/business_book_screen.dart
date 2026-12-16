@@ -187,9 +187,7 @@ class _BusinessBookScreenState extends State<BusinessBookScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Book deliveries', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 10),
+    return SingleChildScrollView(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       OutlinedButton.icon(key: const ValueKey('biz_pickup'), onPressed: _pickShared, icon: const Icon(Icons.trip_origin), label: Text(_sharedPickup == null ? 'Choose pickup for these deliveries' : 'Pickup: ${_sharedPickup!.title}')),
       const SizedBox(height: 8),
       FilledButton.tonalIcon(key: const ValueKey('biz_add_drop'), onPressed: _addDrop, icon: const Icon(Icons.add_location_alt_outlined), label: const Text('Add a delivery')),
@@ -206,7 +204,8 @@ class _BusinessBookScreenState extends State<BusinessBookScreen> {
           ),
         ),
       const SizedBox(height: 8),
-      ExpansionTile(
+      Card(clipBehavior: Clip.antiAlias, child: ExpansionTile(
+        shape: const Border(), collapsedShape: const Border(),
         key: const ValueKey('biz_csv_tile'),
         title: const Text('Paste a list instead'),
         subtitle: const Text('pickup, drop, receiver phone, weight kg, vehicle'),
@@ -215,10 +214,10 @@ class _BusinessBookScreenState extends State<BusinessBookScreen> {
           const SizedBox(height: 8),
           Align(alignment: Alignment.centerLeft, child: OutlinedButton(key: const ValueKey('biz_csv_import'), onPressed: _busy ? null : _importCsv, child: const Text('Add these deliveries'))),
         ],
-      ),
+      )),
       if (_unresolved.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Skipped:\n${_unresolved.join('\n')}', key: const ValueKey('biz_skipped'), style: const TextStyle(fontSize: 12))),
       const SizedBox(height: 8),
-      TextField(key: const ValueKey('biz_po'), controller: _po, decoration: const InputDecoration(labelText: 'PO / reference (optional)', border: OutlineInputBorder())),
+      TextField(key: const ValueKey('biz_po'), controller: _po, decoration: const InputDecoration(labelText: 'PO / reference (optional)', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide.none))),
       if (_problem != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_problem!, key: const ValueKey('biz_book_error'), style: const TextStyle(color: Colors.redAccent))),
       if (_message != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_message!, key: const ValueKey('biz_book_message'))),
       const SizedBox(height: 12),

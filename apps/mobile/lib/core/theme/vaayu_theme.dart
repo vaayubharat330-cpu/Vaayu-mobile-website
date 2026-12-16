@@ -160,6 +160,7 @@ class VaayuTheme {
         centerTitle: true,
         titleTextStyle: textTheme.titleLarge?.copyWith(color: colors.onHeader),
         iconTheme: IconThemeData(color: colors.onHeader),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(20))),
       ),
       cardTheme: CardThemeData(
         color: colors.surfaceElevated,

@@ -910,7 +910,7 @@ void phaseCTests() {
       expect(lightColors!.primary, const Color(0xFF082346)); // Vaayu Navy
       expect(lightColors.background, const Color(0xFFF2F5FA)); // Cloud
       expect(lightColors.border, const Color(0xFF1B3A66)); // Navy Light
-      expect(VaayuTheme.driverLight().extension<VaayuColors>()!.header, const Color(0xFF5A6A82)); // Slate
+      expect(VaayuTheme.driverLight().extension<VaayuColors>()!.header, const Color(0xFF082346)); // Navy
       expect(lightColors.surface, const Color(0xFFFFFFFF));
 
       // Geometric Tokens

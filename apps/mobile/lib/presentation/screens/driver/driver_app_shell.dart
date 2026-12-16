@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 
 import '../../../core/models/auth_session.dart';
+import '../../common/widgets/vaayu_nav_bar.dart';
 import '../../../core/websocket/websocket_client.dart';
 import '../../../domain/driver/driver_models.dart';
 import '../../../domain/support/support_service.dart';
@@ -78,13 +79,12 @@ class _DriverAppShellState extends State<DriverAppShell> {
         ];
         return Scaffold(
           body: IndexedStack(index: _index, children: pages),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _index,
-            onDestinationSelected: _select,
-            destinations: [
-              NavigationDestination(icon: const Icon(Icons.power_settings_new), label: tr('Duty')),
-              NavigationDestination(icon: const Icon(Icons.account_balance_wallet_outlined), selectedIcon: const Icon(Icons.account_balance_wallet), label: tr('Earnings')),
-              NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: tr('Account')),
+          bottomNavigationBar: VaayuNavBar(
+            barKey: const ValueKey('driver_nav'),
+            items: [
+              VaayuNavItem(keyName: 'dnav_duty', icon: Icons.power_settings_new, activeIcon: Icons.power_settings_new, label: tr('Duty'), active: _index == 0, onTap: () => _select(0)),
+              VaayuNavItem(keyName: 'dnav_earnings', icon: Icons.account_balance_wallet_outlined, activeIcon: Icons.account_balance_wallet, label: tr('Earnings'), active: _index == 1, onTap: () => _select(1)),
+              VaayuNavItem(keyName: 'dnav_account', icon: Icons.person_outline, activeIcon: Icons.person, label: tr('Account'), active: _index == 2, onTap: () => _select(2)),
             ],
           ),
         );

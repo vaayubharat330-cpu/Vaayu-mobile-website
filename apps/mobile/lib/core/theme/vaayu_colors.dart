@@ -138,7 +138,7 @@ class VaayuColors extends ThemeExtension<VaayuColors> {
     divider: Color(0xFFEAEFF5),
   );
 
-  /// Driver light palette (Vaayu Partner): Cloud base, Slate header and cards.
+  /// Driver light palette (Vaayu Partner): Cloud base, Navy header, same as the customer app.
   /// Anything a driver must read at a glance goes on Cloud or white in navy (14:1), not on Slate.
   static const driverLight = VaayuColors(
     primary: Color(0xFF082346),
@@ -147,7 +147,7 @@ class VaayuColors extends ThemeExtension<VaayuColors> {
     onSecondary: Color(0xFFFFFFFF),
     cta: Color(0xFFFE8006),
     onCta: Color(0xFF082346),
-    header: Color(0xFF5A6A82), // Slate
+    header: Color(0xFF082346), // Navy, same as the customer app
     onHeader: Color(0xFFFFFFFF),
     surface: Color(0xFFFFFFFF),
     surfaceElevated: Color(0xFFFFFFFF),
