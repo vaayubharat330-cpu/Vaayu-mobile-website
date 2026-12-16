@@ -75,8 +75,7 @@
       inner.replaceChildren(h('div', { class: 'card ok', id: 'apply-done' }, ico('check', 'lg'), h('h1', null, t('Your application has been sent.')), h('p', null, t('An admin will check your details and photos. You can sign in once it is approved.')), ref ? h('p', { class: 'small muted' }, t('Reference') + ': ' + ref) : null), h('button', { class: 'btn block', type: 'button', onclick: function () { VP.go('/login'); } }, t('Back to sign in')));
     }
     formside.appendChild(inner); draw();
-    root.append(h('section', { class: 'hero' }, h('div', null, h('img', { class: 'logo', src: '/brand/logo-reversed.png', alt: 'Vaayu' }), h('div', { class: 'display', style: { color: '#FE8006', fontWeight: '700', marginTop: '10px' } }, 'Vaayu Partner')),
-      h('div', { class: 'col' }, h('h1', null, t('Join Vaayu.'), ' ', h('em', null, t('Start earning.'))), h('p', { style: { color: '#B9C7DD' } }, t('Apply in a few minutes. You need your vehicle papers and a clear photo.'))), h('div')), formside);
+    root.append(VP.authTop(), h('section', { class: 'hero' }, h('div', { class: 'col' }, h('span', { class: 'peyebrow' }, 'Vaayu Partner'), h('h1', null, t('Join Vaayu.'), ' ', h('em', null, t('Start earning.'))), h('p', { class: 'plead' }, t('Apply in a few minutes. You need your vehicle papers and a clear photo.'))), h('p', { class: 'made' }, 'Made proudly in Bharath')), formside);
     return root;
   }
   VP.route('/apply', { auth: false, bare: true, view: applyView });

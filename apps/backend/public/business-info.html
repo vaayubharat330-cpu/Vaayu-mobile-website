@@ -5,75 +5,106 @@
 <meta name="theme-color" content="#082346">
 <title>Vaayu for Business: deliveries, wallet and GST files in one place</title>
 <meta name="description" content="Book any vehicle for your business, pay from one wallet, get GST files, and let your own vehicles earn when they are free. Vaayu for Business, Hyderabad.">
-<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+<link rel="stylesheet" href="/built/tailwind.css">
+<link rel="stylesheet" href="/built/portal.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/brand.css">
+<link rel="stylesheet" href="/brand-v2.css">
+<link rel="icon" type="image/png" href="/brand/icon.png">
 </head>
-<body class="biz">
-<header class="bh"><div class="wrap">
-  <a href="/"><img src="/brand/logo.png" alt="Vaayu"></a>
-  <div class="switch"><a href="/">Customer</a><a href="/for-business" class="on">Business</a></div>
-  <div class="right"><span class="lang" data-no-translate><button type="button" data-lang="en">EN</button><button type="button" data-lang="te">తె</button><button type="button" data-lang="hi">हि</button></span><a href="/business">Log in</a><a href="/business?register=1" class="signup">Sign up</a></div>
+<body class="vx-light v2 min-h-screen">
+<header class="v2-top"><div class="v2-top-in">
+  <a class="v2-logo" href="/" aria-label="Vaayu home"><img class="full" src="/brand/logo.png" alt="Vaayu Fleet Services"><img class="mono" src="/brand/monogram.png" alt="Vaayu"></a>
+  <div class="v2-switch" role="tablist"><a role="tab" aria-selected="false" href="/"><i class="fa-regular fa-user"></i>Customer</a><a role="tab" aria-selected="true" class="on" href="/for-business"><i class="fa-solid fa-briefcase"></i>Business</a></div>
+  <div class="v2-lang" role="group" aria-label="Language" data-no-translate><button type="button" data-lang="en" title="English">EN</button><button type="button" data-lang="te" title="తెలుగు">తె</button><button type="button" data-lang="hi" title="हिन्दी">हि</button></div>
+  <div class="v2-top-actions"><a class="v2-link" href="/business">Log in</a><a class="v2-btn v2-btn-sm" href="/business?register=1">Sign up</a></div>
 </div></header>
-<main>
-<section class="bhero"><div class="wrap">
-  <div>
-    <p class="eyebrow">Vaayu for Business · Hyderabad</p>
-    <h1>Deliveries for your business, in one place</h1>
-    <p class="sub">Book any vehicle, pay from one wallet, get files ready for GST, and let your own vehicles earn when they are free.</p>
-    <div class="book">
-      <label>Pickup</label><div class="f"><span class="dot"></span>Where should we pick up?</div>
-      <label>Drop</label><div class="f"><span class="sq"></span>Where should we deliver?</div>
-      <label>Vehicle</label><div class="vehicles"><span>Bike</span><span>Auto</span><span>Tata Ace</span><span>Any you need</span></div>
-      <a class="btn" href="/business">Log in to see prices</a>
-      <small>New to Vaayu? <a href="/business?register=1"><b>Create a business account</b></a></small>
+
+<main class="v2-wrap">
+  <section class="v2-hero">
+    <div>
+      <span class="v2-eyebrow">Vaayu for business in Hyderabad</span>
+      <h1>Deliveries for your business, in one place.</h1>
+      <p class="v2-lead">Book any vehicle, pay from one wallet, get files ready for GST, and let your own vehicles earn when they are free.</p>
+      <div class="v2-card v2-card-gap">
+        <a class="v2-field v2-field-link" href="/business"><label>Pickup</label><span class="dot"></span><span class="fake">Where should we pick up?</span></a>
+        <a class="v2-field v2-field-link" href="/business"><label>Drop</label><span class="dot drop"></span><span class="fake">Where should we deliver?</span></a>
+        <a class="v2-btn wide" href="/business">Log in to see prices</a>
+        <p class="v2-muted v2-note">New to Vaayu? <a class="v2-inline" href="/business?register=1">Create a business account</a></p>
+      </div>
     </div>
-  </div>
-  <div class="panel">
-    <h2>Everything a business needs</h2>
-    <p>One account to book deliveries and, if you have vehicles, to earn from them.</p>
-    <div class="row"><div class="n">1</div><div><b>Business wallet</b><span>Deliveries are paid from it. Money your vehicles earn comes back to it.</span></div></div>
-    <div class="row"><div class="n">2</div><div><b>GST files</b><span>Invoices for every order and a monthly summary for your accountant.</span></div></div>
-    <div class="row"><div class="n">3</div><div><b>Your own vehicles</b><span>When a vehicle is free, it can take Vaayu deliveries and earn for you.</span></div></div>
-  </div>
-</div></section>
+    <aside class="v2-panel">
+      <img src="/brand/logo-reversed.png" alt="Vaayu Fleet Services">
+      <h2>Everything a business needs.</h2>
+      <p>One account to book deliveries and, if you have vehicles, to earn from them.</p>
+      <div class="v2-codes">
+        <div class="v2-code"><span class="n">1</span><div><strong>Business wallet</strong><span>Deliveries are paid from it. Money your vehicles earn comes back to it.</span></div></div>
+        <div class="v2-code"><span class="n">2</span><div><strong>GST files</strong><span>Invoices for every order and a monthly summary for your accountant.</span></div></div>
+        <div class="v2-code"><span class="n">3</span><div><strong>Your own vehicles</strong><span>When a vehicle is free, it can take Vaayu deliveries and earn for you.</span></div></div>
+      </div>
+    </aside>
+  </section>
 
-<section class="bsec"><div class="wrap">
-  <p class="eyebrow">Book</p>
-  <h2>Any vehicle, any job</h2>
-  <p class="lead">Bike for a small parcel, Tata Ace for a bigger load. Pick a different vehicle for each job and see the price before you book.</p>
-  <div class="grid">
-    <div class="card"><div class="ico">🚚</div><h3>Any vehicle you need</h3><p>Choose the vehicle for every job, not one plan for all.</p></div>
-    <div class="card"><div class="ico">📦</div><h3>Many drops at once</h3><p>One pickup and many drops, or paste a list and book all with one tap.</p></div>
-    <div class="card"><div class="ico">🔁</div><h3>Regular runs</h3><p>Schedule deliveries that repeat every day or week.</p></div>
-    <div class="card"><div class="ico">👥</div><h3>Your team can book</h3><p>Add staff so they can book under the company.</p></div>
-    <div class="card"><div class="ico">📍</div><h3>Track and prove it</h3><p>Live tracking, a delivery code at the door, and a photo as proof.</p></div>
-    <div class="card"><div class="ico">🛡️</div><h3>Drivers we verify</h3><p>Every Vaayu driver is checked, including police verification, before taking orders.</p></div>
-  </div>
-</div></section>
+  <section class="v2-section">
+    <span class="v2-eyebrow">Book</span>
+    <h2>Any vehicle, any job</h2>
+    <div class="v2-uses">
+      <div class="v2-use"><span class="e">🚚</span><h3>Any vehicle you need</h3><p>Choose the vehicle for every job, not one plan for all.</p></div>
+      <div class="v2-use"><span class="e">📦</span><h3>Many drops at once</h3><p>One pickup and many drops, or paste a list and book all with one tap.</p></div>
+      <div class="v2-use"><span class="e">🔁</span><h3>Regular runs</h3><p>Schedule deliveries that repeat every day or week.</p></div>
+      <div class="v2-use"><span class="e">👥</span><h3>Your team can book</h3><p>Add staff so they can book under the company.</p></div>
+    </div>
+    <div class="v2-facts">
+      <div><i class="fa-solid fa-location-crosshairs"></i><span><strong>Track and prove it</strong>Live tracking, a delivery code at the door, and a photo as proof.</span></div>
+      <div><i class="fa-solid fa-shield-halved"></i><span><strong>Drivers we verify</strong>Every Vaayu driver is checked, including police verification, before taking orders.</span></div>
+      <div><i class="fa-regular fa-clock"></i><span><strong>Now or later</strong>Book now, or for a slot up to 7 days ahead.</span></div>
+    </div>
+  </section>
 
-<section class="bsec alt"><div class="wrap">
-  <div>
-    <p class="eyebrow">Wallet and GST</p>
+  <section class="v2-section v2-section-tight">
+    <span class="v2-eyebrow">Wallet and GST</span>
     <h2>One wallet. Files ready for GST.</h2>
-    <p class="lead">Top up your wallet and book from it. Every delivery gets a tax invoice, and each month you get a summary your accountant can use for GST filing and claims.</p>
-    <ul class="ticks"><li>Statement of everything paid and earned</li><li>Monthly GST summary and a file you can download</li><li>Add money online and withdraw to your bank <span class="tag">Coming soon</span></li></ul>
-  </div>
-</div></section>
+    <div class="v2-steps">
+      <div class="v2-step"><span class="n">01</span><h3>Top up and book</h3><p>Add money to your wallet and book from it. Online top-up and withdrawal to your bank are coming soon.</p></div>
+      <div class="v2-step"><span class="n">02</span><h3>A tax invoice for every delivery</h3><p>A statement of everything paid and earned, always up to date.</p></div>
+      <div class="v2-step"><span class="n">03</span><h3>Monthly GST summary</h3><p>A file your accountant can use for GST filing and claims.</p></div>
+    </div>
+  </section>
 
-<section class="bsec"><div class="wrap">
-  <div>
-    <p class="eyebrow">Own vehicles</p>
+  <section class="v2-section v2-section-tight">
+    <span class="v2-eyebrow">Own vehicles</span>
     <h2>Your vehicles can earn when they are free</h2>
-    <p class="lead">Register your vehicles under your business. You choose the driver. When a vehicle is free it can take Vaayu deliveries, and the earnings go straight to your business wallet.</p>
-    <ul class="ticks"><li>Keep a vehicle for your own work any time</li><li>No orders that clash with your planned schedule</li><li>If a vehicle is far from your work place, we suggest going there first</li></ul>
-  </div>
-</div></section>
+    <div class="v2-facts">
+      <div><i class="fa-solid fa-truck"></i><span><strong>You choose the driver</strong>Register your vehicles under your business. Earnings go straight to your business wallet.</span></div>
+      <div><i class="fa-regular fa-calendar-check"></i><span><strong>No clashing orders</strong>Keep a vehicle for your own work any time, and plan a schedule that Vaayu respects.</span></div>
+      <div><i class="fa-solid fa-route"></i><span><strong>Closer to work</strong>If a vehicle is far from your work place, we suggest going there first.</span></div>
+    </div>
+  </section>
 
-<section class="cta-band"><div class="wrap">
-  <h2>Ready to move your deliveries?</h2>
-  <p>Create your business account, or log in if you already have one.</p>
-  <a class="btn" href="/business?register=1">Sign up</a><a class="btn alt" href="/business">Log in</a>
-</div></section>
+  <section class="v2-section v2-section-tight">
+    <div class="v2-biz">
+      <div>
+        <h2>Ready to move your deliveries?</h2>
+        <p>Create your business account, or log in if you already have one.</p>
+      </div>
+      <a class="v2-btn" href="/business?register=1">Sign up</a>
+    </div>
+  </section>
 </main>
-<footer><div class="wrap"><div><a href="/">Send a parcel</a><a href="/for-business">For business</a></div><div>Vaayu. Made proudly in Bharath.</div></div></footer>
+
+<footer class="v2-foot">
+  <div class="v2-foot-in">
+    <div>
+      <img src="/brand/logo-reversed.png" alt="Vaayu Fleet Services">
+      <p class="made">Made proudly in Bharath</p>
+    </div>
+    <nav>
+      <a href="/">Send a parcel</a>
+      <a href="/driver/">Drive with Vaayu Partner</a>
+    </nav>
+  </div>
+</footer>
 <script src="/vaayu-i18n.js"></script><script src="/site.js"></script>
 </body></html>

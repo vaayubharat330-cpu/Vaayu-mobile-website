@@ -79,7 +79,7 @@
   }
 
   /* ---------- Language ---------- */
-  var LANGS = [['en', 'English'], ['hi', 'हिन्दी'], ['te', 'తెలుగు']];
+  var LANGS = [['en', 'EN'], ['te', 'తె'], ['hi', 'हि']];
   try { VP.s.lang = localStorage.getItem('vaayu_lang') || 'en'; } catch (e) {}
   if (!STR[VP.s.lang]) VP.s.lang = 'en';
   function t(key, vars) {
@@ -93,6 +93,9 @@
     document.documentElement.lang = l; VP.render();
   }
   document.documentElement.lang = VP.s.lang;
+  function authTop() {
+    return h('header', { class: 'ptop' }, h('div', { class: 'ptop-in' }, h('a', { class: 'plogo', href: '/', 'aria-label': 'Vaayu home' }, h('img', { src: '/brand/logo.png', alt: 'Vaayu Fleet Services' })), h('div', { class: 'grow' }), langSwitch()));
+  }
   function langSwitch() {
     return h('div', { class: 'lang', role: 'group', 'aria-label': 'Language' }, LANGS.map(function (p) {
       return h('button', { type: 'button', class: p[0] === VP.s.lang ? 'on' : '', 'data-lang': p[0], onclick: function () { setLang(p[0]); } }, p[1]);
@@ -361,11 +364,10 @@
     step2.append(h('p', { class: 'muted', id: 'lsentto' }), field(t('Sign-in code'), otpIn, null, 'lotp'), verifyBtn,
       h('button', { class: 'link', type: 'button', onclick: function () { step2.classList.add('hide'); step1.classList.remove('hide'); otpIn.value = ''; showErr(''); } }, t('Use a different number')));
     var pts = [['shield', 'Safe and verified', 'Every partner is checked before getting orders.'], ['wallet', 'Clear earnings', 'See what you earned on every trip, with no surprises.'], ['clock', 'Work when you want', 'Go online when you are ready, offline when you are done.']];
-    return h('div', { class: 'auth' },
-      h('section', { class: 'hero' }, h('div', null, h('img', { class: 'logo', src: '/brand/logo-reversed.png', alt: 'Vaayu' }), h('div', { class: 'display', style: { color: '#FE8006', fontWeight: '700', marginTop: '10px' } }, 'Vaayu Partner')),
-        h('div', { class: 'col' }, h('h1', null, t('Drive with Vaayu.'), ' ', h('em', null, t('Earn on your terms.'))), h('p', { class: 'muted', style: { color: '#B9C7DD' } }, t('Take delivery orders in your city, keep track of every rupee, and get paid.'))),
-        h('div', { class: 'pts' }, pts.map(function (p) { return h('div', { class: 'pt' }, h('span', { class: 'ic' }, ico(p[0])), h('div', null, h('b', null, t(p[1])), h('span', null, t(p[2])))); }))),
-      h('section', { class: 'formside' }, h('div', { class: 'row' }, h('div', { class: 'grow' }), langSwitch()),
+    return h('div', { class: 'auth' }, authTop(),
+      h('section', { class: 'hero' }, h('div', { class: 'col' }, h('span', { class: 'peyebrow' }, 'Vaayu Partner'), h('h1', null, t('Drive with Vaayu.'), ' ', h('em', null, t('Earn on your terms.'))), h('p', { class: 'plead' }, t('Take delivery orders in your city, keep track of every rupee, and get paid.')),
+        h('div', { class: 'pts' }, pts.map(function (p) { return h('div', { class: 'pt' }, h('span', { class: 'ic' }, ico(p[0])), h('div', null, h('b', null, t(p[1])), h('span', null, t(p[2])))); }))), h('p', { class: 'made' }, 'Made proudly in Bharath')),
+      h('section', { class: 'formside' },
         h('div', { class: 'inner' }, h('h1', null, t('Sign in')), h('p', { class: 'muted' }, t('Use the mobile number you registered with.')), step1, step2, err,
           h('div', { class: 'card flat' }, h('h3', null, t('New to Vaayu Partner?')), h('div', { class: 'small muted' }, t('Apply in a few minutes. You need your vehicle papers and a clear photo.')), h('div', { class: 'sp' }), h('button', { class: 'btn ghost block', id: 'lapply', type: 'button', onclick: function () { go('/apply'); } }, t('Apply to drive'))))));
   }
@@ -379,7 +381,7 @@
   /* ---------- Export shared helpers ---------- */
   VP.h = h; VP.ico = ico; VP.t = t; VP.rupees = rupees; VP.when = when; VP.dayLabel = dayLabel; VP.toast = toast; VP.dialog = dialog; VP.confirm = confirmBox; VP.busy = busy;
   VP.api = api; VP.errMsg = errMsg; VP.go = go; VP.route = route; VP.card = card; VP.sect = sect; VP.empty = empty; VP.item = item; VP.field = field; VP.pageHead = pageHead;
-  VP.langSwitch = langSwitch; VP.initials = initials; VP.saveToken = saveToken; VP.afterSignIn = afterSignIn;
+  VP.langSwitch = langSwitch; VP.authTop = authTop; VP.initials = initials; VP.saveToken = saveToken; VP.afterSignIn = afterSignIn;
   VP.onLeave = function (f) { VP.leave.push(f); };
   VP.afterShell = function (f) { (VP.after.shell = VP.after.shell || []).push(f); };
   VP.afterSignInHook = function (f) { (VP.after.signIn = VP.after.signIn || []).push(f); };

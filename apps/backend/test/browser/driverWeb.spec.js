@@ -31,10 +31,10 @@ test('sign-in page: full width, language switch, apply link', async ({ browser }
     await expect(page.locator('#lphone')).toBeVisible();
     expect(await noSideScroll(page)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: path.join(outDir, `login_${name}.png`) });
-    await page.locator('.formside [data-lang="hi"]').click();
+    await page.locator('[data-lang="hi"]').click();
     await expect(page.locator('#lsend')).toHaveText('कोड भेजें');
     await page.screenshot({ path: path.join(outDir, `login_${name}_hi.png`) });
-    await page.locator('.formside [data-lang="en"]').click();
+    await page.locator('[data-lang="en"]').click();
     await page.locator('#lapply').click();
     await expect(page.locator('#apply-next')).toBeVisible();
     await page.screenshot({ path: path.join(outDir, `apply_${name}.png`) });

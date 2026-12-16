@@ -22,9 +22,9 @@ body.v2 h1, body.v2 h2, body.v2 h3, body.v2 .v2-display { font-family: var(--dis
 .v2-logo img { width: 200px; height: auto; display: block; }   /* primary logo: 200 px minimum on screen */
 .v2-logo img.mono { display: none; width: 36px; }
 .v2-switch { display: flex; padding: 3px; border-radius: 12px; background: var(--cloud); border: 1px solid var(--line); }
-.v2-switch button { height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: none; color: var(--slate); font: 600 14px/20px var(--text); cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
-.v2-switch button.on { background: var(--navy); color: #fff; cursor: default; }
-.v2-switch button:not(.on):hover { color: var(--navy); }
+.v2-switch button, .v2-switch a { height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: none; color: var(--slate); font: 600 14px/20px var(--text); cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.v2-switch button.on, .v2-switch a.on { background: var(--navy); color: #fff; cursor: default; }
+.v2-switch button:not(.on):hover, .v2-switch a:not(.on):hover { color: var(--navy); }
 .v2-top-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .v2-pill { height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-strong); background: #fff; color: var(--navy); font: 600 14px/20px var(--text); display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .v2-pill i { color: var(--deep-orange); }
@@ -265,7 +265,7 @@ body.v2 h1, body.v2 h2, body.v2 h3, body.v2 .v2-display { font-family: var(--dis
   .v2-logo img.full { display: none; }
   .v2-logo img.mono { display: block; }
   .v2-switch button { padding: 0 9px; font-size: 13px; }
-  .v2-switch button i { display: none; }
+  .v2-switch button i, .v2-switch a i { display: none; }
   .v2-pill span.lbl { display: none; }
 }
 
@@ -383,3 +383,16 @@ html.v2-leaving .v2-main { opacity: 0; transform: translateY(4px); transition: o
 .v2 .v2-route-input { border: 0; outline: 0; background: transparent; font: 600 15px/20px var(--text); color: var(--navy); width: 100%; padding: 0; }
 .v2 .v2-book-next { width: 100%; }
 @media (max-width: 900px) { .v2 .v2-book-split { grid-template-columns: 1fr; } .v2 .v2-book-map { min-height: 300px; } }
+
+
+/* Static business landing page uses the same pieces as the customer landing */
+.v2-switch a { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 9px; text-decoration: none; }
+.v2-btn.v2-btn-sm { height: 42px; }
+.v2-card-gap { margin-top: 24px; }
+.v2-field-link { display: block; text-decoration: none; }
+.v2-field-link .fake { display: flex; align-items: center; height: 52px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--cloud); padding: 0 16px 0 40px; font: 500 16px/24px var(--text); color: var(--slate); }
+.v2-field-link:hover .fake { border-color: var(--navy); background: #fff; }
+.v2-btn.wide { width: 100%; }
+.v2-note { font-size: 14px; margin: 14px 0 0; }
+.v2-inline { color: var(--deep-orange); font-weight: 600; text-decoration: underline; }
+.v2-section-tight { padding-top: 8px; }
