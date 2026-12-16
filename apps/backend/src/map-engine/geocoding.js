@@ -474,7 +474,7 @@ class LocationSearchService {
     // External Providers
     let externalResults = [];
     let googleNote = null; // set when Google was wanted but not used (daily test limit)
-    if (intentData.intent === 'HOUSE_ADDRESS' || topLocalScore < 90 || localResults.length < 5 || intentData.explicitCity) {
+    if (intentData.intent === 'HOUSE_ADDRESS' || topLocalScore < 90 || localResults.length < 5 || intentData.explicitCity || (opts.suggest && googleGuard.isConfigured())) {
       let usedGoogle = false;
       // Google first, when a key is set, the query is long enough and our own places do not already answer it.
       if (googleGuard.isConfigured() && qRaw.length >= 3) {
@@ -520,6 +520,8 @@ class LocationSearchService {
         }
       }
       if (!usedGoogle) externalResults = await this.fetchExternalProviders(qRaw, refLat, refLng, intentData);
+      // Google answered: its suggestions are the list. Our own landmark list only fills in when Google gives nothing.
+      if (usedGoogle && externalResults.some((x) => x.source === 'GOOGLE')) candidatePool = [];
       candidatePool.push(...externalResults);
     }
 
@@ -997,6 +999,8 @@ class LocationSearchService {
 
     items.forEach(item => {
       const isDuplicate = result.some(existing => {
+        // Google suggestions have no coordinates yet, so only the same place id counts as a duplicate.
+        if (existing.needsResolve || item.needsResolve) return Boolean(existing.placeId && existing.placeId === item.placeId);
         const distKm = calcHaversine(existing.lat, existing.lng, item.lat, item.lng);
 
         const eTitle = existing.title.toLowerCase().replace(/[^a-z0-9]/g, '');

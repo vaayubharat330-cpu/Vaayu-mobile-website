@@ -91,3 +91,12 @@ test('without a key nothing changes: Google is not called', async () => {
   await s.search('Nowhere Special Street', 17.44, 78.35, { clientKey: 't5' });
   assert.equal(seen.length, 0);
 });
+
+test('several Google suggestions all come through, and our own landmark list does not crowd them out', async () => {
+  setup(50); noWait();
+  googleGuard.transport = async () => ({ suggestions: ['One', 'Two', 'Three'].map((n, i) => ({ placePrediction: { placeId: 'ChIJmany0000' + i, text: { text: `${n} Place, Hyderabad` }, structuredFormat: { mainText: { text: `${n} Place` }, secondaryText: { text: 'Hyderabad' } }, distanceMeters: 1000 * (i + 1) } })) });
+  const r = await svc().search('madhapur', 17.44, 78.38, { clientKey: 't6', suggest: true });
+  const google = r.results.filter((x) => x.source === 'GOOGLE');
+  assert.equal(google.length, 3);
+  assert.equal(r.results.length, 3);
+});
