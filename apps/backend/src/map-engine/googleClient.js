@@ -1,0 +1,142 @@
+'use strict';
+// The four Google calls Vaayu uses, all behind the usage guard (cache first, then a capped paid call).
+//   geocodeSearch   Geocoding API         text -> places with coordinates          (service "search")
+//   geocodeReverse  Geocoding API         coordinates -> address                   (service "geocode")
+//   computeRoute    Routes API            road distance, traffic ETA, line         (service "routes")
+//   computeMatrix   Routes API (matrix)   road time from several drivers to a pickup (service "matrix", billed per pair)
+// These use Google's current APIs (the old Directions and Distance Matrix APIs are not offered to new projects).
+const { googleGuard, GoogleCapError } = require('./googleGuard');
+
+const DAY = 24 * 3600 * 1000;
+const r4 = (n) => Number(n).toFixed(4);
+const r2 = (n) => Number(n).toFixed(2);
+
+function typeToConfidence(locationType) {
+  switch (locationType) {
+    case 'ROOFTOP': return { confidence: 0.95, confidenceLevel: 'HIGH_CONFIDENCE', requiresPinConfirmation: false };
+    case 'RANGE_INTERPOLATED': return { confidence: 0.75, confidenceLevel: 'APPROXIMATE', requiresPinConfirmation: false };
+    case 'GEOMETRIC_CENTER': return { confidence: 0.65, confidenceLevel: 'APPROXIMATE', requiresPinConfirmation: false };
+    default: return { confidence: 0.45, confidenceLevel: 'APPROXIMATE', requiresPinConfirmation: true };
+  }
+}
+
+function component(result, ...types) {
+  const c = (result.address_components || []).find((x) => types.some((t) => (x.types || []).includes(t)));
+  return c ? c.long_name : null;
+}
+
+function addressDetails(result) {
+  return {
+    houseNumber: component(result, 'street_number'),
+    street: component(result, 'route'),
+    locality: component(result, 'sublocality_level_1', 'sublocality', 'neighborhood'),
+    city: component(result, 'locality'),
+    state: component(result, 'administrative_area_level_1'),
+    pincode: component(result, 'postal_code'),
+    country: component(result, 'country') || 'India'
+  };
+}
+
+function googleError(data, label) {
+  const status = data && data.status;
+  if (status === 'OK' || status === 'ZERO_RESULTS') return null;
+  const e = new Error(`Google ${label} answered ${status || 'no status'}${data && data.error_message ? ': ' + googleGuard.redact(data.error_message) : ''}`);
+  e.googleStatus = status;
+  return e;
+}
+
+// Text search. Returns [{ id, name, title, subtitle, lat, lng, ... }] shaped like the other providers.
+async function geocodeSearch(query, near) {
+  const q = String(query || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const bias = near && Number.isFinite(near.lat) && Number.isFinite(near.lng) ? near : null;
+  const key = `gs:${q}|${bias ? r2(bias.lat) + ',' + r2(bias.lng) : ''}`;
+  const { value, cached } = await googleGuard.run('search', key, 14 * DAY, async () => {
+    let url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(q)}&region=in&components=country:IN&language=en`;
+    if (bias) { const d = 0.35; url += `&bounds=${r2(bias.lat - d)},${r2(bias.lng - d)}|${r2(bias.lat + d)},${r2(bias.lng + d)}`; }
+    const data = await googleGuard.request({ url, keyInUrl: true });
+    const err = googleError(data, 'geocoding');
+    if (err) throw err;
+    return (data.results || []).slice(0, 5).map((r) => ({
+      placeId: r.place_id,
+      address: r.formatted_address,
+      lat: r.geometry.location.lat,
+      lng: r.geometry.location.lng,
+      locationType: r.geometry.location_type,
+      types: r.types || [],
+      details: addressDetails(r)
+    }));
+  });
+  return { places: value, cached };
+}
+
+async function geocodeReverse(lat, lng) {
+  const key = `gr:${r4(lat)},${r4(lng)}`;
+  const { value, cached } = await googleGuard.run('geocode', key, 30 * DAY, async () => {
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${r4(lat)},${r4(lng)}&language=en&result_type=street_address|premise|subpremise|route|sublocality`;
+    let data = await googleGuard.request({ url, keyInUrl: true });
+    const err = googleError(data, 'reverse geocoding');
+    if (err) throw err;
+    const r = (data.results || [])[0];
+    if (!r) return { none: true };
+    return { address: r.formatted_address, placeId: r.place_id, locationType: r.geometry.location_type, details: addressDetails(r) };
+  });
+  return { result: value && !value.none ? value : null, cached };
+}
+
+const latLng = (p) => ({ latitude: Number(p.lat), longitude: Number(p.lng) });
+const seconds = (d) => Number(String(d || '0s').replace('s', '')) || 0;
+
+// Road route with traffic-aware time. waypoints: [{lat,lng}, ...] (first = origin, last = destination).
+async function computeRoute(waypoints) {
+  if (!Array.isArray(waypoints) || waypoints.length < 2) return null;
+  const key = 'rt:' + waypoints.map((w) => `${r4(w.lat)},${r4(w.lng)}`).join('>');
+  const { value, cached } = await googleGuard.run('routes', key, 20 * 60 * 1000, async () => {
+    const body = {
+      origin: { location: { latLng: latLng(waypoints[0]) } },
+      destination: { location: { latLng: latLng(waypoints[waypoints.length - 1]) } },
+      travelMode: 'DRIVE',
+      routingPreference: 'TRAFFIC_AWARE',
+      polylineEncoding: 'ENCODED_POLYLINE'
+    };
+    if (waypoints.length > 2) body.intermediates = waypoints.slice(1, -1).map((w) => ({ location: { latLng: latLng(w) } }));
+    const data = await googleGuard.request({
+      method: 'POST', url: 'https://routes.googleapis.com/directions/v2:computeRoutes', body,
+      fieldMask: 'routes.duration,routes.staticDuration,routes.distanceMeters,routes.polyline.encodedPolyline'
+    });
+    const route = data && data.routes && data.routes[0];
+    if (!route) return null;
+    return {
+      distanceMeters: Number(route.distanceMeters) || 0,
+      durationSec: seconds(route.duration),
+      staticDurationSec: seconds(route.staticDuration),
+      encodedPolyline: route.polyline ? route.polyline.encodedPolyline : null
+    };
+  });
+  return value ? { ...value, cached } : null;
+}
+
+// Road time from each origin to one destination. Google bills per origin-destination pair, so the guard
+// is charged one call per pair and the caller should pass only a few nearest candidates.
+async function computeMatrix(origins, destination) {
+  if (!Array.isArray(origins) || !origins.length || !destination) return [];
+  const list = origins.slice(0, 10);
+  const key = 'mx:' + list.map((o) => `${r2(o.lat)},${r2(o.lng)}`).join(';') + '>' + `${r4(destination.lat)},${r4(destination.lng)}`;
+  const { value, cached } = await googleGuard.run('matrix', key, 3 * 60 * 1000, async () => {
+    const body = {
+      origins: list.map((o) => ({ waypoint: { location: { latLng: latLng(o) } } })),
+      destinations: [{ waypoint: { location: { latLng: latLng(destination) } } }],
+      travelMode: 'DRIVE', routingPreference: 'TRAFFIC_AWARE'
+    };
+    const data = await googleGuard.request({
+      method: 'POST', url: 'https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix', body,
+      fieldMask: 'originIndex,destinationIndex,duration,distanceMeters,condition'
+    });
+    const rows = Array.isArray(data) ? data : (data && data.elements) || [];
+    return rows.filter((r) => !r.condition || r.condition === 'ROUTE_EXISTS').map((r) => ({
+      originIndex: r.originIndex || 0, durationSec: seconds(r.duration), distanceMeters: Number(r.distanceMeters) || 0
+    }));
+  }, list.length);
+  return (value || []).map((r) => ({ ...r, cached }));
+}
+
+module.exports = { geocodeSearch, geocodeReverse, computeRoute, computeMatrix, typeToConfidence, GoogleCapError };
