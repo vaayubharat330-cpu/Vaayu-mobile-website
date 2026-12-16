@@ -83,7 +83,7 @@ class _DriverKycStatusScreenState extends State<DriverKycStatusScreen> {
     final colors = VaayuTheme.colorsOf(context);
     final checklist = _checklist;
     return Scaffold(
-      appBar: AppBar(title: const Text('Identity & KYC')),
+      appBar: AppBar(title: const Text('Identity and KYC')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null

@@ -130,6 +130,7 @@ const Map<String, String> stringsTe = {
   'Go to the pickup': 'పికప్‌కు వెళ్ళండి',
   'Hand over the parcel and give the pickup code.': 'పార్సెల్ అప్పగించి పికప్ కోడ్ ఇవ్వండి.',
   'Help & support': 'సహాయం & మద్దతు',
+  'Help and support': 'సహాయం మరియు మద్దతు',
   'Help and FAQ': 'సహాయం మరియు తరచుగా అడిగే ప్రశ్నలు',
   'Home, Work and other addresses you saved': 'ఇల్లు, పని మరియు మీరు సేవ్ చేసిన ఇతర చిరునామాలు',
   'How heavy is it?': 'ఇది ఎంత బరువుంది?',

@@ -130,6 +130,7 @@ const Map<String, String> stringsHi = {
   'Go to the pickup': 'पिकअप पर जाएँ',
   'Hand over the parcel and give the pickup code.': 'पार्सल सौंपें और पिकअप कोड दें।',
   'Help & support': 'मदद और सहायता',
+  'Help and support': 'मदद और सहायता',
   'Help and FAQ': 'मदद और सामान्य प्रश्न',
   'Home, Work and other addresses you saved': 'घर, काम और आपके सहेजे अन्य पते',
   'How heavy is it?': 'यह कितना भारी है?',

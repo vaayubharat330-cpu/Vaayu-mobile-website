@@ -90,7 +90,7 @@ class _SupportScreenState extends State<SupportScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(title: const Text('Help & support')),
+      appBar: AppBar(title: const Text('Help and support')),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(

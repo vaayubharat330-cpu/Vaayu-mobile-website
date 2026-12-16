@@ -82,7 +82,7 @@ class _CustomerWalletScreenState extends State<CustomerWalletScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(title: const Text('Wallet')),
+      appBar: AppBar(titleSpacing: 20, title: const Text('Wallet')),
       body: RefreshIndicator(
         onRefresh: _load,
         child: _loading

@@ -167,7 +167,7 @@ class AccountScreen extends StatelessWidget {
         : tile(
             key: const Key('account_help'),
             icon: Icons.support_agent,
-            title: tr('Help & support'),
+            title: tr('Help and support'),
             subtitle: tr('Raise a request, ask for a call back, see replies'),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => SupportScreen(service: supportService!, isDriver: s?.role == 'DRIVER'),
