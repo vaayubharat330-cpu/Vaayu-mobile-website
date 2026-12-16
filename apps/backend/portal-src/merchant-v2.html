@@ -1449,9 +1449,17 @@
 
                 {/* STEP 1: LOCATION + CLEAN BOOKING MAP */}
                 {bookingStep === 1 && (
-                  <div className="bg-slate-900 p-6 md:p-8 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
-                    <h3 style={{ font: '800 20px/28px var(--display)', margin: 0 }}>Where are you sending from and to?</h3>
-
+                  <div className="v2-book-split">
+                    <div className="v2-card v2-book-left space-y-6">
+                      <div>
+                        <p className="v2-eyebrow">Book a delivery</p>
+                        <h3 style={{ font: '800 26px/32px var(--display)', margin: 0 }}>Where are you sending from and to?</h3>
+                      </div>
+                      <div className="v2-route">
+                        <div className="v2-route-line"></div>
+                        <div className="v2-route-row"><span className="v2-route-dot"></span><label className="v2-route-input-wrap"><span className="lbl">Pickup</span><input type="text" value={pickupLoc} onChange={(e) => setPickupLoc(e.target.value)} className="v2-route-input" placeholder="Where should we pick up?" required /></label></div>
+                        <div className="v2-route-row"><span className="v2-route-dot drop"></span><label className="v2-route-input-wrap"><span className="lbl">Drop</span><input type="text" value={dropLoc} onChange={(e) => setDropLoc(e.target.value)} className="v2-route-input" placeholder="Where should we deliver?" required /></label></div>
+                      </div>
                     {/* FEATURE 1: QUICK DELIVERY TEMPLATES */}
                     <div className="space-y-2">
                       <span className="text-[10px] text-amber-400 font-bold uppercase tracking-wider block">⭐ QUICK REBOOKING TEMPLATES</span>
@@ -1501,29 +1509,11 @@
                         ))}
                       </select>
                     </div>
-
-                    <div id="booking-map-container" className="h-64 w-full rounded-2xl overflow-hidden border border-slate-800"></div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                      <div>
-                        <label className="text-slate-400 font-bold block mb-2 uppercase text-[10px]">PICKUP LOCATION</label>
-                        <input type="text" value={pickupLoc} onChange={(e) => setPickupLoc(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3.5 text-white font-semibold" required />
-                      </div>
-
-                      <div>
-                        <label className="text-slate-400 font-bold block mb-2 uppercase text-[10px]">DROP DESTINATION</label>
-                        <input type="text" value={dropLoc} onChange={(e) => setDropLoc(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3.5 text-white font-semibold" required />
-                      </div>
-                    </div>
-
-                    <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-xs flex justify-between items-center text-slate-300">
-                      <span>Distance: <b className="text-white font-mono">12.4 km</b></span>
-                      <span>Estimated travel time: <b className="text-amber-400 font-mono">~31 mins</b></span>
-                    </div>
-
-                    <button onClick={() => setBookingStep(2)} className="w-full py-4 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 text-slate-950 font-black rounded-2xl transition shadow-xl shadow-amber-500/20 text-xs uppercase tracking-wider">
+                      <button onClick={() => setBookingStep(2)} className="v2-btn v2-book-next">
                       Next: parcel details →
                     </button>
+                    </div>
+                    <div id="booking-map-container" className="v2-book-map"></div>
                   </div>
                 )}
 

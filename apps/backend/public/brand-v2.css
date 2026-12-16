@@ -370,3 +370,16 @@ body.v2 h1, body.v2 h2, body.v2 h3, body.v2 .v2-display { font-family: var(--dis
 ::view-transition-group(v2-top), ::view-transition-group(v2-side) { animation-duration: 0s; }
 html.v2-leaving .v2-main { opacity: 0; transform: translateY(4px); transition: opacity .16s ease, transform .16s ease; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } html.v2-leaving .v2-main { transition: none; } }
+
+
+/* Business booking step 1: same two-pane layout as the customer Book page */
+.v2 .v2-book-split { display: grid; grid-template-columns: minmax(320px, 440px) 1fr; gap: 24px; align-items: stretch; }
+.v2 .v2-book-left { padding: 24px; }
+.v2 .v2-book-map { min-height: 460px; height: 100%; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--line); }
+.v2 .v2-eyebrow { font: 700 12px/16px var(--display); letter-spacing: .08em; text-transform: uppercase; color: #B05804; margin: 0 0 6px; }
+.v2 .v2-route-input-wrap { flex: 1; min-width: 0; height: 58px; border: 1px solid var(--line-strong); background: var(--cloud); border-radius: 14px; padding: 0 16px 0 42px; display: flex; flex-direction: column; justify-content: center; }
+.v2 .v2-route-input-wrap:focus-within { border-color: var(--navy); background: #fff; }
+.v2 .v2-route-input-wrap .lbl { font: 600 12px/14px var(--text); color: var(--slate); }
+.v2 .v2-route-input { border: 0; outline: 0; background: transparent; font: 600 15px/20px var(--text); color: var(--navy); width: 100%; padding: 0; }
+.v2 .v2-book-next { width: 100%; }
+@media (max-width: 900px) { .v2 .v2-book-split { grid-template-columns: 1fr; } .v2 .v2-book-map { min-height: 300px; } }
