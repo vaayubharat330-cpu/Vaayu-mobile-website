@@ -59,6 +59,11 @@
     });
     return libPromise;
   }
+  let darkStylePromise = null;
+  function darkMapStyle() {
+    if (!darkStylePromise) darkStylePromise = fetch('/map-dark-style.json').then(r => r.json()).catch(() => null);
+    return darkStylePromise;
+  }
   function buildGoogleLayer(gm) {
     return global.L.Layer.extend({
       onAdd(map) {
@@ -70,6 +75,11 @@
         const c = map.getCenter();
         this._g = new gm.Map(div, { center: { lat: c.lat, lng: c.lng }, zoom: map.getZoom(), disableDefaultUI: true,
           gestureHandling: 'none', keyboardShortcuts: false, clickableIcons: false, isFractionalZoomEnabled: true });
+        // Follow the browser's light or dark setting with the dark Google map style.
+        this._mq = global.matchMedia ? global.matchMedia('(prefers-color-scheme: dark)') : null;
+        this._applyStyle = () => darkMapStyle().then(st => { if (this._g) this._g.setOptions({ styles: this._mq && this._mq.matches && st ? st : null }); });
+        this._applyStyle();
+        if (this._mq && this._mq.addEventListener) this._mq.addEventListener('change', this._applyStyle);
         this._sync = () => { const k = map.getCenter(); this._g.moveCamera({ center: { lat: k.lat, lng: k.lng }, zoom: map.getZoom() }); };
         this._anim = (e) => { this._g.moveCamera({ center: { lat: e.center.lat, lng: e.center.lng }, zoom: e.zoom }); };
         map.on('move zoom moveend zoomend resize viewreset', this._sync, this);
@@ -79,6 +89,7 @@
       onRemove(map) {
         map.off('move zoom moveend zoomend resize viewreset', this._sync, this);
         map.off('zoomanim', this._anim, this);
+        if (this._mq && this._mq.removeEventListener) this._mq.removeEventListener('change', this._applyStyle);
         if (this._div && this._div.parentNode) this._div.parentNode.removeChild(this._div);
       }
     });

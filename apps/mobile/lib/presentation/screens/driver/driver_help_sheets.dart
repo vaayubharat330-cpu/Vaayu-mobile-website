@@ -29,7 +29,7 @@ class HelpRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final off = onTap == null;
     return Material(
-      color: off ? const Color(0xFFEDEDED) : Colors.transparent,
+      color: off ? context.vc.surfaceElevated : Colors.transparent,
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -41,12 +41,12 @@ class HelpRow extends StatelessWidget {
               const SizedBox(width: 16),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF111111))),
+                  Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: context.vc.textPrimary)),
                   const SizedBox(height: 3),
-                  Text(subtitle, style: const TextStyle(fontSize: 14, color: Color(0xFF555555))),
+                  Text(subtitle, style: TextStyle(fontSize: 14, color: context.vc.textSecondary)),
                 ]),
               ),
-              const Icon(Icons.chevron_right, color: Color(0xFF555555)),
+              Icon(Icons.chevron_right, color: context.vc.textSecondary),
             ]),
           ),
         ),
@@ -56,11 +56,11 @@ class HelpRow extends StatelessWidget {
 }
 
 Widget _emoji(BuildContext context, String e) => Icon(const {'🚑': Icons.local_hospital_outlined, '🚨': Icons.warning_amber_outlined, '👮': Icons.local_police_outlined, '🪪': Icons.badge_outlined}[e] ?? Icons.help_outline, size: 36, color: context.vc.secondary);
-Widget _roundIcon(IconData icon) => Container(
+Widget _roundIcon(BuildContext context, IconData icon) => Container(
       width: 52,
       height: 52,
-      decoration: const BoxDecoration(color: Color(0xFFEDEDED), shape: BoxShape.circle),
-      child: Icon(icon, color: Colors.black87, size: 26),
+      decoration: BoxDecoration(color: context.vc.surfaceElevated, shape: BoxShape.circle),
+      child: Icon(icon, color: context.vc.textPrimary, size: 26),
     );
 
 Future<void> _sheet(BuildContext context, {required String title, required Key key, required List<Widget> rows}) {
@@ -74,8 +74,8 @@ Future<void> _sheet(BuildContext context, {required String title, required Key k
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 8, 12),
           child: Row(children: [
-            Expanded(child: Text(title, style: const TextStyle(fontFamily: 'Montserrat', fontVariations: [FontVariation('wght', 800.0)],  fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF111111)))),
-            IconButton(key: const Key('help_sheet_close'), icon: const Icon(Icons.close, size: 28, color: Color(0xFF111111)), onPressed: () => Navigator.of(sheet).pop()),
+            Expanded(child: Text(title, style: TextStyle(fontFamily: 'Montserrat', fontVariations: const [FontVariation('wght', 800.0)],  fontSize: 22, fontWeight: FontWeight.w800, color: context.vc.textPrimary))),
+            IconButton(key: const Key('help_sheet_close'), icon: Icon(Icons.close, size: 28, color: context.vc.textPrimary), onPressed: () => Navigator.of(sheet).pop()),
           ]),
         ),
         const Divider(height: 1),
@@ -142,7 +142,7 @@ Future<void> showHowCanWeHelp(BuildContext context, {required DriverPartnerContr
   return _sheet(context, title: tr('How can we help?'), key: const Key('how_can_we_help_sheet'), rows: [
     HelpRow(
       key: const Key('help_center'),
-      leading: _roundIcon(Icons.help_outline),
+      leading: _roundIcon(context, Icons.help_outline),
       title: tr('Help center'),
       subtitle: tr('Find answers to queries and raise ticket'),
       onTap: () {
@@ -158,7 +158,7 @@ Future<void> showHowCanWeHelp(BuildContext context, {required DriverPartnerContr
     ),
     HelpRow(
       key: const Key('help_tickets'),
-      leading: _roundIcon(Icons.confirmation_number_outlined),
+      leading: _roundIcon(context, Icons.confirmation_number_outlined),
       title: tr('Support tickets'),
       subtitle: tr('Check status of tickets raised'),
       onTap: support == null
@@ -170,7 +170,7 @@ Future<void> showHowCanWeHelp(BuildContext context, {required DriverPartnerContr
     ),
     HelpRow(
       key: const Key('help_id_card'),
-      leading: _roundIcon(Icons.badge_outlined),
+      leading: _roundIcon(context, Icons.badge_outlined),
       title: tr('Show ID card'),
       subtitle: tr('See your Vaayu Partner ID card'),
       onTap: () {
@@ -180,7 +180,7 @@ Future<void> showHowCanWeHelp(BuildContext context, {required DriverPartnerContr
     ),
     HelpRow(
       key: const Key('help_language'),
-      leading: _roundIcon(Icons.translate),
+      leading: _roundIcon(context, Icons.translate),
       title: tr('Change language'),
       subtitle: tr('Use app in your language of choice'),
       onTap: () {
@@ -190,7 +190,7 @@ Future<void> showHowCanWeHelp(BuildContext context, {required DriverPartnerContr
     ),
     HelpRow(
       key: const Key('help_rain'),
-      leading: _roundIcon(Icons.thunderstorm_outlined),
+      leading: _roundIcon(context, Icons.thunderstorm_outlined),
       title: tr('Report rain'),
       subtitle: isOnline ? tr('Tell Vaayu it is raining where you are') : tr('Available only when online'),
       onTap: !isOnline || support == null
@@ -308,7 +308,7 @@ class _InsuranceCardScreenState extends State<InsuranceCardScreen> {
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    const Icon(Icons.favorite_outline, size: 26, color: Color(0xFFB05804)),
+                    Icon(Icons.favorite_outline, size: 26, color: context.vc.secondary),
                     const SizedBox(width: 10),
                     Expanded(child: Text(tr('Vehicle insurance'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: context.vc.textPrimary))),
                     Container(
@@ -350,7 +350,7 @@ class _InsuranceCardScreenState extends State<InsuranceCardScreen> {
   Widget _line(String label, String value) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(children: [
-          SizedBox(width: 120, child: Text(label, style: const TextStyle(color: Color(0xFF6B4A00)))),
+          SizedBox(width: 120, child: Text(label, style: TextStyle(color: context.vc.textSecondary))),
           Expanded(child: Text(value, style: TextStyle(fontWeight: FontWeight.w700, color: context.vc.textPrimary))),
         ]),
       );
@@ -407,11 +407,11 @@ class _PartnerIdCardScreenState extends State<PartnerIdCardScreen> {
               const SizedBox(height: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                decoration: BoxDecoration(color: verified ? const Color(0xFFE5F5EA) : const Color(0xFFFFF1E0), borderRadius: BorderRadius.circular(999)),
+                decoration: BoxDecoration(color: verified ? context.vc.surfaceElevated : context.vc.surfaceElevated, borderRadius: BorderRadius.circular(999)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(verified ? Icons.verified : Icons.hourglass_top, size: 16, color: verified ? const Color(0xFF1B7F3B) : const Color(0xFFB05804)),
+                  Icon(verified ? Icons.verified : Icons.hourglass_top, size: 16, color: verified ? context.vc.success : context.vc.secondary),
                   const SizedBox(width: 6),
-                  Text(verified ? tr('Verified partner') : tr('Verification in progress'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: verified ? const Color(0xFF1B7F3B) : const Color(0xFFB05804))),
+                  Text(verified ? tr('Verified partner') : tr('Verification in progress'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: verified ? context.vc.success : context.vc.secondary)),
                 ]),
               ),
               const SizedBox(height: 18),
@@ -435,7 +435,7 @@ class _PartnerIdCardScreenState extends State<PartnerIdCardScreen> {
   Widget _row(String label, String value) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(children: [
-          Expanded(child: Text(label, style: const TextStyle(color: Color(0xFF5A6A82)))),
+          Expanded(child: Text(label, style: TextStyle(color: context.vc.textSecondary))),
           Text(value, style: TextStyle(fontWeight: FontWeight.w700, color: context.vc.textPrimary)),
         ]),
       );

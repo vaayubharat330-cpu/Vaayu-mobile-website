@@ -526,3 +526,26 @@ body.vx-light { background-color: var(--vaayu-cloud); color: var(--vaayu-navy); 
 .vx-mode-switch button:not(.vx-mode-on):hover { color: var(--vaayu-navy); }
 .vx-mode-switch button:disabled { opacity: .6; }
 @media (max-width: 560px) { .vx-topbar { padding: 0 10px; gap: 8px; } .vx-topbar img { height: 24px; } .vx-mode-switch button { padding: 0 8px; } .vx-mode-switch button i { display: none; } .vx-topbar-wallet { padding: 0 10px; } }
+
+/* ---------- Dark mode for the light portals: follows the browser's light or dark setting ---------- */
+@media (prefers-color-scheme: dark) {
+  body.vx-light { --vaayu-navy: #F2F5FA; --vaayu-cloud: #0B0E14; --vaayu-slate: #A3B0C4; --vaayu-navy-light: rgba(255, 255, 255, .16); --vaayu-deep-orange: #FE8006; color-scheme: dark; }
+  .vx-light .vx-brandbar { background: #161B24; }
+  .vx-light .bg-slate-900, .vx-light [class*="bg-slate-900/"], .vx-light .bg-white { background-color: #161B24; }
+  .vx-light .fixed.inset-0[class*="bg-slate-950/"] { background-color: rgba(0, 0, 0, .65); }
+  .vx-light .bg-slate-800, .vx-light [class*="bg-slate-800/"] { background-color: #1C2230; }
+  .vx-light [class*="bg-slate-700/"], .vx-light .bg-slate-700 { background-color: #2B3444; }
+  .vx-light .bg-white\/5, .vx-light .bg-white\/30, .vx-light .bg-white\/40 { background-color: rgba(255, 255, 255, .06); }
+  .vx-light .border-white\/10, .vx-light [class*="border-slate-"] { border-color: rgba(255, 255, 255, .14); }
+  .vx-light .text-emerald-300, .vx-light .text-emerald-400, .vx-light .text-emerald-400\/80, .vx-light .text-teal-300, .vx-light .text-teal-400 { color: #4CD08A; }
+  .vx-light .text-rose-200, .vx-light .text-rose-300, .vx-light .text-rose-400, .vx-light .text-rose-200\/80, .vx-light .text-rose-400\/80, .vx-light .text-red-500\/80 { color: #FF8A80; }
+  .vx-light [class*="bg-emerald-950"] { background-color: rgba(76, 208, 138, .12); }
+  .vx-light [class*="bg-rose-950"] { background-color: rgba(255, 138, 128, .12); }
+  .vx-light [class*="bg-amber-950"], .vx-light [class*="bg-sky-950"] { background-color: rgba(254, 128, 6, .14); }
+  .vx-light [class*="from-emerald-950"], .vx-light [class*="from-rose-950"], .vx-light [class*="from-amber-950"], .vx-light .from-slate-950, .vx-light .from-slate-900 { --tw-gradient-from: #161B24 var(--tw-gradient-from-position); --tw-gradient-to: #0B0E14 var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+  .vx-light .bg-amber-100 { background-color: rgb(254 128 6 / 0.16) !important; }
+  .vx-light .bg-amber-400, .vx-light .bg-amber-500, .vx-light .bg-cyan-500, .vx-light .bg-orange-500 { color: #082346; }
+  .vx-light .custom-scrollbar::-webkit-scrollbar-thumb { background: #2B3444; }
+  .vx-mode-switch button.vx-mode-on { background: #F2F5FA; color: #082346; }
+  .vx-light input, .vx-light select, .vx-light textarea { background-color: #161B24; }
+}

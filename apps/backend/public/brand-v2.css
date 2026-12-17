@@ -452,3 +452,40 @@ body.v2 textarea { border-radius: 12px; font-size: 15px; }
 .v2-faq { background: #F2F5FA; border-radius: 16px; padding: 16px; }
 .v2-faq h3.v2-h { font-size: 15px; line-height: 22px; color: #082346; }
 .v2-faq p { color: #5A6A82; font-size: 13px; line-height: 20px; margin: 4px 0 0; }
+
+/* ---------- Dark mode: follows the browser's light or dark setting ----------
+   Near-black pages, dark cards, Cloud text, Slate secondary text; orange buttons keep their navy label. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --navy: #F2F5FA; --cloud: #0B0E14; --slate: #A3B0C4; --deep-orange: #FE8006;
+    --line: rgba(255, 255, 255, .10); --line-strong: rgba(255, 255, 255, .22);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    --d-surface: #161B24; --d-raised: #1C2230; --d-on: #082346;
+    color-scheme: dark;
+  }
+  body.v2 { background: #0B0E14; color: #F2F5FA; }
+  .v2-top, .v2-pill, .v2-btn.ghost, .v2-btn.ghost:hover, .v2-card, .v2-suggest, .v2-step, .v2-veh, .v2-fair, .v2-use, .v2-facts > div,
+  .v2-rail, .v2-pane, .v2-route-field:hover, .v2-route-x:hover, .v2-route-swap, .v2-chip, .v2-later button, .v2-row, .v2-vcard,
+  .v2-disc-sec .v2-row, .v2-map-badge, .v2-tabs, .v2-select, .v2-input, .v2-field input:focus,
+  .v2 .v2-route-input-wrap:focus-within, .v2-field-link:hover .fake, .v2-when button.on { background: var(--d-surface); color: #F2F5FA; }
+  .v2-route-dot { box-shadow: 0 0 0 3px var(--d-surface); }
+  /* Panels that were navy become raised dark grey. */
+  .v2-panel, .v2-biz, .v2-foot, .v2-auth-side, .v2-wallet, .v2 .v2-wallet.v2-wallet-cust { background: var(--d-raised); color: #F2F5FA; }
+  /* Chosen states become Cloud with a navy label. */
+  .v2-switch button.on, .v2-switch a.on, .v2-avatar, .v2-btn.navy, .v2-rail button.on, .v2-later button.on, .v2-lang button.on { background: #F2F5FA; color: var(--d-on); border-color: #F2F5FA; }
+  .v2-btn, .v2-code .n, .vx-light.v2 #public-track-root button[type="submit"] { color: var(--d-on); }
+  .v2-chip, .v2-hint, .v2-kpi.hot { background: rgba(254, 128, 6, .16); color: #FFC58F; }
+  .v2-chip.ok { background: rgba(76, 208, 138, .16); color: #4CD08A; }
+  .v2-faq { background: var(--d-surface); }
+  .v2-faq h3.v2-h, .v2 .v2-eyebrow { color: #F2F5FA; }
+  .v2 .v2-eyebrow { color: #FE8006; }
+  .v2-faq p { color: #A3B0C4; }
+  .v2-mapcard { background: #151A20; }
+  .v2-input::placeholder { color: #7f8b9d; }
+  .v2-error, .v2-rail .out, .v2-rail .out i, .v2-route-x:hover { color: #FF8A80; }
+  .v2-logo img.full { content: url('/brand/logo-reversed.png'); }
+  .v2-logo img.mono { content: url('/brand/monogram-reversed.png'); }
+}
+@media (prefers-color-scheme: dark) {
+  .leaflet-overlay-pane path[stroke="#1B3A66"], .leaflet-overlay-pane path[stroke="#082346"] { stroke: #F2F5FA; }
+}

@@ -846,7 +846,7 @@ const server = http.createServer(async (req, res) => {
     '/', '/index.html', '/admin.html', '/merchant.html', '/public-track.html',
     '/business-info.html', '/site.css', '/site.js', '/legal.html', '/legal.js', '/legal.css', '/register.html', '/register.js', '/register.css', '/customer-v2.html', '/built/customer-v2.js', '/brand-v2.css', '/vaayu-i18n.js',
     '/merchant-v2.html', '/built/merchant-v2.js',
-    '/brand.css', '/brand/logo.png', '/brand/logo-reversed.png', '/brand/monogram.png', '/brand/monogram-reversed.png', '/brand/icon.png', '/otp-console.html', '/otp-console.js', '/map-engine.js', '/delivery-proof.js', '/manifest.json', '/favicon.ico', '/favicon.svg',
+    '/brand.css', '/brand/logo.png', '/brand/logo-reversed.png', '/brand/monogram.png', '/brand/monogram-reversed.png', '/brand/icon.png', '/otp-console.html', '/otp-console.js', '/map-engine.js', '/map-dark-style.json', '/delivery-proof.js', '/manifest.json', '/favicon.ico', '/favicon.svg',
     '/driver/index.html', '/driver/driver.css', '/driver/driver-i18n.js', '/driver/core.js', '/driver/duty.js', '/driver/money.js', '/driver/more.js', '/driver/apply.js',
     '/driver/leaflet.js', '/driver/leaflet.css', '/driver/manifest.json',
     '/built/index.js', '/built/merchant.js', '/built/fleet.js', '/built/admin.js', '/built/public-track.js', '/built/tailwind.css', '/built/portal.css',

@@ -243,7 +243,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
             // high (at the start of a pull) it would zoom out to the whole world.
             child: LayoutBuilder(
               builder: (context, box) => _inWidgetTest || box.maxHeight < 180
-                  ? const ColoredBox(color: Color(0xFFE6ECF3))
+                  ? ColoredBox(color: context.vc.surface)
                   : VaayuTripMap(key: const ValueKey('driver_home_map'), me: me, height: double.infinity, radius: 0),
             ),
           ),
@@ -505,7 +505,7 @@ class _RoundAction extends StatelessWidget {
       child: Tooltip(
         message: tooltip,
         child: Material(
-          color: const Color(0xFFEDEDED),
+          color: context.vc.surfaceElevated,
           shape: const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),

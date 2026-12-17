@@ -1,6 +1,7 @@
 import '../customer/address_search_sheet.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../../core/i18n/tr_text.dart';
+import '../../../core/theme/vaayu_theme.dart';
 
 import '../../../domain/business/business_service.dart';
 import '../../../domain/customer/customer_models.dart';
@@ -130,7 +131,7 @@ class _BusinessModeScreenState extends State<BusinessModeScreen> {
     body = Theme(
       data: Theme.of(context).copyWith(
         cardTheme: CardThemeData(
-          color: Colors.white,
+          color: context.vc.surface,
           surfaceTintColor: Colors.transparent,
           elevation: 2,
           shadowColor: const Color(0x33082346),

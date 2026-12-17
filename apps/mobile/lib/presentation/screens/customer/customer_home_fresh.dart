@@ -110,7 +110,7 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
                   // 1. The map fills the screen as soon as the app opens.
                   Positioned.fill(
                     child: _inWidgetTest
-                        ? const ColoredBox(key: ValueKey('landing_map'), color: Color(0xFFE6ECF3))
+                        ? ColoredBox(key: const ValueKey('landing_map'), color: context.vc.surface)
                         : LayoutBuilder(
                             // Your position sits in the middle of the part of the map between the top
                             // buttons and the sheet.
@@ -213,7 +213,7 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
                               key: const ValueKey('fresh_sheet_handle'),
                               margin: const EdgeInsets.only(top: 10, bottom: 12),
                               width: 44, height: 5,
-                              decoration: BoxDecoration(color: const Color(0xFFC9D2DF), borderRadius: BorderRadius.circular(3)),
+                              decoration: BoxDecoration(color: context.vc.border, borderRadius: BorderRadius.circular(3)),
                             ),
                           ),
                           Padding(
@@ -449,7 +449,7 @@ class _LiveCard extends StatelessWidget {
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(tr('Track order'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: context.vc.textPrimary)),
               const SizedBox(height: 2),
-              Text(tr('Your delivery is on its way'), style: const TextStyle(fontSize: 13, color: Color(0xFF5A6A82))),
+              Text(tr('Your delivery is on its way'), style: TextStyle(fontSize: 13, color: context.vc.textSecondary)),
             ])),
             Icon(Icons.chevron_right, color: context.vc.textPrimary),
           ]),
@@ -481,13 +481,13 @@ class _ContinueCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFFE8006), width: 1.2)),
           child: Row(children: [
-            const Icon(Icons.pending_actions_outlined, color: Color(0xFFB05804), size: 26),
+            Icon(Icons.pending_actions_outlined, color: context.vc.secondary, size: 26),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(tr('Continue your order'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: context.vc.textPrimary)),
               const SizedBox(height: 2),
-              Text(route, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Color(0xFF5A6A82))),
-              Text('${tr('Next')}: ${tr(draft.step)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF5A6A82))),
+              Text(route, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: context.vc.textSecondary)),
+              Text('${tr('Next')}: ${tr(draft.step)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: context.vc.textSecondary)),
             ])),
             Icon(Icons.chevron_right, color: context.vc.textPrimary),
           ]),
@@ -538,7 +538,7 @@ class _SectionTitle extends StatelessWidget {
         if (action != null) TextButton(
             onPressed: onAction,
             style: TextButton.styleFrom(minimumSize: Size.zero, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-            child: Text(action!, style: const TextStyle(color: Color(0xFFB05804), fontWeight: FontWeight.w700))),
+            child: Text(action!, style: TextStyle(color: context.vc.secondary, fontWeight: FontWeight.w700))),
       ]),
     );
   }
@@ -577,7 +577,7 @@ class _VehicleTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: context.vc.textPrimary)),
-                Text(note, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, height: 1.25, color: Color(0xFF5A6A82))),
+                Text(note, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, height: 1.25, color: context.vc.textSecondary)),
               ]),
             ),
           ),
@@ -617,9 +617,9 @@ class _ServiceTile extends StatelessWidget {
               Text(note, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, height: 1.3, color: sub)),
               const SizedBox(height: 6),
               Row(children: [
-                Text(tr('Book'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: dark ? const Color(0xFFFE8006) : const Color(0xFFB05804))),
+                Text(tr('Book'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: dark ? const Color(0xFFFE8006) : context.vc.secondary)),
                 const SizedBox(width: 4),
-                Icon(Icons.arrow_forward, size: 15, color: dark ? const Color(0xFFFE8006) : const Color(0xFFB05804)),
+                Icon(Icons.arrow_forward, size: 15, color: dark ? const Color(0xFFFE8006) : context.vc.secondary),
               ]),
             ]),
           ),

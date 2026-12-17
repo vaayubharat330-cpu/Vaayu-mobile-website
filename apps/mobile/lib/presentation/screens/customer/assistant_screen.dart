@@ -253,7 +253,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                     label: Text(tr(s)),
                     labelStyle: TextStyle(color: context.vc.textPrimary, fontWeight: FontWeight.w600, fontSize: 13),
                     backgroundColor: context.vc.surface,
-                    side: const BorderSide(color: Color(0xFFD9E0EB)),
+                    side: BorderSide(color: context.vc.divider),
                     shape: const StadiumBorder(),
                     onPressed: _busy ? null : () => _send(tr(s)),
                   ),
@@ -409,7 +409,7 @@ class _TypingState extends State<_Typing> with SingleTickerProviderStateMixin {
                 height: 7,
                 margin: const EdgeInsets.symmetric(horizontal: 2.5),
                 decoration: BoxDecoration(
-                  color: Color.lerp(const Color(0xFFC9D2DF), const Color(0xFF082346), ((_c.value * 3 - i) % 3) < 1 ? 1 : 0.2),
+                  color: Color.lerp(context.vc.border, const Color(0xFF082346), ((_c.value * 3 - i) % 3) < 1 ? 1 : 0.2),
                   shape: BoxShape.circle,
                 ),
               ),
