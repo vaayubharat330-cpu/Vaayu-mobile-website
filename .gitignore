@@ -139,3 +139,7 @@ apps/backend/src/db/*.sqlite-wal
 apps/backend/src/db/vaayu_store.json
 apps/backend/src/db/vaayu_store.json.bak
 apps/backend/dist/
+
+# web (Vite)
+apps/web/dist/
+apps/web/*.log

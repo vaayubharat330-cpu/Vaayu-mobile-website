@@ -1,0 +1,551 @@
+/* Vaayu brand layer for the web portals (admin, merchant, customer, driver, public tracking).
+ * Loaded after tailwind.css and portal.css so it wins on equal specificity.
+ * Navy #082346 / Orange #FE8006 / Navy Light #1B3A66 / Deep Orange #B05804 / Cloud #F2F5FA / Slate #5A6A82.
+ * Orange fills carry navy labels; orange text is only used on dark navy, Deep Orange on light. */
+:root {
+  --vaayu-navy: #082346; --vaayu-navy-deep: #061a36; --vaayu-orange: #FE8006;
+  --vaayu-navy-light: #1B3A66; --vaayu-deep-orange: #B05804; --vaayu-cloud: #F2F5FA; --vaayu-slate: #5A6A82;
+}
+body, button, input, select, textarea { font-family: 'Noto Sans', system-ui, -apple-system, 'Segoe UI', sans-serif !important; }
+h1, h2, h3, h4, .font-display, .font-black { font-family: 'Montserrat', 'Noto Sans', system-ui, sans-serif; }
+
+/* Surfaces: dark slate -> brand navy */
+.bg-slate-950 { background-color: var(--vaayu-navy-deep); }
+.bg-slate-900 { background-color: var(--vaayu-navy); }
+.bg-slate-800 { background-color: var(--vaayu-navy-light); }
+.border-slate-950, .border-slate-900 { border-color: var(--vaayu-navy); }
+.border-slate-800, .border-slate-700 { border-color: var(--vaayu-navy-light); }
+.from-slate-950 { --tw-gradient-from: var(--vaayu-navy-deep) var(--tw-gradient-from-position); --tw-gradient-to: rgb(6 26 54 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+.from-slate-900 { --tw-gradient-from: var(--vaayu-navy) var(--tw-gradient-from-position); --tw-gradient-to: rgb(8 35 70 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+.to-slate-950 { --tw-gradient-to: var(--vaayu-navy-deep) var(--tw-gradient-to-position); }
+.to-slate-900 { --tw-gradient-to: var(--vaayu-navy) var(--tw-gradient-to-position); }
+/* Light panels */
+.bg-slate-100, .from-slate-50, .to-slate-100 { --tw-bg-opacity: 1; }
+.bg-slate-100 { background-color: var(--vaayu-cloud); }
+.text-slate-500, .text-slate-600 { color: var(--vaayu-slate); }
+
+/* Accent: amber / cyan / sky / orange / blue -> brand orange */
+.bg-amber-400, .bg-amber-500, .bg-cyan-500, .bg-sky-500, .bg-sky-600, .bg-blue-500, .bg-orange-500, .bg-indigo-500 { background-color: var(--vaayu-orange); color: var(--vaayu-navy); }
+.bg-amber-100 { background-color: #FFE9D2; }
+.bg-amber-950, .bg-sky-950 { background-color: #3A1F06; }
+.from-amber-500, .from-cyan-500, .from-cyan-600, .from-sky-600 { --tw-gradient-from: var(--vaayu-orange) var(--tw-gradient-from-position); --tw-gradient-to: rgb(254 128 6 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+.to-amber-500, .to-amber-600, .to-cyan-400, .to-cyan-500, .to-sky-500, .to-sky-600, .to-blue-500, .to-blue-600, .to-orange-600 { --tw-gradient-to: #E26F00 var(--tw-gradient-to-position); }
+.text-amber-200, .text-amber-300, .text-amber-400, .text-amber-500, .text-cyan-300, .text-cyan-400, .text-sky-300, .text-sky-400, .text-orange-400, .text-blue-400, .text-indigo-400 { color: var(--vaayu-orange); }
+.text-amber-600, .text-amber-700 { color: var(--vaayu-deep-orange); }
+.border-amber-300, .border-amber-400, .border-amber-500, .border-cyan-400, .border-cyan-500, .border-sky-500 { border-color: var(--vaayu-orange); }
+.border-amber-200, .border-sky-300 { border-color: #FFD3A6; }
+/* Text sitting on an orange fill stays navy */
+.bg-amber-400 *, .bg-amber-500 *, .bg-cyan-500 *, .bg-sky-500 *, .bg-sky-600 *, .bg-blue-500 * { color: inherit; }
+
+/* Map and scrollbars */
+.leaflet-container { background: var(--vaayu-navy-deep) !important; }
+.custom-scrollbar::-webkit-scrollbar-track { background: var(--vaayu-navy); }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: var(--vaayu-navy-light); }
+
+/* ---------- Logo bar (all portals) ---------- */
+.vx-brandbar { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px; position: relative; z-index: 40; font-family: 'Montserrat', 'Noto Sans', sans-serif; }
+.vx-brandbar img { height: 30px; width: auto; display: block; }
+.vx-brandbar .vx-tag { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: .85; padding-left: 12px; margin-left: 4px; border-left: 1px solid currentColor; }
+/* Admin: dark navy console, a bit different from the light customer and driver pages */
+.vx-admin .vx-brandbar { background: var(--vaayu-navy); color: #fff; border-bottom: 2px solid var(--vaayu-orange); }
+/* Customer and merchant: Cloud base, white bar, Navy Light border */
+.vx-light .vx-brandbar { background: #fff; color: var(--vaayu-navy); border-bottom: 1px solid var(--vaayu-navy-light); }
+/* Driver: Slate header like the Vaayu Partner app */
+.vx-driver .vx-brandbar { background: var(--vaayu-slate); color: #fff; border-bottom: 0; }
+
+/* ---------- Light theme (customer, merchant, driver, public tracking) ---------- */
+body.vx-light { background-color: var(--vaayu-cloud); color: var(--vaayu-navy); }
+.vx-light .bg-slate-950, .vx-light [class*="bg-slate-950/"] { background-color: var(--vaayu-cloud); }
+.vx-light .bg-slate-900, .vx-light [class*="bg-slate-900/"] { background-color: #fff; }
+/* Full-screen dim layers behind menus and popups stay see-through (a solid light layer hid the page). */
+.vx-light .fixed.inset-0[class*="bg-slate-950/"] { background-color: rgba(8, 35, 70, .45); }
+.vx-light .bg-slate-800, .vx-light [class*="bg-slate-800/"] { background-color: #E8EEF7; }
+.vx-light [class*="bg-slate-700/"], .vx-light .bg-slate-700 { background-color: #D5DEEC; }
+.vx-light .bg-white\/5, .vx-light .bg-white\/30, .vx-light .bg-white\/40 { background-color: rgba(27,58,102,.06); }
+.vx-light .border-white\/10, .vx-light [class*="border-slate-"] { border-color: rgba(27,58,102,.22); }
+.vx-light .text-white, .vx-light .text-slate-100, .vx-light .text-slate-200, .vx-light .text-slate-300, .vx-light .text-white\/70 { color: var(--vaayu-navy); }
+.vx-light .text-slate-400, .vx-light .text-slate-500, .vx-light .text-slate-600 { color: var(--vaayu-slate); }
+.vx-light .text-amber-200, .vx-light .text-amber-300, .vx-light .text-amber-400, .vx-light .text-amber-500, .vx-light .text-cyan-300, .vx-light .text-cyan-400, .vx-light .text-cyan-400\/80, .vx-light .text-sky-300, .vx-light .text-sky-400, .vx-light .text-orange-400, .vx-light .text-blue-400, .vx-light .text-indigo-400 { color: var(--vaayu-deep-orange); }
+.vx-light .text-emerald-300, .vx-light .text-emerald-400, .vx-light .text-emerald-400\/80, .vx-light .text-teal-300, .vx-light .text-teal-400 { color: #047857; }
+.vx-light .text-rose-200, .vx-light .text-rose-300, .vx-light .text-rose-400, .vx-light .text-rose-200\/80, .vx-light .text-rose-400\/80, .vx-light .text-red-500\/80 { color: #BE123C; }
+/* Tinted status panels */
+.vx-light [class*="bg-emerald-950"] { background-color: #E7F6EF; }
+.vx-light [class*="bg-rose-950"] { background-color: #FDECEF; }
+.vx-light [class*="bg-amber-950"], .vx-light [class*="bg-sky-950"] { background-color: #FFF1E3; }
+.vx-light [class*="from-emerald-950"], .vx-light [class*="from-rose-950"], .vx-light [class*="from-amber-950"], .vx-light .from-slate-950, .vx-light .from-slate-900 { --tw-gradient-from: #fff var(--tw-gradient-from-position); --tw-gradient-to: #F2F5FA var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+.vx-light [class*="to-emerald-950"], .vx-light .to-slate-950, .vx-light .to-slate-900 { --tw-gradient-to: var(--vaayu-cloud) var(--tw-gradient-to-position); }
+/* Solid status buttons keep white labels */
+.vx-light .bg-rose-600, .vx-light .bg-rose-500, .vx-light .bg-emerald-600, .vx-light .bg-emerald-500, .vx-light [class*="bg-rose-600/9"], .vx-light [class*="bg-emerald-500/80"] { color: #fff; }
+.vx-light input, .vx-light select, .vx-light textarea { color: var(--vaayu-navy); }
+.vx-light input::placeholder, .vx-light textarea::placeholder { color: var(--vaayu-slate); }
+.vx-light .leaflet-container { background: var(--vaayu-cloud) !important; }
+.vx-light .custom-scrollbar::-webkit-scrollbar-track { background: var(--vaayu-cloud); }
+.vx-light .custom-scrollbar::-webkit-scrollbar-thumb { background: #B8C5DB; }
+
+/* Driver portal: its green call-to-action accents become brand orange (status tints stay green). */
+.vx-driver .from-emerald-400, .vx-driver .from-emerald-500, .vx-driver .from-emerald-600, .vx-driver .from-vaayu-500, .vx-driver .from-vaayu-600,
+.vx-driver .hover\:from-emerald-400:hover, .vx-driver .hover\:from-emerald-300:hover, .vx-driver .hover\:from-vaayu-500:hover { --tw-gradient-from: #FE8006 var(--tw-gradient-from-position); --tw-gradient-to: rgb(254 128 6 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+.vx-driver .via-teal-400, .vx-driver .via-teal-500, .vx-driver .via-emerald-400, .vx-driver .via-emerald-600, .vx-driver .via-vaayu-600 { --tw-gradient-stops: var(--tw-gradient-from), #FE8006 var(--tw-gradient-via-position), var(--tw-gradient-to); }
+.vx-driver .to-teal-300, .vx-driver .to-teal-400, .vx-driver .to-teal-600, .vx-driver .to-emerald-400, .vx-driver .to-emerald-600, .vx-driver .to-vaayu-500,
+.vx-driver .hover\:to-teal-400:hover, .vx-driver .hover\:to-teal-500:hover, .vx-driver .hover\:to-emerald-500:hover, .vx-driver .hover\:to-teal-200:hover, .vx-driver .hover\:to-vaayu-500:hover { --tw-gradient-to: #E26F00 var(--tw-gradient-to-position); }
+.vx-driver .bg-emerald-400, .vx-driver .bg-emerald-500, .vx-driver .bg-emerald-600, .vx-driver .bg-vaayu-500, .vx-driver .bg-vaayu-600, .vx-driver .hover\:bg-emerald-500:hover, .vx-driver .hover\:bg-vaayu-500:hover { background-color: #FE8006; color: #082346; }
+.vx-driver .peer:checked ~ .peer-checked\:bg-vaayu-500, .vx-driver .peer:checked ~ .peer-checked\:bg-vaayu-600, .vx-driver .peer:checked ~ .peer-checked\:bg-emerald-500 { background-color: #FE8006; }
+.vx-driver .text-vaayu-300, .vx-driver .text-vaayu-400 { color: var(--vaayu-deep-orange); }
+.vx-driver .bg-vaayu-500\/10, .vx-driver .bg-vaayu-500\/20, .vx-driver .from-vaayu-500\/20 { background-color: rgba(254,128,6,.12); }
+.vx-driver .border-vaayu-500\/30, .vx-driver .border-vaayu-500\/40 { border-color: rgba(254,128,6,.45); }
+
+/* ---------- Customer guest home ---------- */
+.vx-g-page { min-height: calc(100vh - 56px); background: var(--vaayu-cloud); color: var(--vaayu-navy); }
+.vx-g-top { display: flex; justify-content: flex-end; align-items: center; gap: 16px; padding: 14px 24px; }
+.vx-g-link { background: none; border: 0; font-weight: 700; color: var(--vaayu-navy); cursor: pointer; }
+.vx-g-btn { background: var(--vaayu-orange); color: var(--vaayu-navy); font-weight: 700; border: 0; border-radius: 12px; padding: 10px 18px; cursor: pointer; }
+.vx-g-btn:disabled { opacity: .6; cursor: default; }
+.vx-g-wide { width: 100%; padding: 14px; margin-top: 8px; }
+.vx-g-main { max-width: 960px; margin: 0 auto; padding: 8px 20px 48px; display: grid; gap: 28px; }
+.vx-g-card { background: #fff; border: 1px solid rgba(27,58,102,.25); border-radius: 20px; padding: 28px; max-width: 520px; width: 100%; box-shadow: 0 8px 30px rgba(8,35,70,.08); }
+.vx-g-card h1 { font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 28px; line-height: 1.2; color: var(--vaayu-navy); margin: 0 0 6px; }
+.vx-g-sub { color: var(--vaayu-slate); font-size: 14px; margin: 0 0 16px; }
+.vx-g-field { position: relative; margin-bottom: 12px; }
+.vx-g-field label { display: block; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--vaayu-slate); margin-bottom: 4px; }
+.vx-g-field input { width: 100%; padding: 12px 14px; border: 1px solid rgba(27,58,102,.35); border-radius: 12px; background: var(--vaayu-cloud); color: var(--vaayu-navy); font-size: 15px; }
+.vx-g-field input:focus { outline: 2px solid var(--vaayu-orange); outline-offset: 1px; }
+.vx-g-suggest { position: absolute; z-index: 30; left: 0; right: 0; top: 100%; margin: 4px 0 0; padding: 4px; list-style: none; background: #fff; border: 1px solid rgba(27,58,102,.25); border-radius: 12px; box-shadow: 0 8px 24px rgba(8,35,70,.15); }
+.vx-g-suggest button { width: 100%; text-align: left; padding: 10px 12px; background: none; border: 0; border-radius: 8px; color: var(--vaayu-navy); font-size: 14px; cursor: pointer; }
+.vx-g-suggest button:hover { background: var(--vaayu-cloud); }
+.vx-g-error { color: #B42318; font-size: 13px; margin: 4px 0; }
+.vx-g-quotes { margin-top: 18px; display: grid; gap: 10px; }
+.vx-g-quote { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid rgba(27,58,102,.25); border-radius: 14px; background: #fff; }
+.vx-g-icon { font-size: 28px; }
+.vx-g-quote-text { flex: 1; display: grid; }
+.vx-g-quote-text small { color: var(--vaayu-slate); }
+.vx-g-quote-price { display: grid; justify-items: end; gap: 6px; }
+.vx-g-quote-price strong { font-family: 'Montserrat', sans-serif; font-size: 18px; }
+.vx-g-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.vx-g-steps > div { background: #fff; border: 1px solid rgba(27,58,102,.2); border-radius: 16px; padding: 18px; }
+.vx-g-steps b { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 50%; background: var(--vaayu-orange); color: var(--vaayu-navy); }
+.vx-g-steps h3 { font-family: 'Montserrat', sans-serif; font-weight: 700; margin: 10px 0 4px; }
+.vx-g-steps p { color: var(--vaayu-slate); font-size: 14px; margin: 0; }
+
+/* ===== palette lock (generated by scripts/gen-brand-palette.js) ===== */
+.border-amber-200\/80{border-color:rgb(254 128 6 / 0.8) !important;}
+.vx-light .border-amber-200\/80{border-color:rgb(254 128 6 / 0.8) !important;}
+.border-amber-300{border-color:rgb(254 128 6 / 0.45) !important;}
+.vx-light .border-amber-300{border-color:rgb(254 128 6 / 0.45) !important;}
+.border-amber-400{border-color:rgb(254 128 6 / 0.45) !important;}
+.vx-light .border-amber-400{border-color:rgb(254 128 6 / 0.45) !important;}
+.border-amber-500{border-color:rgb(254 128 6 / 0.45) !important;}
+.vx-light .border-amber-500{border-color:rgb(254 128 6 / 0.45) !important;}
+.border-amber-500\/20{border-color:rgb(254 128 6 / 0.25) !important;}
+.vx-light .border-amber-500\/20{border-color:rgb(254 128 6 / 0.25) !important;}
+.border-amber-500\/30{border-color:rgb(254 128 6 / 0.3) !important;}
+.vx-light .border-amber-500\/30{border-color:rgb(254 128 6 / 0.3) !important;}
+.border-amber-500\/40{border-color:rgb(254 128 6 / 0.4) !important;}
+.vx-light .border-amber-500\/40{border-color:rgb(254 128 6 / 0.4) !important;}
+.border-amber-500\/50{border-color:rgb(254 128 6 / 0.5) !important;}
+.vx-light .border-amber-500\/50{border-color:rgb(254 128 6 / 0.5) !important;}
+.border-amber-500\/70{border-color:rgb(254 128 6 / 0.7) !important;}
+.vx-light .border-amber-500\/70{border-color:rgb(254 128 6 / 0.7) !important;}
+.border-cyan-400\/40{border-color:rgb(254 128 6 / 0.4) !important;}
+.vx-light .border-cyan-400\/40{border-color:rgb(254 128 6 / 0.4) !important;}
+.border-cyan-400\/50{border-color:rgb(254 128 6 / 0.5) !important;}
+.vx-light .border-cyan-400\/50{border-color:rgb(254 128 6 / 0.5) !important;}
+.border-cyan-500{border-color:rgb(254 128 6 / 0.45) !important;}
+.vx-light .border-cyan-500{border-color:rgb(254 128 6 / 0.45) !important;}
+.border-cyan-500\/25{border-color:rgb(254 128 6 / 0.25) !important;}
+.vx-light .border-cyan-500\/25{border-color:rgb(254 128 6 / 0.25) !important;}
+.border-cyan-500\/30{border-color:rgb(254 128 6 / 0.3) !important;}
+.vx-light .border-cyan-500\/30{border-color:rgb(254 128 6 / 0.3) !important;}
+.border-cyan-500\/40{border-color:rgb(254 128 6 / 0.4) !important;}
+.vx-light .border-cyan-500\/40{border-color:rgb(254 128 6 / 0.4) !important;}
+.border-cyan-500\/50{border-color:rgb(254 128 6 / 0.5) !important;}
+.vx-light .border-cyan-500\/50{border-color:rgb(254 128 6 / 0.5) !important;}
+.border-emerald-200{border-color:rgb(220 230 245 / 0.45) !important;}
+.vx-light .border-emerald-200{border-color:rgb(27 58 102 / 0.45) !important;}
+.border-emerald-300{border-color:rgb(220 230 245 / 0.45) !important;}
+.vx-light .border-emerald-300{border-color:rgb(27 58 102 / 0.45) !important;}
+.border-emerald-400{border-color:rgb(220 230 245 / 0.45) !important;}
+.vx-light .border-emerald-400{border-color:rgb(27 58 102 / 0.45) !important;}
+.border-emerald-500{border-color:rgb(220 230 245 / 0.45) !important;}
+.vx-light .border-emerald-500{border-color:rgb(27 58 102 / 0.45) !important;}
+.border-emerald-500\/20{border-color:rgb(220 230 245 / 0.25) !important;}
+.vx-light .border-emerald-500\/20{border-color:rgb(27 58 102 / 0.25) !important;}
+.border-emerald-500\/30{border-color:rgb(220 230 245 / 0.3) !important;}
+.vx-light .border-emerald-500\/30{border-color:rgb(27 58 102 / 0.3) !important;}
+.border-emerald-500\/40{border-color:rgb(220 230 245 / 0.4) !important;}
+.vx-light .border-emerald-500\/40{border-color:rgb(27 58 102 / 0.4) !important;}
+.border-emerald-500\/50{border-color:rgb(220 230 245 / 0.5) !important;}
+.vx-light .border-emerald-500\/50{border-color:rgb(27 58 102 / 0.5) !important;}
+.border-emerald-500\/60{border-color:rgb(220 230 245 / 0.6) !important;}
+.vx-light .border-emerald-500\/60{border-color:rgb(27 58 102 / 0.6) !important;}
+.border-emerald-500\/80{border-color:rgb(220 230 245 / 0.8) !important;}
+.vx-light .border-emerald-500\/80{border-color:rgb(27 58 102 / 0.8) !important;}
+.border-sky-300{border-color:rgb(254 128 6 / 0.45) !important;}
+.vx-light .border-sky-300{border-color:rgb(254 128 6 / 0.45) !important;}
+.border-sky-500\/40{border-color:rgb(254 128 6 / 0.4) !important;}
+.vx-light .border-sky-500\/40{border-color:rgb(254 128 6 / 0.4) !important;}
+.border-vaayu-500\/30{border-color:rgb(254 128 6 / 0.3) !important;}
+.vx-light .border-vaayu-500\/30{border-color:rgb(254 128 6 / 0.3) !important;}
+.border-vaayu-500\/40{border-color:rgb(254 128 6 / 0.4) !important;}
+.vx-light .border-vaayu-500\/40{border-color:rgb(254 128 6 / 0.4) !important;}
+.bg-amber-100{background-color:rgb(254 128 6 / 0.1) !important;}
+.vx-light .bg-amber-100{background-color:rgb(254 128 6 / 0.1) !important;}
+.bg-amber-400{background-color:#FE8006 !important;color:#082346;}
+.vx-light .bg-amber-400{background-color:#FE8006 !important;color:#082346;}
+.bg-amber-500{background-color:#FE8006 !important;color:#082346;}
+.vx-light .bg-amber-500{background-color:#FE8006 !important;color:#082346;}
+.bg-amber-500\/10{background-color:rgb(254 128 6 / 0.1) !important;}
+.vx-light .bg-amber-500\/10{background-color:rgb(254 128 6 / 0.1) !important;}
+.bg-amber-500\/15{background-color:rgb(254 128 6 / 0.15) !important;}
+.vx-light .bg-amber-500\/15{background-color:rgb(254 128 6 / 0.15) !important;}
+.bg-amber-500\/20{background-color:rgb(254 128 6 / 0.2) !important;}
+.vx-light .bg-amber-500\/20{background-color:rgb(254 128 6 / 0.2) !important;}
+.bg-amber-500\/30{background-color:rgb(254 128 6 / 0.2) !important;}
+.vx-light .bg-amber-500\/30{background-color:rgb(254 128 6 / 0.2) !important;}
+.bg-amber-500\/80{background-color:rgb(254 128 6 / 0.2) !important;}
+.vx-light .bg-amber-500\/80{background-color:rgb(254 128 6 / 0.2) !important;}
+.bg-amber-950\/10{background-color:rgb(254 128 6 / 0.1) !important;}
+.vx-light .bg-amber-950\/10{background-color:rgb(254 128 6 / 0.1) !important;}
+.bg-amber-950\/30{background-color:rgb(254 128 6 / 0.2) !important;}
+.vx-light .bg-amber-950\/30{background-color:rgb(254 128 6 / 0.2) !important;}
+.bg-amber-950\/40{background-color:rgb(254 128 6 / 0.2) !important;}
+.vx-light .bg-amber-950\/40{background-color:rgb(254 128 6 / 0.2) !important;}
+.bg-amber-950\/60{background-color:rgb(254 128 6 / 0.2) !important;}
+.vx-light .bg-amber-950\/60{background-color:rgb(254 128 6 / 0.2) !important;}
+.bg-blue-400{background-color:#FE8006 !important;color:#082346;}
+.vx-light .bg-blue-400{background-color:#FE8006 !important;color:#082346;}
+.bg-blue-500\/10{background-color:rgb(254 128 6 / 0.1) !important;}
+.vx-light .bg-blue-500\/10{background-color:rgb(254 128 6 / 0.1) !important;}
+.bg-blue-500\/20{background-color:rgb(254 128 6 / 0.2) !important;}
+.vx-light .bg-blue-500\/20{background-color:rgb(254 128 6 / 0.2) !important;}
+.bg-cyan-500{background-color:#FE8006 !important;color:#082346;}
+.vx-light .bg-cyan-500{background-color:#FE8006 !important;color:#082346;}
+.bg-cyan-500\/10{background-color:rgb(254 128 6 / 0.1) !important;}
+.vx-light .bg-cyan-500\/10{background-color:rgb(254 128 6 / 0.1) !important;}
+.bg-cyan-500\/15{background-color:rgb(254 128 6 / 0.15) !important;}
+.vx-light .bg-cyan-500\/15{background-color:rgb(254 128 6 / 0.15) !important;}
+.bg-cyan-500\/20{background-color:rgb(254 128 6 / 0.2) !important;}
+.vx-light .bg-cyan-500\/20{background-color:rgb(254 128 6 / 0.2) !important;}
+.bg-cyan-500\/30{background-color:rgb(254 128 6 / 0.2) !important;}
+.vx-light .bg-cyan-500\/30{background-color:rgb(254 128 6 / 0.2) !important;}
+.bg-emerald-100{background-color:rgb(220 230 245 / 0.1) !important;}
+.vx-light .bg-emerald-100{background-color:rgb(27 58 102 / 0.1) !important;}
+.bg-emerald-400{background-color:#FE8006 !important;color:#082346;}
+.vx-light .bg-emerald-400{background-color:#FE8006 !important;color:#082346;}
+.bg-emerald-50{background-color:rgb(220 230 245 / 0.1) !important;}
+.vx-light .bg-emerald-50{background-color:rgb(27 58 102 / 0.1) !important;}
+.bg-emerald-500{background-color:#FE8006 !important;color:#082346;}
+.vx-light .bg-emerald-500{background-color:#FE8006 !important;color:#082346;}
+.bg-emerald-500\/10{background-color:rgb(220 230 245 / 0.1) !important;}
+.vx-light .bg-emerald-500\/10{background-color:rgb(27 58 102 / 0.1) !important;}
+.bg-emerald-500\/15{background-color:rgb(220 230 245 / 0.15) !important;}
+.vx-light .bg-emerald-500\/15{background-color:rgb(27 58 102 / 0.15) !important;}
+.bg-emerald-500\/20{background-color:rgb(220 230 245 / 0.2) !important;}
+.vx-light .bg-emerald-500\/20{background-color:rgb(27 58 102 / 0.2) !important;}
+.bg-emerald-500\/5{background-color:rgb(220 230 245 / 0.06) !important;}
+.vx-light .bg-emerald-500\/5{background-color:rgb(27 58 102 / 0.06) !important;}
+.bg-emerald-500\/80{background-color:rgb(220 230 245 / 0.2) !important;}
+.vx-light .bg-emerald-500\/80{background-color:rgb(27 58 102 / 0.2) !important;}
+.bg-emerald-600{background-color:#FE8006 !important;color:#082346;}
+.vx-light .bg-emerald-600{background-color:#FE8006 !important;color:#082346;}
+.bg-emerald-950\/30{background-color:rgb(220 230 245 / 0.2) !important;}
+.vx-light .bg-emerald-950\/30{background-color:rgb(27 58 102 / 0.2) !important;}
+.bg-emerald-950\/40{background-color:rgb(220 230 245 / 0.2) !important;}
+.vx-light .bg-emerald-950\/40{background-color:rgb(27 58 102 / 0.2) !important;}
+.bg-emerald-950\/60{background-color:rgb(220 230 245 / 0.2) !important;}
+.vx-light .bg-emerald-950\/60{background-color:rgb(27 58 102 / 0.2) !important;}
+.bg-emerald-950\/90{background-color:rgb(220 230 245 / 0.2) !important;}
+.vx-light .bg-emerald-950\/90{background-color:rgb(27 58 102 / 0.2) !important;}
+.bg-indigo-500\/10{background-color:rgb(254 128 6 / 0.1) !important;}
+.vx-light .bg-indigo-500\/10{background-color:rgb(254 128 6 / 0.1) !important;}
+.bg-purple-500\/10{background-color:rgb(254 128 6 / 0.1) !important;}
+.vx-light .bg-purple-500\/10{background-color:rgb(254 128 6 / 0.1) !important;}
+.bg-sky-400{background-color:#FE8006 !important;color:#082346;}
+.vx-light .bg-sky-400{background-color:#FE8006 !important;color:#082346;}
+.bg-sky-500\/20{background-color:rgb(254 128 6 / 0.2) !important;}
+.vx-light .bg-sky-500\/20{background-color:rgb(254 128 6 / 0.2) !important;}
+.bg-sky-600\/90{background-color:rgb(254 128 6 / 0.2) !important;}
+.vx-light .bg-sky-600\/90{background-color:rgb(254 128 6 / 0.2) !important;}
+.bg-sky-950\/60{background-color:rgb(254 128 6 / 0.2) !important;}
+.vx-light .bg-sky-950\/60{background-color:rgb(254 128 6 / 0.2) !important;}
+.bg-vaayu-400{background-color:#FE8006 !important;color:#082346;}
+.vx-light .bg-vaayu-400{background-color:#FE8006 !important;color:#082346;}
+.bg-vaayu-500{background-color:#FE8006 !important;color:#082346;}
+.vx-light .bg-vaayu-500{background-color:#FE8006 !important;color:#082346;}
+.bg-vaayu-500\/10{background-color:rgb(254 128 6 / 0.1) !important;}
+.vx-light .bg-vaayu-500\/10{background-color:rgb(254 128 6 / 0.1) !important;}
+.bg-vaayu-500\/20{background-color:rgb(254 128 6 / 0.2) !important;}
+.vx-light .bg-vaayu-500\/20{background-color:rgb(254 128 6 / 0.2) !important;}
+.bg-vaayu-600{background-color:#FE8006 !important;color:#082346;}
+.vx-light .bg-vaayu-600{background-color:#FE8006 !important;color:#082346;}
+.from-amber-50{--tw-gradient-from:rgb(254 128 6 / 0.1) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-amber-50{--tw-gradient-from:rgb(254 128 6 / 0.1) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-amber-500{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-amber-500{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-amber-500\/10{--tw-gradient-from:rgb(254 128 6 / 0.1) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-amber-500\/10{--tw-gradient-from:rgb(254 128 6 / 0.1) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-amber-500\/20{--tw-gradient-from:rgb(254 128 6 / 0.2) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-amber-500\/20{--tw-gradient-from:rgb(254 128 6 / 0.2) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-amber-950\/40{--tw-gradient-from:rgb(254 128 6 / 0.2) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-amber-950\/40{--tw-gradient-from:rgb(254 128 6 / 0.2) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-cyan-500{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-cyan-500{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-cyan-500\/10{--tw-gradient-from:rgb(254 128 6 / 0.1) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-cyan-500\/10{--tw-gradient-from:rgb(254 128 6 / 0.1) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-cyan-500\/20{--tw-gradient-from:rgb(254 128 6 / 0.2) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-cyan-500\/20{--tw-gradient-from:rgb(254 128 6 / 0.2) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-cyan-600{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-cyan-600{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-emerald-400{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-emerald-400{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-emerald-50{--tw-gradient-from:rgb(220 230 245 / 0.1) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-emerald-50{--tw-gradient-from:rgb(27 58 102 / 0.1) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-emerald-500{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-emerald-500{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-emerald-500\/20{--tw-gradient-from:rgb(220 230 245 / 0.2) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-emerald-500\/20{--tw-gradient-from:rgb(27 58 102 / 0.2) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-emerald-600{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-emerald-600{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-emerald-950\/40{--tw-gradient-from:rgb(220 230 245 / 0.2) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-emerald-950\/40{--tw-gradient-from:rgb(27 58 102 / 0.2) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-emerald-950\/60{--tw-gradient-from:rgb(220 230 245 / 0.2) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-emerald-950\/60{--tw-gradient-from:rgb(27 58 102 / 0.2) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-emerald-950\/70{--tw-gradient-from:rgb(220 230 245 / 0.2) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-emerald-950\/70{--tw-gradient-from:rgb(27 58 102 / 0.2) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-emerald-950\/90{--tw-gradient-from:rgb(220 230 245 / 0.2) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-emerald-950\/90{--tw-gradient-from:rgb(27 58 102 / 0.2) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-sky-100{--tw-gradient-from:rgb(254 128 6 / 0.1) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-sky-100{--tw-gradient-from:rgb(254 128 6 / 0.1) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-sky-600{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-sky-600{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-vaayu-500{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-vaayu-500{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-vaayu-500\/20{--tw-gradient-from:rgb(254 128 6 / 0.2) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-vaayu-500\/20{--tw-gradient-from:rgb(254 128 6 / 0.2) var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.from-vaayu-600{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .from-vaayu-600{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.via-amber-600{--tw-gradient-stops:var(--tw-gradient-from),#FE8006 var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.vx-light .via-amber-600{--tw-gradient-stops:var(--tw-gradient-from),#FE8006 var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.via-blue-600\/20{--tw-gradient-stops:var(--tw-gradient-from),rgb(254 128 6 / 0.2) var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.vx-light .via-blue-600\/20{--tw-gradient-stops:var(--tw-gradient-from),rgb(254 128 6 / 0.2) var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.via-emerald-400{--tw-gradient-stops:var(--tw-gradient-from),#FE8006 var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.vx-light .via-emerald-400{--tw-gradient-stops:var(--tw-gradient-from),#FE8006 var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.via-emerald-600{--tw-gradient-stops:var(--tw-gradient-from),#FE8006 var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.vx-light .via-emerald-600{--tw-gradient-stops:var(--tw-gradient-from),#FE8006 var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.via-orange-500\/20{--tw-gradient-stops:var(--tw-gradient-from),rgb(254 128 6 / 0.2) var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.vx-light .via-orange-500\/20{--tw-gradient-stops:var(--tw-gradient-from),rgb(254 128 6 / 0.2) var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.via-sky-100{--tw-gradient-stops:var(--tw-gradient-from),rgb(254 128 6 / 0.1) var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.vx-light .via-sky-100{--tw-gradient-stops:var(--tw-gradient-from),rgb(254 128 6 / 0.1) var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.via-sky-50{--tw-gradient-stops:var(--tw-gradient-from),rgb(254 128 6 / 0.1) var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.vx-light .via-sky-50{--tw-gradient-stops:var(--tw-gradient-from),rgb(254 128 6 / 0.1) var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.via-teal-400{--tw-gradient-stops:var(--tw-gradient-from),#FE8006 var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.vx-light .via-teal-400{--tw-gradient-stops:var(--tw-gradient-from),#FE8006 var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.via-teal-500{--tw-gradient-stops:var(--tw-gradient-from),#FE8006 var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.vx-light .via-teal-500{--tw-gradient-stops:var(--tw-gradient-from),#FE8006 var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.via-vaayu-600{--tw-gradient-stops:var(--tw-gradient-from),#FE8006 var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.vx-light .via-vaayu-600{--tw-gradient-stops:var(--tw-gradient-from),#FE8006 var(--tw-gradient-via-position),var(--tw-gradient-to);}
+.to-amber-100\/60{--tw-gradient-to:rgb(254 128 6 / 0.2) var(--tw-gradient-to-position);}
+.vx-light .to-amber-100\/60{--tw-gradient-to:rgb(254 128 6 / 0.2) var(--tw-gradient-to-position);}
+.to-amber-500\/10{--tw-gradient-to:rgb(254 128 6 / 0.1) var(--tw-gradient-to-position);}
+.vx-light .to-amber-500\/10{--tw-gradient-to:rgb(254 128 6 / 0.1) var(--tw-gradient-to-position);}
+.to-amber-600{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.vx-light .to-amber-600{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.to-blue-100{--tw-gradient-to:rgb(254 128 6 / 0.1) var(--tw-gradient-to-position);}
+.vx-light .to-blue-100{--tw-gradient-to:rgb(254 128 6 / 0.1) var(--tw-gradient-to-position);}
+.to-blue-500{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.vx-light .to-blue-500{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.to-blue-500\/10{--tw-gradient-to:rgb(254 128 6 / 0.1) var(--tw-gradient-to-position);}
+.vx-light .to-blue-500\/10{--tw-gradient-to:rgb(254 128 6 / 0.1) var(--tw-gradient-to-position);}
+.to-blue-600{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.vx-light .to-blue-600{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.to-cyan-300{--tw-gradient-to:rgb(254 128 6 / 0.1) var(--tw-gradient-to-position);}
+.vx-light .to-cyan-300{--tw-gradient-to:rgb(254 128 6 / 0.1) var(--tw-gradient-to-position);}
+.to-cyan-400{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.vx-light .to-cyan-400{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.to-cyan-500{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.vx-light .to-cyan-500{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.to-emerald-100\/60{--tw-gradient-to:rgb(220 230 245 / 0.2) var(--tw-gradient-to-position);}
+.vx-light .to-emerald-100\/60{--tw-gradient-to:rgb(27 58 102 / 0.2) var(--tw-gradient-to-position);}
+.to-emerald-400{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.vx-light .to-emerald-400{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.to-emerald-500\/20{--tw-gradient-to:rgb(220 230 245 / 0.2) var(--tw-gradient-to-position);}
+.vx-light .to-emerald-500\/20{--tw-gradient-to:rgb(27 58 102 / 0.2) var(--tw-gradient-to-position);}
+.to-emerald-600{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.vx-light .to-emerald-600{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.to-emerald-950\/90{--tw-gradient-to:rgb(220 230 245 / 0.2) var(--tw-gradient-to-position);}
+.vx-light .to-emerald-950\/90{--tw-gradient-to:rgb(27 58 102 / 0.2) var(--tw-gradient-to-position);}
+.to-orange-600{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.vx-light .to-orange-600{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.to-sky-500{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.vx-light .to-sky-500{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.to-sky-600{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.vx-light .to-sky-600{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.to-teal-300{--tw-gradient-to:rgb(220 230 245 / 0.1) var(--tw-gradient-to-position);}
+.vx-light .to-teal-300{--tw-gradient-to:rgb(27 58 102 / 0.1) var(--tw-gradient-to-position);}
+.to-teal-400{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.vx-light .to-teal-400{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.to-teal-500\/20{--tw-gradient-to:rgb(220 230 245 / 0.2) var(--tw-gradient-to-position);}
+.vx-light .to-teal-500\/20{--tw-gradient-to:rgb(27 58 102 / 0.2) var(--tw-gradient-to-position);}
+.to-teal-600{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.vx-light .to-teal-600{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.to-vaayu-500{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.vx-light .to-vaayu-500{--tw-gradient-to:#FE8006 var(--tw-gradient-to-position);}
+.text-amber-200{color:#FE8006 !important;}
+.vx-light .text-amber-200{color:#B05804 !important;}
+.text-amber-300{color:#FE8006 !important;}
+.vx-light .text-amber-300{color:#B05804 !important;}
+.text-amber-400{color:#FE8006 !important;}
+.vx-light .text-amber-400{color:#B05804 !important;}
+.text-amber-500{color:#FE8006 !important;}
+.vx-light .text-amber-500{color:#B05804 !important;}
+.text-amber-600{color:#B05804 !important;}
+.vx-light .text-amber-600{color:#B05804 !important;}
+.text-amber-700{color:#B05804 !important;}
+.vx-light .text-amber-700{color:#B05804 !important;}
+.text-blue-400{color:#FE8006 !important;}
+.vx-light .text-blue-400{color:#B05804 !important;}
+.text-cyan-100{color:#FE8006 !important;}
+.vx-light .text-cyan-100{color:#B05804 !important;}
+.text-cyan-300{color:#FE8006 !important;}
+.vx-light .text-cyan-300{color:#B05804 !important;}
+.text-cyan-400{color:#FE8006 !important;}
+.vx-light .text-cyan-400{color:#B05804 !important;}
+.text-cyan-400\/80{color:#FE8006 !important;}
+.vx-light .text-cyan-400\/80{color:#B05804 !important;}
+.text-emerald-300{color:#DCE6F5 !important;}
+.vx-light .text-emerald-300{color:#1B3A66 !important;}
+.text-emerald-400{color:#DCE6F5 !important;}
+.vx-light .text-emerald-400{color:#1B3A66 !important;}
+.text-emerald-400\/80{color:#DCE6F5 !important;}
+.vx-light .text-emerald-400\/80{color:#1B3A66 !important;}
+.text-emerald-500{color:#DCE6F5 !important;}
+.vx-light .text-emerald-500{color:#1B3A66 !important;}
+.text-emerald-700{color:#DCE6F5 !important;}
+.vx-light .text-emerald-700{color:#1B3A66 !important;}
+.text-emerald-800{color:#DCE6F5 !important;}
+.vx-light .text-emerald-800{color:#1B3A66 !important;}
+.text-indigo-400{color:#FE8006 !important;}
+.vx-light .text-indigo-400{color:#B05804 !important;}
+.text-orange-400{color:#FE8006 !important;}
+.vx-light .text-orange-400{color:#B05804 !important;}
+.text-purple-400{color:#FE8006 !important;}
+.vx-light .text-purple-400{color:#B05804 !important;}
+.text-sky-300{color:#FE8006 !important;}
+.vx-light .text-sky-300{color:#B05804 !important;}
+.text-sky-400{color:#FE8006 !important;}
+.vx-light .text-sky-400{color:#B05804 !important;}
+.text-teal-300{color:#DCE6F5 !important;}
+.vx-light .text-teal-300{color:#1B3A66 !important;}
+.text-teal-400{color:#DCE6F5 !important;}
+.vx-light .text-teal-400{color:#1B3A66 !important;}
+.text-vaayu-400{color:#FE8006 !important;}
+.vx-light .text-vaayu-400{color:#B05804 !important;}
+.accent-cyan-500{accent-color:#FE8006;}
+.vx-light .accent-cyan-500{accent-color:#FE8006;}
+.accent-emerald-400{accent-color:#FE8006;}
+.vx-light .accent-emerald-400{accent-color:#FE8006;}
+.accent-emerald-500{accent-color:#FE8006;}
+.vx-light .accent-emerald-500{accent-color:#FE8006;}
+.shadow-amber-500\/20{--tw-shadow-color:rgb(254 128 6 / 0.25) !important;--tw-shadow:var(--tw-shadow-colored);}
+.vx-light .shadow-amber-500\/20{--tw-shadow-color:rgb(254 128 6 / 0.25) !important;--tw-shadow:var(--tw-shadow-colored);}
+.shadow-amber-500\/40{--tw-shadow-color:rgb(254 128 6 / 0.4) !important;--tw-shadow:var(--tw-shadow-colored);}
+.vx-light .shadow-amber-500\/40{--tw-shadow-color:rgb(254 128 6 / 0.4) !important;--tw-shadow:var(--tw-shadow-colored);}
+.shadow-amber-950\/50{--tw-shadow-color:rgb(254 128 6 / 0.5) !important;--tw-shadow:var(--tw-shadow-colored);}
+.vx-light .shadow-amber-950\/50{--tw-shadow-color:rgb(254 128 6 / 0.5) !important;--tw-shadow:var(--tw-shadow-colored);}
+.shadow-cyan-500\/20{--tw-shadow-color:rgb(254 128 6 / 0.25) !important;--tw-shadow:var(--tw-shadow-colored);}
+.vx-light .shadow-cyan-500\/20{--tw-shadow-color:rgb(254 128 6 / 0.25) !important;--tw-shadow:var(--tw-shadow-colored);}
+.shadow-cyan-500\/25{--tw-shadow-color:rgb(254 128 6 / 0.25) !important;--tw-shadow:var(--tw-shadow-colored);}
+.vx-light .shadow-cyan-500\/25{--tw-shadow-color:rgb(254 128 6 / 0.25) !important;--tw-shadow:var(--tw-shadow-colored);}
+.shadow-cyan-500\/30{--tw-shadow-color:rgb(254 128 6 / 0.3) !important;--tw-shadow:var(--tw-shadow-colored);}
+.vx-light .shadow-cyan-500\/30{--tw-shadow-color:rgb(254 128 6 / 0.3) !important;--tw-shadow:var(--tw-shadow-colored);}
+.shadow-emerald-500\/15{--tw-shadow-color:rgb(220 230 245 / 0.25) !important;--tw-shadow:var(--tw-shadow-colored);}
+.vx-light .shadow-emerald-500\/15{--tw-shadow-color:rgb(27 58 102 / 0.25) !important;--tw-shadow:var(--tw-shadow-colored);}
+.shadow-emerald-500\/20{--tw-shadow-color:rgb(220 230 245 / 0.25) !important;--tw-shadow:var(--tw-shadow-colored);}
+.vx-light .shadow-emerald-500\/20{--tw-shadow-color:rgb(27 58 102 / 0.25) !important;--tw-shadow:var(--tw-shadow-colored);}
+.shadow-emerald-500\/25{--tw-shadow-color:rgb(220 230 245 / 0.25) !important;--tw-shadow:var(--tw-shadow-colored);}
+.vx-light .shadow-emerald-500\/25{--tw-shadow-color:rgb(27 58 102 / 0.25) !important;--tw-shadow:var(--tw-shadow-colored);}
+.shadow-emerald-500\/30{--tw-shadow-color:rgb(220 230 245 / 0.3) !important;--tw-shadow:var(--tw-shadow-colored);}
+.vx-light .shadow-emerald-500\/30{--tw-shadow-color:rgb(27 58 102 / 0.3) !important;--tw-shadow:var(--tw-shadow-colored);}
+.shadow-emerald-500\/40{--tw-shadow-color:rgb(220 230 245 / 0.4) !important;--tw-shadow:var(--tw-shadow-colored);}
+.vx-light .shadow-emerald-500\/40{--tw-shadow-color:rgb(27 58 102 / 0.4) !important;--tw-shadow:var(--tw-shadow-colored);}
+.shadow-emerald-500\/50{--tw-shadow-color:rgb(220 230 245 / 0.5) !important;--tw-shadow:var(--tw-shadow-colored);}
+.vx-light .shadow-emerald-500\/50{--tw-shadow-color:rgb(27 58 102 / 0.5) !important;--tw-shadow:var(--tw-shadow-colored);}
+.shadow-emerald-600\/30{--tw-shadow-color:rgb(220 230 245 / 0.3) !important;--tw-shadow:var(--tw-shadow-colored);}
+.vx-light .shadow-emerald-600\/30{--tw-shadow-color:rgb(27 58 102 / 0.3) !important;--tw-shadow:var(--tw-shadow-colored);}
+.shadow-emerald-950\/40{--tw-shadow-color:rgb(220 230 245 / 0.4) !important;--tw-shadow:var(--tw-shadow-colored);}
+.vx-light .shadow-emerald-950\/40{--tw-shadow-color:rgb(27 58 102 / 0.4) !important;--tw-shadow:var(--tw-shadow-colored);}
+.shadow-emerald-950\/50{--tw-shadow-color:rgb(220 230 245 / 0.5) !important;--tw-shadow:var(--tw-shadow-colored);}
+.vx-light .shadow-emerald-950\/50{--tw-shadow-color:rgb(27 58 102 / 0.5) !important;--tw-shadow:var(--tw-shadow-colored);}
+.shadow-emerald-950\/60{--tw-shadow-color:rgb(220 230 245 / 0.6) !important;--tw-shadow:var(--tw-shadow-colored);}
+.vx-light .shadow-emerald-950\/60{--tw-shadow-color:rgb(27 58 102 / 0.6) !important;--tw-shadow:var(--tw-shadow-colored);}
+.shadow-sky-950\/40{--tw-shadow-color:rgb(254 128 6 / 0.4) !important;--tw-shadow:var(--tw-shadow-colored);}
+.vx-light .shadow-sky-950\/40{--tw-shadow-color:rgb(254 128 6 / 0.4) !important;--tw-shadow:var(--tw-shadow-colored);}
+.ring-emerald-500\/20{--tw-ring-color:rgb(220 230 245 / 0.25) !important;}
+.vx-light .ring-emerald-500\/20{--tw-ring-color:rgb(27 58 102 / 0.25) !important;}
+.ring-vaayu-500{--tw-ring-color:rgb(254 128 6 / 0.45) !important;}
+.vx-light .ring-vaayu-500{--tw-ring-color:rgb(254 128 6 / 0.45) !important;}
+.group:hover .group-hover\:border-emerald-500\/60{border-color:rgb(220 230 245 / 0.6) !important;}
+.vx-light .group:hover .group-hover\:border-emerald-500\/60{border-color:rgb(27 58 102 / 0.6) !important;}
+.group:hover .group-hover\:bg-amber-500{background-color:#FE8006 !important;color:#082346;}
+.vx-light .group:hover .group-hover\:bg-amber-500{background-color:#FE8006 !important;color:#082346;}
+.group:hover .group-hover\:bg-emerald-500{background-color:#FE8006 !important;color:#082346;}
+.vx-light .group:hover .group-hover\:bg-emerald-500{background-color:#FE8006 !important;color:#082346;}
+.group:hover .group-hover\:from-emerald-500{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.vx-light .group:hover .group-hover\:from-emerald-500{--tw-gradient-from:#FE8006 var(--tw-gradient-from-position);--tw-gradient-to:rgb(254 128 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.group:hover .group-hover\:to-cyan-300{--tw-gradient-to:rgb(254 128 6 / 0.1) var(--tw-gradient-to-position);}
+.vx-light .group:hover .group-hover\:to-cyan-300{--tw-gradient-to:rgb(254 128 6 / 0.1) var(--tw-gradient-to-position);}
+.group:hover .group-hover\:text-amber-300{color:#FE8006 !important;}
+.vx-light .group:hover .group-hover\:text-amber-300{color:#B05804 !important;}
+.group:hover .group-hover\:text-amber-400{color:#FE8006 !important;}
+.vx-light .group:hover .group-hover\:text-amber-400{color:#B05804 !important;}
+.group:hover .group-hover\:text-cyan-400{color:#FE8006 !important;}
+.vx-light .group:hover .group-hover\:text-cyan-400{color:#B05804 !important;}
+.group:hover .group-hover\:text-emerald-300{color:#DCE6F5 !important;}
+.vx-light .group:hover .group-hover\:text-emerald-300{color:#1B3A66 !important;}
+.group:hover .group-hover\:text-emerald-400{color:#DCE6F5 !important;}
+.vx-light .group:hover .group-hover\:text-emerald-400{color:#1B3A66 !important;}
+.peer:checked ~ .peer-checked\:bg-emerald-500{background-color:#FE8006 !important;color:#082346;}
+.vx-light .peer:checked ~ .peer-checked\:bg-emerald-500{background-color:#FE8006 !important;color:#082346;}
+.peer:checked ~ .peer-checked\:bg-vaayu-500{background-color:#FE8006 !important;color:#082346;}
+.vx-light .peer:checked ~ .peer-checked\:bg-vaayu-500{background-color:#FE8006 !important;color:#082346;}
+.peer:checked ~ .peer-checked\:bg-vaayu-600{background-color:#FE8006 !important;color:#082346;}
+.vx-light .peer:checked ~ .peer-checked\:bg-vaayu-600{background-color:#FE8006 !important;color:#082346;}
+
+/* Customer website: one top bar (logo left; wallet and menu, or log in / sign up, on the right). */
+.vx-topbar { justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+.vx-topbar-logo { display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit; }
+.vx-topbar-actions { display: flex; align-items: center; gap: 10px; }
+.vx-topbar-wallet { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 12px; border: 1px solid #d5ddea; background: var(--vaayu-cloud); color: var(--vaayu-navy); font-weight: 800; font-size: 14px; cursor: pointer; }
+.vx-topbar-wallet i { color: var(--vaayu-orange); }
+.vx-topbar-wallet:hover { border-color: var(--vaayu-orange); }
+.vx-topbar-menu { width: 40px; height: 40px; border-radius: 12px; border: 1px solid #d5ddea; background: var(--vaayu-cloud); color: var(--vaayu-deep-orange); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.vx-topbar-menu:hover { border-color: var(--vaayu-orange); }
+.vx-topbar-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.vx-mode-switch { display: flex; padding: 3px; border-radius: 12px; background: var(--vaayu-cloud); border: 1px solid #d5ddea; }
+.vx-mode-switch button { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--vaayu-slate); font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.vx-mode-switch button.vx-mode-on { background: var(--vaayu-navy); color: #fff; cursor: default; }
+.vx-mode-switch button:not(.vx-mode-on):hover { color: var(--vaayu-navy); }
+.vx-mode-switch button:disabled { opacity: .6; }
+@media (max-width: 560px) { .vx-topbar { padding: 0 10px; gap: 8px; } .vx-topbar img { height: 24px; } .vx-mode-switch button { padding: 0 8px; } .vx-mode-switch button i { display: none; } .vx-topbar-wallet { padding: 0 10px; } }
+
+/* ---------- Dark mode for the light portals: follows the browser's light or dark setting ---------- */
+@media (prefers-color-scheme: dark) {
+  body.vx-light { --vaayu-navy: #F2F5FA; --vaayu-cloud: #0B0E14; --vaayu-slate: #A3B0C4; --vaayu-navy-light: rgba(255, 255, 255, .16); --vaayu-deep-orange: #FE8006; color-scheme: dark; }
+  .vx-light .vx-brandbar { background: #161B24; }
+  .vx-light .bg-slate-900, .vx-light [class*="bg-slate-900/"], .vx-light .bg-white { background-color: #161B24; }
+  .vx-light .fixed.inset-0[class*="bg-slate-950/"] { background-color: rgba(0, 0, 0, .65); }
+  .vx-light .bg-slate-800, .vx-light [class*="bg-slate-800/"] { background-color: #1C2230; }
+  .vx-light [class*="bg-slate-700/"], .vx-light .bg-slate-700 { background-color: #2B3444; }
+  .vx-light .bg-white\/5, .vx-light .bg-white\/30, .vx-light .bg-white\/40 { background-color: rgba(255, 255, 255, .06); }
+  .vx-light .border-white\/10, .vx-light [class*="border-slate-"] { border-color: rgba(255, 255, 255, .14); }
+  .vx-light .text-emerald-300, .vx-light .text-emerald-400, .vx-light .text-emerald-400\/80, .vx-light .text-teal-300, .vx-light .text-teal-400 { color: #4CD08A; }
+  .vx-light .text-rose-200, .vx-light .text-rose-300, .vx-light .text-rose-400, .vx-light .text-rose-200\/80, .vx-light .text-rose-400\/80, .vx-light .text-red-500\/80 { color: #FF8A80; }
+  .vx-light [class*="bg-emerald-950"] { background-color: rgba(76, 208, 138, .12); }
+  .vx-light [class*="bg-rose-950"] { background-color: rgba(255, 138, 128, .12); }
+  .vx-light [class*="bg-amber-950"], .vx-light [class*="bg-sky-950"] { background-color: rgba(254, 128, 6, .14); }
+  .vx-light [class*="from-emerald-950"], .vx-light [class*="from-rose-950"], .vx-light [class*="from-amber-950"], .vx-light .from-slate-950, .vx-light .from-slate-900 { --tw-gradient-from: #161B24 var(--tw-gradient-from-position); --tw-gradient-to: #0B0E14 var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+  .vx-light .bg-amber-100 { background-color: rgb(254 128 6 / 0.16) !important; }
+  .vx-light .bg-amber-400, .vx-light .bg-amber-500, .vx-light .bg-cyan-500, .vx-light .bg-orange-500 { color: #082346; }
+  .vx-light .custom-scrollbar::-webkit-scrollbar-thumb { background: #2B3444; }
+  .vx-mode-switch button.vx-mode-on { background: #F2F5FA; color: #082346; }
+  .vx-light input, .vx-light select, .vx-light textarea { background-color: #161B24; }
+}
