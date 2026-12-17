@@ -52,11 +52,18 @@ class VaayuButton extends StatelessWidget {
           effectiveEnabled ? colors.onSecondary : colors.textTertiary,
           null,
         ),
-      VaayuButtonVariant.danger => (
-          effectiveEnabled ? colors.danger : colors.surfaceElevated,
-          effectiveEnabled ? colors.onDanger : colors.textTertiary,
-          null,
-        ),
+      VaayuButtonVariant.danger => Theme.of(context).brightness == Brightness.dark
+          // Dark mode: a calm dark button with red text instead of a bright pink block.
+          ? (
+              effectiveEnabled ? colors.danger.withValues(alpha: 0.16) : colors.surfaceElevated,
+              effectiveEnabled ? colors.danger : colors.textTertiary,
+              effectiveEnabled ? BorderSide(color: colors.danger.withValues(alpha: 0.55), width: 1.5) : null,
+            )
+          : (
+              effectiveEnabled ? colors.danger : colors.surfaceElevated,
+              effectiveEnabled ? colors.onDanger : colors.textTertiary,
+              null,
+            ),
       VaayuButtonVariant.outlined => (
           Colors.transparent,
           effectiveEnabled ? colors.textPrimary : colors.textTertiary,
