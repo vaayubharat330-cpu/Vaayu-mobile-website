@@ -336,7 +336,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
             key: const Key('driver_top_help'),
             tooltip: tr('Help'),
             onTap: () => showHowCanWeHelp(context, controller: widget.controller, support: widget.supportService, isOnline: widget.controller.profileState.data?.status == 'ONLINE'),
-            child: const Icon(Icons.help_outline, color: Colors.black87, size: 26),
+            child: Icon(Icons.help_outline, color: context.vc.textPrimary, size: 26),
           ),
           // Everything else in one menu, so the bar stays clear.
           StreamBuilder<ViewState<LocalTripProjection>>(stream: widget.controller.activeDeliveryStream, initialData: widget.controller.activeDeliveryState, builder: (context, snapshot) {
