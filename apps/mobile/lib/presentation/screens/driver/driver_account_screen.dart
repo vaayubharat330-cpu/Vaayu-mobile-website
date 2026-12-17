@@ -170,7 +170,7 @@ class DriverAccountScreen extends StatelessWidget {
             valueListenable: DriverPrefs.darkTheme,
             builder: (context, dark, _) => row('account_dark_theme', Icons.dark_mode, tr('Dark theme'),
                 onTap: () => DriverPrefs.setDarkTheme(!dark),
-                trailing: Switch(key: const Key('account_dark_theme_switch'), value: dark, onChanged: DriverPrefs.setDarkTheme)),
+                trailing: Switch(key: const Key('account_dark_theme_switch'), value: dark || MediaQuery.platformBrightnessOf(context) == Brightness.dark, onChanged: DriverPrefs.setDarkTheme)),
           ),
           ValueListenableBuilder<String>(
             valueListenable: AppLanguage.code,
