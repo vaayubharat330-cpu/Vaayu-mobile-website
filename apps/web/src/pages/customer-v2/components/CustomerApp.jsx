@@ -1227,12 +1227,7 @@ export function CustomerApp() {
               // Pickup Marker (CLEAN GREEN PIN DOT - NO BULKY OVERLAY)
               pickupMarkerRef.current = L.marker([pickupCoords.lat, pickupCoords.lng], {
                 draggable: true,
-                icon: L.divIcon({
-                  html: '<div style="background:#1B3A66; width:20px; height:20px; border-radius:50%; border:3px solid #ffffff; box-shadow:0 0 12px rgba(16,185,129,0.9), 0 3px 6px rgba(0,0,0,0.5);"></div>',
-                  className: 'clean-leaflet-icon',
-                  iconSize: [20, 20],
-                  iconAnchor: [10, 10]
-                })
+                icon: window.VaayuMapEngine.pinIcon()
               }).addTo(mapInstance.current).bindPopup(`Pickup: ${pickupAddress}`);
 
               pickupMarkerRef.current.on('dragend', (e) => {
@@ -1267,13 +1262,8 @@ export function CustomerApp() {
               if (dropAddress && dropAddress.trim()) {
                 dropMarkerRef.current = L.marker([dropCoords.lat, dropCoords.lng], {
                   draggable: true,
-                  icon: L.divIcon({
-                    html: '<div style="background:#f43f5e; width:20px; height:20px; border-radius:50%; border:3px solid #ffffff; box-shadow:0 0 12px rgba(244,63,94,0.9), 0 3px 6px rgba(0,0,0,0.5);"></div>',
-                    className: 'clean-leaflet-icon',
-                    iconSize: [20, 20],
-                    iconAnchor: [10, 10]
-                  })
-                }).addTo(mapInstance.current).bindPopup(`Drop: ${dropAddress}`);
+                  icon: window.VaayuMapEngine.pinIcon()
+              }).addTo(mapInstance.current).bindPopup(`Drop: ${dropAddress}`);
 
                 dropMarkerRef.current.on('dragend', (e) => {
                   const pos = e.target.getLatLng();

@@ -361,16 +361,10 @@ export function EnterprisePortalApp() {
               activeRoutes.forEach((route, idx) => {
                 const pickup = [Number(route.pickupLat), Number(route.pickupLng)];
                 const drop = [Number(route.dropLat), Number(route.dropLng)];
-                const pickupIcon = L.divIcon({
-                  html: '<div style="font-size:20px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));">📍</div>',
-                  className: 'map-pin'
-                });
+                const pickupIcon = window.VaayuMapEngine.pinIcon();
                 L.marker(pickup, { icon: pickupIcon }).addTo(map).bindPopup('Pickup: ' + (route.pickupAddress || route.id));
 
-                const dropIcon = L.divIcon({
-                  html: '<div style="font-size:20px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));">🎯</div>',
-                  className: 'map-pin'
-                });
+                const dropIcon = window.VaayuMapEngine.pinIcon();
                 L.marker(drop, { icon: dropIcon }).addTo(map).bindPopup('Drop: ' + (route.dropAddress || route.id));
 
                 window.VaayuMapEngine.drawRoute(map, [pickup, drop], {
@@ -408,8 +402,8 @@ export function EnterprisePortalApp() {
                 }).addTo(map);
               }
 
-              L.marker([pickupCoords.lat, pickupCoords.lng]).addTo(map).bindPopup('Pickup: ' + pickupLoc);
-              L.marker([dropCoords.lat, dropCoords.lng]).addTo(map).bindPopup('Destination: ' + dropLoc);
+              L.marker([pickupCoords.lat, pickupCoords.lng], { icon: window.VaayuMapEngine.pinIcon() }).addTo(map).bindPopup('Pickup: ' + pickupLoc);
+              L.marker([dropCoords.lat, dropCoords.lng], { icon: window.VaayuMapEngine.pinIcon() }).addTo(map).bindPopup('Destination: ' + dropLoc);
 
               window.VaayuMapEngine.drawRoute(map, [
                 [pickupCoords.lat, pickupCoords.lng],
@@ -446,8 +440,8 @@ export function EnterprisePortalApp() {
               const hasPickup = pickup.every(Number.isFinite);
               const hasDrop = drop.every(Number.isFinite);
               const points = [];
-              if (hasPickup) { L.marker(pickup).addTo(map).bindPopup(order.pickupAddress || 'Pickup'); points.push(pickup); }
-              if (hasDrop) { L.marker(drop).addTo(map).bindPopup(order.dropAddress || 'Drop destination'); points.push(drop); }
+              if (hasPickup) { L.marker(pickup, { icon: window.VaayuMapEngine.pinIcon() }).addTo(map).bindPopup(order.pickupAddress || 'Pickup'); points.push(pickup); }
+              if (hasDrop) { L.marker(drop, { icon: window.VaayuMapEngine.pinIcon() }).addTo(map).bindPopup(order.dropAddress || 'Drop destination'); points.push(drop); }
               const driverLat = Number(order.driver?.currentLat ?? order.driverLat);
               const driverLng = Number(order.driver?.currentLng ?? order.driverLng);
               if (Number.isFinite(driverLat) && Number.isFinite(driverLng)) {

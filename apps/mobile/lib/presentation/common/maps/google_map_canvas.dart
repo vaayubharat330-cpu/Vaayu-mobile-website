@@ -3,11 +3,13 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/material.dart' hide Text;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../../../core/theme/vaayu_colors.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../domain/maps/geo.dart';
+import 'brand_pin.dart';
 import 'map_canvas.dart';
 
 // The Google Maps engine behind [MapCanvas]. It is used only when the app is built with
@@ -103,15 +105,21 @@ class _GoogleMapCanvasState extends State<GoogleMapCanvas> {
 
   Future<void> _buildIcons(VaayuColors colors) async {
     final made = <String, BitmapDescriptor>{
-      'pickup': await _badge(colors.primary, 34, Icons.trip_origin, Colors.white),
-      'pickupRing': await _badge(colors.primary.withValues(alpha: 0.25), 58, null, Colors.white, ring: colors.primary),
-      'drop': await _badge(colors.primary, 40, Icons.location_on, Colors.white),
+      'pickup': await _pin(colors, 34),
+      'pickupRing': await _pin(colors, 44),
+      'drop': await _pin(colors, 34),
       'me': await _badge(const Color(0xFF4C8DFF), 22, null, Colors.white),
       'vehicle': await _badge(colors.secondary, 44, Icons.local_shipping, Colors.black, arrow: colors.secondary),
       'nearby': await _badge(colors.textSecondary, 34, Icons.local_shipping, Colors.black, arrow: colors.textSecondary),
     };
     if (!mounted) return;
     setState(() => _icons.addAll(made));
+  }
+
+  /// The Vaayu pin (light or dark artwork) as a marker image.
+  static Future<BitmapDescriptor> _pin(VaayuColors colors, double width) async {
+    final data = await rootBundle.load(BrandPin.asset(colors));
+    return BitmapDescriptor.bytes(data.buffer.asUint8List(), width: width, height: width / BrandPin.aspect);
   }
 
   /// A round badge drawn once and reused as a marker image.
@@ -173,7 +181,7 @@ class _GoogleMapCanvasState extends State<GoogleMapCanvas> {
         markerId: MarkerId(p.id),
         position: _ll(p.at),
         icon: bmp,
-        anchor: p.kind == MapPinKind.drop ? const Offset(0.5, 0.9) : const Offset(0.5, 0.5),
+        anchor: (p.kind == MapPinKind.drop || p.kind == MapPinKind.pickup) ? const Offset(0.5, 1.0) : const Offset(0.5, 0.5),
         rotation: flat ? p.heading : 0,
         flat: flat,
         zIndexInt: switch (p.kind) { MapPinKind.nearbyVehicle => 0, MapPinKind.pickup || MapPinKind.drop => 1, MapPinKind.me => 2, MapPinKind.vehicle => 3 },
@@ -187,11 +195,22 @@ class _GoogleMapCanvasState extends State<GoogleMapCanvas> {
     final out = <Polyline>{};
     for (final l in widget.canvas.lines.where((l) => l.points.length >= 2)) {
       final upcoming = l.style == MapLineStyle.upcoming;
+      final edge = BrandPin.routeEdge(colors);
+      if (!upcoming && edge != null) {
+        // Light mode: a very thin orange edge under the navy route.
+        out.add(Polyline(
+          polylineId: PolylineId('${l.id}-edge'),
+          points: l.points.map(_ll).toList(),
+          width: 6,
+          color: edge,
+          zIndex: 0,
+        ));
+      }
       out.add(Polyline(
         polylineId: PolylineId(l.id),
         points: l.points.map(_ll).toList(),
         width: upcoming ? 4 : 5,
-        color: upcoming ? colors.textSecondary.withValues(alpha: 0.55) : colors.secondary,
+        color: upcoming ? colors.textSecondary.withValues(alpha: 0.55) : BrandPin.routeColor(colors),
         patterns: upcoming ? [PatternItem.dash(10), PatternItem.gap(8)] : const [],
         zIndex: upcoming ? 0 : 1,
       ));

@@ -84,10 +84,10 @@ export function PublicTrackApp() {
               }).addTo(map);
             }
 
-            const pIcon = L.divIcon({ html: '<div style="font-size:24px;">📍</div>', className: 'pickup-pin' });
+            const pIcon = window.VaayuMapEngine.pinIcon();
             markersRef.current.pickup = L.marker(pickup, { icon: pIcon }).addTo(map).bindPopup(`<b>Pickup: ${trip.pickupAddress || 'Origin'}</b>`);
 
-            const dIcon = L.divIcon({ html: '<div style="font-size:24px;">🎯</div>', className: 'drop-pin' });
+            const dIcon = window.VaayuMapEngine.pinIcon();
             markersRef.current.drop = L.marker(drop, { icon: dIcon }).addTo(map).bindPopup(`<b>Destination: ${trip.dropAddress || 'Drop'}</b>`);
 
             if (driverHasLocation) {

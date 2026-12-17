@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../core/theme/vaayu_colors.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../domain/maps/geo.dart';
+import 'brand_pin.dart';
 import 'map_canvas.dart';
 
 // The OpenStreetMap engine behind [MapCanvas]. This is the only file (with the pin picker's tile credit)
@@ -128,9 +129,9 @@ class _OsmMapCanvasState extends State<OsmMapCanvas> {
               Polyline(
                 points: l.points.map(_ll).toList(),
                 strokeWidth: 5,
-                color: colors.secondary,
-                borderStrokeWidth: 2,
-                borderColor: Colors.black54,
+                color: BrandPin.routeColor(colors),
+                borderStrokeWidth: BrandPin.routeEdge(colors) == null ? 0 : 1,
+                borderColor: BrandPin.routeEdge(colors) ?? const Color(0x00000000),
               ),
           ]),
         MarkerLayer(markers: [for (final p in ordered) _marker(p, colors)]),
@@ -150,43 +151,16 @@ class _OsmMapCanvasState extends State<OsmMapCanvas> {
     final key = p.testKey == null ? null : Key(p.testKey!);
     switch (p.kind) {
       case MapPinKind.pickup:
-        if (p.highlighted) {
-          // The driver is at the pickup: a ring around his truck instead of a dot under it.
-          return Marker(
-            point: _ll(p.at),
-            width: 58,
-            height: 58,
-            child: Container(
-              key: key,
-              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: colors.primary, width: 3), color: colors.primary.withValues(alpha: 0.15)),
-            ),
-          );
-        }
-        return Marker(
-          point: _ll(p.at),
-          width: 36,
-          height: 36,
-          child: Icon(Icons.trip_origin, key: key, color: colors.primary, size: 30, shadows: const [Shadow(blurRadius: 3, color: Colors.black26)]),
-        );
       case MapPinKind.drop:
+        // Pickup and drop use the Vaayu pin; the driver being at the pickup makes it larger.
+        final big = p.kind == MapPinKind.pickup && p.highlighted;
+        final w = big ? 44.0 : 34.0;
         return Marker(
           point: _ll(p.at),
-          width: 36,
-          height: 36,
+          width: w,
+          height: w / BrandPin.aspect,
           alignment: Alignment.topCenter,
-          child: Stack(key: key, alignment: Alignment.topCenter, children: [
-            Icon(Icons.location_on, color: colors.primary, size: 36, shadows: const [Shadow(blurRadius: 3, color: Colors.black26)]),
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Container(
-                width: 14,
-                height: 14,
-                padding: const EdgeInsets.all(2),
-                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                child: Image.asset('assets/brand/monogram.png', fit: BoxFit.contain, excludeFromSemantics: true),
-              ),
-            ),
-          ]),
+          child: BrandPin.image(colors, width: w, key: key),
         );
       case MapPinKind.me:
         return Marker(

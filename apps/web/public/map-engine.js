@@ -274,17 +274,38 @@
     return result;
   }
 
+  // Brand look: Vaayu Orange route in dark mode; Vaayu Navy with a very thin orange edge in light mode.
+  function isDarkScheme() {
+    try { return !!(global.matchMedia && global.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { return false; }
+  }
+
+  // The Vaayu pin for pickup and drop (tip at the bottom centre). Navy in light mode, orange in dark mode.
+  function pinIcon(width) {
+    const w = width || 34;
+    const h = Math.round(w * 163 / 122);
+    const src = isDarkScheme() ? '/brand/pin_dark.svg' : '/brand/pin_light.svg';
+    return global.L.divIcon({
+      html: '<img src="' + src + '" alt="" width="' + w + '" height="' + h + '" style="display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.35));">',
+      className: 'vaayu-pin',
+      iconSize: [w, h],
+      iconAnchor: [w / 2, h],
+      popupAnchor: [0, -h + 6]
+    });
+  }
+
   function renderGeometry(map, points, options = {}) {
     if (!map || !global.L || !Array.isArray(points) || points.length < 2) return null;
-    const color = options.isDegraded ? (options.degradedColor || '#FE8006') : (options.color || '#1B3A66');
-    const line = global.L.polyline(points, {
-      color,
-      weight: options.weight || 5,
-      opacity: options.opacity ?? 0.9,
-      dashArray: options.isDegraded ? '8, 7' : (options.dashArray || null),
-      lineCap: 'round',
-      lineJoin: 'round'
-    }).addTo(map);
+    const dark = isDarkScheme();
+    const weight = options.weight || 5;
+    const color = options.isDegraded ? (options.degradedColor || '#FE8006') : (dark ? '#FE8006' : '#082346');
+    const dash = options.isDegraded ? '8, 7' : (options.dashArray || null);
+    const layers = [];
+    if (!dark && !options.isDegraded) {
+      // A very thin orange edge under the navy route.
+      layers.push(global.L.polyline(points, { color: '#FE8006', weight: weight + 1.5, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }));
+    }
+    layers.push(global.L.polyline(points, { color, weight, opacity: options.opacity ?? 1, dashArray: dash, lineCap: 'round', lineJoin: 'round' }));
+    const line = global.L.featureGroup(layers).addTo(map);
     if (options.fitBounds !== false) {
       map.fitBounds(line.getBounds(), { padding: options.padding || [40, 40], maxZoom: options.maxZoom || 16 });
     }
@@ -304,6 +325,7 @@
     attachBaseLayer,
     calculateRoute,
     drawRoute,
-    renderGeometry
+    renderGeometry,
+    pinIcon
   });
 })(window);
