@@ -91,10 +91,7 @@ export function PublicTrackApp() {
             markersRef.current.drop = L.marker(drop, { icon: dIcon }).addTo(map).bindPopup(`<b>Destination: ${trip.dropAddress || 'Drop'}</b>`);
 
             if (driverHasLocation) {
-              const truckIcon = L.divIcon({
-                html: '<div style="font-size:28px; filter: drop-shadow(0 0 10px #FE8006);">🚚</div>',
-                className: 'truck-pin'
-              });
+              const truckIcon = window.VaayuMapEngine.vehicleIcon(window.VaayuMapEngine.vehicleKind(trip.vehicleId || trip.vehicleName), 30);
               markersRef.current.driver = L.marker(driver, { icon: truckIcon }).addTo(map).bindPopup(`<b>Live Driver: ${trip.driverName || 'Assigned Captain'}</b>`);
             }
 
@@ -113,10 +110,7 @@ export function PublicTrackApp() {
           if (markersRef.current.driver) {
             window.VaayuMapEngine.glideTo(markersRef.current.driver, driver);
           } else {
-            const truckIcon = L.divIcon({
-              html: '<div style="font-size:28px; filter: drop-shadow(0 0 10px #FE8006);">🚚</div>',
-              className: 'truck-pin'
-            });
+            const truckIcon = window.VaayuMapEngine.vehicleIcon(window.VaayuMapEngine.vehicleKind(trip.vehicleId || trip.vehicleName), 30);
             markersRef.current.driver = L.marker(driver, { icon: truckIcon }).addTo(mapRef.current).bindPopup(`<b>Live Driver: ${trip.driverName || 'Assigned Captain'}</b>`);
           }
         }

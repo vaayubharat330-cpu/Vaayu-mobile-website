@@ -1,3 +1,4 @@
+import 'vehicle_kind.dart';
 import 'map_dark_style.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -109,11 +110,19 @@ class _GoogleMapCanvasState extends State<GoogleMapCanvas> {
       'pickupRing': await _pin(colors, 44),
       'drop': await _pin(colors, 34),
       'me': await _badge(const Color(0xFF4C8DFF), 22, null, Colors.white),
-      'vehicle': await _badge(colors.secondary, 44, Icons.local_shipping, Colors.black, arrow: colors.secondary),
-      'nearby': await _badge(colors.textSecondary, 34, Icons.local_shipping, Colors.black, arrow: colors.textSecondary),
     };
+    for (final k in VehicleKind.values) {
+      made['vehicle_${k.name}'] = await _vehicle(colors, k, 32);
+      made['nearby_${k.name}'] = await _vehicle(colors, k, 26);
+    }
     if (!mounted) return;
     setState(() => _icons.addAll(made));
+  }
+
+  /// A top-down vehicle picture (bike, auto or truck; light or dark artwork) as a marker image.
+  static Future<BitmapDescriptor> _vehicle(VaayuColors colors, VehicleKind kind, double width) async {
+    final data = await rootBundle.load(kind.asset(BrandPin.isDark(colors)));
+    return BitmapDescriptor.bytes(data.buffer.asUint8List(), width: width, height: width / VehicleKind.aspect);
   }
 
   /// The Vaayu pin (light or dark artwork) as a marker image.
@@ -169,10 +178,10 @@ class _GoogleMapCanvasState extends State<GoogleMapCanvas> {
         case MapPinKind.me:
           icon = 'me';
         case MapPinKind.vehicle:
-          icon = 'vehicle';
+          icon = 'vehicle_${p.vehicleKind.name}';
           flat = true;
         case MapPinKind.nearbyVehicle:
-          icon = 'nearby';
+          icon = 'nearby_${p.vehicleKind.name}';
           flat = true;
       }
       final bmp = _icons[icon];

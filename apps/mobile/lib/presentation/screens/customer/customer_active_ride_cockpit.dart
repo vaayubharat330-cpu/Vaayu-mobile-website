@@ -179,6 +179,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
               if (isSearching && !topMap) ...[
                 LiveTripMap(
                   tripId: projection.tripId,
+                  vehicleId: projection.vehicleId ?? projection.vehicleName,
                   pickup: (projection.pickupLat, projection.pickupLng),
                   drop: (projection.dropLat, projection.dropLng),
                   stops: [for (final s in projection.stops) ((s.lat, s.lng), s.isPickup)],
@@ -469,6 +470,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                           const SizedBox(height: VaayuSpacing.sm),
                           LiveTripMap(
                             tripId: projection.tripId,
+                            vehicleId: projection.vehicleId ?? projection.vehicleName,
                             pickup: (projection.pickupLat, projection.pickupLng),
                             drop: (projection.dropLat, projection.dropLng),
                             driver: lat != null && lng != null ? (lat, lng) : null,
@@ -730,6 +732,7 @@ class CustomerActiveRideCockpit extends StatelessWidget {
                 final lng = loc?.longitude ?? projection.driverLng;
                 return LiveTripMap(
                   tripId: projection.tripId,
+                  vehicleId: projection.vehicleId ?? projection.vehicleName,
                   pickup: (projection.pickupLat, projection.pickupLng),
                   drop: (projection.dropLat, projection.dropLng),
                   driver: !isSearching && lat != null && lng != null ? (lat, lng) : null,

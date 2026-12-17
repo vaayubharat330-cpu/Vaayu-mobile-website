@@ -1211,12 +1211,7 @@ export function CustomerApp() {
                     list.forEach((d) => {
                       if (!Number.isFinite(d.lat) || !Number.isFinite(d.lng)) return;
                       const nm = L.marker([d.lat, d.lng], {
-                        icon: L.divIcon({
-                          html: `<div style="font-size: 28px; line-height: 1; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.6));">${d.vehicleIcon || '🚚'}</div>`,
-                          className: 'clean-leaflet-icon',
-                          iconSize: [32, 32],
-                          iconAnchor: [16, 16]
-                        })
+                        icon: window.VaayuMapEngine.vehicleIcon(window.VaayuMapEngine.vehicleKind(d.vehicleId || d.vehicleName), 26)
                       }).addTo(mapInstance.current).bindPopup(`<strong>${d.vehicleName || 'Vaayu vehicle'}</strong>`);
                       stopMarkersRef.current.push(nm);
                     });
@@ -1278,12 +1273,7 @@ export function CustomerApp() {
                   window.VaayuMapEngine.glideTo(driverMarkerRef.current, [activeTrip.driver.currentLat, activeTrip.driver.currentLng]);
                 } else {
                 driverMarkerRef.current = L.marker([activeTrip.driver.currentLat, activeTrip.driver.currentLng], {
-                  icon: L.divIcon({
-                    html: `<div style="font-size: 32px; line-height: 1; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.6)); cursor: pointer;">🚚</div>`,
-                    className: 'clean-leaflet-icon',
-                    iconSize: [34, 34],
-                    iconAnchor: [17, 17]
-                  })
+                  icon: window.VaayuMapEngine.vehicleIcon(window.VaayuMapEngine.vehicleKind(activeTrip.vehicleId || activeTrip.driver.vehicleId || activeTrip.vehicleName), 32)
                 }).addTo(mapInstance.current).bindPopup(`Driver: ${activeTrip.driver.name} (${activeTrip.driver.vehicleNumber})`);
                 }
               }

@@ -32,6 +32,9 @@ class LiveTripMap extends StatefulWidget {
 
   /// Heading from the phone's GPS, used while the truck stands still.
   final double? driverHeading;
+
+  /// The driver's vehicle id or name (bike, auto or truck picture).
+  final String? vehicleId;
   final RouteLoader loadRoute;
 
   /// Extra stops between pickup and drop, in order (`true` = a pickup, `false` = a drop). Shown as pins.
@@ -56,6 +59,7 @@ class LiveTripMap extends StatefulWidget {
     this.stops = const [],
     this.driver,
     this.driverHeading,
+    this.vehicleId,
     this.loadEta,
     this.audience = TripMapAudience.customer,
     this.height = 220,
@@ -237,6 +241,7 @@ class _LiveTripMapState extends State<LiveTripMap> with TickerProviderStateMixin
       stops: widget.stops,
       driver: truck,
       driverHeading: _motion.heading,
+      vehicleId: widget.vehicleId,
       route: road,
       upcoming: upcoming,
       driverAtPickup: atPickup && truck != null,

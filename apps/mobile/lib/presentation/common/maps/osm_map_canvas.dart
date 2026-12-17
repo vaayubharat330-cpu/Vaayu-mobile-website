@@ -8,6 +8,7 @@ import '../../../core/theme/vaayu_colors.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../domain/maps/geo.dart';
 import 'brand_pin.dart';
+import 'vehicle_kind.dart';
 import 'map_canvas.dart';
 
 // The OpenStreetMap engine behind [MapCanvas]. This is the only file (with the pin picker's tile credit)
@@ -175,45 +176,31 @@ class _OsmMapCanvasState extends State<OsmMapCanvas> {
       case MapPinKind.vehicle:
       case MapPinKind.nearbyVehicle:
         final nearby = p.kind == MapPinKind.nearbyVehicle;
-        final size = nearby ? 30.0 : 40.0;
+        final size = nearby ? 34.0 : 44.0;
         return Marker(
           point: _ll(p.at),
           width: size + 14,
           height: size + 14,
-          child: _VehicleBadge(key: key, size: size, heading: p.heading, color: nearby ? colors.textSecondary : colors.secondary),
+          child: _VehicleBadge(key: key, size: size, heading: p.heading, kind: p.vehicleKind, dark: BrandPin.isDark(colors)),
         );
     }
   }
 }
 
-/// A truck in a circle with a pointer showing which way it is heading.
+/// A top-down bike, auto or truck turned to face the way it is heading.
 class _VehicleBadge extends StatelessWidget {
   final double size;
   final double heading;
-  final Color color;
-  const _VehicleBadge({super.key, required this.size, required this.heading, required this.color});
+  final VehicleKind kind;
+  final bool dark;
+  const _VehicleBadge({super.key, required this.size, required this.heading, required this.kind, required this.dark});
 
   @override
   Widget build(BuildContext context) {
-    return Stack(alignment: Alignment.center, children: [
-      Transform.rotate(
-        angle: heading * math.pi / 180,
-        child: SizedBox(
-          width: size + 14,
-          height: size + 14,
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: Icon(Icons.navigation, size: 14, color: color, shadows: const [Shadow(blurRadius: 3, color: Colors.black)]),
-          ),
-        ),
-      ),
-      Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2), boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black54)]),
-        child: Icon(Icons.local_shipping, size: size * 0.52, color: Colors.black),
-      ),
-    ]);
+    return Transform.rotate(
+      angle: heading * math.pi / 180,
+      child: Image.asset(kind.asset(dark), width: size * 0.75, height: size, filterQuality: FilterQuality.medium),
+    );
   }
 }
 

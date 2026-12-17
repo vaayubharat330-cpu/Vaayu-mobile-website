@@ -1,3 +1,4 @@
+import 'vehicle_kind.dart';
 import 'package:flutter/widgets.dart';
 import '../../../domain/maps/geo.dart';
 import 'google_map_canvas.dart';
@@ -46,7 +47,9 @@ class MapPin {
   /// Drawn emphasised, e.g. the pickup when the driver is right there.
   final bool highlighted;
 
-  const MapPin({required this.id, required this.at, required this.kind, this.heading = 0, this.testKey, this.highlighted = false});
+  /// Which vehicle picture to draw for vehicle pins.
+  final VehicleKind vehicleKind;
+  const MapPin({required this.id, required this.at, required this.kind, this.heading = 0, this.testKey, this.highlighted = false, this.vehicleKind = VehicleKind.truck});
 }
 
 enum MapLineStyle {

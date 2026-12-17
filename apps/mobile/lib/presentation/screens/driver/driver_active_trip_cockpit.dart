@@ -950,6 +950,7 @@ class _DriverActiveTripCockpitState extends State<DriverActiveTripCockpit> {
           Positioned.fill(
             child: LiveTripMap(
               key: ValueKey('live_trip_map_${projection.tripId}'),
+              vehicleId: projection.vehicleId ?? projection.vehicleName,
               tripId: projection.tripId,
               pickup: (projection.pickupLat, projection.pickupLng),
               drop: (projection.dropLat, projection.dropLng),

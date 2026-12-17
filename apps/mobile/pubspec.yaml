@@ -64,6 +64,7 @@ flutter:
     - assets/brand/monogram_reversed.png
     - assets/brand/pin_light.png
     - assets/brand/pin_dark.png
+    - assets/brand/vehicles/
   fonts:
     - family: Montserrat
       fonts:

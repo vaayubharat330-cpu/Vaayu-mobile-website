@@ -320,6 +320,35 @@
     return { route, line: renderGeometry(map, geometry, { ...options, isDegraded: route.isDegraded }) };
   }
 
+  // Only three vehicle looks: bike, auto, truck. Takes a vehicle id (v_2w, v_3w, v_ace ...) or a name.
+  function vehicleKind(idOrName) {
+    const v = String(idOrName || '').toLowerCase();
+    if (/(^|[^a-z0-9])(v_)?2w|bike|scooter|two.?wheel/.test(v)) return 'bike';
+    if (/3w|auto|rickshaw|three.?wheel/.test(v)) return 'auto';
+    return 'truck';
+  }
+
+  // Top-down vehicle for the live driver marker, pointing up; glideTo turns it to face the way it moves.
+  function vehicleIcon(kind, width) {
+    const w = width || 30;
+    const h = Math.round(w * 64 / 48);
+    const k = ['bike', 'auto', 'truck'].indexOf(kind) >= 0 ? kind : 'truck';
+    const src = '/brand/vehicles/' + k + (isDarkScheme() ? '_dark' : '_light') + '.svg';
+    return global.L.divIcon({
+      html: '<img class="vaayu-veh" src="' + src + '" alt="" width="' + w + '" height="' + h + '" style="display:block;transition:transform .4s linear;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.4));">',
+      className: 'vaayu-vehicle',
+      iconSize: [w, h],
+      iconAnchor: [w / 2, h / 2],
+      popupAnchor: [0, -h / 2]
+    });
+  }
+
+  function bearing(a, b) {
+    const r = Math.PI / 180, y = Math.sin((b.lng - a.lng) * r) * Math.cos(b.lat * r);
+    const x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lng - a.lng) * r);
+    return (Math.atan2(y, x) / r + 360) % 360;
+  }
+
   // Slides a marker from where it is drawn to a new GPS fix instead of jumping. Fixes can be 5 to 15 s
   // apart, so the slide lasts about as long as the gap since the last fix (1 to 16 s).
   function glideTo(marker, latlng) {
@@ -330,6 +359,15 @@
     marker._glideAt = now;
     if (marker._glideRaf) { cancelAnimationFrame(marker._glideRaf); marker._glideRaf = null; }
     if (!from || from.distanceTo(to) < 1) return;
+    if (from.distanceTo(to) >= 4) {
+      const img = marker.getElement && marker.getElement() && marker.getElement().querySelector('.vaayu-veh');
+      if (img) {
+        const b = bearing(from, to), prev = marker._heading === undefined ? b : marker._heading;
+        const diff = ((b - prev + 540) % 360) - 180;
+        marker._heading = prev + diff;
+        img.style.transform = 'rotate(' + marker._heading + 'deg)';
+      }
+    }
     if (from.distanceTo(to) > 1500 || (global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches)) { marker.setLatLng(to); return; }
     var ms = Math.min(16000, Math.max(1000, gap)), t0 = now;
     (function step() {
@@ -341,6 +379,8 @@
 
   global.VaayuMapEngine = Object.freeze({
     glideTo,
+    vehicleKind,
+    vehicleIcon,
     LAYER_STYLES,
     attachBaseLayer,
     calculateRoute,

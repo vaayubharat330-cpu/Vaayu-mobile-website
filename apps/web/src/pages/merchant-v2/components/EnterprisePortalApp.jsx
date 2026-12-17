@@ -372,7 +372,7 @@ export function EnterprisePortalApp() {
                 }).catch(() => {});
 
                 if (route.driver && Number.isFinite(Number(route.driver.currentLat)) && Number.isFinite(Number(route.driver.currentLng))) {
-                  const truckIcon = L.divIcon({ html: '<div style="font-size:22px;">🚚</div>', className: 'truck-pin' });
+                  const truckIcon = window.VaayuMapEngine.vehicleIcon(window.VaayuMapEngine.vehicleKind(route.driver.vehicleId || route.vehicleId || route.driver.vehicleName), 28);
                   L.marker([Number(route.driver.currentLat), Number(route.driver.currentLng)], { icon: truckIcon }).addTo(map).bindPopup(route.driver.name || 'Assigned driver');
                 }
               });
@@ -445,10 +445,7 @@ export function EnterprisePortalApp() {
               const driverLat = Number(order.driver?.currentLat ?? order.driverLat);
               const driverLng = Number(order.driver?.currentLng ?? order.driverLng);
               if (Number.isFinite(driverLat) && Number.isFinite(driverLng)) {
-                const truckIcon = L.divIcon({
-                  html: '<div style="font-size:24px;">🚚</div>',
-                  className: 'truck-pin'
-                });
+                const truckIcon = window.VaayuMapEngine.vehicleIcon(window.VaayuMapEngine.vehicleKind(order.vehicleId || order.driver?.vehicleId || order.vehicleName), 28);
                 const marker = L.marker([driverLat, driverLng], { icon: truckIcon }).addTo(map).bindPopup(order.driver?.name || 'Assigned driver');
                 marker.openPopup();
                 points.push([driverLat, driverLng]);

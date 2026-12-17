@@ -1,3 +1,4 @@
+import '../maps/vehicle_kind.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/vaayu_theme.dart';
 import '../../../domain/maps/geo.dart';
@@ -15,6 +16,9 @@ class VaayuTripMap extends StatefulWidget {
   final List<(GeoPoint, bool)> stops;
   final GeoPoint? driver;
   final double driverHeading;
+
+  /// Vehicle id or name of the driver's vehicle, to pick the bike, auto or truck picture.
+  final String? vehicleId;
 
   /// The road being driven now (already trimmed to what is left, if the caller tracks progress).
   final List<GeoPoint> route;
@@ -53,6 +57,7 @@ class VaayuTripMap extends StatefulWidget {
     this.stops = const [],
     this.driver,
     this.driverHeading = 0,
+    this.vehicleId,
     this.route = const [],
     this.upcoming = const [],
     this.driverAtPickup = false,
@@ -151,7 +156,7 @@ class _VaayuTripMapState extends State<VaayuTripMap> {
             ],
             pins: [
               for (var i = 0; i < widget.nearby.length; i++)
-                MapPin(id: 'nearby_$i', at: widget.nearby[i].at, kind: MapPinKind.nearbyVehicle, heading: widget.nearby[i].heading, testKey: 'map_pin_nearby'),
+                MapPin(id: 'nearby_$i', at: widget.nearby[i].at, kind: MapPinKind.nearbyVehicle, heading: widget.nearby[i].heading, vehicleKind: VehicleKind.fromId(widget.nearby[i].vehicleId), testKey: 'map_pin_nearby'),
               if (widget.me != null) MapPin(id: 'me', at: widget.me!, kind: MapPinKind.me, testKey: 'map_pin_me'),
               if (widget.pickup != null)
                 MapPin(id: 'pickup', at: widget.pickup!, kind: MapPinKind.pickup, testKey: 'map_pin_pickup', highlighted: widget.driverAtPickup),
@@ -159,7 +164,7 @@ class _VaayuTripMapState extends State<VaayuTripMap> {
                 MapPin(id: 'stop_$i', at: widget.stops[i].$1, kind: widget.stops[i].$2 ? MapPinKind.pickup : MapPinKind.drop, testKey: 'map_pin_stop_$i'),
               if (widget.drop != null) MapPin(id: 'drop', at: widget.drop!, kind: MapPinKind.drop, testKey: 'map_pin_drop'),
               if (widget.driver != null)
-                MapPin(id: 'driver', at: widget.driver!, kind: MapPinKind.vehicle, heading: widget.driverHeading, testKey: 'map_pin_driver'),
+                MapPin(id: 'driver', at: widget.driver!, kind: MapPinKind.vehicle, heading: widget.driverHeading, vehicleKind: VehicleKind.fromId(widget.vehicleId), testKey: 'map_pin_driver'),
             ],
           ),
           if (widget.banner != null) Positioned(left: 8, right: 8, top: 8, child: widget.banner!),
