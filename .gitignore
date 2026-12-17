@@ -143,3 +143,4 @@ apps/backend/dist/
 # web (Vite)
 apps/web/dist/
 apps/web/*.log
+apps/web/src/pages/*/main.original.jsx.txt
