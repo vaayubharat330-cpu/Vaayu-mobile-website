@@ -1,5 +1,5 @@
 import React from 'react';
-import { nativeCustomerFetch, setVaayuCustomerToken, slotStartMs, vaayuCustomerToken } from './core.jsx';
+import ReactDOM from 'react-dom/client';
 
 window.React = React;
 

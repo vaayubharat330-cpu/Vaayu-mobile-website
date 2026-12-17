@@ -1,5 +1,5 @@
 import React from 'react';
-import { bizCall, nativeMerchantFetch, setVaayuMerchantToken, vaayuMerchantToken } from './core.jsx';
+import ReactDOM from 'react-dom/client';
 
 window.React = React;
 

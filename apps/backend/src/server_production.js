@@ -282,8 +282,6 @@ async function readBodyOnce(req, res, limit) {
 }
 
 const { installResponseRedaction, redactTripSecrets } = require('./security/tripSecretRedaction');
-const WEB_DIST_PAGES = new Set(['/customer-v2.html', '/merchant-v2.html', '/public-track.html', '/admin.html', '/business-info.html', '/legal.html', '/register.html', '/otp-console.html', '/driver/index.html']);
-const WEB_DIST_FILES = new Set(['/vaayu-i18n.js', '/map-engine.js', '/map-dark-style.json', '/manifest.json', '/favicon.ico', '/favicon.svg']);
 const server = http.createServer(async (req, res) => {
   try {
   // Redaction sits underneath the durable-commit barrier so both normal and 503 paths pass through it.
@@ -823,14 +821,14 @@ const server = http.createServer(async (req, res) => {
   if (targetPath === '/' || targetPath === '/index.html' || targetPath === '/new' || targetPath === '/new/') {
     targetPath = '/customer-v2.html';
   } else if (targetPath === '/classic' || targetPath === '/classic/') {
-    targetPath = '/index.html';
+    targetPath = '/customer-v2.html';
   }
   // Product pages shown before anyone signs in.
   if (targetPath === '/for-business' || targetPath === '/for-business/') targetPath = '/business-info.html';
   if (['/merchant', '/merchant/', '/merchant.html', '/business', '/business/', '/business-new', '/business-new/'].includes(targetPath)) {
     targetPath = '/merchant-v2.html';
   } else if (targetPath === '/merchant-classic' || targetPath === '/merchant-classic/') {
-    targetPath = '/merchant.html';
+    targetPath = '/merchant-v2.html';
   }
   if (targetPath === '/register' || targetPath === '/register/') {
     targetPath = '/register.html';
@@ -842,80 +840,25 @@ const server = http.createServer(async (req, res) => {
     targetPath = '/otp-console.html';
   }
 
-  // The React website (apps/web, built with Vite) is served from its dist folder when it has been built.
-  // Set VAAYU_WEB_DIST=0 to fall back to the earlier pages in public/.
-  if (process.env.VAAYU_WEB_DIST !== '0' && WEB_DIST_PAGES.has(targetPath)) {
-    const distRoot = path.resolve(__dirname, '../../web/dist');
-    if (fs.existsSync(path.join(distRoot, '.' + targetPath))) targetPath = '@dist' + targetPath;
-  } else if (process.env.VAAYU_WEB_DIST !== '0' && (targetPath.startsWith('/assets/') || targetPath.startsWith('/driver/') || WEB_DIST_FILES.has(targetPath) || targetPath.startsWith('/brand/'))) {
-    const distRoot = path.resolve(__dirname, '../../web/dist');
-    if (fs.existsSync(path.join(distRoot, '.' + targetPath))) targetPath = '@dist' + targetPath;
-  }
-  if (targetPath.startsWith('@dist/')) {
-    const distRoot = path.resolve(__dirname, '../../web/dist');
-    const rel = targetPath.slice(5);
-    const distFile = path.resolve(distRoot, '.' + rel);
-    if (!distFile.startsWith(distRoot + path.sep)) { res.writeHead(404); res.end('Not Found'); return; }
-    return fs.readFile(distFile, (derr, dcontent) => {
-      if (derr) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not Found'); }
-      const dext = path.extname(distFile).toLowerCase();
-      const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml; charset=utf-8', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
-      const headers = { 'Content-Type': types[dext] || 'application/octet-stream' };
-      if (rel.startsWith('/assets/')) headers['Cache-Control'] = 'public, max-age=31536000, immutable';
-      res.writeHead(200, headers);
-      res.end(dcontent);
-    });
-  }
-
-  // Only the portal pages and assets are public. Scripts, databases, tests, and uploads under
-  // public/ must never be served, so anything not on this list gets a plain 404.
-  const PUBLIC_ASSETS = new Set([
-    '/', '/index.html', '/admin.html', '/merchant.html', '/public-track.html',
-    '/business-info.html', '/site.css', '/site.js', '/legal.html', '/legal.js', '/legal.css', '/register.html', '/register.js', '/register.css', '/customer-v2.html', '/built/customer-v2.js', '/brand-v2.css', '/vaayu-i18n.js',
-    '/merchant-v2.html', '/built/merchant-v2.js',
-    '/brand.css', '/brand/logo.png', '/brand/logo-reversed.png', '/brand/monogram.png', '/brand/monogram-reversed.png', '/brand/icon.png', '/otp-console.html', '/otp-console.js', '/map-engine.js', '/map-dark-style.json', '/delivery-proof.js', '/manifest.json', '/favicon.ico', '/favicon.svg',
-    '/driver/index.html', '/driver/driver.css', '/driver/driver-i18n.js', '/driver/core.js', '/driver/duty.js', '/driver/money.js', '/driver/more.js', '/driver/apply.js',
-    '/driver/leaflet.js', '/driver/leaflet.css', '/driver/manifest.json',
-    '/built/index.js', '/built/merchant.js', '/built/fleet.js', '/built/admin.js', '/built/public-track.js', '/built/tailwind.css', '/built/portal.css',
-  ]);
-  const publicRoot = path.resolve(__dirname, '../public');
-  if (!PUBLIC_ASSETS.has(targetPath)) {
-    res.writeHead(404, { 'Content-Type': 'text/plain' });
-    res.end('Not Found');
-    return;
-  }
-  let filePath = path.resolve(publicRoot, `.${targetPath}`);
-  if (filePath !== publicRoot && !filePath.startsWith(publicRoot + path.sep)) {
+  // The website is the React build in apps/web/dist (npm run build there). Only files in that folder are public.
+  const distRoot = path.resolve(__dirname, '../../web/dist');
+  const distFile = path.resolve(distRoot, `.${targetPath === '/' ? '/customer-v2.html' : targetPath}`);
+  if (!distFile.startsWith(distRoot + path.sep)) {
     res.writeHead(404);
     res.end('Not Found');
     return;
   }
-  fs.readFile(filePath, (err, content) => {
-    if (err) {
-      fs.readFile(path.join(__dirname, '../public/customer-v2.html'), (err2, indexContent) => {
-        if (err2) {
-          res.writeHead(404);
-          res.end('Not Found');
-        } else {
-          res.writeHead(200, { 'Content-Type': 'text/html' });
-          res.end(indexContent);
-        }
-      });
-    } else {
-      let ext = path.extname(filePath).toLowerCase();
-      let contentType = 'text/html; charset=utf-8';
-      if (ext === '.js') contentType = 'text/javascript; charset=utf-8';
-      if (ext === '.css') contentType = 'text/css; charset=utf-8';
-      if (ext === '.json') contentType = 'application/json; charset=utf-8';
-      if (ext === '.png') contentType = 'image/png';
-      if (ext === '.jpg' || ext === '.jpeg') contentType = 'image/jpeg';
-      if (ext === '.svg') contentType = 'image/svg+xml; charset=utf-8';
-      if (ext === '.webm') contentType = 'video/webm';
-      if (ext === '.mp4') contentType = 'video/mp4';
-
-      res.writeHead(200, { 'Content-Type': contentType });
-      res.end(content);
+  fs.readFile(distFile, (derr, dcontent) => {
+    if (derr) {
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.end(fs.existsSync(distRoot) ? 'Not Found' : 'The website has not been built. Run npm run build in apps/web.');
+      return;
     }
+    const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml; charset=utf-8', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.webm': 'video/webm', '.mp4': 'video/mp4' };
+    const headers = { 'Content-Type': types[path.extname(distFile).toLowerCase()] || 'application/octet-stream' };
+    if (targetPath.startsWith('/assets/')) headers['Cache-Control'] = 'public, max-age=31536000, immutable';
+    res.writeHead(200, headers);
+    res.end(dcontent);
   });
   } catch (err) {
     logger.error('http_request_unhandled_error', 'Unhandled error in HTTP router', { url: req.url, method: req.method, error: err?.message || String(err) });

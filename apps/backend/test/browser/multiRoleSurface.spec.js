@@ -4,16 +4,17 @@ const { test, expect } = require('@playwright/test');
 // independent browser contexts. This is the foundation for cross-role flow
 // certification: a defect in one surface must not be hidden by another.
 const roles = [
-  { role: 'customer', path: '/classic', root: '#root', bundle: '/built/index.js' },
+  { role: 'customer', path: '/customer-v2.html', root: '#root', bundle: /^\/assets\/customer-v2-[\w-]+\.js$/ },
   { role: 'driver', path: '/driver/', root: '#app', bundle: '/driver/core.js' },
   // Business screens are part of the customer app: signed out, they send you to the one sign-in (#root).
-  { role: 'merchant', path: '/merchant-classic', root: '#root', bundle: '/built/merchant.js' },
-  { role: 'admin', path: '/admin.html', root: '#admin-root', bundle: '/built/admin.js' },
+  { role: 'merchant', path: '/merchant-v2.html', root: '#root', bundle: /^\/assets\/merchant-v2-[\w-]+\.js$/ },
+  { role: 'admin', path: '/admin.html', root: '#admin-root', bundle: /^\/assets\/admin-[\w-]+\.js$/ },
 ];
 
 function unexpectedFailures(url) {
   return url.filter(value =>
     !value.includes('favicon') &&
+    !value.includes('/assets/fa-') &&
     !value.includes('google-analytics') &&
     !value.includes('fonts.googleapis.com') &&
     !value.includes('fonts.gstatic.com')
@@ -39,7 +40,12 @@ test('customer, driver, merchant and admin surfaces operate in parallel', async 
       await expect(root, `${role.role} root ${role.root} must be attached`).toBeAttached();
       await expect(root, `${role.role} root ${role.root} must become visible`).toBeVisible();
 
-      const bundle = await page.request.get(role.bundle);
+      let bundlePath = role.bundle;
+      if (bundlePath instanceof RegExp) {
+        const html = await (await page.request.get(role.path)).text();
+        bundlePath = [...html.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].map(m => m[1]).find(src => role.bundle.test(src)) || '/missing-bundle';
+      }
+      const bundle = await page.request.get(bundlePath);
       const health = await page.request.get('/api/health');
       await page.waitForTimeout(750);
 

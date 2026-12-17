@@ -69,10 +69,6 @@ vaayu_app/
 │   ├── backend/                        # Node.js / Express Core Engine & Portal Server
 │   │   ├── docs/
 │   │   │   └── runbooks/               # Standard Operating Procedures (SOPs) & Runbooks
-│   │   ├── portal-src/                 # React / JSX Portal Sources (Merchant, Admin, Tracking)
-│   │   ├── public/                     # Compiled Portal Assets & Web Cockpits
-│   │   │   ├── built/                  # Bundled JavaScript & CSS (esbuild)
-│   │   │   └── driver/                 # Lightweight Driver Web Cockpit
 │   │   ├── scripts/                    # Portal build, seed, and screenshot audit utilities
 │   │   ├── src/
 │   │   │   ├── db/                     # PostgreSQL pool, migrations, and persistence store
@@ -178,8 +174,8 @@ npm run migrate:ledger
 # Seed baseline users, fleet owners, drivers, and vehicles
 npm run db:seed
 
-# Build portal frontends (React / JSX via esbuild)
-node scripts/build-portals.js
+# Build the website (React, in apps/web; the server serves apps/web/dist)
+(cd ../web && npm install && npm run build)
 
 # Start backend server
 npm start

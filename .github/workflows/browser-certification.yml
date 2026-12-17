@@ -75,7 +75,7 @@ jobs:
         run: |
           npm run migrate:ledger
           npm run db:seed
-          node scripts/build-portals.js
+          (cd ../web && npm ci && npm run build)
 
       - name: Start VAAYU server
         env:

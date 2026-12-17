@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import '../../lib/vendor.js';
 import '../../styles/tailwind.css';
 import './page.css';
 import '../../styles/brand.css';

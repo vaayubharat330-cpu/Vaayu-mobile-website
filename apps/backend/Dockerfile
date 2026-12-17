@@ -26,7 +26,6 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY apps/backend/package.json ./
 COPY apps/backend/src ./src
-COPY apps/backend/public ./public
 COPY --from=web /web/dist /web/dist
 RUN mkdir -p /app/private_uploads && chown -R node:node /app/private_uploads
 USER node

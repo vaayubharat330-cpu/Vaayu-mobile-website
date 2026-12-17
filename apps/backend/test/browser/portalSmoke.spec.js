@@ -1,14 +1,21 @@
 const { test, expect } = require('@playwright/test');
 
 const surfaces = [
-  { name: 'customer', path: '/classic', root: '#root', script: '/built/index.js' },
+  { name: 'customer', path: '/customer-v2.html', root: '#root', script: /^\/assets\/customer-v2-[\w-]+\.js$/ },
   // Business screens are part of the customer app: signed out, they send you to the one sign-in (#root).
-  { name: 'merchant', path: '/merchant-classic', root: '#root', script: '/built/merchant.js' },
-  { name: 'recipient tracking', path: '/public-track.html', root: '#public-track-root', script: '/built/public-track.js' },
-  { name: 'admin', path: '/admin.html', root: '#admin-root', script: '/built/admin.js' },
+  { name: 'merchant', path: '/merchant-v2.html', root: '#root', script: /^\/assets\/merchant-v2-[\w-]+\.js$/ },
+  { name: 'recipient tracking', path: '/public-track.html', root: '#public-track-root', script: /^\/assets\/public-track-[\w-]+\.js$/ },
+  { name: 'admin', path: '/admin.html', root: '#admin-root', script: /^\/assets\/admin-[\w-]+\.js$/ },
   { name: 'driver', path: '/driver/', root: '#app', script: '/driver/core.js' },
-  { name: 'OTP console', path: '/otp-console.html', root: null, script: '/otp-console.js' },
+  { name: 'OTP console', path: '/otp-console.html', root: null, script: /^\/assets\/otp-console-[\w-]+\.js$/ },
 ];
+
+// The website is built by Vite, so bundle names carry a hash. Find the real script path in the page.
+async function bundleUrl(request, surface, baseURL) {
+  const html = await (await request.get(surface.path)).text();
+  const sources = [...html.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].map(m => new URL(m[1], new URL(surface.path, baseURL)).pathname);
+  return sources.find(src => (surface.script instanceof RegExp ? surface.script.test(src) : src === surface.script)) || null;
+}
 
 const EXPECTED_UNAUTHENTICATED_DRIVER_ERROR = 'Failed to load resource: the server responded with a status of 401 (Unauthorized)';
 
@@ -35,7 +42,7 @@ function unexpectedConsoleErrors(surface, consoleErrors) {
 }
 
 for (const surface of surfaces) {
-  test(`${surface.name} surface boots without application errors`, async ({ page }) => {
+  test(`${surface.name} surface boots without application errors`, async ({ page, baseURL }) => {
     const health = await captureBrowserHealth(page);
     const response = await page.goto(surface.path, { waitUntil: 'domcontentloaded' });
 
@@ -48,12 +55,15 @@ for (const surface of surfaces) {
       await expect(page.locator(surface.root)).toBeAttached();
     }
 
-    const scriptResponse = await page.request.get(surface.script);
-    expect(scriptResponse.status(), `${surface.name} bundle ${surface.script} is unavailable`).toBe(200);
+    const scriptUrl = await bundleUrl(page.request, surface, baseURL);
+    expect(scriptUrl, `${surface.name} page does not reference its bundle ${surface.script}`).not.toBeNull();
+    const scriptResponse = await page.request.get(scriptUrl);
+    expect(scriptResponse.status(), `${surface.name} bundle ${scriptUrl} is unavailable`).toBe(200);
 
     // The driver website has its own stylesheet (/driver/driver.css) and does not use Tailwind.
-    const tailwindLinks = surface.name === 'driver' ? 1 : await page.locator('link[href*="tailwind"]').count();
-    expect(tailwindLinks, `${surface.name} should expose its local compiled Tailwind stylesheet`).toBeGreaterThan(0);
+    // The other pages load one compiled stylesheet from /assets/.
+    const stylesheets = surface.name === 'driver' ? 1 : await page.locator('link[rel="stylesheet"][href^="/assets/"]').count();
+    expect(stylesheets, `${surface.name} should expose its compiled stylesheet`).toBeGreaterThan(0);
 
     await page.waitForTimeout(750);
 
@@ -70,11 +80,11 @@ for (const surface of surfaces) {
   });
 }
 
-test('customer portal uses local Tailwind instead of the Tailwind CDN', async ({ page }) => {
-  await page.goto('/classic', { waitUntil: 'domcontentloaded' });
+test('customer portal uses compiled Tailwind instead of the Tailwind CDN', async ({ page }) => {
+  await page.goto('/customer-v2.html', { waitUntil: 'domcontentloaded' });
 
-  const tailwindHref = await page.locator('link[href*="tailwind"]').first().getAttribute('href');
-  expect(tailwindHref).toBe('/built/tailwind.css');
+  const cssHref = await page.locator('link[rel="stylesheet"][href^="/assets/"]').first().getAttribute('href');
+  expect(cssHref).toMatch(/^\/assets\/.+\.css$/);
 
   const cdnTailwindScripts = await page.locator('script[src*="cdn.tailwindcss.com"]').count();
   expect(cdnTailwindScripts).toBe(0);
@@ -89,14 +99,12 @@ test('all core portal documents expose their expected local bundles', async ({ r
     expect(documentResponse.status(), `${surface.name} document is unavailable`).toBe(200);
 
     const html = await documentResponse.text();
-    const scriptSources = [...html.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].map(match => match[1]);
-    const resolvedScriptUrls = scriptSources.map(source => new URL(source, new URL(surface.path, baseURL)).pathname);
-    expect(resolvedScriptUrls, `${surface.name} document should reference ${surface.script}`).toContain(surface.script);
+    expect(await bundleUrl(request, surface, baseURL), `${surface.name} document should reference ${surface.script}`).not.toBeNull();
 
     if (surface.name === 'driver') {
       expect(html).toContain('/driver/driver.css');
     } else if (surface.name !== 'OTP console') {
-      expect(html).toContain('/built/tailwind.css');
+      expect(html).toMatch(/href="\/assets\/[^"]+\.css"/);
     }
   }
 });

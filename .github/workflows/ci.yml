@@ -197,25 +197,22 @@ jobs:
       - name: Dependency audit (production, fails on high or critical)
         run: timeout --signal=TERM 5m npm audit --omit=dev --audit-level=high
 
-  portals:
+  web:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: apps/backend
+        working-directory: apps/web
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: apps/backend/package-lock.json
+          cache-dependency-path: apps/web/package-lock.json
       - run: npm ci
-      - name: Build portal bundles (fails if JSX does not compile)
-        run: node scripts/build-portals.js
-      - name: Bundles parse
-        run: |
-          for f in public/built/*.js public/driver/app.js; do node --check "$f"; done
+      - name: Build the website (fails if any page does not compile)
+        run: npm run build
 
   mobile:
     runs-on: ubuntu-latest
