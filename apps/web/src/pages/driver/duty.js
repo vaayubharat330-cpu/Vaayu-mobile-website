@@ -20,6 +20,35 @@
     return api('/api/telemetry/ping', { body: { driver_id: VP.s.driverId, lat: VP.pos.lat, lng: VP.pos.lng, heading: VP.pos.heading, speed: VP.pos.speed, accuracy: VP.pos.accuracy, status: trip ? 'ON_TRIP' : 'ONLINE', tripId: trip ? (trip.id || trip.orderId) : undefined, timestamp: Date.now() } }).then(function () { live.pingBusy = false; }, function () { live.pingBusy = false; });
   }
   VP.pingNow = ping;
+  // How often the location goes out depends on how close the driver is to the next stop:
+  // under 750 m every 5 s, up to 2.5 km every 10 s, further every 15 s (same rule as the app).
+  var paceTier = 2, lastPingAt = 0, lastPingTrip = null;
+  function metres(a, b, c, d) { var R = 6371000, r = Math.PI / 180, dl = (c - a) * r, dg = (d - b) * r, x = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dg / 2) * Math.sin(dg / 2); return 2 * R * Math.asin(Math.sqrt(x)); }
+  function nextTarget(tr) {
+    if (!tr) return null;
+    var st = String(tr.status || '').toUpperCase();
+    var pk = { lat: Number(tr.pickupLat || (tr.pickup && tr.pickup.lat)) || 0, lng: Number(tr.pickupLng || (tr.pickup && tr.pickup.lng)) || 0 };
+    var dr = { lat: Number(tr.dropLat || (tr.drop && tr.drop.lat)) || 0, lng: Number(tr.dropLng || (tr.drop && tr.drop.lng)) || 0 };
+    var toPickup = st === 'DRIVER_ACCEPTED' || st === 'DRIVER_ARRIVING' || st === 'DRIVER_AT_PICKUP';
+    if (toPickup) return pk.lat ? pk : null;
+    var open = (tr.intermediateStops || []).filter(function (x) { return !(x.status === 'DONE' || x.done === true) && Number(x.lat); });
+    if (open.length) return { lat: Number(open[0].lat), lng: Number(open[0].lng) };
+    return dr.lat ? dr : null;
+  }
+  function paceMs(m) {
+    if (m === null) paceTier = 2;
+    else if (paceTier === 0) { if (m > 850) paceTier = m > 2500 ? 2 : 1; }
+    else if (paceTier === 1) { if (m < 750) paceTier = 0; else if (m > 2500) paceTier = 2; }
+    else { if (m < 750) paceTier = 0; else if (m < 2300) paceTier = 1; }
+    return [5000, 10000, 15000][paceTier];
+  }
+  function pingTick() {
+    if (!VP.pos) return;
+    var tr = activeTrip(), id = tr ? (tr.id || tr.orderId) : null, tg = nextTarget(tr);
+    var m = tg ? metres(VP.pos.lat, VP.pos.lng, tg.lat, tg.lng) : null;
+    var now = Date.now();
+    if (id !== lastPingTrip || now - lastPingAt >= paceMs(m)) { lastPingAt = now; lastPingTrip = id; ping(); }
+  }
   function startWatch() {
     if (live.watch !== null || !navigator.geolocation) return;
     try {
@@ -40,7 +69,7 @@
   function pollProfile() { if (!VP.s.token) return; VP.refreshProfile().then(function () { if (VP.onProfile) VP.onProfile(); }); }
   VP.startLive = function () {
     startWatch();
-    if (!live.pingTimer) live.pingTimer = setInterval(ping, 8000);
+    if (!live.pingTimer) live.pingTimer = setInterval(pingTick, 1000);
     if (!live.offerTimer) live.offerTimer = setInterval(pollOffers, 3000);
     if (!live.profileTimer) live.profileTimer = setInterval(pollProfile, 15000);
   };

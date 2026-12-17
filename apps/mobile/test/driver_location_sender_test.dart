@@ -47,6 +47,20 @@ void main() {
 
   setUp(() => requests = []);
 
+  test('reporting pace follows the distance to the next stop', () {
+    final sender = DriverLocationSender(publisher: publisher(), gps: _FakeGps(LocationAccess.granted));
+    expect(sender.paceFor(null), const Duration(seconds: 15));
+    expect(sender.paceFor(3000), const Duration(seconds: 15));
+    expect(sender.paceFor(2000), const Duration(seconds: 10));
+    expect(sender.paceFor(700), const Duration(seconds: 5));
+    expect(sender.paceFor(800), const Duration(seconds: 5), reason: 'stays near until clearly past 850 m');
+    expect(sender.paceFor(900), const Duration(seconds: 10));
+    expect(sender.paceFor(2400), const Duration(seconds: 10));
+    expect(sender.paceFor(2600), const Duration(seconds: 15));
+    expect(sender.paceFor(2400), const Duration(seconds: 15), reason: 'stays far until below 2.3 km');
+    expect(sender.paceFor(2200), const Duration(seconds: 10));
+  });
+
   test('sends the GPS position to /api/telemetry/ping and keeps sending while on duty', () async {
     final gps = _FakeGps(LocationAccess.granted);
     final sender = DriverLocationSender(publisher: publisher(), gps: gps, interval: const Duration(milliseconds: 30));

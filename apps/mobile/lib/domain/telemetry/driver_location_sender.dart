@@ -63,7 +63,46 @@ class DeviceGpsSource implements GpsSource {
 class DriverLocationSender {
   final TelemetryPublisher _publisher;
   final GpsSource _gps;
-  final Duration interval;
+  /// When set, the phone reports at this fixed pace (tests). Normally null: the pace follows how
+  /// close the driver is to the next stop (see [paceFor]).
+  final Duration? interval;
+
+  /// Where the driver is heading next (pickup, an in-between stop or the drop); null when no trip.
+  (double, double)? Function()? _nextTarget;
+  int _tier = 2; // 0 near, 1 middle, 2 far
+  DateTime? _lastSent;
+  String? _lastTripId;
+
+  static const nearEnter = 750.0, nearLeave = 850.0, farEnter = 2500.0, farLeave = 2300.0;
+  static const paces = [Duration(seconds: 5), Duration(seconds: 10), Duration(seconds: 15)];
+
+  /// Reporting pace for a distance (metres) to the next stop: under 750 m every 5 s, up to 2.5 km
+  /// every 10 s, beyond that every 15 s. A small margin stops the pace flickering at the edges.
+  Duration paceFor(double? metres) {
+    if (metres == null) {
+      _tier = 2;
+    } else {
+      if (_tier == 0) {
+        if (metres > nearLeave) _tier = metres > farEnter ? 2 : 1;
+      } else if (_tier == 1) {
+        if (metres < nearEnter) {
+          _tier = 0;
+        } else if (metres > farEnter) {
+          _tier = 2;
+        }
+      } else {
+        if (metres < nearEnter) {
+          _tier = 0;
+        } else if (metres < farLeave) {
+          _tier = 1;
+        }
+      }
+    }
+    return paces[_tier];
+  }
+
+  static double metresBetween(double lat1, double lng1, double lat2, double lng2) =>
+      Geolocator.distanceBetween(lat1, lng1, lat2, lng2);
 
   /// Plain-language state for the duty screen.
   final ValueNotifier<String> status = ValueNotifier('Location is not being shared');
@@ -78,7 +117,7 @@ class DriverLocationSender {
   String? _driverId;
   String? Function()? _currentTripId;
 
-  DriverLocationSender({required TelemetryPublisher publisher, GpsSource? gps, this.interval = const Duration(seconds: 4)})
+  DriverLocationSender({required TelemetryPublisher publisher, GpsSource? gps, this.interval})
       : _publisher = publisher,
         _gps = gps ?? DeviceGpsSource();
 
@@ -87,9 +126,10 @@ class DriverLocationSender {
   /// The last GPS fix, if any (used to attach a location to an SOS).
   GpsFix? get latest => _latest;
 
-  Future<void> start(String driverId, {String? Function()? currentTripId}) async {
+  Future<void> start(String driverId, {String? Function()? currentTripId, (double, double)? Function()? nextTarget}) async {
     _driverId = driverId;
     _currentTripId = currentTripId;
+    _nextTarget = nextTarget ?? _nextTarget;
     if (isRunning) return;
     final access = await _gps.ensureAccess();
     switch (access) {
@@ -109,15 +149,36 @@ class DriverLocationSender {
     _subscription = _gps.positions().listen((fix) {
       _latest = fix;
       fixes.value = fix;
-      _send();
+      if (_lastSent == null) _send(); // first fix goes out straight away
     }, onError: (_) => status.value = 'Location is unavailable right now');
-    _timer = Timer.periodic(interval, (_) => _send());
+    _timer = Timer.periodic(interval ?? const Duration(seconds: 1), (_) => _tick());
   }
+
+  void _tick() {
+    final fix = _latest;
+    if (fix == null) return;
+    if (interval != null) {
+      _send();
+      return;
+    }
+    final tripId = _currentTripId?.call();
+    final tripChanged = tripId != _lastTripId;
+    final last = _lastSent;
+    final target = _nextTarget?.call();
+    final metres = target == null ? null : metresBetween(fix.lat, fix.lng, target.$1, target.$2);
+    final due = last == null || DateTime.now().difference(last) >= paceFor(metres);
+    if (tripChanged || due) _send();
+  }
+
+  /// Report now (for events such as accepted, arrived, picked up).
+  Future<void> sendNow() => _send();
 
   Future<void> _send() async {
     final fix = _latest;
     final driverId = _driverId;
     if (fix == null || driverId == null) return;
+    _lastSent = DateTime.now();
+    _lastTripId = _currentTripId?.call();
     final sent = await _publisher.publishLocation(
       driverId: driverId,
       lat: fix.lat,
@@ -139,6 +200,7 @@ class DriverLocationSender {
     await _subscription?.cancel();
     _subscription = null;
     _latest = null;
+    _lastSent = null;
     fixes.value = null;
     status.value = 'Location is not being shared';
   }

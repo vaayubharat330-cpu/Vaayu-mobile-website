@@ -126,10 +126,24 @@ class DriverPartnerController {
     final sender = locationSender;
     if (sender == null) return;
     if (onDuty) {
-      await sender.start(profile.id, currentTripId: () => _activeDeliveryState.data?.tripId);
+      await sender.start(profile.id, currentTripId: () => _activeDeliveryState.data?.tripId, nextTarget: _nextTarget);
     } else if (sender.isRunning) {
       await sender.stop();
     }
+  }
+
+  /// The next place the driver is heading: the pickup before and at pickup (and when taking a parcel
+  /// back), then the first stop not done yet, then the drop. Null when there is no active trip.
+  (double, double)? _nextTarget() {
+    final p = _activeDeliveryState.data;
+    if (p == null) return null;
+    final status = p.status.toUpperCase();
+    if (status == 'DELIVERED' || status == 'COMPLETED' || status == 'CANCELLED' || status == 'FAILED') return null;
+    final headingToPickup = status == 'DRIVER_ACCEPTED' || status == 'DRIVER_ARRIVING' || status == 'DRIVER_AT_PICKUP';
+    if (headingToPickup) return (p.pickupLat, p.pickupLng);
+    final open = p.stops.where((x) => !x.done);
+    if (open.isNotEmpty) return (open.first.lat, open.first.lng);
+    return (p.dropLat, p.dropLng);
   }
 
   /// When the offer list was last read from the server, and what came back. Shown under
