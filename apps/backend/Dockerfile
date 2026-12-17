@@ -2,13 +2,20 @@
 # Secrets are supplied at runtime through environment variables, never baked into the image.
 # Build from apps/backend:  docker build -t vaayu-backend .
 #
-# The image serves public/ as it is in the repository. Portal bundles are rebuilt from portal-src/
-# only after that source is verified against the live bundles (see PRODUCT_ISSUES.md, O2).
+# The website is the React project in apps/web, built here with Vite and served from its dist folder.
+# Build from the repository root:  docker build -f apps/backend/Dockerfile -t vaayu-backend .
 
 FROM node:22-alpine AS deps
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY apps/backend/package.json apps/backend/package-lock.json ./
 RUN npm ci --omit=dev
+
+FROM node:22-alpine AS web
+WORKDIR /web
+COPY apps/web/package.json apps/web/package-lock.json ./
+RUN npm ci
+COPY apps/web ./
+RUN npm run build
 
 FROM node:22-alpine
 ENV NODE_ENV=production \
@@ -17,9 +24,10 @@ ENV NODE_ENV=production \
     PERSISTENCE_PROVIDER=postgres
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
-COPY package.json ./
-COPY src ./src
-COPY public ./public
+COPY apps/backend/package.json ./
+COPY apps/backend/src ./src
+COPY apps/backend/public ./public
+COPY --from=web /web/dist /web/dist
 RUN mkdir -p /app/private_uploads && chown -R node:node /app/private_uploads
 USER node
 EXPOSE 4000

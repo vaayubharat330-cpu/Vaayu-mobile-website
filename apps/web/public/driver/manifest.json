@@ -1,0 +1,14 @@
+{
+  "name": "Vaayu Partner",
+  "short_name": "Vaayu Partner",
+  "start_url": "/driver/",
+  "scope": "/driver/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F2F5FA",
+  "theme_color": "#082346",
+  "description": "Vaayu Partner: take delivery orders, track your earnings and manage your vehicle.",
+  "icons": [
+    { "src": "/brand/icon.png", "sizes": "any", "type": "image/png" }
+  ]
+}

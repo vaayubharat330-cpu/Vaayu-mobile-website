@@ -282,7 +282,7 @@ async function readBodyOnce(req, res, limit) {
 }
 
 const { installResponseRedaction, redactTripSecrets } = require('./security/tripSecretRedaction');
-const WEB_DIST_PAGES = new Set(['/customer-v2.html', '/merchant-v2.html', '/public-track.html', '/admin.html', '/business-info.html']);
+const WEB_DIST_PAGES = new Set(['/customer-v2.html', '/merchant-v2.html', '/public-track.html', '/admin.html', '/business-info.html', '/legal.html', '/register.html', '/otp-console.html', '/driver/index.html']);
 const WEB_DIST_FILES = new Set(['/vaayu-i18n.js', '/map-engine.js', '/map-dark-style.json', '/manifest.json', '/favicon.ico', '/favicon.svg']);
 const server = http.createServer(async (req, res) => {
   try {
@@ -847,7 +847,7 @@ const server = http.createServer(async (req, res) => {
   if (process.env.VAAYU_WEB_DIST !== '0' && WEB_DIST_PAGES.has(targetPath)) {
     const distRoot = path.resolve(__dirname, '../../web/dist');
     if (fs.existsSync(path.join(distRoot, '.' + targetPath))) targetPath = '@dist' + targetPath;
-  } else if (process.env.VAAYU_WEB_DIST !== '0' && (targetPath.startsWith('/assets/') || WEB_DIST_FILES.has(targetPath) || targetPath.startsWith('/brand/'))) {
+  } else if (process.env.VAAYU_WEB_DIST !== '0' && (targetPath.startsWith('/assets/') || targetPath.startsWith('/driver/') || WEB_DIST_FILES.has(targetPath) || targetPath.startsWith('/brand/'))) {
     const distRoot = path.resolve(__dirname, '../../web/dist');
     if (fs.existsSync(path.join(distRoot, '.' + targetPath))) targetPath = '@dist' + targetPath;
   }
