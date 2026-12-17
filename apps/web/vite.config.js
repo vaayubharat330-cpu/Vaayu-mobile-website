@@ -4,6 +4,7 @@ import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const pages = readdirSync(__dirname).filter(f => f.endsWith('.html')).map(f => f.replace('.html', ''));
+pages.push('driver/index');
 const api = process.env.VAAYU_API || 'http://127.0.0.1:4100';
 
 // The backend serves '/' as the customer page; mirror that for dev and preview.

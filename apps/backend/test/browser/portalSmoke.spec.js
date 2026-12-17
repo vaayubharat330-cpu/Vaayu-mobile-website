@@ -6,7 +6,7 @@ const surfaces = [
   { name: 'merchant', path: '/merchant-v2.html', root: '#root', script: /^\/assets\/merchant-v2-[\w-]+\.js$/ },
   { name: 'recipient tracking', path: '/public-track.html', root: '#public-track-root', script: /^\/assets\/public-track-[\w-]+\.js$/ },
   { name: 'admin', path: '/admin.html', root: '#admin-root', script: /^\/assets\/admin-[\w-]+\.js$/ },
-  { name: 'driver', path: '/driver/', root: '#app', script: '/driver/core.js' },
+  { name: 'driver', path: '/driver/', root: '#app', script: /^\/assets\/driver\/index-[\w-]+\.js$/ },
   { name: 'OTP console', path: '/otp-console.html', root: null, script: /^\/assets\/otp-console-[\w-]+\.js$/ },
 ];
 
@@ -60,9 +60,8 @@ for (const surface of surfaces) {
     const scriptResponse = await page.request.get(scriptUrl);
     expect(scriptResponse.status(), `${surface.name} bundle ${scriptUrl} is unavailable`).toBe(200);
 
-    // The driver website has its own stylesheet (/driver/driver.css) and does not use Tailwind.
-    // The other pages load one compiled stylesheet from /assets/.
-    const stylesheets = surface.name === 'driver' ? 1 : await page.locator('link[rel="stylesheet"][href^="/assets/"]').count();
+    // Every page loads its compiled stylesheet from /assets/.
+    const stylesheets = await page.locator('link[rel="stylesheet"][href^="/assets/"]').count();
     expect(stylesheets, `${surface.name} should expose its compiled stylesheet`).toBeGreaterThan(0);
 
     await page.waitForTimeout(750);
@@ -101,9 +100,7 @@ test('all core portal documents expose their expected local bundles', async ({ r
     const html = await documentResponse.text();
     expect(await bundleUrl(request, surface, baseURL), `${surface.name} document should reference ${surface.script}`).not.toBeNull();
 
-    if (surface.name === 'driver') {
-      expect(html).toContain('/driver/driver.css');
-    } else if (surface.name !== 'OTP console') {
+    if (surface.name !== 'OTP console') {
       expect(html).toMatch(/href="\/assets\/[^"]+\.css"/);
     }
   }

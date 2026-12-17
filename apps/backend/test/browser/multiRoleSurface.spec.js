@@ -5,7 +5,7 @@ const { test, expect } = require('@playwright/test');
 // certification: a defect in one surface must not be hidden by another.
 const roles = [
   { role: 'customer', path: '/customer-v2.html', root: '#root', bundle: /^\/assets\/customer-v2-[\w-]+\.js$/ },
-  { role: 'driver', path: '/driver/', root: '#app', bundle: '/driver/core.js' },
+  { role: 'driver', path: '/driver/', root: '#app', bundle: /^\/assets\/driver\/index-[\w-]+\.js$/ },
   // Business screens are part of the customer app: signed out, they send you to the one sign-in (#root).
   { role: 'merchant', path: '/merchant-v2.html', root: '#root', bundle: /^\/assets\/merchant-v2-[\w-]+\.js$/ },
   { role: 'admin', path: '/admin.html', root: '#admin-root', bundle: /^\/assets\/admin-[\w-]+\.js$/ },
