@@ -156,9 +156,9 @@ const helmetHandler = securityHeaders({
   contentSecurityPolicy: {
     useDefaults: true,
     directives: {
-      'script-src': ["'self'", 'https://unpkg.com', 'https://cdnjs.cloudflare.com', 'https://maps.googleapis.com'],
+      'script-src': ["'self'", 'https://unpkg.com', 'https://cdnjs.cloudflare.com', 'https://maps.googleapis.com', 'https://maps.gstatic.com'],
       'script-src-attr': ["'none'"],
-      'style-src': ["'self'", 'https://fonts.googleapis.com', 'https://unpkg.com', 'https://cdnjs.cloudflare.com'],
+      'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://unpkg.com', 'https://cdnjs.cloudflare.com'],
       'font-src': ["'self'", 'https://fonts.gstatic.com', 'https://cdnjs.cloudflare.com', 'data:'],
       'img-src': ["'self'", 'data:', 'blob:', 'https:'],
       'media-src': ["'self'", 'blob:'],

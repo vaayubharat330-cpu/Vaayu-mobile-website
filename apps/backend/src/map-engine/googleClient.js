@@ -234,6 +234,8 @@ function mapConfig(clientKey = 'anon') {
     mapGrants.set(clientKey, now);
     if (mapGrants.size > 5000) for (const [k, v] of mapGrants) if (now - v > 3600 * 1000) mapGrants.delete(k);
   }
-  return { provider: 'google', key: googleGuard.getKey() };
+  // A separate website key (GOOGLE_MAPS_WEB_KEY, limited to Maps JavaScript API and our sites) is used when set;
+  // otherwise the single key is handed out (testing only).
+  return { provider: 'google', key: process.env.GOOGLE_MAPS_WEB_KEY || googleGuard.getKey() };
 }
 module.exports = { mapConfig, autocomplete, placeDetails,  geocodeSearch, geocodeReverse, computeRoute, computeMatrix, typeToConfidence, GoogleCapError };

@@ -31,6 +31,59 @@
     }
   };
 
+
+  // Google basemap. The Leaflet map stays (markers, routes, pins); Google draws the map underneath and follows it.
+  let cfgPromise = null;
+  let libPromise = null;
+  function mapsConfig() {
+    if (!cfgPromise) {
+      cfgPromise = fetch('/api/maps/config', { cache: 'no-store' }).then(r => r.json())
+        .then(d => (d && d.success ? d : { provider: 'osm' })).catch(() => ({ provider: 'osm' }));
+    }
+    return cfgPromise;
+  }
+  function loadGoogle() {
+    if (libPromise) return libPromise;
+    libPromise = mapsConfig().then(cfg => {
+      if (cfg.provider !== 'google' || !cfg.key) return null;
+      if (global.google && global.google.maps && global.google.maps.Map) return global.google.maps;
+      return new Promise(resolve => {
+        global.__vaayuGmapsReady = () => resolve(global.google && global.google.maps ? global.google.maps : null);
+        global.gm_authFailure = () => { global.__vaayuGoogleFailed = true; resolve(null); };
+        const sc = document.createElement('script');
+        sc.async = true;
+        sc.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(cfg.key) + '&v=weekly&callback=__vaayuGmapsReady';
+        sc.onerror = () => resolve(null);
+        document.head.appendChild(sc);
+      });
+    });
+    return libPromise;
+  }
+  function buildGoogleLayer(gm) {
+    return global.L.Layer.extend({
+      onAdd(map) {
+        this._m = map;
+        const div = global.L.DomUtil.create('div', 'vaayu-google-base');
+        div.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;z-index:0;';
+        map.getContainer().insertBefore(div, map.getContainer().firstChild);
+        this._div = div;
+        const c = map.getCenter();
+        this._g = new gm.Map(div, { center: { lat: c.lat, lng: c.lng }, zoom: map.getZoom(), disableDefaultUI: true,
+          gestureHandling: 'none', keyboardShortcuts: false, clickableIcons: false, isFractionalZoomEnabled: true });
+        this._sync = () => { const k = map.getCenter(); this._g.moveCamera({ center: { lat: k.lat, lng: k.lng }, zoom: map.getZoom() }); };
+        this._anim = (e) => { this._g.moveCamera({ center: { lat: e.center.lat, lng: e.center.lng }, zoom: e.zoom }); };
+        map.on('move zoom moveend zoomend resize viewreset', this._sync, this);
+        map.on('zoomanim', this._anim, this);
+        setTimeout(this._sync, 50);
+      },
+      onRemove(map) {
+        map.off('move zoom moveend zoomend resize viewreset', this._sync, this);
+        map.off('zoomanim', this._anim, this);
+        if (this._div && this._div.parentNode) this._div.parentNode.removeChild(this._div);
+      }
+    });
+  }
+
   function hasWebGlSupport() {
     try {
       const canvas = document.createElement('canvas');
@@ -100,6 +153,22 @@
     let currentKey = defaultStyle;
     let currentLayer = buildLayerForStyle(currentKey).addTo(map);
     map._vaayuBaseLayer = currentLayer;
+
+    // Google first: when the server says Google is on (and within today's limit), swap the base for Google's map.
+    loadGoogle().then(gm => {
+      if (!gm || !map._container) return;
+      try {
+        const g = new (buildGoogleLayer(gm))();
+        if (currentLayer && map.hasLayer(currentLayer)) map.removeLayer(currentLayer);
+        g.addTo(map);
+        currentLayer = g;
+        map._vaayuBaseLayer = g;
+        currentKey = 'google';
+        map._vaayuGoogle = true;
+        const sw = map.getContainer().querySelector('.vaayu-map-switcher');
+        if (sw) sw.style.display = 'none';
+      } catch (_) {}
+    });
 
     const setStyle = (nextKey) => {
       if (!LAYER_STYLES[nextKey] || nextKey === currentKey) return;
