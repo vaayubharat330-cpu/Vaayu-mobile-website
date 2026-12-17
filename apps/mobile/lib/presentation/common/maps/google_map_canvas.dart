@@ -1,3 +1,4 @@
+import 'map_dark_style.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -204,6 +205,7 @@ class _GoogleMapCanvasState extends State<GoogleMapCanvas> {
     final colors = VaayuTheme.colorsOf(context);
     final ctl = _controller;
     return GoogleMap(
+      style: Theme.of(context).brightness == Brightness.dark ? kDarkMapStyle : null,
       key: c.testKey == null ? null : Key(c.testKey!),
       initialCameraPosition: CameraPosition(target: _ll(c.initialCenter), zoom: c.initialZoom),
       markers: _markers(),

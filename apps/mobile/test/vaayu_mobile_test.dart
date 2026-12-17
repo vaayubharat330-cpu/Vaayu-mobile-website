@@ -898,10 +898,10 @@ void phaseCTests() {
 
       final darkColors = darkTheme.extension<VaayuColors>();
       expect(darkColors, isNotNull);
-      expect(darkColors!.primary, const Color(0xFFFFFFFF)); // white on Vaayu Navy
+      expect(darkColors!.primary, const Color(0xFFF2F5FA)); // Cloud
       expect(darkColors.cta, const Color(0xFFFE8006)); // Vaayu Orange
-      expect(darkColors.surface, const Color(0xFF0D2D58)); // navy surface
-      expect(darkColors.background, const Color(0xFF082346)); // Vaayu Navy
+      expect(darkColors.surface, const Color(0xFF161B24)); // dark surface
+      expect(darkColors.background, const Color(0xFF0B0E14)); // near-black
 
       final lightTheme = VaayuTheme.light();
       expect(lightTheme.brightness, Brightness.light);

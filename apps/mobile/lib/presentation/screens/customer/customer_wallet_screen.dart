@@ -103,7 +103,7 @@ class _CustomerWalletScreenState extends State<CustomerWalletScreen> {
                     if (wallet.transactions.isEmpty)
                       Container(
                         padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                        decoration: BoxDecoration(color: context.vc.surface, borderRadius: BorderRadius.circular(20)),
                         child: Column(children: [
                           Icon(Icons.receipt_long_outlined, size: 36, color: colors.textSecondary),
                           const SizedBox(height: 8),
@@ -112,7 +112,7 @@ class _CustomerWalletScreenState extends State<CustomerWalletScreen> {
                       )
                     else
                       Material(
-                        color: Colors.white,
+                        color: context.vc.surface,
                         borderRadius: BorderRadius.circular(20),
                         clipBehavior: Clip.antiAlias,
                         child: Column(children: [

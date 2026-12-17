@@ -21,11 +21,15 @@ class VaayuTheme {
 
   /// New-look customer theme: navy app bars, soft white cards, tall rounded buttons,
   /// filled fields without outlines, sheets with a drag handle. Every screen picks it up.
-  static ThemeData customerFresh() {
-    const c = VaayuColors.fresh;
-    final base = _build(c, Brightness.light);
+  static ThemeData customerFresh({bool dark = false}) {
+    final c = dark ? VaayuColors.dark : VaayuColors.fresh;
+    final base = _build(c, dark ? Brightness.dark : Brightness.light);
+    final lineColor = dark ? c.border : const Color(0xFFE1E7F0);
+    final strongLine = dark ? c.border : const Color(0xFFD3DBE6);
+    final fieldFill = dark ? c.surface : const Color(0xFFF2F5FA);
+    final cardFill = dark ? c.surfaceElevated : Colors.white;
     final t = base.textTheme;
-    const soft = BorderSide(color: Color(0xFFE1E7F0));
+    final soft = BorderSide(color: lineColor);
     final field = OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none);
     return base.copyWith(
       appBarTheme: base.appBarTheme.copyWith(
@@ -34,9 +38,9 @@ class VaayuTheme {
         centerTitle: false,
         titleSpacing: 4,
         toolbarHeight: 60,
-        titleTextStyle: t.titleLarge?.copyWith(color: Colors.white, fontSize: 19),
-        iconTheme: const IconThemeData(color: Colors.white),
-        actionsIconTheme: const IconThemeData(color: Colors.white),
+        titleTextStyle: t.titleLarge?.copyWith(color: c.onHeader, fontSize: 19),
+        iconTheme: IconThemeData(color: c.onHeader),
+        actionsIconTheme: IconThemeData(color: c.onHeader),
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(20))),
       ),
       cardTheme: base.cardTheme.copyWith(
@@ -66,16 +70,16 @@ class VaayuTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: c.textPrimary,
-          backgroundColor: Colors.white,
+          backgroundColor: cardFill,
           minimumSize: const Size(64, 52),
-          side: const BorderSide(color: Color(0xFFD3DBE6), width: 1.2),
+          side: BorderSide(color: strongLine, width: 1.2),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           textStyle: t.labelLarge?.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
         ),
       ),
       inputDecorationTheme: base.inputDecorationTheme.copyWith(
         filled: true,
-        fillColor: const Color(0xFFF2F5FA),
+        fillColor: fieldFill,
         border: field,
         enabledBorder: field,
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c.cta, width: 2)),
@@ -90,21 +94,21 @@ class VaayuTheme {
       ),
       bottomSheetTheme: base.bottomSheetTheme.copyWith(
         showDragHandle: true,
-        dragHandleColor: const Color(0xFFC9D2DF),
+        dragHandleColor: dark ? c.textTertiary : const Color(0xFFC9D2DF),
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       ),
       dialogTheme: base.dialogTheme.copyWith(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
       chipTheme: base.chipTheme.copyWith(
-        backgroundColor: Colors.white,
+        backgroundColor: cardFill,
         side: soft,
         selectedColor: c.primary,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.primary : Colors.white),
-        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.cta : const Color(0xFFD3DBE6)),
+        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.primary : cardFill),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.cta : strongLine),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
       tabBarTheme: TabBarThemeData(
@@ -262,4 +266,9 @@ class VaayuTheme {
       dividerTheme: DividerThemeData(color: colors.divider, thickness: 1, space: 1),
     );
   }
+}
+
+/// Short access to the Vaayu colour tokens: `context.vc.surface`, `context.vc.textPrimary`.
+extension VaayuContextColors on BuildContext {
+  VaayuColors get vc => VaayuTheme.colorsOf(this);
 }

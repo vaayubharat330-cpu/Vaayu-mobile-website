@@ -55,7 +55,7 @@ class HelpRow extends StatelessWidget {
   }
 }
 
-Widget _emoji(String e) => Icon(const {'🚑': Icons.local_hospital_outlined, '🚨': Icons.warning_amber_outlined, '👮': Icons.local_police_outlined, '🪪': Icons.badge_outlined}[e] ?? Icons.help_outline, size: 36, color: const Color(0xFFB05804));
+Widget _emoji(BuildContext context, String e) => Icon(const {'🚑': Icons.local_hospital_outlined, '🚨': Icons.warning_amber_outlined, '👮': Icons.local_police_outlined, '🪪': Icons.badge_outlined}[e] ?? Icons.help_outline, size: 36, color: context.vc.secondary);
 Widget _roundIcon(IconData icon) => Container(
       width: 52,
       height: 52,
@@ -67,7 +67,7 @@ Future<void> _sheet(BuildContext context, {required String title, required Key k
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
+    backgroundColor: context.vc.surface,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     builder: (sheet) => SafeArea(
       child: Column(key: key, mainAxisSize: MainAxisSize.min, children: [
@@ -102,14 +102,14 @@ Future<void> showEmergencyHelp(BuildContext context, {required DriverPartnerCont
   return _sheet(context, title: tr('Emergency help'), key: const Key('emergency_help_sheet'), rows: [
     HelpRow(
       key: const Key('emergency_ambulance'),
-      leading: _emoji('🚑'),
+      leading: _emoji(context, '🚑'),
       title: '${tr('Call ambulance')} (108)',
       subtitle: tr('For medical emergencies'),
       onTap: () => ring(context, '108'),
     ),
     HelpRow(
       key: const Key('emergency_team'),
-      leading: _emoji('🚨'),
+      leading: _emoji(context, '🚨'),
       title: tr('Call accident helpline'),
       subtitle: tr('Alert our emergency team with your location; they call you back'),
       onTap: () {
@@ -119,14 +119,14 @@ Future<void> showEmergencyHelp(BuildContext context, {required DriverPartnerCont
     ),
     HelpRow(
       key: const Key('emergency_police'),
-      leading: _emoji('👮'),
+      leading: _emoji(context, '👮'),
       title: '${tr('Call police')} (112)',
       subtitle: tr('Report a crime'),
       onTap: () => ring(context, '112'),
     ),
     HelpRow(
       key: const Key('emergency_insurance'),
-      leading: _emoji('🪪'),
+      leading: _emoji(context, '🪪'),
       title: tr('Insurance card'),
       subtitle: tr('View your insurance details'),
       onTap: () {
@@ -304,17 +304,17 @@ class _InsuranceCardScreenState extends State<InsuranceCardScreen> {
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
-                  color: const Color(0xFFF2F5FA),
+                  color: context.vc.background,
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     const Icon(Icons.favorite_outline, size: 26, color: Color(0xFFB05804)),
                     const SizedBox(width: 10),
-                    Expanded(child: Text(tr('Vehicle insurance'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF082346)))),
+                    Expanded(child: Text(tr('Vehicle insurance'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: context.vc.textPrimary))),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.8), borderRadius: BorderRadius.circular(999)),
-                      child: Text(tr(_statusWord(status)), key: const Key('insurance_status'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: Color(0xFF082346))),
+                      decoration: BoxDecoration(color: context.vc.surface.withValues(alpha: 0.8), borderRadius: BorderRadius.circular(999)),
+                      child: Text(tr(_statusWord(status)), key: const Key('insurance_status'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: context.vc.textPrimary)),
                     ),
                   ]),
                   const SizedBox(height: 16),
@@ -351,7 +351,7 @@ class _InsuranceCardScreenState extends State<InsuranceCardScreen> {
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(children: [
           SizedBox(width: 120, child: Text(label, style: const TextStyle(color: Color(0xFF6B4A00)))),
-          Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF082346)))),
+          Expanded(child: Text(value, style: TextStyle(fontWeight: FontWeight.w700, color: context.vc.textPrimary))),
         ]),
       );
 }
@@ -384,26 +384,26 @@ class _PartnerIdCardScreenState extends State<PartnerIdCardScreen> {
     final partnerId = (p?.profileId ?? p?.id ?? '').toString();
     return Scaffold(
       appBar: AppBar(title: Text(tr('ID card'))),
-      backgroundColor: const Color(0xFFF2F5FA),
+      backgroundColor: context.vc.background,
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Container(
             key: const Key('partner_id_card'),
             constraints: const BoxConstraints(maxWidth: 360),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x22082346), blurRadius: 18, offset: Offset(0, 8))]),
+            decoration: BoxDecoration(color: context.vc.surface, borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x22082346), blurRadius: 18, offset: Offset(0, 8))]),
             clipBehavior: Clip.antiAlias,
             child: Column(children: [
               Container(
                 width: double.infinity,
-                color: const Color(0xFF082346),
+                color: context.vc.textPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 child: const Text('Vaayu partner', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFFE8006), fontWeight: FontWeight.w800, letterSpacing: 2)),
               ),
               const SizedBox(height: 22),
               CircleAvatar(radius: 44, backgroundColor: const Color(0xFFFE8006), child: Text(initials, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Color(0xFF082346)))),
               const SizedBox(height: 12),
-              Text(name, key: const Key('id_card_name'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF082346))),
+              Text(name, key: const Key('id_card_name'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: context.vc.textPrimary)),
               const SizedBox(height: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
@@ -436,7 +436,7 @@ class _PartnerIdCardScreenState extends State<PartnerIdCardScreen> {
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(children: [
           Expanded(child: Text(label, style: const TextStyle(color: Color(0xFF5A6A82)))),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF082346))),
+          Text(value, style: TextStyle(fontWeight: FontWeight.w700, color: context.vc.textPrimary)),
         ]),
       );
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/i18n/tr_text.dart';
 
 import '../../../domain/business/business_service.dart';
@@ -243,12 +244,12 @@ class _NewScheduleScreenState extends State<_NewScheduleScreen> {
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
             initialValue: _vehicle,
-            decoration: const InputDecoration(labelText: 'Vehicle', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8)))),
+            decoration: InputDecoration(labelText: 'Vehicle', filled: true, fillColor: context.vc.surface, border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8)))),
             items: [for (final e in fleetVehicleChoices.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
             onChanged: (v) => setState(() => _vehicle = v ?? _vehicle),
           ),
           const SizedBox(height: 8),
-          TextField(controller: _goods, decoration: const InputDecoration(labelText: 'What is being sent', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
+          TextField(controller: _goods, decoration: InputDecoration(labelText: 'What is being sent', filled: true, fillColor: context.vc.surface, border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
           if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, key: const ValueKey('sched_error'), style: const TextStyle(color: Colors.redAccent))),
           const SizedBox(height: 14),
           SizedBox(width: double.infinity, child: FilledButton(key: const ValueKey('sched_save'), onPressed: _busy ? null : _save, child: Text(_busy ? 'Saving...' : 'Save schedule'))),
@@ -300,20 +301,20 @@ class _BusinessTeamScreenState extends State<BusinessTeamScreen> {
           padding: EdgeInsets.fromLTRB(20, 4, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Add a team member', style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: [FontVariation('wght', 800)], color: Color(0xFF082346))),
+              Text('Add a team member', style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: const [FontVariation('wght', 800)], color: context.vc.textPrimary)),
               const SizedBox(height: 10),
-              TextField(key: const ValueKey('staff_name'), controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Name', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
+              TextField(key: const ValueKey('staff_name'), controller: name, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: 'Name', filled: true, fillColor: context.vc.surface, border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
               const SizedBox(height: 8),
-              TextField(key: const ValueKey('staff_phone'), controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Mobile number', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
+              TextField(key: const ValueKey('staff_phone'), controller: phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: 'Mobile number', filled: true, fillColor: context.vc.surface, border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 initialValue: role,
-                decoration: const InputDecoration(labelText: 'Role', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8)))),
+                decoration: InputDecoration(labelText: 'Role', filled: true, fillColor: context.vc.surface, border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8)))),
                 items: [for (final e in staffRoles.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
                 onChanged: (v) => setSheet(() => role = v ?? role),
               ),
               const SizedBox(height: 8),
-              TextField(controller: branch, decoration: const InputDecoration(labelText: 'Branch (optional)', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
+              TextField(controller: branch, decoration: InputDecoration(labelText: 'Branch (optional)', filled: true, fillColor: context.vc.surface, border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
               if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!, key: const ValueKey('staff_error'), style: const TextStyle(color: Colors.redAccent))),
               const SizedBox(height: 12),
               SizedBox(

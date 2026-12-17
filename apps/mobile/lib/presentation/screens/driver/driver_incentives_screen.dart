@@ -77,7 +77,7 @@ class _DriverIncentivesScreenState extends State<DriverIncentivesScreen> {
                 Container(
                   key: const Key('incentives_today'),
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: const Color(0xFF082346), borderRadius: BorderRadius.circular(18)),
+                  decoration: BoxDecoration(color: context.vc.isDarkSurface ? context.vc.surfaceElevated : const Color(0xFF082346), borderRadius: BorderRadius.circular(18)),
                   child: Row(children: [
                     Expanded(child: _stat(tr('Trips today'), '${p?.todayTrips ?? 0}')),
                     Expanded(child: _stat(tr('Earned today'), '₹${(p?.todayEarnings ?? 0).toStringAsFixed(0)}')),

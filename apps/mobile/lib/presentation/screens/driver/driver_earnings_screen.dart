@@ -129,7 +129,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
   void _push(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 
   Widget _hero((DateTime, DateTime) week, DriverEarningsSummary? summary, double total) {
-    const navy = Color(0xFF082346);
+    final navy = context.vc.isDarkSurface ? context.vc.surfaceElevated : const Color(0xFF082346);
     const orange = Color(0xFFFE8006);
     final days = List.generate(7, (i) => DateTime(week.$1.year, week.$1.month, week.$1.day).add(Duration(days: i)));
     double amountOn(DateTime d) {

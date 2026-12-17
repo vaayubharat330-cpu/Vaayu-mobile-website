@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/i18n/tr_text.dart';
 
 import '../../../domain/business/business_service.dart';
@@ -76,27 +77,27 @@ class _BusinessRegisterScreenState extends State<BusinessRegisterScreen> {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Set up your business', style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: [FontVariation('wght', 800)], color: Color(0xFF082346))),
+        Text('Set up your business', style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: const [FontVariation('wght', 800)], color: context.vc.textPrimary)),
         const SizedBox(height: 4),
         Text('Uses the same mobile number (${widget.phone}). You can start booking while Vaayu reviews your details.', style: const TextStyle(fontSize: 13, color: Color(0xFF5A6A82))),
         const SizedBox(height: 14),
-        TextField(key: const ValueKey('biz_name'), controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Business name', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
+        TextField(key: const ValueKey('biz_name'), controller: _name, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: 'Business name', filled: true, fillColor: context.vc.surface, border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
           key: const ValueKey('biz_category'),
           initialValue: _category,
-          decoration: const InputDecoration(labelText: 'Type of business', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8)))),
+          decoration: InputDecoration(labelText: 'Type of business', filled: true, fillColor: context.vc.surface, border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8)))),
           items: [for (final c in businessCategories) DropdownMenuItem(value: c, child: Text(c))],
           onChanged: (v) => setState(() => _category = v ?? _category),
         ),
         const SizedBox(height: 10),
-        TextField(key: const ValueKey('biz_contact'), controller: _contact, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Contact person', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
+        TextField(key: const ValueKey('biz_contact'), controller: _contact, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: 'Contact person', filled: true, fillColor: context.vc.surface, border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
         const SizedBox(height: 10),
-        TextField(key: const ValueKey('biz_email'), controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Business email (optional)', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
+        TextField(key: const ValueKey('biz_email'), controller: _email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: 'Business email (optional)', filled: true, fillColor: context.vc.surface, border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
         const SizedBox(height: 10),
-        TextField(key: const ValueKey('biz_gstin'), controller: _gstin, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'GST number (optional)', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
+        TextField(key: const ValueKey('biz_gstin'), controller: _gstin, textCapitalization: TextCapitalization.characters, decoration: InputDecoration(labelText: 'GST number (optional)', filled: true, fillColor: context.vc.surface, border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
         const SizedBox(height: 10),
-        TextField(key: const ValueKey('biz_address'), controller: _address, maxLines: 2, decoration: const InputDecoration(labelText: 'Business address (optional)', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
+        TextField(key: const ValueKey('biz_address'), controller: _address, maxLines: 2, decoration: InputDecoration(labelText: 'Business address (optional)', filled: true, fillColor: context.vc.surface, border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
         const SizedBox(height: 12),
         Container(
           key: const ValueKey('biz_reg_fee_note'),

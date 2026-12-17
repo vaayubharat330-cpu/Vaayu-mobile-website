@@ -55,31 +55,32 @@ class VaayuColors extends ThemeExtension<VaayuColors> {
     required this.divider,
   });
 
-  /// Dark palette: Vaayu Navy surfaces, white text, orange calls to action.
+  /// Dark palette: near-black surfaces with Cloud text, Slate for secondary text and borders,
+  /// orange calls to action with navy labels. Navy appears only as the label colour on orange and on Cloud.
   static const dark = VaayuColors(
-    primary: Color(0xFFFFFFFF),
-    onPrimary: Color(0xFF082346),
-    secondary: Color(0xFFFE8006), // Vaayu Orange (fine on navy: 6.2:1)
+    primary: Color(0xFFF2F5FA), // Cloud: selected pills, active icons
+    onPrimary: Color(0xFF082346), // Navy label on Cloud
+    secondary: Color(0xFFFE8006), // Vaayu Orange (fine on black: 8:1)
     onSecondary: Color(0xFF082346),
     cta: Color(0xFFFE8006),
     onCta: Color(0xFF082346),
-    header: Color(0xFF082346),
-    onHeader: Color(0xFFFFFFFF),
-    surface: Color(0xFF0D2D58),
-    surfaceElevated: Color(0xFF1B3A66), // Navy Light
-    background: Color(0xFF082346), // Vaayu Navy
-    onBackground: Color(0xFFFFFFFF),
+    header: Color(0xFF10151D),
+    onHeader: Color(0xFFF2F5FA),
+    surface: Color(0xFF161B24),
+    surfaceElevated: Color(0xFF1C2230),
+    background: Color(0xFF0B0E14),
+    onBackground: Color(0xFFF2F5FA),
     success: Color(0xFF4CD08A),
     onSuccess: Color(0xFF082346),
     warning: Color(0xFFFE8006),
     onWarning: Color(0xFF082346),
     danger: Color(0xFFFF8A80),
     onDanger: Color(0xFF082346),
-    textPrimary: Color(0xFFFFFFFF),
-    textSecondary: Color(0xFFC9D4E4),
-    textTertiary: Color(0xFFA9B8CE),
-    border: Color(0xFF3A5A8C),
-    divider: Color(0xFF1B3A66),
+    textPrimary: Color(0xFFF2F5FA),
+    textSecondary: Color(0xFFA3B0C4), // light Slate
+    textTertiary: Color(0xFF8493AA),
+    border: Color(0xFF2B3444),
+    divider: Color(0xFF232B38),
   );
 
   /// Light palette (customer app): Cloud background, white cards, Navy Light borders,

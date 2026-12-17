@@ -1254,9 +1254,10 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
       theme: widget.appRole == SignInRole.driver
           ? VaayuTheme.driverLight()
           : (fresh ? VaayuTheme.customerFresh() : VaayuTheme.light()),
-      darkTheme: VaayuTheme.dark(),
-      // Only the driver app has a dark theme switch (Account > App settings).
-      themeMode: widget.appRole == SignInRole.driver && driverDark ? ThemeMode.dark : ThemeMode.light,
+      darkTheme: widget.appRole != SignInRole.driver && fresh ? VaayuTheme.customerFresh(dark: true) : VaayuTheme.dark(),
+      // Both apps follow the phone's light or dark setting. The driver app's own dark switch (Account > App settings)
+      // forces dark even when the phone is light.
+      themeMode: widget.appRole == SignInRole.driver && driverDark ? ThemeMode.dark : ThemeMode.system,
       home: _home(),
     ))));
   }

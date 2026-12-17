@@ -151,7 +151,7 @@ class _MapPinPickerScreenState extends State<MapPinPickerScreen> {
                         width: 18,
                         height: 18,
                         padding: const EdgeInsets.all(2),
-                        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                        decoration: BoxDecoration(color: context.vc.surface, shape: BoxShape.circle),
                         child: Image.asset('assets/brand/monogram.png', fit: BoxFit.contain, excludeFromSemantics: true),
                       ),
                     ),

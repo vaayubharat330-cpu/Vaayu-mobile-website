@@ -1,5 +1,6 @@
 import '../../common/widgets/vaayu_navy_card.dart';
 import 'package:flutter/material.dart' hide Text;
+import '../../../core/theme/vaayu_theme.dart';
 import 'package:flutter/services.dart';
 import '../../../core/i18n/tr_text.dart';
 
@@ -74,7 +75,7 @@ class _BusinessWalletScreenState extends State<BusinessWalletScreen> {
               ])),
               const SizedBox(height: 12),
               if (w.topUpAvailable) ...[
-                const Text('Add money', style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: [FontVariation('wght', 800)], color: Color(0xFF082346))),
+                Text('Add money', style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: const [FontVariation('wght', 800)], color: context.vc.textPrimary)),
                 const SizedBox(height: 6),
                 Wrap(spacing: 8, children: [
                   for (final a in const [500, 1000, 2000, 5000])
@@ -85,7 +86,7 @@ class _BusinessWalletScreenState extends State<BusinessWalletScreen> {
               if (_info != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_info!, key: const ValueKey('biz_wallet_info'))),
               if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!)),
               const SizedBox(height: 16),
-              const Text('Statement', style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: [FontVariation('wght', 800)], color: Color(0xFF082346))),
+              Text('Statement', style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: const [FontVariation('wght', 800)], color: context.vc.textPrimary)),
               if (w.entries.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('Nothing yet.', key: ValueKey('biz_wallet_empty'))),
               for (final e in w.entries)
                 ListTile(
@@ -285,17 +286,17 @@ class _BusinessGstScreenState extends State<BusinessGstScreen> {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
-          Text(_key, key: const ValueKey('gst_month'), style: const TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: [FontVariation('wght', 800)], color: Color(0xFF082346))),
+          Text(_key, key: const ValueKey('gst_month'), style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: const [FontVariation('wght', 800)], color: context.vc.textPrimary)),
           IconButton(onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
         ]),
         if (_error != null) Text(_error!),
         if (g == null && _error == null) const Center(child: CircularProgressIndicator()),
         if (g != null) ...[
           Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${g.orders} delivered orders', key: const ValueKey('gst_orders'), style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF082346))),
+            Text('${g.orders} delivered orders', key: const ValueKey('gst_orders'), style: TextStyle(fontWeight: FontWeight.w700, color: context.vc.textPrimary)),
             Text('Value before GST: ${rupees(g.taxableValue)}'),
             Text('GST paid: ${rupees(g.gst)}', key: const ValueKey('gst_total')),
-            Text('Total paid: ${rupees(g.total)}', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF082346))),
+            Text('Total paid: ${rupees(g.total)}', style: TextStyle(fontWeight: FontWeight.w700, color: context.vc.textPrimary)),
             if (g.itcEligible) Text('GST you can claim: ${rupees(g.itcAmount)}', key: const ValueKey('gst_itc'), style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             Text(g.note, style: const TextStyle(fontSize: 12)),

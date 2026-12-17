@@ -49,7 +49,7 @@ class DriverDutyToggleCard extends StatelessWidget {
 
     return VaayuCard(
       elevation: VaayuElevation.medium,
-      backgroundColor: Colors.white,
+      backgroundColor: context.vc.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

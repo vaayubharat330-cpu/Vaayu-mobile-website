@@ -1,5 +1,6 @@
 import '../../common/widgets/vaayu_navy_card.dart';
 import 'package:flutter/material.dart' hide Text;
+import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/i18n/tr_text.dart';
 
 import '../../../domain/business/business_service.dart';
@@ -64,7 +65,7 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
   Widget _tile(String label, String value) => Container(
         width: 160,
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x14082346), blurRadius: 12, offset: Offset(0, 4))]),
+        decoration: BoxDecoration(color: context.vc.surface, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x14082346), blurRadius: 12, offset: Offset(0, 4))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label, style: const TextStyle(fontSize: 12)),
           const SizedBox(height: 4),
@@ -78,7 +79,7 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
         borderRadius: BorderRadius.circular(20),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x14082346), blurRadius: 12, offset: Offset(0, 4))]),
+          decoration: BoxDecoration(color: context.vc.surface, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x14082346), blurRadius: 12, offset: Offset(0, 4))]),
           child: Row(children: [
             Icon(icon, size: 24),
             const SizedBox(width: 10),
@@ -97,7 +98,7 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
       borderRadius: BorderRadius.circular(14),
       child: Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x14082346), blurRadius: 12, offset: Offset(0, 4))]),
+        decoration: BoxDecoration(color: context.vc.surface, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x14082346), blurRadius: 12, offset: Offset(0, 4))]),
         child: Row(children: [
           const Icon(Icons.local_shipping_outlined),
           const SizedBox(width: 12),
@@ -119,7 +120,7 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
       onRefresh: _load,
       child: ListView(padding: const EdgeInsets.all(16), children: [
         Row(children: [
-          Expanded(child: Text(p.businessName, key: const ValueKey('biz_title'), style: const TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: [FontVariation('wght', 800)], color: Color(0xFF082346)))),
+          Expanded(child: Text(p.businessName, key: const ValueKey('biz_title'), style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: const [FontVariation('wght', 800)], color: context.vc.textPrimary))),
           Chip(label: Text(p.verified ? 'Verified' : p.rejected ? 'Not approved' : 'In review')),
           IconButton(key: const ValueKey('biz_manage'), tooltip: 'Manage your business', onPressed: widget.onManage, icon: const Icon(Icons.tune)),
         ]),
@@ -151,7 +152,7 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
         if (_loading) const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
         if (_error != null) Text(_error!, key: const ValueKey('biz_overview_error')),
         if (_month != null) ...[
-          const Text('This month', style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: [FontVariation('wght', 800)], color: Color(0xFF082346))),
+          Text('This month', style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: const [FontVariation('wght', 800)], color: context.vc.textPrimary)),
           const SizedBox(height: 6),
           Wrap(spacing: 10, runSpacing: 10, children: [
             _tile('Orders this month', '${_month!.count}'),
@@ -160,7 +161,7 @@ class _BusinessOverviewScreenState extends State<BusinessOverviewScreen> {
           ]),
         ],
         const SizedBox(height: 18),
-        const Text('Delivery performance', style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: [FontVariation('wght', 800)], color: Color(0xFF082346))),
+        Text('Delivery performance', style: TextStyle(fontFamily: 'Montserrat', fontSize: 18, fontWeight: FontWeight.w800, fontVariations: const [FontVariation('wght', 800)], color: context.vc.textPrimary)),
         const SizedBox(height: 6),
         if (sla != null && sla.tier == 'NO_DATA')
           const Text('No deliveries yet. Performance appears after your first orders.', key: ValueKey('biz_sla_none'))

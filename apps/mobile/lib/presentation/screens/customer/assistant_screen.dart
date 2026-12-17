@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../../core/theme/vaayu_theme.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/i18n/app_language.dart';
@@ -55,11 +56,7 @@ class _Msg {
 }
 
 class _AssistantScreenState extends State<AssistantScreen> {
-  static const _navy = Color(0xFF082346);
   static const _orange = Color(0xFFFE8006);
-  static const _deepOrange = Color(0xFFB05804);
-  static const _cloud = Color(0xFFF2F5FA);
-  static const _slate = Color(0xFF5A6A82);
 
   final _messages = <_Msg>[];
   final _input = TextEditingController();
@@ -196,9 +193,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
   Widget build(BuildContext context) {
     final bottom = MediaQuery.of(context).padding.bottom;
     return Scaffold(
-      backgroundColor: _cloud,
+      backgroundColor: context.vc.background,
       appBar: AppBar(
-        backgroundColor: _navy,
+        backgroundColor: context.vc.header,
         foregroundColor: Colors.white,
         titleSpacing: 0,
         title: Row(children: [
@@ -206,7 +203,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             width: 38,
             height: 38,
             decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(12)),
-            child: const Icon(Icons.smart_toy_outlined, color: _navy, size: 22),
+            child: Icon(Icons.smart_toy_outlined, color: context.vc.textPrimary, size: 22),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -254,8 +251,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   padding: const EdgeInsets.only(right: 8),
                   child: ActionChip(
                     label: Text(tr(s)),
-                    labelStyle: const TextStyle(color: _navy, fontWeight: FontWeight.w600, fontSize: 13),
-                    backgroundColor: Colors.white,
+                    labelStyle: TextStyle(color: context.vc.textPrimary, fontWeight: FontWeight.w600, fontSize: 13),
+                    backgroundColor: context.vc.surface,
                     side: const BorderSide(color: Color(0xFFD9E0EB)),
                     shape: const StadiumBorder(),
                     onPressed: _busy ? null : () => _send(tr(s)),
@@ -265,7 +262,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           ),
         ),
         Container(
-          color: Colors.white,
+          color: context.vc.surface,
           padding: EdgeInsets.fromLTRB(12, 8, 8, 8 + bottom),
           child: Row(children: [
             Expanded(
@@ -281,7 +278,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   counterText: '',
                   hintText: tr('Ask anything, e.g. where is my driver'),
                   filled: true,
-                  fillColor: _cloud,
+                  fillColor: context.vc.background,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
@@ -296,7 +293,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
               child: IconButton(
                 key: const Key('assistant_send'),
                 tooltip: tr('Send'),
-                icon: const Icon(Icons.send_rounded, color: _navy),
+                icon: Icon(Icons.send_rounded, color: context.vc.textPrimary),
                 onPressed: _busy ? null : () => _send(),
               ),
             ),
@@ -311,7 +308,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.8),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
-        color: m.mine ? _navy : Colors.white,
+        color: m.mine ? (context.vc.isDarkSurface ? context.vc.border : context.vc.textPrimary) : context.vc.surface,
         borderRadius: BorderRadius.only(
           topLeft: const Radius.circular(18),
           topRight: const Radius.circular(18),
@@ -320,7 +317,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
         ),
         border: m.error ? Border.all(color: const Color(0xFFC62828)) : null,
       ),
-      child: Text(m.text, style: TextStyle(color: m.mine ? Colors.white : _navy, fontSize: 14.5, height: 1.4)),
+      child: Text(m.text, style: TextStyle(color: m.mine ? Colors.white : context.vc.textPrimary, fontSize: 14.5, height: 1.4)),
     );
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -336,11 +333,11 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   OutlinedButton.icon(
                     key: Key('assistant_action_${a.type}'),
                     onPressed: _busy ? null : () => _run(a),
-                    icon: Icon(_iconFor(a.type), size: 17, color: _deepOrange),
+                    icon: Icon(_iconFor(a.type), size: 17, color: context.vc.secondary),
                     label: Text(tr(a.label)),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: _navy,
-                      backgroundColor: Colors.white,
+                      foregroundColor: context.vc.textPrimary,
+                      backgroundColor: context.vc.surface,
                       minimumSize: const Size(0, 38),
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       side: const BorderSide(color: _orange, width: 1.2),
@@ -369,7 +366,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           if (!m.mine && !m.error)
             Padding(
               padding: const EdgeInsets.only(top: 3, left: 4),
-              child: Text(tr('Vaayu assistant'), style: const TextStyle(fontSize: 10.5, color: _slate)),
+              child: Text(tr('Vaayu assistant'), style: TextStyle(fontSize: 10.5, color: context.vc.textSecondary)),
             ),
         ],
       ),
@@ -402,7 +399,7 @@ class _TypingState extends State<_Typing> with SingleTickerProviderStateMixin {
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: context.vc.surface, borderRadius: BorderRadius.circular(18)),
         child: AnimatedBuilder(
           animation: _c,
           builder: (context, _) => Row(mainAxisSize: MainAxisSize.min, children: [

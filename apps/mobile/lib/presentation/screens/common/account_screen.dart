@@ -82,7 +82,7 @@ class AccountScreen extends StatelessWidget {
         ? Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(color: const Color(0xFFF2F5FA), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: context.vc.background, borderRadius: BorderRadius.circular(12)),
             child: Icon(icon, color: colors.primary, size: 21),
           )
         : Icon(icon);
@@ -214,7 +214,7 @@ class AccountScreen extends StatelessWidget {
               child: Text(title, style: TextStyle(fontFamily: 'Montserrat', fontVariations: const [FontVariation('wght', 800.0)],  fontSize: 18, fontWeight: FontWeight.w800, color: colors.textPrimary)),
             ),
             Material(
-              color: Colors.white,
+              color: context.vc.surface,
               borderRadius: BorderRadius.circular(20),
               clipBehavior: Clip.antiAlias,
               child: Padding(
@@ -241,9 +241,9 @@ class AccountScreen extends StatelessWidget {
             Container(
               key: const Key('account_header'),
               padding: EdgeInsets.fromLTRB(20, top + 18, 20, 26),
-              decoration: const BoxDecoration(
-                color: Color(0xFF082346),
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+              decoration: BoxDecoration(
+                color: context.vc.header,
+                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(tr('Account'), style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700)),

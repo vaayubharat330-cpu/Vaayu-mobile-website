@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart' hide Text;
+import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/i18n/tr_text.dart';
 
 import '../../../domain/business/business_service.dart';
@@ -82,15 +83,15 @@ class _BusinessBookScreenState extends State<BusinessBookScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(d.drop?.address ?? 'Delivery', style: const TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
-              TextField(key: const ValueKey('draft_phone'), controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Receiver mobile number', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
+              TextField(key: const ValueKey('draft_phone'), controller: phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: 'Receiver mobile number', filled: true, fillColor: context.vc.surface, border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
               const SizedBox(height: 8),
-              TextField(controller: name, decoration: const InputDecoration(labelText: 'Receiver name (optional)', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
+              TextField(controller: name, decoration: InputDecoration(labelText: 'Receiver name (optional)', filled: true, fillColor: context.vc.surface, border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
               const SizedBox(height: 8),
-              TextField(controller: goods, decoration: const InputDecoration(labelText: 'What is being sent', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
+              TextField(controller: goods, decoration: InputDecoration(labelText: 'What is being sent', filled: true, fillColor: context.vc.surface, border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 initialValue: vehicle,
-                decoration: const InputDecoration(labelText: 'Vehicle', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8)))),
+                decoration: InputDecoration(labelText: 'Vehicle', filled: true, fillColor: context.vc.surface, border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8)))),
                 items: [for (final e in fleetVehicleChoices.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
                 onChanged: (v) => setSheet(() => vehicle = v ?? vehicle),
               ),
@@ -211,14 +212,14 @@ class _BusinessBookScreenState extends State<BusinessBookScreen> {
         title: const Text('Paste a list instead'),
         subtitle: const Text('pickup, drop, receiver phone, weight kg, vehicle'),
         children: [
-          TextField(key: const ValueKey('biz_csv'), controller: _csv, maxLines: 6, decoration: const InputDecoration(filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))), hintText: 'Kukatpally Hardware Market, Gachibowli Stadium, 9876543210, 40, v_ace')),
+          TextField(key: const ValueKey('biz_csv'), controller: _csv, maxLines: 6, decoration: InputDecoration(filled: true, fillColor: context.vc.surface, border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))), hintText: 'Kukatpally Hardware Market, Gachibowli Stadium, 9876543210, 40, v_ace')),
           const SizedBox(height: 8),
           Align(alignment: Alignment.centerLeft, child: OutlinedButton(key: const ValueKey('biz_csv_import'), onPressed: _busy ? null : _importCsv, child: const Text('Add these deliveries'))),
         ],
       )),
       if (_unresolved.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Skipped:\n${_unresolved.join('\n')}', key: const ValueKey('biz_skipped'), style: const TextStyle(fontSize: 12))),
       const SizedBox(height: 8),
-      TextField(key: const ValueKey('biz_po'), controller: _po, decoration: const InputDecoration(labelText: 'PO / reference (optional)', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
+      TextField(key: const ValueKey('biz_po'), controller: _po, decoration: InputDecoration(labelText: 'PO / reference (optional)', filled: true, fillColor: context.vc.surface, border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DCE8))))),
       if (_problem != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_problem!, key: const ValueKey('biz_book_error'), style: const TextStyle(color: Colors.redAccent))),
       if (_message != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_message!, key: const ValueKey('biz_book_message'))),
       const SizedBox(height: 12),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 import '../../../core/i18n/tr_text.dart';
+import '../../../core/theme/vaayu_theme.dart';
 
 /// The Vaayu logo files from the brand guide. Use them as supplied: never recolour, stretch or
 /// re-space them. Wordmark: headers, sign-in. Full logo: where there is room for the descriptor.
@@ -15,7 +16,7 @@ class VaayuWordmark extends StatelessWidget {
       label: 'Vaayu',
       image: true,
       child: Image.asset(
-        reversed ? 'assets/brand/wordmark_reversed.png' : 'assets/brand/wordmark.png',
+        (reversed || context.vc.isDarkSurface) ? 'assets/brand/wordmark_reversed.png' : 'assets/brand/wordmark.png',
         height: height,
         fit: BoxFit.contain,
         excludeFromSemantics: true,
@@ -35,7 +36,7 @@ class VaayuLogo extends StatelessWidget {
       label: 'Vaayu Fleet Services',
       image: true,
       child: Image.asset(
-        reversed ? 'assets/brand/logo_full_reversed.png' : 'assets/brand/logo_full.png',
+        (reversed || context.vc.isDarkSurface) ? 'assets/brand/logo_full_reversed.png' : 'assets/brand/logo_full.png',
         width: width,
         fit: BoxFit.contain,
         excludeFromSemantics: true,
@@ -55,7 +56,7 @@ class VaayuMonogram extends StatelessWidget {
       label: 'Vaayu',
       image: true,
       child: Image.asset(
-        reversed ? 'assets/brand/monogram_reversed.png' : 'assets/brand/monogram.png',
+        (reversed || context.vc.isDarkSurface) ? 'assets/brand/monogram_reversed.png' : 'assets/brand/monogram.png',
         height: size,
         fit: BoxFit.contain,
         excludeFromSemantics: true,

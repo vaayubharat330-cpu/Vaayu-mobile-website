@@ -92,7 +92,7 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
               padding: const EdgeInsets.fromLTRB(VaayuSpacing.md, 14, VaayuSpacing.md, 0),
               child: Container(
                 padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
+                decoration: BoxDecoration(color: context.vc.surface, borderRadius: BorderRadius.circular(999)),
                 child: Row(children: [
                   for (final t in _tabs)
                     Expanded(
@@ -115,7 +115,7 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
                             fit: BoxFit.scaleDown,
                             child: Text(tr(t.$2), maxLines: 1, style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              color: _status == t.$1 ? Colors.white : colors.textSecondary,
+                              color: _status == t.$1 ? colors.onPrimary : colors.textSecondary,
                             )),
                           ),
                         ),
@@ -160,7 +160,7 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
                               if (fresh) ...[
                                 Container(
                                   width: 72, height: 72,
-                                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+                                  decoration: BoxDecoration(color: context.vc.surface, borderRadius: BorderRadius.circular(24)),
                                   child: Icon(Icons.inventory_2_outlined, size: 34, color: colors.textSecondary),
                                 ),
                                 const SizedBox(height: 14),
@@ -226,7 +226,7 @@ class _OrderCard extends StatelessWidget {
 
     if (AppDesign.fresh.value) {
       return Material(
-        color: Colors.white,
+        color: context.vc.surface,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
@@ -237,7 +237,7 @@ class _OrderCard extends StatelessWidget {
               Row(children: [
                 Container(
                   width: 42, height: 42,
-                  decoration: BoxDecoration(color: const Color(0xFFF2F5FA), borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: context.vc.background, borderRadius: BorderRadius.circular(12)),
                   child: Icon(Icons.local_shipping_outlined, color: colors.primary),
                 ),
                 const SizedBox(width: 12),

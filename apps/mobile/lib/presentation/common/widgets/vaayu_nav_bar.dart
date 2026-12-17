@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../../core/theme/vaayu_theme.dart';
 import '../../../core/i18n/tr_text.dart';
 
 /// One place in the bottom bar. The `raised` item is the orange button in the middle.
@@ -19,11 +20,12 @@ class VaayuNavBar extends StatelessWidget {
   final Key? barKey;
   const VaayuNavBar({super.key, required this.items, this.barKey});
 
-  static const _navy = Color(0xFF082346);
-  static const _slate = Color(0xFF5A6A82);
   static const _orange = Color(0xFFFE8006);
 
-  Widget _item(VaayuNavItem i) {
+  Widget _item(BuildContext context, VaayuNavItem i) {
+    final c = context.vc;
+    final navyC = c.primary;
+    final slateC = c.textSecondary;
     if (i.raised) {
       return Expanded(
         child: Center(
@@ -35,14 +37,14 @@ class VaayuNavBar extends StatelessWidget {
                 duration: const Duration(milliseconds: 200),
                 width: 52, height: 40,
                 decoration: BoxDecoration(
-                  color: i.active ? _navy : _orange,
+                  color: i.active ? c.surfaceElevated : _orange,
                   borderRadius: BorderRadius.circular(14),
                   boxShadow: const [BoxShadow(color: Color(0x40FE8006), blurRadius: 10, offset: Offset(0, 4))],
                 ),
-                child: Icon(i.activeIcon, color: i.active ? _orange : _navy),
+                child: Icon(i.activeIcon, color: i.active ? _orange : c.onCta),
               ),
               const SizedBox(height: 3),
-              Text(i.label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _navy)),
+              Text(i.label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: navyC)),
             ]),
           ),
         ),
@@ -53,9 +55,9 @@ class VaayuNavBar extends StatelessWidget {
         key: ValueKey(i.keyName),
         onTap: i.onTap,
         child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(i.active ? i.activeIcon : i.icon, color: i.active ? _navy : _slate, size: 24),
+          Icon(i.active ? i.activeIcon : i.icon, color: i.active ? navyC : slateC, size: 24),
           const SizedBox(height: 3),
-          Text(i.label, style: TextStyle(fontSize: 11, fontWeight: i.active ? FontWeight.w800 : FontWeight.w500, color: i.active ? _navy : _slate)),
+          Text(i.label, style: TextStyle(fontSize: 11, fontWeight: i.active ? FontWeight.w800 : FontWeight.w500, color: i.active ? navyC : slateC)),
           const SizedBox(height: 3),
           AnimatedContainer(
             duration: const Duration(milliseconds: 200),
@@ -72,12 +74,12 @@ class VaayuNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       key: barKey,
-      color: Colors.white,
+      color: context.vc.surface,
       elevation: 12,
       shadowColor: const Color(0x33082346),
       child: SafeArea(
         top: false,
-        child: SizedBox(height: 66, child: Row(children: [for (final i in items) _item(i)])),
+        child: SizedBox(height: 66, child: Row(children: [for (final i in items) _item(context, i)])),
       ),
     );
   }

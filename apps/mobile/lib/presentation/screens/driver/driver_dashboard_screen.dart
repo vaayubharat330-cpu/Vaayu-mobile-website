@@ -156,7 +156,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    Icon(icon, size: 28, color: const Color(0xFFB05804)),
+                    Icon(icon, size: 28, color: context.vc.secondary),
                     const Spacer(),
                     Icon(Icons.chevron_right, color: colors.textSecondary),
                   ]),
@@ -323,7 +323,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> with Widg
       appBar: AppBar(
         title: Row(children: [const VaayuMonogram(size: 24, reversed: true), const SizedBox(width: VaayuSpacing.sm), Text('Vaayu Partner', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: colors.onHeader))]),
         actions: [
-          StreamBuilder<WebSocketStatus>(stream: widget.webSocketClient.statusStream, initialData: widget.webSocketClient.status, builder: (context, snapshot) { final status = snapshot.data ?? widget.webSocketClient.status; return Padding(padding: const EdgeInsets.only(right: VaayuSpacing.xs), child: Center(child: DecoratedBox(decoration: const BoxDecoration(color: Colors.white, borderRadius: VaayuRadius.pillBorder), child: StatusBadge.connection(isConnected: status == WebSocketStatus.connected, isReconnecting: status == WebSocketStatus.reconnecting || status == WebSocketStatus.connecting)))); }),
+          StreamBuilder<WebSocketStatus>(stream: widget.webSocketClient.statusStream, initialData: widget.webSocketClient.status, builder: (context, snapshot) { final status = snapshot.data ?? widget.webSocketClient.status; return Padding(padding: const EdgeInsets.only(right: VaayuSpacing.xs), child: Center(child: DecoratedBox(decoration: BoxDecoration(color: context.vc.surface, borderRadius: VaayuRadius.pillBorder), child: StatusBadge.connection(isConnected: status == WebSocketStatus.connected, isReconnecting: status == WebSocketStatus.reconnecting || status == WebSocketStatus.connecting)))); }),
           // SOS: asks to confirm, then alerts the Vaayu safety team with the driver's location.
           _RoundAction(
             key: const Key('driver_top_sos'),

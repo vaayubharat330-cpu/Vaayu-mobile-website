@@ -57,10 +57,7 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
   List<NearbyVehicle> _nearby = const [];
   bool _codesOpen = false;
 
-  static const _navy = Color(0xFF082346);
   static const _orange = Color(0xFFFE8006);
-  static const _deepOrange = Color(0xFFB05804);
-  static const _cloud = Color(0xFFF2F5FA);
 
   /// How much of the screen the sheet covers when the app opens: enough to show the search card
   /// and the vehicle row, leaving the rest to the map.
@@ -96,7 +93,7 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
     final media = MediaQuery.of(context);
     final top = media.padding.top;
     return Scaffold(
-      backgroundColor: _cloud,
+      backgroundColor: context.vc.background,
       body: StreamBuilder<ViewState<LocalTripProjection>>(
         stream: widget.controller.activeTripStream,
         initialData: widget.controller.activeTripState,
@@ -143,7 +140,7 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
                               Container(
                                 width: 30, height: 30,
                                 alignment: Alignment.center,
-                                decoration: const BoxDecoration(color: _navy, shape: BoxShape.circle),
+                                decoration: BoxDecoration(color: context.vc.isDarkSurface ? context.vc.surfaceElevated : const Color(0xFF082346), shape: BoxShape.circle),
                                 child: Text(_first.isEmpty ? 'V' : _first[0].toUpperCase(),
                                     style: const TextStyle(color: _orange, fontWeight: FontWeight.w800, fontSize: 14)),
                               ),
@@ -154,7 +151,7 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
                                   key: const ValueKey('fresh_greeting'),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: _navy, fontSize: 14, fontWeight: FontWeight.w700),
+                                  style: TextStyle(color: context.vc.textPrimary, fontSize: 14, fontWeight: FontWeight.w700),
                                 ),
                               ),
                               const SizedBox(width: 6),
@@ -168,7 +165,7 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
                           keyName: 'fresh_assistant',
                           onTap: widget.onOpenAssistant,
                           tooltip: tr('Vaayu assistant'),
-                          child: const Icon(Icons.smart_toy_outlined, color: _navy, size: 22),
+                          child: Icon(Icons.smart_toy_outlined, color: context.vc.textPrimary, size: 22),
                         ),
                       ],
                       const SizedBox(width: 8),
@@ -176,7 +173,7 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
                         keyName: 'fresh_for_me',
                         onTap: widget.onOpenForMe,
                         tooltip: tr('Coming to me'),
-                        child: const Icon(Icons.move_to_inbox_outlined, color: _navy, size: 22),
+                        child: Icon(Icons.move_to_inbox_outlined, color: context.vc.textPrimary, size: 22),
                       ),
                       if (widget.onOpenBusiness != null) ...[
                         const SizedBox(width: 8),
@@ -184,9 +181,9 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
                           keyName: 'fresh_business',
                           onTap: widget.onOpenBusiness,
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(Icons.business_center_outlined, color: _deepOrange, size: 18),
+                            Icon(Icons.business_center_outlined, color: context.vc.secondary, size: 18),
                             const SizedBox(width: 4),
-                            Text(tr('Business'), style: const TextStyle(color: _navy, fontWeight: FontWeight.w700, fontSize: 13)),
+                            Text(tr('Business'), style: TextStyle(color: context.vc.textPrimary, fontWeight: FontWeight.w700, fontSize: 13)),
                           ]),
                         ),
                       ],
@@ -202,10 +199,10 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
                     snap: true,
                     snapSizes: const [_sheetStart],
                     builder: (context, scroll) => Container(
-                      decoration: const BoxDecoration(
-                        color: _cloud,
-                        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                        boxShadow: [BoxShadow(color: Color(0x33082346), blurRadius: 24, offset: Offset(0, -4))],
+                      decoration: BoxDecoration(
+                        color: context.vc.background,
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                        boxShadow: context.vc.isDarkSurface ? null : const [BoxShadow(color: Color(0x33082346), blurRadius: 24, offset: Offset(0, -4))],
                       ),
                       child: ListView(
                         controller: scroll,
@@ -223,7 +220,7 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
                             padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                             child: Text(
                               live ? tr('Your delivery is on its way') : tr('What are we moving today?'),
-                              style: const TextStyle(color: _navy, fontFamily: 'Montserrat', fontVariations: [FontVariation('wght', 800.0)],  fontSize: 22, height: 1.2, fontWeight: FontWeight.w800),
+                              style: TextStyle(color: context.vc.textPrimary, fontFamily: 'Montserrat', fontVariations: const [FontVariation('wght', 800.0)],  fontSize: 22, height: 1.2, fontWeight: FontWeight.w800),
                             ),
                           ),
                           Padding(
@@ -295,7 +292,7 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
                           Padding(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                             child: Material(
-                              color: Colors.white,
+                              color: context.vc.surface,
                               borderRadius: BorderRadius.circular(18),
                               child: InkWell(
                                 key: const ValueKey('fresh_codes'),
@@ -308,7 +305,7 @@ class _CustomerHomeFreshState extends State<CustomerHomeFresh> {
                                       Container(
                                         width: 40, height: 40,
                                         decoration: BoxDecoration(color: _orange.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
-                                        child: const Icon(Icons.verified_user_outlined, color: _deepOrange),
+                                        child: Icon(Icons.verified_user_outlined, color: context.vc.secondary),
                                       ),
                                       const SizedBox(width: 12),
                                       Expanded(child: Text(tr('Two codes keep every delivery safe'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: colors.textPrimary))),
@@ -387,7 +384,7 @@ class _WhereCard extends StatelessWidget {
     }
 
     return Material(
-      color: Colors.white,
+      color: context.vc.surface,
       elevation: 2,
       shadowColor: const Color(0x22082346),
       borderRadius: BorderRadius.circular(22),
@@ -402,7 +399,7 @@ class _WhereCard extends StatelessWidget {
                 Column(mainAxisSize: MainAxisSize.min, children: [
                   row(
                     key: const ValueKey('landing_pickup'),
-                    dot: Container(width: 12, height: 12, decoration: const BoxDecoration(color: Color(0xFF082346), shape: BoxShape.circle)),
+                    dot: Container(width: 12, height: 12, decoration: BoxDecoration(color: context.vc.primary, shape: BoxShape.circle)),
                     label: 'Pickup', value: draft?.pickup, hint: 'Where should we pick up?',
                     onTap: () => onStart(BookingStart.pickup),
                   ),
@@ -433,7 +430,7 @@ class _LiveCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       key: const ValueKey('landing_live_trip'),
-      color: Colors.white,
+      color: context.vc.surface,
       elevation: 6,
       shadowColor: const Color(0x33082346),
       borderRadius: BorderRadius.circular(22),
@@ -446,15 +443,15 @@ class _LiveCard extends StatelessWidget {
             Container(
               width: 48, height: 48,
               decoration: BoxDecoration(color: const Color(0xFFFE8006), borderRadius: BorderRadius.circular(14)),
-              child: const Icon(Icons.local_shipping, color: Color(0xFF082346)),
+              child: Icon(Icons.local_shipping, color: context.vc.textPrimary),
             ),
             const SizedBox(width: 14),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(tr('Track order'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: Color(0xFF082346))),
+              Text(tr('Track order'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: context.vc.textPrimary)),
               const SizedBox(height: 2),
               Text(tr('Your delivery is on its way'), style: const TextStyle(fontSize: 13, color: Color(0xFF5A6A82))),
             ])),
-            const Icon(Icons.chevron_right, color: Color(0xFF082346)),
+            Icon(Icons.chevron_right, color: context.vc.textPrimary),
           ]),
         ),
       ),
@@ -475,7 +472,7 @@ class _ContinueCard extends StatelessWidget {
     final to = draft.drop == null ? null : _short(draft.drop!);
     final route = from != null && to != null ? '$from → $to' : (from ?? to ?? tr(draft.step));
     return Material(
-      color: Colors.white,
+      color: context.vc.surface,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -487,12 +484,12 @@ class _ContinueCard extends StatelessWidget {
             const Icon(Icons.pending_actions_outlined, color: Color(0xFFB05804), size: 26),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(tr('Continue your order'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Color(0xFF082346))),
+              Text(tr('Continue your order'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: context.vc.textPrimary)),
               const SizedBox(height: 2),
               Text(route, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Color(0xFF5A6A82))),
               Text('${tr('Next')}: ${tr(draft.step)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF5A6A82))),
             ])),
-            const Icon(Icons.chevron_right, color: Color(0xFF082346)),
+            Icon(Icons.chevron_right, color: context.vc.textPrimary),
           ]),
         ),
       ),
@@ -511,7 +508,7 @@ class _FloatPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pill = Material(
-      color: Colors.white,
+      color: context.vc.surface,
       elevation: 4,
       shadowColor: const Color(0x40082346),
       borderRadius: BorderRadius.circular(999),
@@ -537,7 +534,7 @@ class _SectionTitle extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 12, 8),
       child: Row(children: [
-        Expanded(child: Text(title, style: const TextStyle(fontFamily: 'Montserrat', fontVariations: [FontVariation('wght', 700.0)],  fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF082346)))),
+        Expanded(child: Text(title, style: TextStyle(fontFamily: 'Montserrat', fontVariations: const [FontVariation('wght', 700.0)],  fontSize: 18, fontWeight: FontWeight.w700, color: context.vc.textPrimary))),
         if (action != null) TextButton(
             onPressed: onAction,
             style: TextButton.styleFrom(minimumSize: Size.zero, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
@@ -560,7 +557,7 @@ class _VehicleTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(right: 10),
       child: Material(
-        color: Colors.white,
+        color: context.vc.surface,
         borderRadius: BorderRadius.circular(18),
         child: InkWell(
           key: ValueKey(keyName),
@@ -574,12 +571,12 @@ class _VehicleTile extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Container(
                   width: 40, height: 40,
-                  decoration: BoxDecoration(color: const Color(0xFFF2F5FA), borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: context.vc.background, borderRadius: BorderRadius.circular(12)),
                   alignment: Alignment.center,
                   child: Text(emoji, style: const TextStyle(fontSize: 22)),
                 ),
                 const SizedBox(height: 8),
-                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF082346))),
+                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: context.vc.textPrimary)),
                 Text(note, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, height: 1.25, color: Color(0xFF5A6A82))),
               ]),
             ),
@@ -600,10 +597,10 @@ class _ServiceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = dark ? Colors.white : const Color(0xFF082346);
-    final sub = dark ? Colors.white70 : const Color(0xFF5A6A82);
+    final fg = dark ? Colors.white : context.vc.textPrimary;
+    final sub = dark ? Colors.white70 : context.vc.textSecondary;
     return Material(
-      color: dark ? const Color(0xFF082346) : Colors.white,
+      color: dark ? (context.vc.isDarkSurface ? context.vc.surfaceElevated : const Color(0xFF082346)) : context.vc.surface,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -644,10 +641,10 @@ class _CodeLine extends StatelessWidget {
         width: 24, height: 24,
         alignment: Alignment.center,
         decoration: BoxDecoration(color: const Color(0xFFFE8006), borderRadius: BorderRadius.circular(7)),
-        child: Text(n, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: Color(0xFF082346))),
+        child: Text(n, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: context.vc.textPrimary)),
       ),
       const SizedBox(width: 10),
-      Expanded(child: Text(text, style: const TextStyle(fontSize: 14, height: 1.35, color: Color(0xFF082346)))),
+      Expanded(child: Text(text, style: TextStyle(fontSize: 14, height: 1.35, color: context.vc.textPrimary))),
     ]);
   }
 }
