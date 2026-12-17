@@ -282,6 +282,8 @@ async function readBodyOnce(req, res, limit) {
 }
 
 const { installResponseRedaction, redactTripSecrets } = require('./security/tripSecretRedaction');
+const WEB_DIST_PAGES = new Set(['/customer-v2.html', '/merchant-v2.html', '/public-track.html', '/admin.html', '/business-info.html']);
+const WEB_DIST_FILES = new Set(['/vaayu-i18n.js', '/map-engine.js', '/map-dark-style.json', '/manifest.json', '/favicon.ico', '/favicon.svg']);
 const server = http.createServer(async (req, res) => {
   try {
   // Redaction sits underneath the durable-commit barrier so both normal and 503 paths pass through it.
@@ -838,6 +840,31 @@ const server = http.createServer(async (req, res) => {
   }
   if (targetPath === '/otp' || targetPath === '/otp/' || targetPath === '/otp-console' || targetPath === '/otp-console/') {
     targetPath = '/otp-console.html';
+  }
+
+  // The React website (apps/web, built with Vite) is served from its dist folder when it has been built.
+  // Set VAAYU_WEB_DIST=0 to fall back to the earlier pages in public/.
+  if (process.env.VAAYU_WEB_DIST !== '0' && WEB_DIST_PAGES.has(targetPath)) {
+    const distRoot = path.resolve(__dirname, '../../web/dist');
+    if (fs.existsSync(path.join(distRoot, '.' + targetPath))) targetPath = '@dist' + targetPath;
+  } else if (process.env.VAAYU_WEB_DIST !== '0' && (targetPath.startsWith('/assets/') || WEB_DIST_FILES.has(targetPath) || targetPath.startsWith('/brand/'))) {
+    const distRoot = path.resolve(__dirname, '../../web/dist');
+    if (fs.existsSync(path.join(distRoot, '.' + targetPath))) targetPath = '@dist' + targetPath;
+  }
+  if (targetPath.startsWith('@dist/')) {
+    const distRoot = path.resolve(__dirname, '../../web/dist');
+    const rel = targetPath.slice(5);
+    const distFile = path.resolve(distRoot, '.' + rel);
+    if (!distFile.startsWith(distRoot + path.sep)) { res.writeHead(404); res.end('Not Found'); return; }
+    return fs.readFile(distFile, (derr, dcontent) => {
+      if (derr) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not Found'); }
+      const dext = path.extname(distFile).toLowerCase();
+      const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml; charset=utf-8', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
+      const headers = { 'Content-Type': types[dext] || 'application/octet-stream' };
+      if (rel.startsWith('/assets/')) headers['Cache-Control'] = 'public, max-age=31536000, immutable';
+      res.writeHead(200, headers);
+      res.end(dcontent);
+    });
   }
 
   // Only the portal pages and assets are public. Scripts, databases, tests, and uploads under
