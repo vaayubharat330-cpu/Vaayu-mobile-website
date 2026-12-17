@@ -320,7 +320,27 @@
     return { route, line: renderGeometry(map, geometry, { ...options, isDegraded: route.isDegraded }) };
   }
 
+  // Slides a marker from where it is drawn to a new GPS fix instead of jumping. Fixes can be 5 to 15 s
+  // apart, so the slide lasts about as long as the gap since the last fix (1 to 16 s).
+  function glideTo(marker, latlng) {
+    var to = L.latLng(latlng);
+    var now = Date.now();
+    var from = marker.getLatLng();
+    var gap = marker._glideAt ? now - marker._glideAt : 2000;
+    marker._glideAt = now;
+    if (marker._glideRaf) { cancelAnimationFrame(marker._glideRaf); marker._glideRaf = null; }
+    if (!from || from.distanceTo(to) < 1) return;
+    if (from.distanceTo(to) > 1500 || (global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches)) { marker.setLatLng(to); return; }
+    var ms = Math.min(16000, Math.max(1000, gap)), t0 = now;
+    (function step() {
+      var k = Math.min(1, (Date.now() - t0) / ms);
+      marker.setLatLng([from.lat + (to.lat - from.lat) * k, from.lng + (to.lng - from.lng) * k]);
+      marker._glideRaf = k < 1 ? requestAnimationFrame(step) : null;
+    })();
+  }
+
   global.VaayuMapEngine = Object.freeze({
+    glideTo,
     LAYER_STYLES,
     attachBaseLayer,
     calculateRoute,

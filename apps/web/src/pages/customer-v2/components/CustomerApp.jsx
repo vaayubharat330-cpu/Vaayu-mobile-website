@@ -1274,7 +1274,9 @@ export function CustomerApp() {
 
               // Driver Partner Marker (VEHICLE ONLY)
               if (activeTrip && activeTrip.driver) {
-                if (driverMarkerRef.current) mapInstance.current.removeLayer(driverMarkerRef.current);
+                if (driverMarkerRef.current && mapInstance.current.hasLayer(driverMarkerRef.current)) {
+                  window.VaayuMapEngine.glideTo(driverMarkerRef.current, [activeTrip.driver.currentLat, activeTrip.driver.currentLng]);
+                } else {
                 driverMarkerRef.current = L.marker([activeTrip.driver.currentLat, activeTrip.driver.currentLng], {
                   icon: L.divIcon({
                     html: `<div style="font-size: 32px; line-height: 1; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.6)); cursor: pointer;">🚚</div>`,
@@ -1283,6 +1285,7 @@ export function CustomerApp() {
                     iconAnchor: [17, 17]
                   })
                 }).addTo(mapInstance.current).bindPopup(`Driver: ${activeTrip.driver.name} (${activeTrip.driver.vehicleNumber})`);
+                }
               }
 
               if (dropAddress && dropAddress.trim()) {

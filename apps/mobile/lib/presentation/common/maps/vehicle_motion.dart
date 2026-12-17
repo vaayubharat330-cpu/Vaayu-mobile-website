@@ -64,12 +64,12 @@ class VehicleMotion extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    // Roll for about as long as the gap since the last fix (1 to 4 s), so the truck rarely stops between fixes.
+    // Roll for about as long as the gap since the last fix (1 to 16 s, fixes can be 5 to 15 s apart), so the truck rarely stops between fixes.
     final gapMs = _lastFixAt == null ? 2000 : now.difference(_lastFixAt!).inMilliseconds;
     _lastFixAt = now;
     _from = current;
     _to = fix;
-    _anim.duration = Duration(milliseconds: gapMs.clamp(1000, 4000));
+    _anim.duration = Duration(milliseconds: gapMs.clamp(1000, 16000));
     _anim.forward(from: 0);
   }
 

@@ -111,7 +111,7 @@ export function PublicTrackApp() {
 
         if (driverHasLocation) {
           if (markersRef.current.driver) {
-            markersRef.current.driver.setLatLng(driver);
+            window.VaayuMapEngine.glideTo(markersRef.current.driver, driver);
           } else {
             const truckIcon = L.divIcon({
               html: '<div style="font-size:28px; filter: drop-shadow(0 0 10px #FE8006);">🚚</div>',
