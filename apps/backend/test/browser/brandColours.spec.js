@@ -68,12 +68,11 @@ test('signed-in customer and driver screens use only brand colours', async ({ br
   const page = await cust.newPage();
   await page.addInitScript(t => sessionStorage.setItem('vaayu_customer_token', t), verified.token);
   await page.goto('/classic');
-  await expect(page.getByTestId('menu-button')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId('nav-BOOKING')).toBeVisible({ timeout: 15000 });
   await page.waitForTimeout(1500);
   report.customer_BOOKING = await offBrand(page);
   await page.screenshot({ path: path.join(outDir, 'customer_BOOKING.png') });
   for (const view of ['ORDERS_HISTORY', 'ACCOUNT', 'SETTINGS', 'SUPPORT', 'WALLET']) {
-    await page.getByTestId('menu-button').click();
     const link = page.getByTestId(`nav-${view}`).first();
     if (!(await link.count())) continue;
     await link.click();

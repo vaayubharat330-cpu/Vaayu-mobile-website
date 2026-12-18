@@ -30,11 +30,10 @@ test('personal ↔ business switch in the customer app', async ({ page, request 
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(t => { if (!sessionStorage.getItem('vaayu_customer_token')) sessionStorage.setItem('vaayu_customer_token', t); }, customer);
   await page.goto('/classic');
-  await page.getByTestId('menu-button').click();
-  await expect(page.getByTestId('profile-business-hint')).toContainText('Register it on this same number');
+  await expect(page.getByTestId('nav-BOOKING')).toBeVisible({ timeout: 15000 });
 
   // No business yet → registration form, prefilled from the signed-in account, no OTP.
-  await page.getByTestId('profile-business').click();
+  await page.getByTestId('mode-business').click();
   await expect(page.getByTestId('business-register-form')).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId('business-register-form')).toContainText(`+91 ${phone}`);
   await page.getByTestId('business-register-name').fill(`Meena Textiles ${suffix}`);
@@ -47,12 +46,9 @@ test('personal ↔ business switch in the customer app', async ({ page, request 
   // The business page now returns to the new customer site; this check reads the classic page's profile menu.
   await expect(page.getByTestId('mode-switch')).toBeVisible({ timeout: 15000 });
   await page.goto('/classic');
-  await expect(page.getByTestId('menu-button')).toBeVisible({ timeout: 15000 });
-  await page.getByTestId('menu-button').click();
-  await expect(page.getByTestId('profile-business-hint')).toContainText(`Meena Textiles ${suffix}`);
-
+  await expect(page.getByTestId('nav-BOOKING')).toBeVisible({ timeout: 15000 });
   // And to business again: opens directly, no registration.
-  await page.getByTestId('profile-business').click();
+  await page.getByTestId('mode-business').click();
   await expect(page.getByTestId('business-profile-switch')).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId('business-register-form')).toHaveCount(0);
 

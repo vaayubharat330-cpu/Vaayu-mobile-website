@@ -503,3 +503,8 @@ body.v2 textarea { border-radius: 12px; font-size: 15px; }
 @media (max-width: 430px) { .v2-lang button { min-width: 30px; padding: 0 5px; } .v2-lang + .v2-top-actions { margin-left: 4px; } }
 @media (max-width: 430px) { .v2-lang button { min-width: 26px; padding: 0 3px; font-size: 12px; } .v2-switch button { padding: 0 5px; } .v2-pill { padding-left: 9px; padding-right: 9px; } }
 @media (max-width: 380px) { .v2-top-in { height: auto; min-height: 64px; flex-wrap: wrap; row-gap: 4px; padding: 6px 8px; } .v2-top-actions { margin-left: auto; } }
+
+.v2-switch-error { display: flex; align-items: center; gap: 10px; margin: 10px 16px 0; padding: 12px 14px; border-radius: 12px; background: #FFF3E6; border: 1px solid #FE8006; color: #082346; font: 600 14px/20px var(--text); }
+.v2-switch-error i { color: #B05804; }
+.v2-switch-error span { flex: 1; min-width: 0; }
+.v2-switch-error button { border: 0; background: none; color: #082346; cursor: pointer; padding: 4px 8px; }

@@ -52,8 +52,7 @@ test('call-back request and driver SOS reach the admin panel live', async ({ bro
   customerPage.on('pageerror', e => errors.push(`customer: ${e.message}`));
   await customerPage.addInitScript(t => sessionStorage.setItem('vaayu_customer_token', t), token);
   await customerPage.goto('/classic');
-  await expect(customerPage.getByTestId('menu-button')).toBeVisible({ timeout: 15000 });
-  await customerPage.getByTestId('menu-button').click();
+  await expect(customerPage.getByTestId('nav-BOOKING')).toBeVisible({ timeout: 15000 });
   await customerPage.getByTestId('nav-SUPPORT').first().click();
   await expect(customerPage.locator('body')).not.toContainText('1800');
   await expect(customerPage.locator('body')).not.toContainText(/insur/i);

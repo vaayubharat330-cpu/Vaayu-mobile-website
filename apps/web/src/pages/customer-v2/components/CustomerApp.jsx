@@ -1555,6 +1555,12 @@ export function CustomerApp() {
               {String(currentUser.name || 'V').trim().charAt(0).toUpperCase()}
             </button>
           </TopBar>
+          {profileSwitchError && (
+            <div role="alert" className="v2-switch-error" data-testid="profile-switch-error">
+              <i className="fa-solid fa-circle-info"></i><span>{profileSwitchError}</span>
+              <button type="button" aria-label="Dismiss" onClick={() => setProfileSwitchError('')}><i className="fa-solid fa-xmark"></i></button>
+            </div>
+          )}
           {placePicker && (
             <PlacePicker
               title={placePicker.title}

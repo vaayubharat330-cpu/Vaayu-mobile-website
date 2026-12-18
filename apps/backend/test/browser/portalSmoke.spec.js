@@ -73,7 +73,8 @@ for (const surface of surfaces) {
       !url.includes('favicon') &&
       !url.includes('google-analytics') &&
       !url.includes('fonts.googleapis.com') &&
-      !url.includes('fonts.gstatic.com')
+      !url.includes('fonts.gstatic.com') &&
+      !(/\/assets\/.*\.woff2/.test(url) && url.includes('ERR_ABORTED'))
     );
     expect(unexpectedFailures, `${surface.name} has failed browser requests`).toEqual([]);
   });

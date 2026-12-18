@@ -24,12 +24,11 @@ async function signUpCustomer(request, phone, name) {
 async function openSignedIn(page, token) {
   await page.addInitScript(t => sessionStorage.setItem('vaayu_customer_token', t), token);
   await page.goto('/classic');
-  await expect(page.getByTestId('menu-button')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId('nav-BOOKING')).toBeVisible({ timeout: 15000 });
 }
 
 const VIEWS = { 'Account': 'ACCOUNT', 'Settings': 'SETTINGS', 'My Orders': 'ORDERS_HISTORY', 'Support': 'SUPPORT', 'Home': 'BOOKING' };
 async function nav(page, label) {
-  await page.getByTestId('menu-button').click();
   await page.getByTestId(`nav-${VIEWS[label]}`).first().click();
 }
 
@@ -70,13 +69,16 @@ test('customer account: addresses, profile, settings, scheduled booking, cancel,
   await expect(page.getByTestId('settings-msg')).toHaveText('Saved.');
 
   await page.reload();
-  await expect(page.getByTestId('menu-button')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId('nav-BOOKING')).toBeVisible({ timeout: 15000 });
   await nav(page, 'Account');
   await expect(page.getByTestId('saved-address')).toHaveCount(1);
   await expect(page.getByTestId('profile-email-view')).toHaveText('browser@example.com');
   await nav(page, 'Settings');
   await expect(page.getByTestId('notif-whatsapp')).not.toBeChecked();
   await expect(page.getByTestId('lang-hi')).toHaveClass(/border-cyan-500/);
+  // The rest of this test reads English labels, so switch the language back.
+  await page.getByTestId('lang-en').click();
+  await expect(page.getByTestId('lang-en')).toHaveClass(/border-cyan-500/);
 
   // ---- Scheduled wallet booking through the API, then cancel it in the UI and check the refund.
   expect((await request.post('/api/customer/wallet/top-up', { headers: auth, data: { amount: 1500, idempotencyKey: `b-tu-${suffix}` } })).ok()).toBe(true);

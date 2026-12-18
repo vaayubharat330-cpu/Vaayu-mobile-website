@@ -32,6 +32,8 @@ class CustomerTripController {
   /// How often a booking in progress is re-read from the server. Live updates also arrive over the
   /// WebSocket; this catches anything missed, such as the server cancelling when no driver was found.
   Duration tripPollInterval = const Duration(seconds: 5);
+  /// Orders the server listed as in progress at launch; null until that list has been read.
+  Set<String>? _serverActiveIds;
   static const _finished = {'DELIVERED', 'CANCELLED', 'FAILED', 'COMPLETED'};
 
   void _keepTripFresh() {
@@ -68,7 +70,11 @@ class CustomerTripController {
   void _onProjectionUpdated(LocalTripProjection projection) {
     // With nothing tracked, a late update for a finished order (after the customer dismissed it)
     // must not bring that order back over the booking form.
-    final adopt = _currentTrackedTripId == null && !_finished.contains(projection.status.toUpperCase());
+    // After launch the server's list of orders in progress is known: an old order that is no longer on it
+    // (kept in the phone's local store) must not come back as "Finding a driver".
+    final adopt = _currentTrackedTripId == null &&
+        !_finished.contains(projection.status.toUpperCase()) &&
+        (_serverActiveIds == null || _serverActiveIds!.contains(projection.tripId));
     if (adopt || projection.tripId == _currentTrackedTripId) {
       _currentTrackedTripId = projection.tripId;
       _activeTripState = ViewState.success(projection);
@@ -169,6 +175,7 @@ class CustomerTripController {
       final tripId = tripData['orderId']?.toString() ?? tripData['id']?.toString() ?? '';
 
       if (tripId.isNotEmpty) {
+        _serverActiveIds?.add(tripId);
         _currentTrackedTripId = tripId;
         _keepTripFresh();
         unawaited(refreshSearchStatus());
@@ -282,14 +289,19 @@ class CustomerTripController {
   /// On app launch, picks up a booking that is still in progress so the customer
   /// lands back on its live tracking instead of an empty booking form.
   Future<String?> restoreActiveTrip() async {
-    if (_currentTrackedTripId != null) return _currentTrackedTripId;
     try {
       final active = await _tripService.fetchTripHistory(status: 'ACTIVE');
+      _serverActiveIds = active.map((t) => t.tripId).toSet();
+      final tracked = _currentTrackedTripId;
+      if (tracked != null && _serverActiveIds!.contains(tracked)) return tracked;
+      // What the phone was showing is no longer in progress on the server (cancelled, expired or finished
+      // while the app was closed): drop it instead of showing a search that never ends.
+      if (tracked != null) clearActiveTrip();
       if (active.isEmpty) return null;
       await resumeTrip(active.first.tripId);
       return active.first.tripId;
     } catch (_) {
-      return null;
+      return _currentTrackedTripId;
     }
   }
 
