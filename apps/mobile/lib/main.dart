@@ -1,5 +1,6 @@
 import 'core/ui/app_design.dart';
 import 'core/i18n/app_language.dart';
+import 'core/theme/theme_choice.dart';
 import 'domain/driver/driver_prefs.dart';
 import 'domain/profile/profile_service.dart';
 import 'dart:async';
@@ -1242,7 +1243,9 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
       valueListenable: AppLanguage.code,
       builder: (context, language, _) => ValueListenableBuilder<bool>(
       valueListenable: DriverPrefs.darkTheme,
-      builder: (context, driverDark, _) => MaterialApp(
+      builder: (context, driverDark, _) => ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeChoice.mode,
+      builder: (context, themeChoice, _) => MaterialApp(
       key: ValueKey('app_$language'),
       title: widget.appTitle,
       // Lists stop at their ends; no rubber-band stretch.
@@ -1257,8 +1260,8 @@ class _VaayuMobileAppState extends State<VaayuMobileApp> {
       darkTheme: widget.appRole != SignInRole.driver && fresh ? VaayuTheme.customerFresh(dark: true) : VaayuTheme.dark(),
       // Both apps follow the phone's light or dark setting. The driver app's own dark switch (Account > App settings)
       // forces dark even when the phone is light.
-      themeMode: widget.appRole == SignInRole.driver && driverDark ? ThemeMode.dark : ThemeMode.system,
+      themeMode: widget.appRole == SignInRole.driver && driverDark ? ThemeMode.dark : themeChoice,
       home: _home(),
-    ))));
+    )))));
   }
 }

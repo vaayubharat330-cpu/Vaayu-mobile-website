@@ -17,6 +17,7 @@ import '../../../domain/maps/live_eta.dart';
 import 'profile_screen.dart';
 import '../../../domain/profile/profile_service.dart';
 import '../../../core/i18n/app_language.dart';
+import '../../../core/theme/theme_choice.dart';
 import '../../../core/ui/app_design.dart';
 
 /// Signed-in account: who is signed in, and sign out.
@@ -118,6 +119,36 @@ class AccountScreen extends StatelessWidget {
                     onTap: () async {
                       Navigator.of(sheet).pop();
                       await AppLanguage.set(entry.key);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final appearance = ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeChoice.mode,
+      builder: (context, mode, _) => tile(
+        key: const Key('account_appearance'),
+        icon: Icons.brightness_6_outlined,
+        title: tr('Appearance'),
+        subtitle: mode == ThemeMode.light ? tr('Light') : (mode == ThemeMode.dark ? tr('Dark') : tr('Automatic')),
+        onTap: () => showModalBottomSheet<void>(
+          context: context,
+          showDragHandle: true,
+          builder: (sheet) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final entry in [(ThemeMode.system, 'Automatic'), (ThemeMode.light, 'Light'), (ThemeMode.dark, 'Dark')])
+                  ListTile(
+                    key: Key('appearance_${entry.$1.name}'),
+                    title: Text(tr(entry.$2)),
+                    trailing: entry.$1 == mode ? const Icon(Icons.check) : null,
+                    onTap: () async {
+                      Navigator.of(sheet).pop();
+                      await ThemeChoice.set(entry.$1);
                     },
                   ),
               ],
@@ -282,7 +313,7 @@ class AccountScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 group(tr('Your account'), [...extraTiles, details, places]),
-                group(tr('Settings'), [language]),
+                group(tr('Settings'), [language, appearance]),
                 group(tr('Help'), [customerFaq, partnerFaq, help]),
                 group(tr('Testing'), [spoof, dev]),
                 const SizedBox(height: 6),
@@ -335,6 +366,7 @@ class AccountScreen extends StatelessWidget {
             VaayuCard(padding: EdgeInsets.zero, child: Column(children: extraTiles)),
           ],
           card(language),
+          card(appearance),
           card(details),
           card(places),
           card(partnerFaq),

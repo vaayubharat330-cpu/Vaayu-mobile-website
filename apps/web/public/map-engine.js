@@ -77,9 +77,10 @@
           gestureHandling: 'none', keyboardShortcuts: false, clickableIcons: false, isFractionalZoomEnabled: true });
         // Follow the browser's light or dark setting with the dark Google map style.
         this._mq = global.matchMedia ? global.matchMedia('(prefers-color-scheme: dark)') : null;
-        this._applyStyle = () => darkMapStyle().then(st => { if (this._g) this._g.setOptions({ styles: this._mq && this._mq.matches && st ? st : null }); });
+        this._applyStyle = () => darkMapStyle().then(st => { if (this._g) this._g.setOptions({ styles: isDarkScheme() && st ? st : null }); });
         this._applyStyle();
         if (this._mq && this._mq.addEventListener) this._mq.addEventListener('change', this._applyStyle);
+        global.addEventListener('vaayu-theme', this._applyStyle);
         this._sync = () => { const k = map.getCenter(); this._g.moveCamera({ center: { lat: k.lat, lng: k.lng }, zoom: map.getZoom() }); };
         this._anim = (e) => { this._g.moveCamera({ center: { lat: e.center.lat, lng: e.center.lng }, zoom: e.zoom }); };
         map.on('move zoom moveend zoomend resize viewreset', this._sync, this);
@@ -90,6 +91,7 @@
         map.off('move zoom moveend zoomend resize viewreset', this._sync, this);
         map.off('zoomanim', this._anim, this);
         if (this._mq && this._mq.removeEventListener) this._mq.removeEventListener('change', this._applyStyle);
+        global.removeEventListener('vaayu-theme', this._applyStyle);
         if (this._div && this._div.parentNode) this._div.parentNode.removeChild(this._div);
       }
     });
@@ -276,6 +278,7 @@
 
   // Brand look: Vaayu Orange route in dark mode; Vaayu Navy with a very thin orange edge in light mode.
   function isDarkScheme() {
+    if (global.VaayuTheme) return global.VaayuTheme.isDark();
     try { return !!(global.matchMedia && global.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { return false; }
   }
 

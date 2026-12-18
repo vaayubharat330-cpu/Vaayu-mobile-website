@@ -456,39 +456,155 @@ body.v2 textarea { border-radius: 12px; font-size: 15px; }
 /* ---------- Dark mode: follows the browser's light or dark setting ----------
    Near-black pages, dark cards, Cloud text, Slate secondary text; orange buttons keep their navy label. */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --navy: #F2F5FA; --cloud: #0B0E14; --slate: #A3B0C4; --deep-orange: #FE8006;
+  html:not([data-theme="light"]) { --navy: #F2F5FA; --cloud: #0B0E14; --slate: #A3B0C4; --deep-orange: #FE8006;
     --line: rgba(255, 255, 255, .10); --line-strong: rgba(255, 255, 255, .22);
     --shadow: 0 1px 2px rgba(0, 0, 0, .4);
     --d-surface: #161B24; --d-raised: #1C2230; --d-on: #082346;
-    color-scheme: dark;
-  }
-  body.v2 { background: #0B0E14; color: #F2F5FA; }
-  .v2-top, .v2-pill, .v2-btn.ghost, .v2-btn.ghost:hover, .v2-card, .v2-suggest, .v2-step, .v2-veh, .v2-fair, .v2-use, .v2-facts > div,
-  .v2-rail, .v2-pane, .v2-route-field:hover, .v2-route-x:hover, .v2-route-swap, .v2-chip, .v2-later button, .v2-row, .v2-vcard,
-  .v2-disc-sec .v2-row, .v2-map-badge, .v2-tabs, .v2-select, .v2-input, .v2-field input:focus,
-  .v2 .v2-route-input-wrap:focus-within, .v2-field-link:hover .fake, .v2-when button.on { background: var(--d-surface); color: #F2F5FA; }
-  .v2-route-dot { box-shadow: 0 0 0 3px var(--d-surface); }
-  /* Panels that were navy become raised dark grey. */
-  .v2-panel, .v2-biz, .v2-foot, .v2-auth-side, .v2-wallet, .v2 .v2-wallet.v2-wallet-cust { background: var(--d-raised); color: #F2F5FA; }
-  /* Chosen states become Cloud with a navy label. */
-  .v2-switch button.on, .v2-switch a.on, .v2-avatar, .v2-btn.navy, .v2-rail button.on, .v2-later button.on, .v2-lang button.on { background: #F2F5FA; color: var(--d-on); border-color: #F2F5FA; }
-  .v2-btn, .v2-code .n, .vx-light.v2 #public-track-root button[type="submit"] { color: var(--d-on); }
-  .v2-chip, .v2-hint, .v2-kpi.hot { background: rgba(254, 128, 6, .16); color: #FFC58F; }
-  .v2-chip.ok { background: rgba(76, 208, 138, .16); color: #4CD08A; }
-  .v2-faq { background: var(--d-surface); }
-  .v2-faq h3.v2-h, .v2 .v2-eyebrow { color: #F2F5FA; }
-  .v2 .v2-eyebrow { color: #FE8006; }
-  .v2-faq p { color: #A3B0C4; }
-  .v2-mapcard { background: #151A20; }
-  .v2-input::placeholder { color: #7f8b9d; }
-  .v2-error, .v2-rail .out, .v2-rail .out i, .v2-route-x:hover { color: #FF8A80; }
-  .v2-logo img.full { content: url('/brand/logo-reversed.png'); }
-  .v2-logo img.mono { content: url('/brand/monogram-reversed.png'); }
+    color-scheme: dark; }
+  html:not([data-theme="light"]) body.v2 { background: #0B0E14; color: #F2F5FA; }
+  html:not([data-theme="light"]) .v2-top,
+  html:not([data-theme="light"]) .v2-pill,
+  html:not([data-theme="light"]) .v2-btn.ghost,
+  html:not([data-theme="light"]) .v2-btn.ghost:hover,
+  html:not([data-theme="light"]) .v2-card,
+  html:not([data-theme="light"]) .v2-suggest,
+  html:not([data-theme="light"]) .v2-step,
+  html:not([data-theme="light"]) .v2-veh,
+  html:not([data-theme="light"]) .v2-fair,
+  html:not([data-theme="light"]) .v2-use,
+  html:not([data-theme="light"]) .v2-facts > div,
+  html:not([data-theme="light"]) .v2-rail,
+  html:not([data-theme="light"]) .v2-pane,
+  html:not([data-theme="light"]) .v2-route-field:hover,
+  html:not([data-theme="light"]) .v2-route-x:hover,
+  html:not([data-theme="light"]) .v2-route-swap,
+  html:not([data-theme="light"]) .v2-chip,
+  html:not([data-theme="light"]) .v2-later button,
+  html:not([data-theme="light"]) .v2-row,
+  html:not([data-theme="light"]) .v2-vcard,
+  html:not([data-theme="light"]) .v2-disc-sec .v2-row,
+  html:not([data-theme="light"]) .v2-map-badge,
+  html:not([data-theme="light"]) .v2-tabs,
+  html:not([data-theme="light"]) .v2-select,
+  html:not([data-theme="light"]) .v2-input,
+  html:not([data-theme="light"]) .v2-field input:focus,
+  html:not([data-theme="light"]) .v2 .v2-route-input-wrap:focus-within,
+  html:not([data-theme="light"]) .v2-field-link:hover .fake,
+  html:not([data-theme="light"]) .v2-when button.on { background: var(--d-surface); color: #F2F5FA; }
+  html:not([data-theme="light"]) .v2-route-dot { box-shadow: 0 0 0 3px var(--d-surface); }
+  html:not([data-theme="light"]) .v2-panel,
+  html:not([data-theme="light"]) .v2-biz,
+  html:not([data-theme="light"]) .v2-foot,
+  html:not([data-theme="light"]) .v2-auth-side,
+  html:not([data-theme="light"]) .v2-wallet,
+  html:not([data-theme="light"]) .v2 .v2-wallet.v2-wallet-cust { background: var(--d-raised); color: #F2F5FA; }
+  html:not([data-theme="light"]) .v2-switch button.on,
+  html:not([data-theme="light"]) .v2-switch a.on,
+  html:not([data-theme="light"]) .v2-avatar,
+  html:not([data-theme="light"]) .v2-btn.navy,
+  html:not([data-theme="light"]) .v2-rail button.on,
+  html:not([data-theme="light"]) .v2-later button.on,
+  html:not([data-theme="light"]) .v2-lang button.on { background: #F2F5FA; color: var(--d-on); border-color: #F2F5FA; }
+  html:not([data-theme="light"]) .v2-btn,
+  html:not([data-theme="light"]) .v2-code .n,
+  html:not([data-theme="light"]) .vx-light.v2 #public-track-root button[type="submit"] { color: var(--d-on); }
+  html:not([data-theme="light"]) .v2-chip,
+  html:not([data-theme="light"]) .v2-hint,
+  html:not([data-theme="light"]) .v2-kpi.hot { background: rgba(254, 128, 6, .16); color: #FFC58F; }
+  html:not([data-theme="light"]) .v2-chip.ok { background: rgba(76, 208, 138, .16); color: #4CD08A; }
+  html:not([data-theme="light"]) .v2-faq { background: var(--d-surface); }
+  html:not([data-theme="light"]) .v2-faq h3.v2-h,
+  html:not([data-theme="light"]) .v2 .v2-eyebrow { color: #F2F5FA; }
+  html:not([data-theme="light"]) .v2 .v2-eyebrow { color: #FE8006; }
+  html:not([data-theme="light"]) .v2-faq p { color: #A3B0C4; }
+  html:not([data-theme="light"]) .v2-mapcard { background: #151A20; }
+  html:not([data-theme="light"]) .v2-input::placeholder { color: #7f8b9d; }
+  html:not([data-theme="light"]) .v2-error,
+  html:not([data-theme="light"]) .v2-rail .out,
+  html:not([data-theme="light"]) .v2-rail .out i,
+  html:not([data-theme="light"]) .v2-route-x:hover { color: #FF8A80; }
+  html:not([data-theme="light"]) .v2-logo img.full { content: url('/brand/logo-reversed.png'); }
+  html:not([data-theme="light"]) .v2-logo img.mono { content: url('/brand/monogram-reversed.png'); }
 }
+/* same rules when the person chose Dark in Settings */
+html[data-theme="dark"] { --navy: #F2F5FA; --cloud: #0B0E14; --slate: #A3B0C4; --deep-orange: #FE8006;
+    --line: rgba(255, 255, 255, .10); --line-strong: rgba(255, 255, 255, .22);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    --d-surface: #161B24; --d-raised: #1C2230; --d-on: #082346;
+    color-scheme: dark; }
+html[data-theme="dark"] body.v2 { background: #0B0E14; color: #F2F5FA; }
+html[data-theme="dark"] .v2-top,
+  html[data-theme="dark"] .v2-pill,
+  html[data-theme="dark"] .v2-btn.ghost,
+  html[data-theme="dark"] .v2-btn.ghost:hover,
+  html[data-theme="dark"] .v2-card,
+  html[data-theme="dark"] .v2-suggest,
+  html[data-theme="dark"] .v2-step,
+  html[data-theme="dark"] .v2-veh,
+  html[data-theme="dark"] .v2-fair,
+  html[data-theme="dark"] .v2-use,
+  html[data-theme="dark"] .v2-facts > div,
+  html[data-theme="dark"] .v2-rail,
+  html[data-theme="dark"] .v2-pane,
+  html[data-theme="dark"] .v2-route-field:hover,
+  html[data-theme="dark"] .v2-route-x:hover,
+  html[data-theme="dark"] .v2-route-swap,
+  html[data-theme="dark"] .v2-chip,
+  html[data-theme="dark"] .v2-later button,
+  html[data-theme="dark"] .v2-row,
+  html[data-theme="dark"] .v2-vcard,
+  html[data-theme="dark"] .v2-disc-sec .v2-row,
+  html[data-theme="dark"] .v2-map-badge,
+  html[data-theme="dark"] .v2-tabs,
+  html[data-theme="dark"] .v2-select,
+  html[data-theme="dark"] .v2-input,
+  html[data-theme="dark"] .v2-field input:focus,
+  html[data-theme="dark"] .v2 .v2-route-input-wrap:focus-within,
+  html[data-theme="dark"] .v2-field-link:hover .fake,
+  html[data-theme="dark"] .v2-when button.on { background: var(--d-surface); color: #F2F5FA; }
+html[data-theme="dark"] .v2-route-dot { box-shadow: 0 0 0 3px var(--d-surface); }
+html[data-theme="dark"] .v2-panel,
+  html[data-theme="dark"] .v2-biz,
+  html[data-theme="dark"] .v2-foot,
+  html[data-theme="dark"] .v2-auth-side,
+  html[data-theme="dark"] .v2-wallet,
+  html[data-theme="dark"] .v2 .v2-wallet.v2-wallet-cust { background: var(--d-raised); color: #F2F5FA; }
+html[data-theme="dark"] .v2-switch button.on,
+  html[data-theme="dark"] .v2-switch a.on,
+  html[data-theme="dark"] .v2-avatar,
+  html[data-theme="dark"] .v2-btn.navy,
+  html[data-theme="dark"] .v2-rail button.on,
+  html[data-theme="dark"] .v2-later button.on,
+  html[data-theme="dark"] .v2-lang button.on { background: #F2F5FA; color: var(--d-on); border-color: #F2F5FA; }
+html[data-theme="dark"] .v2-btn,
+  html[data-theme="dark"] .v2-code .n,
+  html[data-theme="dark"] .vx-light.v2 #public-track-root button[type="submit"] { color: var(--d-on); }
+html[data-theme="dark"] .v2-chip,
+  html[data-theme="dark"] .v2-hint,
+  html[data-theme="dark"] .v2-kpi.hot { background: rgba(254, 128, 6, .16); color: #FFC58F; }
+html[data-theme="dark"] .v2-chip.ok { background: rgba(76, 208, 138, .16); color: #4CD08A; }
+html[data-theme="dark"] .v2-faq { background: var(--d-surface); }
+html[data-theme="dark"] .v2-faq h3.v2-h,
+  html[data-theme="dark"] .v2 .v2-eyebrow { color: #F2F5FA; }
+html[data-theme="dark"] .v2 .v2-eyebrow { color: #FE8006; }
+html[data-theme="dark"] .v2-faq p { color: #A3B0C4; }
+html[data-theme="dark"] .v2-mapcard { background: #151A20; }
+html[data-theme="dark"] .v2-input::placeholder { color: #7f8b9d; }
+html[data-theme="dark"] .v2-error,
+  html[data-theme="dark"] .v2-rail .out,
+  html[data-theme="dark"] .v2-rail .out i,
+  html[data-theme="dark"] .v2-route-x:hover { color: #FF8A80; }
+html[data-theme="dark"] .v2-logo img.full { content: url('/brand/logo-reversed.png'); }
+html[data-theme="dark"] .v2-logo img.mono { content: url('/brand/monogram-reversed.png'); }
+
 @media (prefers-color-scheme: dark) {
-  .leaflet-overlay-pane path[stroke="#1B3A66"], .leaflet-overlay-pane path[stroke="#082346"] { stroke: #F2F5FA; }
+  html:not([data-theme="light"]) .leaflet-overlay-pane path[stroke="#1B3A66"],
+  html:not([data-theme="light"]) .leaflet-overlay-pane path[stroke="#082346"] { stroke: #F2F5FA; }
 }
+/* same rules when the person chose Dark in Settings */
+html[data-theme="dark"] .leaflet-overlay-pane path[stroke="#1B3A66"],
+  html[data-theme="dark"] .leaflet-overlay-pane path[stroke="#082346"] { stroke: #F2F5FA; }
+
 
 /* The small "Around you" card sets its own size: the generic #map min-height made the map taller than the card, so the fitted route was cropped. */
 .v2-mapcard .v2-map-canvas { min-height: 0 !important; height: auto !important; }
@@ -512,5 +628,8 @@ body.v2 textarea { border-radius: 12px; font-size: 15px; }
 /* Services sit in the booking column under the Find vehicles button; the map card on the right is taller. */
 .v2-disc-sec.svc.in-pane { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 4px; }
 .v2-disc-sec.svc.in-pane h2 { font: 700 16px/22px var(--display); }
-.v2-disc-sec.svc.in-pane .v2-row { background: #fff; }
 @media (max-width: 1023px) { .v2-mapcard { height: 300px; } }
+
+/* The "Around you" tag on the map card: raised dark panel with light text in dark mode. */
+@media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .v2-mapcard-tag { background: rgba(28, 34, 48, .94); } }
+html[data-theme="dark"] .v2-mapcard-tag { background: rgba(28, 34, 48, .94); }

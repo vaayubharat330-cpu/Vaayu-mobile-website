@@ -546,6 +546,7 @@ export function CustomerApp() {
 
       // One customer app: personal and business profiles on the same verified phone number.
       const [businessProfile, setBusinessProfile] = useState(null);
+      const [themePref, setThemePref] = useState(() => (window.VaayuTheme ? window.VaayuTheme.get() : 'auto'));
       const [profileSwitchError, setProfileSwitchError] = useState('');
       const [isSwitchingProfile, setIsSwitchingProfile] = useState(false);
       useEffect(() => {
@@ -3132,6 +3133,20 @@ export function CustomerApp() {
                       <button data-testid="lang-hi" onClick={() => { if (window.VaayuI18n) window.VaayuI18n.set('hi'); }} className={`py-3 rounded-xl border font-bold text-xs transition ${selectedLanguage === 'hi' ? 'border-cyan-500 bg-cyan-500/10 text-cyan-400' : 'border-slate-800 bg-slate-950 text-slate-400'}`}>
                         Hindi (हिंदी)
                       </button>
+                    </div>
+                  </div>
+
+                  {/* APPEARANCE: light, dark, or follow the device */}
+                  <div className="space-y-3 border-b border-slate-800 pb-5" data-testid="appearance">
+                    <label className="text-xs font-bold text-slate-300 block">Appearance</label>
+                    <p className="text-[11px] text-slate-400 -mt-1">Light or dark. Automatic follows your phone or computer. Saved on this device.</p>
+                    <div className="grid grid-cols-3 gap-3">
+                      {[['auto', 'Automatic', 'fa-circle-half-stroke'], ['light', 'Light', 'fa-sun'], ['dark', 'Dark', 'fa-moon']].map(([id, label, icon]) => (
+                        <button key={id} type="button" data-testid={`theme-${id}`} aria-pressed={themePref === id} onClick={() => { if (window.VaayuTheme) window.VaayuTheme.set(id); setThemePref(id); }}
+                          className={`py-3 rounded-xl border font-bold text-xs transition ${themePref === id ? 'border-cyan-500 bg-cyan-500/20 text-cyan-400' : 'border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-600'}`}>
+                          <i className={`fa-solid ${icon} mr-1.5`}></i>{label}
+                        </button>
+                      ))}
                     </div>
                   </div>
 
