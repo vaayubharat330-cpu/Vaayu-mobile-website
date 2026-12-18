@@ -201,7 +201,7 @@ body.v2 h1, body.v2 h2, body.v2 h3, body.v2 .v2-display { font-family: var(--dis
 
 /* Home: booking on the left, a light "Discover" column on the right with a compact map card. */
 .v2-discover { min-width: 0; overflow-y: auto; background: var(--cloud); padding: 28px 32px 40px; display: grid; gap: 22px; align-content: start; }
-.v2-mapcard { position: relative; height: clamp(240px, 34vh, 340px); border-radius: 20px; overflow: hidden; border: 1px solid var(--line); background: #E8EEF5; box-shadow: var(--shadow); }
+.v2-mapcard { position: relative; height: clamp(360px, 54vh, 600px); border-radius: 20px; overflow: hidden; border: 1px solid var(--line); background: #E8EEF5; box-shadow: var(--shadow); }
 .v2-mapcard .v2-map-canvas { position: absolute; inset: 0; }
 .v2-mapcard-tag { position: absolute; z-index: 500; left: 14px; top: 14px; display: grid; gap: 0; padding: 8px 14px; border-radius: 14px; background: rgba(255,255,255,.94); box-shadow: var(--shadow); pointer-events: none; }
 .v2-mapcard-tag strong { font: 700 14px/18px var(--display); color: var(--navy); }
@@ -508,3 +508,9 @@ body.v2 textarea { border-radius: 12px; font-size: 15px; }
 .v2-switch-error i { color: #B05804; }
 .v2-switch-error span { flex: 1; min-width: 0; }
 .v2-switch-error button { border: 0; background: none; color: #082346; cursor: pointer; padding: 4px 8px; }
+
+/* Services sit in the booking column under the Find vehicles button; the map card on the right is taller. */
+.v2-disc-sec.svc.in-pane { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 4px; }
+.v2-disc-sec.svc.in-pane h2 { font: 700 16px/22px var(--display); }
+.v2-disc-sec.svc.in-pane .v2-row { background: #fff; }
+@media (max-width: 1023px) { .v2-mapcard { height: 300px; } }

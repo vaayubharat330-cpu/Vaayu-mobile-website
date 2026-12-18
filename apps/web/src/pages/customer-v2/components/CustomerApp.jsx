@@ -1915,6 +1915,16 @@ export function CustomerApp() {
                                 </button>
                               )}
 
+                              <div className="v2-disc-sec svc in-pane">
+                                <h2>Services</h2>
+                                <button type="button" className="v2-row" data-testid="service-house" onClick={() => { setSelectedVehicle('v_14ft'); setHelperCount(1); setWaitingTimeMinutes(60); setBookingStep('LOCATION'); }}>
+                                  <span className="e">🏠</span><span className="t"><strong>House and office shifting</strong><small>14 ft covered truck with a loading helper</small></span><i className="fa-solid fa-chevron-right"></i>
+                                </button>
+                                <button type="button" className="v2-row" data-testid="service-outstation" onClick={() => { setBookingMode('OUTSTATION'); setBookingStep('LOCATION'); }}>
+                                  <span className="e">🛣️</span><span className="t"><strong>Outstation</strong><small>Out of Hyderabad on the Tata Ace and bigger</small></span><i className="fa-solid fa-chevron-right"></i>
+                                </button>
+                              </div>
+
                               <div className="v2-pane-note" data-testid="pane-codes">
                                 <span className="ico"><i className="fa-solid fa-shield-halved"></i></span>
                                 <div>
@@ -1932,16 +1942,6 @@ export function CustomerApp() {
                               <div ref={mapRef} id="map" className="v2-map-canvas"></div>
                               <div className="v2-mapcard-tag"><strong>Around you</strong><small>Vehicles near your pickup</small></div>
                             </div>
-                              <div className="v2-disc-sec svc">
-                                <h2>Services</h2>
-                                <button type="button" className="v2-row" data-testid="service-house" onClick={() => { setSelectedVehicle('v_14ft'); setHelperCount(1); setWaitingTimeMinutes(60); setBookingStep('LOCATION'); }}>
-                                  <span className="e">🏠</span><span className="t"><strong>House and office shifting</strong><small>14 ft covered truck with a loading helper</small></span><i className="fa-solid fa-chevron-right"></i>
-                                </button>
-                                <button type="button" className="v2-row" data-testid="service-outstation" onClick={() => { setBookingMode('OUTSTATION'); setBookingStep('LOCATION'); }}>
-                                  <span className="e">🛣️</span><span className="t"><strong>Outstation</strong><small>Out of Hyderabad on the Tata Ace and bigger</small></span><i className="fa-solid fa-chevron-right"></i>
-                                </button>
-                              </div>
-
                               <div className="v2-disc-sec">
                                 <h2>Choose by vehicle</h2>
                                 <div className="v2-vgrid wide">
