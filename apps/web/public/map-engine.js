@@ -285,7 +285,7 @@
     const h = Math.round(w * 163 / 122);
     const src = isDarkScheme() ? '/brand/pin_dark.svg' : '/brand/pin_light.svg';
     return global.L.divIcon({
-      html: '<img src="' + src + '" alt="" width="' + w + '" height="' + h + '" style="display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.35));">',
+      html: '<img src="' + src + '" alt="" width="' + w + '" height="' + h + '" style="display:block;width:' + w + 'px;height:' + h + 'px;max-width:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.35));">',
       className: 'vaayu-pin',
       iconSize: [w, h],
       iconAnchor: [w / 2, h],
@@ -307,7 +307,11 @@
     layers.push(global.L.polyline(points, { color, weight, opacity: options.opacity ?? 1, dashArray: dash, lineCap: 'round', lineJoin: 'round' }));
     const line = global.L.featureGroup(layers).addTo(map);
     if (options.fitBounds !== false) {
-      map.fitBounds(line.getBounds(), { padding: options.padding || [40, 40], maxZoom: options.maxZoom || 16 });
+      // A map that was hidden or still resizing reports a tiny size and would zoom in too far: measure first.
+      map.invalidateSize({ animate: false });
+      const fit = function () { map.invalidateSize({ animate: false }); map.fitBounds(line.getBounds(), { padding: options.padding || [40, 40], maxZoom: options.maxZoom || 16, animate: false }); };
+      fit();
+      setTimeout(fit, 350);
     }
     return line;
   }
@@ -335,7 +339,7 @@
     const k = ['bike', 'auto', 'truck'].indexOf(kind) >= 0 ? kind : 'truck';
     const src = '/brand/vehicles/' + k + (isDarkScheme() ? '_dark' : '_light') + '.svg';
     return global.L.divIcon({
-      html: '<img class="vaayu-veh" src="' + src + '" alt="" width="' + w + '" height="' + h + '" style="display:block;transition:transform .4s linear;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.4));">',
+      html: '<img class="vaayu-veh" src="' + src + '" alt="" width="' + w + '" height="' + h + '" style="display:block;width:' + w + 'px;height:' + h + 'px;max-width:none;transition:transform .4s linear;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.4));">',
       className: 'vaayu-vehicle',
       iconSize: [w, h],
       iconAnchor: [w / 2, h / 2],

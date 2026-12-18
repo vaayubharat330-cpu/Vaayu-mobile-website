@@ -111,10 +111,11 @@ export function PlacePicker({ title, initialQuery, refPoint, saved, recent, onPi
       const row = (key, icon, main, sub, onClick, place, testid) => (
         <div key={key} className="flex items-center border-b border-slate-800/70" data-testid={testid}>
           <button type="button" onClick={onClick} className="flex-1 min-w-0 flex items-center gap-3 px-4 py-3 text-left hover:bg-slate-800/60">
-            <i className={`fa-solid ${icon} w-5 text-center text-cyan-400`}></i>
-            <span className="min-w-0"><span className="block text-sm font-bold text-white truncate">{main}</span>{sub && <span className="block text-xs text-slate-400 truncate">{sub}</span>}</span>
+            <i className={`fa-solid ${icon} w-5 shrink-0 text-center text-cyan-400`}></i>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-white truncate">{main}</span>{sub && <span className="block text-xs text-slate-400 truncate">{sub}</span>}</span>
           </button>
-          {place && <button type="button" title="Save this place" onClick={() => { setSaving(place); setNote(''); }} className="px-4 py-3 text-slate-400 hover:text-amber-400"><i className="fa-regular fa-star"></i></button>}
+          {!place && <span className="w-[52px] shrink-0" aria-hidden="true"></span>}
+          {place && <button type="button" title="Save this place" onClick={() => { setSaving(place); setNote(''); }} className="w-[52px] shrink-0 px-4 py-3 text-slate-400 hover:text-amber-400"><i className="fa-regular fa-star"></i></button>}
         </div>
       );
 

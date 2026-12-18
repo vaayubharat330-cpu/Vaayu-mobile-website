@@ -142,6 +142,7 @@ export function CustomerApp() {
       const dropMarkerRef = useRef(null);
       const stopMarkersRef = useRef([]);
       const driverMarkerRef = useRef(null);
+      const fitKeyRef = useRef('');
       const [senderName, setSenderName] = useState('');
       const [senderPhone, setSenderPhone] = useState('');
       const [receiverName, setReceiverName] = useState('');
@@ -1285,6 +1286,15 @@ export function CustomerApp() {
               // Multi-stage invalidateSize pulses after DOM transition completes
               setTimeout(() => {
                 if (mapInstance.current) mapInstance.current.invalidateSize();
+                // Show the whole trip once pickup and drop are both chosen (again only when they change).
+                if (mapInstance.current && dropAddress && dropAddress.trim() && Number.isFinite(Number(dropCoords.lat)) && Number.isFinite(Number(dropCoords.lng))) {
+                  const pts = [[pickupCoords.lat, pickupCoords.lng], ...intermediateStops.filter(st => Number.isFinite(Number(st.lat)) && st.lat !== null).map(st => [Number(st.lat), Number(st.lng)]), [dropCoords.lat, dropCoords.lng]];
+                  const key = pts.map(q => Number(q[0]).toFixed(5) + ',' + Number(q[1]).toFixed(5)).join('|');
+                  if (fitKeyRef.current !== key) {
+                    fitKeyRef.current = key;
+                    try { mapInstance.current.fitBounds(pts, { padding: [48, 48], maxZoom: 16 }); } catch (e) {}
+                  }
+                }
               }, 150);
               setTimeout(() => {
                 if (mapInstance.current) mapInstance.current.invalidateSize();

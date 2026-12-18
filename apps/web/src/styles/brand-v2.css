@@ -150,10 +150,10 @@ body.v2 h1, body.v2 h2, body.v2 h3, body.v2 .v2-display { font-family: var(--dis
 
 /* ---------- Home: booking panel on the left, the map fills the rest ---------- */
 .v2-work { margin: -28px -32px -48px; height: calc(100vh - 77px); display: grid; grid-template-columns: minmax(380px, 460px) minmax(0, 1fr); }
-.v2-pane { background: #fff; border-right: 1px solid var(--line); overflow-y: auto; }
-.v2-pane-in { padding: 28px 28px 32px; display: grid; gap: 16px; }
+.v2-pane { background: #fff; border-right: 1px solid var(--line); overflow-y: auto; overflow-x: hidden; }
+.v2-pane-in { padding: 28px 28px 32px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .v2-pane-title { font: 700 30px/36px var(--display); margin: -6px 0 2px; }
-.v2-route { position: relative; display: grid; gap: 8px; }
+.v2-route { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .v2-route-line { position: absolute; left: 21px; top: 28px; bottom: 28px; border-left: 2px dashed var(--line-strong); z-index: 1; }
 .v2-route-row { position: relative; display: flex; align-items: center; }
 .v2-route-dot { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 12px; height: 12px; border-radius: 50%; background: var(--navy); z-index: 2; box-shadow: 0 0 0 3px #fff; }
@@ -489,3 +489,6 @@ body.v2 textarea { border-radius: 12px; font-size: 15px; }
 @media (prefers-color-scheme: dark) {
   .leaflet-overlay-pane path[stroke="#1B3A66"], .leaflet-overlay-pane path[stroke="#082346"] { stroke: #F2F5FA; }
 }
+
+/* The small "Around you" card sets its own size: the generic #map min-height made the map taller than the card, so the fitted route was cropped. */
+.v2-mapcard .v2-map-canvas { min-height: 0 !important; height: auto !important; }
